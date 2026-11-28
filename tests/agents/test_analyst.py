@@ -1,0 +1,330 @@
+# SPDX-License-Identifier: EUPL-1.2
+"""One failure-analyst run end to end (issue 4, spec 8.2, 8.5, 8.6 and 8.7).
+
+The outcome of a run is always derived from the verifier's stored verdicts. Whatever the model says,
+whatever goes wrong, the run returns a typed status and keeps the evidence the verifier produced.
+Needs the optional agent runtime.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import threading
+import time
+
+import httpx2
+import pytest
+from agent_helpers import OracleMeasure
+from scripted import ScriptedModel, refused, say, tool_call
+from strands.models.model import Model
+from strands.types.exceptions import StructuredOutputException
+from wire import Wire, text_chunks, tool_call_chunks
+
+from tolerance_arena.agents.analyst import (
+    AnalysisRun,
+    _failed,
+    analyse_with_groq,
+    run_failure_analysis,
+)
+from tolerance_arena.agents.budget import Budget, BudgetLimits
+from tolerance_arena.agents.gateway import Gateway, result_id
+from tolerance_arena.agents.schemas import FailureAnalysis
+from tolerance_arena.verify import Scenario
+
+pytestmark = pytest.mark.agents
+
+ADVERSE = {"scenarios": [{"angle_deg": 45, "offset_mm": -1.2}]}
+ADVERSE_ID = result_id(Scenario(angle_deg=45, offset_mm=-1.2))
+GOOD = {
+    "summary": "At 45 degrees with the obstacle 1.2 mm inward the measured gap is 0.8 mm.",
+    "evidence_ids": [ADVERSE_ID],
+    "suggested_next_action": "inspect_finding",
+}
+
+
+def setup(limits=None, measure=None):
+    budget = Budget(limits)
+    return Gateway(budget=budget, measure=measure or OracleMeasure()), budget
+
+
+def analyse(model, gateway=None, budget=None, **kwargs):
+    if gateway is None:
+        gateway, budget = setup()
+    return asyncio.run(
+        run_failure_analysis(model=model, gateway=gateway, budget=gateway.budget, **kwargs)
+    )
+
+
+def test_a_completed_run_returns_a_typed_analysis_and_a_derived_outcome():
+    model = ScriptedModel(
+        [tool_call("evaluate_scenarios", ADVERSE), tool_call("FailureAnalysis", GOOD)]
+    )
+    run = analyse(model)
+    assert isinstance(run, AnalysisRun) and run.status == "completed"
+    assert isinstance(run.analysis, FailureAnalysis) and run.analysis.evidence_ids == [ADVERSE_ID]
+    assert run.outcome == "failure_found"  # from the stored verdict, not from the model's words
+    assert run.evidence_ids == (ADVERSE_ID,)
+    assert run.stop_reason == "tool_use"  # the structured-output tool call ends the loop
+    assert run.error_code is None
+    assert run.usage["totalTokens"] > 0
+    assert run.budget["agent_invocations"] == {"used": 1, "limit": 1}
+
+
+def test_the_run_keeps_a_trace_of_what_was_said_and_called():
+    model = ScriptedModel(
+        [tool_call("evaluate_scenarios", ADVERSE), tool_call("FailureAnalysis", GOOD)]
+    )
+    run = analyse(model)
+    kinds = [(m["role"], [b["kind"] for b in m["content"]]) for m in run.trace]
+    assert kinds[0] == ("user", ["text"])
+    assert ("assistant", ["tool_use"]) in kinds and ("user", ["tool_result"]) in kinds
+    call = next(b for m in run.trace for b in m["content"] if b["kind"] == "tool_use")
+    assert call["name"] == "evaluate_scenarios" and call["input"] == ADVERSE
+    result = next(b for m in run.trace for b in m["content"] if b["kind"] == "tool_result")
+    assert result["status"] == "success" and ADVERSE_ID in result["text"]
+
+
+def test_the_trace_never_carries_reasoning_text():
+    reasoning = [
+        {"messageStart": {"role": "assistant"}},
+        {"contentBlockStart": {"start": {}}},
+        {"contentBlockDelta": {"delta": {"reasoningContent": {"text": "SECRET-THOUGHTS"}}}},
+        {"contentBlockStop": {}},
+        {
+            "contentBlockStart": {
+                "start": {"toolUse": {"toolUseId": "c1", "name": "FailureAnalysis"}}
+            }
+        },
+        {
+            "contentBlockDelta": {
+                "delta": {"toolUse": {"input": json.dumps({**GOOD, "evidence_ids": []})}}
+            }
+        },
+        {"contentBlockStop": {}},
+        {"messageStop": {"stopReason": "tool_use"}},
+        {
+            "metadata": {
+                "usage": {"inputTokens": 1, "outputTokens": 1, "totalTokens": 2},
+                "metrics": {"latencyMs": 1},
+            }
+        },
+    ]
+    run = analyse(ScriptedModel([reasoning]))
+    assert "SECRET-THOUGHTS" not in repr(run.trace)
+
+
+def test_the_model_sees_the_domain_prompt_and_nothing_planted():
+    model = ScriptedModel([tool_call("FailureAnalysis", {**GOOD, "evidence_ids": []}), say("ok")])
+    analyse(model)
+    prompt = model.requests[0]["system_prompt"]
+    assert "failure analyst" in prompt and "result id" in prompt and "1.5 mm" in prompt
+    assert "45" not in prompt and "-1.2" not in prompt  # no planted answer in the instructions
+
+
+def test_a_cited_id_that_no_verifier_result_carries_withholds_the_analysis():
+    invented = {**GOOD, "evidence_ids": ["res-0000000000000000"]}
+    model = ScriptedModel(
+        [
+            tool_call("evaluate_scenarios", ADVERSE),
+            tool_call("FailureAnalysis", invented),
+            say("ok"),
+        ]
+    )
+    run = analyse(model)
+    assert run.status == "unsupported_claim" and run.error_code == "unknown_evidence_id"
+    assert run.analysis is None
+    assert run.outcome == "failure_found" and run.evidence_ids == (ADVERSE_ID,)  # evidence kept
+
+
+def test_a_claim_the_evidence_cannot_back_withholds_the_analysis():
+    boastful = {**GOOD, "summary": "This is the optimal design and it is certified."}
+    model = ScriptedModel(
+        [
+            tool_call("evaluate_scenarios", ADVERSE),
+            tool_call("FailureAnalysis", boastful),
+            say("ok"),
+        ]
+    )
+    run = analyse(model)
+    assert run.status == "unsupported_claim" and run.error_code == "unsupported_claim"
+    assert run.analysis is None and run.outcome == "failure_found"
+
+
+def test_an_answer_that_never_becomes_structured_is_its_own_status():
+    model = ScriptedModel(
+        [say("I think it fails."), say("It fails at 45."), say("Really."), say("x")]
+    )
+    run = analyse(model)
+    assert run.status == "no_structured_output" and run.analysis is None
+    assert run.outcome == "inconclusive"  # nothing was measured: never a pass
+
+
+def test_a_run_that_measured_nothing_never_reports_a_clean_outcome():
+    model = ScriptedModel([tool_call("FailureAnalysis", {**GOOD, "evidence_ids": []}), say("ok")])
+    run = analyse(model)
+    assert run.outcome == "inconclusive"
+
+
+def test_a_second_invocation_on_the_same_budget_is_denied_without_a_model_call():
+    gateway, budget = setup()
+    first = ScriptedModel([tool_call("FailureAnalysis", {**GOOD, "evidence_ids": []}), say("ok")])
+    analyse(first, gateway, budget)
+    second = ScriptedModel([say("never asked")])
+    run = analyse(second, gateway, budget)
+    assert run.status == "budget_exhausted" and run.error_code == "agent_invocations"
+    assert second.requests == []
+
+
+def test_cancellation_during_a_tool_stops_the_run_and_keeps_the_evidence():
+    cancel = threading.Event()
+    oracle = OracleMeasure()
+
+    def measure_then_cancel(scenario):
+        cancel.set()  # the controller's Stop arrives while the verifier is working
+        return oracle(scenario)
+
+    gateway, _ = setup(measure=measure_then_cancel)
+    model = ScriptedModel([tool_call("evaluate_scenarios", ADVERSE), say("never reached")])
+    run = analyse(model, gateway, cancel_signal=cancel)
+    assert run.status == "cancelled" and run.stop_reason == "cancelled"
+    assert run.analysis is None and run.evidence_ids == (ADVERSE_ID,)
+    assert len(model.requests) == 1
+
+
+def test_a_signal_already_set_means_no_model_request():
+    cancel = threading.Event()
+    cancel.set()
+    model = ScriptedModel([say("never asked")])
+    gateway, budget = setup()
+    run = analyse(model, gateway, cancel_signal=cancel)
+    assert run.status == "cancelled" and model.requests == []
+    # refused before the run began: no invocation spent, no agent built
+    assert run.admitted_tools == () and budget.snapshot()["agent_invocations"]["used"] == 0
+    again = analyse(
+        ScriptedModel([tool_call("FailureAnalysis", {**GOOD, "evidence_ids": []})]), gateway
+    )
+    assert again.status != "budget_exhausted"
+
+
+def test_a_structured_output_failure_anywhere_in_the_cause_chain_has_its_own_status():
+    # The SDK swallows this exception while a structured_output_attempts limit applies, and the
+    # analyst always sets one, so the classifier is tested on the exception chain directly.
+    gateway, _ = setup()
+    inner = StructuredOutputException("no structured output")
+    for exc in (inner, RuntimeError("loop failed")):
+        if exc is not inner:
+            exc.__cause__ = inner
+        run = _failed(gateway, exc, ())
+        assert run.status == "no_structured_output"
+        assert run.error_code == "StructuredOutputException" and run.analysis is None
+    plain = _failed(gateway, RuntimeError("boom"), ())
+    assert plain.status == "provider_error" and plain.error_code == "RuntimeError"
+
+
+class SlowModel(Model):
+    """Never answers within the deadline."""
+
+    def update_config(self, **kwargs):
+        return None
+
+    def get_config(self):
+        return {"model_id": "slow"}
+
+    async def structured_output(self, *args, **kwargs):
+        raise NotImplementedError
+        yield
+
+    async def stream(self, *args, **kwargs):
+        await asyncio.sleep(30)
+        yield {}
+
+
+def test_the_phase_deadline_stops_a_model_that_does_not_answer():
+    gateway, _ = setup(BudgetLimits(active_seconds=0.4))
+    started = time.monotonic()
+    run = analyse(SlowModel(), gateway)
+    assert time.monotonic() - started < 5
+    assert run.status == "budget_exhausted" and run.error_code == "active_seconds"
+
+
+def test_a_raised_provider_error_is_a_status_without_the_message_text():
+    from strands.types.exceptions import ModelThrottledException
+
+    model = ScriptedModel([ModelThrottledException("Bearer gsk-leaky-token was throttled")])
+    run = analyse(model)
+    assert run.status == "provider_error" and run.error_code == "ModelThrottledException"
+    assert "gsk-leaky-token" not in repr(run)
+
+
+def test_a_request_the_controller_refused_is_a_denial_not_a_provider_error():
+    from tolerance_arena.agents.provider import AdmissionDenied
+
+    model = ScriptedModel([AdmissionDenied("unsupported_parameter", "Groq refuses n=2")])
+    run = analyse(model)
+    assert run.status == "request_denied" and run.error_code == "unsupported_parameter"
+
+
+def test_a_filtered_answer_is_blocked_output():
+    model = ScriptedModel([refused("content_filtered")])
+    run = analyse(model)
+    assert run.status == "blocked_output" and run.error_code == "content_filtered"
+    assert run.analysis is None and run.outcome == "inconclusive"
+
+
+# --- against the fake wire ---------------------------------------------------------------------
+
+ENV = {"GROQ_API_KEY": "gsk-wire-SECRET", "TOLERANCE_ARENA_MODEL_ID": "test-model"}
+
+
+def analyse_on_wire(wire, env=ENV):
+    gateway, budget = setup()
+    run = asyncio.run(
+        analyse_with_groq(env=env, gateway=gateway, budget=budget, transport=wire.transport())
+    )
+    return run, gateway
+
+
+def test_missing_credentials_turn_the_ai_action_off_before_any_request():
+    wire = Wire([])
+    run, _ = analyse_on_wire(wire, env={})
+    assert run.status == "missing_credentials" and "GROQ_API_KEY" in run.detail
+    assert wire.requests == [] and run.outcome == "inconclusive"
+
+
+def test_a_full_run_over_the_wire_counts_real_sends_and_keeps_the_key_out():
+    wire = Wire(
+        [
+            tool_call_chunks("evaluate_scenarios", ADVERSE),
+            tool_call_chunks("FailureAnalysis", GOOD),
+        ]
+    )
+    run, _ = analyse_on_wire(wire)
+    assert run.status == "completed" and run.outcome == "failure_found"
+    assert len(wire.requests) == 2 == run.budget["model_requests"]["used"]
+    assert "gsk-wire-SECRET" not in repr(run)
+
+
+def test_a_model_that_keeps_calling_tools_hits_the_sdk_turn_cap_after_four_requests():
+    wire = Wire([tool_call_chunks("describe_problem", {}, f"call_{i}") for i in range(6)])
+    run, _ = analyse_on_wire(wire)
+    assert len(wire.requests) == 4
+    assert run.status == "budget_exhausted" and run.error_code == "limit_turns"
+
+
+def test_the_admission_cap_denies_a_request_the_sdk_would_still_send():
+    wire = Wire([tool_call_chunks("describe_problem", {}, f"call_{i}") for i in range(6)])
+    gateway, budget = setup(BudgetLimits(model_requests=2))
+    run = asyncio.run(
+        analyse_with_groq(env=ENV, gateway=gateway, budget=budget, transport=wire.transport())
+    )
+    assert len(wire.requests) == 2  # the third was refused before it reached the transport
+    assert run.status == "budget_exhausted" and run.error_code == "model_requests_exhausted"
+    assert run.budget["model_requests"] == {"used": 2, "limit": 2}
+
+
+def test_an_http_failure_is_a_provider_error_after_one_request():
+    wire = Wire([httpx2.Response(500, json={"error": {"message": "boom"}}), text_chunks("late")])
+    run, _ = analyse_on_wire(wire)
+    assert len(wire.requests) == 1
+    assert run.status == "provider_error" and run.error_code == "InternalServerError"

@@ -7,7 +7,7 @@ inclusion: always
 ## Layout rules
 
 - One verifier. The CLI, the API, the viewer and the AI tools call the same functions and receive the same result objects.
-- Native CAD runs in its own process once workers arrive (M0). Never pickle OCCT shapes or share them between processes.
+- Native CAD runs in its own supervised worker process (`worker.py`). Never pickle OCCT shapes or share them between processes. Only JSON crosses the pipe.
 - Evidence files belong to the evidence module. Nothing else writes run directories.
 - Create a directory only when real work starts in it. No empty packages.
 
@@ -17,11 +17,32 @@ inclusion: always
 |---|---|
 | `oracle.py` | The analytic reference clearance. Imports only `math`. Shares no code with the native path. |
 | `fixture.py` | Fixture constants and the build123d construction of `pin` and `obstacle`. |
-| `native.py` | The direct OCP distance query. Raises `NativeQueryError` on any failed or implausible result. |
+| `kernel_types.py` | `NativeMeasurement`, `NativeQueryError`, `FixtureError`. Imports no CAD library, so the supervisor can share them. |
+| `native.py` | The direct OCP distance query. Raises `NativeQueryError` on any failed, invalid or implausible result. |
+| `worker.py` | The supervised CAD worker: spawn, JSON protocol, hard deadline, reaping. Imports no CAD library in the parent. |
 | `verify.py` | Scenario and result models, the verdict rules, the sweep and its campaign conclusion. |
-| `cli.py` | `verify` and `sweep` commands, text and JSON output, exit codes 0, 1 and 2. |
+| `doctor.py` | `arena doctor`: environment and the capabilities this build advertises, each checked by doing it once. |
+| `cli.py` | `verify`, `sweep` and `doctor` commands, text and JSON output, exit codes 0, 1 and 2. Queries go through the worker unless `--in-process` is given. |
 
 Migrate to the planned module tree in `docs/community-spec.md` section 12.2 only when Kiro needs those boundaries.
+
+## Agent package (`src/tolerance_arena/agents/`, optional runtime)
+
+Only the modules marked "runtime" import Strands, the OpenAI client or httpx2. A normal verifier command, a replay or a non-AI search imports none of them and needs no provider key. `tests/test_agent_isolation.py` scans the source to enforce that.
+
+| Module | Job |
+|---|---|
+| `budget.py` | The in-memory budget ledger for one phase: credits, model requests, tool dispatches, time, invocations. A shim for the ledger from the search issue. |
+| `gateway.py` | The only path from a model to the verifier. Takes raw JSON, validates it, charges the budget first, derives the outcome from stored verdicts. |
+| `schemas.py` | `FailureAnalysis` and the check on its cited ids and claims. |
+| `tools.py` (runtime) | The three domain tools as Strands tools. |
+| `factory.py` (runtime) | The restricted harness: no built-in tools, no session, skills or memory, domain prompt only. |
+| `provider.py` (runtime) | Groq through `OpenAIModel`, zero retries, and the request-admission hook. |
+| `analyst.py` (runtime) | One analyst run with a typed status. |
+| `record.py` (runtime) | The live-run record and the grid baseline it is compared with. |
+| `prompts/` | Reviewed domain prompts. No planted answer in any prompt. |
+
+Runtime tests live in `tests/agents/` and run through `scripts/check-agents.sh` (needs `uv sync --group agents`). Everything else under `tests/` runs without the runtime.
 
 ## Tests (`tests/`)
 

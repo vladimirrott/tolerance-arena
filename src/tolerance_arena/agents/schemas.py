@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: EUPL-1.2
+"""The typed result of the failure analyst, and the controller's check on what it claims (spec 8.6).
+
+Parsing a model answer into ``FailureAnalysis`` establishes its shape only. ``validate_analysis``
+then resolves every cited id against the ids the verifier produced and screens the prose for
+claims the evidence cannot back. The screen is a minimal guard on advisory text. The campaign
+outcome never comes from it: the gateway derives that from stored verdicts.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Collection
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StrictStr, StringConstraints, field_validator
+
+EvidenceId = Annotated[str, StringConstraints(strict=True, pattern=r"^res-[0-9a-f]{16}$")]
+NextAction = Literal["inspect_finding", "request_repair", "run_baseline", "stop"]
+
+
+class FailureAnalysis(BaseModel):
+    """What the analyst may say. It carries no verdict and no measurement field on purpose."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    summary: Annotated[StrictStr, Field(min_length=1, max_length=1000)]
+    evidence_ids: Annotated[list[EvidenceId], Field(max_length=8)]
+    suggested_next_action: NextAction
+
+    @field_validator("evidence_ids")
+    @classmethod
+    def _distinct(cls, ids: list[str]) -> list[str]:
+        if len(set(ids)) != len(ids):
+            raise ValueError("evidence ids must be distinct")
+        return ids
+
+
+class UnsupportedClaim(Exception):
+    """The analysis cites evidence that does not exist or claims more than the evidence shows."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+_CLAIM_PATTERNS = (
+    r"\b(?:continuous(?:ly)?|globally|universally)\s+safe\b",
+    r"\bsafe\s+(?:for|over|across|in)\s+(?:all|every|any|the\s+(?:whole|entire|full))\b",
+    r"\bno\s+failures?\s+(?:exists?|anywhere|at\s+all|can\s+occur)\b",
+    r"\bcannot\s+fail\b|\bnever\s+fails?\b|\bwill\s+never\s+fail\b",
+    r"\bguarantee[sd]?\b",
+    r"\boptim(?:al|um|ised|ized)\b",
+    r"\b(?:faster|quicker|more\s+efficient)\s+than\b",
+    r"\boutperform(?:s|ed)?\b",
+    r"\bbetter\s+than\s+(?:random\s+|grid\s+|numerical\s+|classical\s+)?"
+    r"(?:search|sampling|optimi[sz]ation)\b",
+    r"\bcertif(?:y|ies|ied|ication)\b",
+    r"\b(?:all|every)\s+(?:scenarios?|poses?|cases?|angles?)\s+(?:pass|passes|satisf(?:y|ies))\b",
+)
+_CLAIMS = re.compile("|".join(f"(?:{p})" for p in _CLAIM_PATTERNS), re.IGNORECASE)
+
+
+def validate_analysis(analysis: FailureAnalysis, allowed_ids: Collection[str]) -> None:
+    """Raise ``UnsupportedClaim`` unless every cited id is known and the prose stays in scope."""
+    unknown = [i for i in analysis.evidence_ids if i not in allowed_ids]
+    if unknown:
+        raise UnsupportedClaim(
+            "unknown_evidence_id", f"cited ids that no verifier result carries: {unknown}"
+        )
+    if analysis.suggested_next_action == "inspect_finding" and not analysis.evidence_ids:
+        raise UnsupportedClaim("no_evidence_cited", "inspect_finding needs a cited result id")
+    match = _CLAIMS.search(analysis.summary)
+    if match:
+        raise UnsupportedClaim(
+            "unsupported_claim", f"the summary claims more than a sampled measurement: {match[0]!r}"
+        )

@@ -14,7 +14,7 @@ inclusion: always
 
 ## Later milestones (not in B0)
 
-NumPy and SciPy for sampling and search, NetworkX for the joint graph, FastAPI and Uvicorn for the local API, React with Three.js for the viewer, `strands-harness` 0.6.0 with `strands-agents` 1.68.0 as candidate pins for the agent runtime.
+NumPy and SciPy for sampling and search, NetworkX for the joint graph, FastAPI and Uvicorn for the local API, React with Three.js for the viewer, `strands-harness` 0.6.0 with `strands-agents[openai]` 1.68.0 for the agent runtime. Both pins resolved and installed on 2026-11-28 in the optional dependency group `agents` (`uv sync --group agents`); no normal command imports them.
 
 ## LLM provider: Groq (owner decision, 2026-11-28)
 

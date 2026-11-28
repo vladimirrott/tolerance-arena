@@ -1,0 +1,274 @@
+# SPDX-License-Identifier: EUPL-1.2
+"""The typed gateway between a model's tool calls and the verifier (spec sections 8.4 and 8.5).
+
+Each tool takes the raw JSON value the model produced. Nothing is coerced and no annotation is
+trusted: the gateway checks keys, types, cardinality and the fixture bounds itself, charges the
+budget before it does any work, and returns plain JSON. A measured number can only come from
+``verify.evaluate``. The campaign outcome is derived here from stored verdicts, never from text
+the model wrote.
+
+``search_failure`` (needs the search issue) and ``propose_revision`` (needs the repair issue) are
+not implemented here yet; ``describe_problem`` lists no supported search methods until they are.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import threading
+from typing import Any
+
+from tolerance_arena import verify as v
+from tolerance_arena.agents.budget import Budget, BudgetExhausted
+from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
+
+MAX_RESULT_BYTES = 16 * 1024
+_SCENARIO_KEYS = frozenset({"angle_deg", "offset_mm"})
+
+
+class ToolRejected(Exception):
+    """A tool call the gateway refused. ``code`` is stable; ``message`` is safe to show a model."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def result_id(scenario: v.Scenario) -> str:
+    """A stable id for the scenario. ``+ 0.0`` folds -0.0 into 0.0 so one pose has one id."""
+    canonical = json.dumps(
+        {"angle_deg": scenario.angle_deg + 0.0, "offset_mm": scenario.offset_mm + 0.0},
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return "res-" + hashlib.sha256(canonical.encode()).hexdigest()[:16]
+
+
+def _payload_hash(raw: object) -> str:
+    try:
+        text = json.dumps(raw, sort_keys=True, separators=(",", ":"), default=repr)
+    except (TypeError, ValueError):
+        text = repr(raw)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+class Gateway:
+    """The only path from a model to the verifier. One instance serves one phase."""
+
+    def __init__(self, *, budget: Budget, measure: v.MeasureFn) -> None:
+        self._budget = budget
+        self._measure = measure
+        self._lock = threading.RLock()
+        self._results: dict[str, v.ClearanceResult] = {}
+        self._deliveries: dict[str, tuple[str, dict[str, Any]]] = {}
+
+    @property
+    def budget(self) -> Budget:
+        return self._budget
+
+    # --- shared helpers -----------------------------------------------------------------------
+
+    def _charge_dispatch(self) -> None:
+        try:
+            self._budget.charge_tool_dispatch()
+        except BudgetExhausted as exc:
+            raise ToolRejected("budget_exhausted", f"{exc.resource} exhausted") from exc
+
+    @staticmethod
+    def _bounded(payload: dict[str, Any]) -> dict[str, Any]:
+        size = len(json.dumps(payload, allow_nan=False, separators=(",", ":")).encode())
+        if size > MAX_RESULT_BYTES:
+            raise ToolRejected(
+                "result_too_large", f"the result is {size} bytes; the limit is {MAX_RESULT_BYTES}"
+            )
+        return payload
+
+    @staticmethod
+    def _exact_keys(raw: object, keys: frozenset[str], tool: str) -> dict[str, Any]:
+        if type(raw) is not dict:
+            raise ToolRejected("invalid_request", f"{tool} takes a JSON object")
+        unknown = sorted(set(raw) - keys)
+        missing = sorted(keys - set(raw))
+        if unknown or missing:
+            raise ToolRejected(
+                "invalid_request",
+                f"{tool} arguments: unknown {unknown or 'none'}, missing {missing or 'none'}",
+            )
+        return raw
+
+    # --- describe_problem ---------------------------------------------------------------------
+
+    def describe_problem(self, raw: object) -> dict[str, Any]:
+        self._charge_dispatch()
+        self._exact_keys(raw, frozenset(), "describe_problem")
+        return self._bounded(
+            {
+                "fixture": "rotating_pin_v1",
+                "units": {"angle": "degrees", "length": "millimetres"},
+                "parameters": {
+                    "angle_deg": {
+                        "range": list(ANGLE_RANGE_DEG),
+                        "meaning": "arm angle of the pin",
+                    },
+                    "offset_mm": {
+                        "range": list(OFFSET_RANGE_MM),
+                        "meaning": "radial shift of the obstacle from its nominal position",
+                    },
+                },
+                "requirement": {
+                    "minimum_clearance_mm": v.MINIMUM_CLEARANCE_MM,
+                    "checked_pair": list(v.CHECKED_PAIR),
+                    "meaning": "surface-to-surface gap, in millimetres, at least this large",
+                },
+                "supported_search_methods": [],
+                "budget": self._budget.snapshot(),
+            }
+        )
+
+    # --- evaluate_scenarios -------------------------------------------------------------------
+
+    def evaluate_scenarios(self, raw: object, *, request_id: str | None = None) -> dict[str, Any]:
+        """Measure 1 to 8 scenarios. ``request_id`` is application-issued, never model-issued."""
+        digest = _payload_hash(raw)
+        with self._lock:
+            if request_id is not None and request_id in self._deliveries:
+                recorded_digest, recorded = self._deliveries[request_id]
+                if recorded_digest != digest:
+                    self._charge_dispatch()
+                    raise ToolRejected(
+                        "request_id_conflict", f"request {request_id} was used with other arguments"
+                    )
+                return copy.deepcopy(recorded)  # a retried delivery: no new work, no new debit
+            self._charge_dispatch()
+            batch = self._batch(raw)
+            try:
+                self._budget.reserve_credits(len(batch))
+            except BudgetExhausted as exc:
+                raise ToolRejected("budget_exhausted", f"{exc.resource} exhausted") from exc
+            output = self._bounded(
+                {
+                    "results": [self._one(index, item) for index, item in enumerate(batch)],
+                    "budget": self._budget.snapshot(),
+                }
+            )
+            if request_id is not None:
+                self._deliveries[request_id] = (digest, copy.deepcopy(output))
+            return output
+
+    def _batch(self, raw: object) -> list[object]:
+        body = self._exact_keys(raw, frozenset({"scenarios"}), "evaluate_scenarios")
+        scenarios = body["scenarios"]
+        limit = self._budget.limits.max_batch
+        if type(scenarios) is not list:
+            raise ToolRejected("invalid_request", "scenarios must be a list")
+        if not 1 <= len(scenarios) <= limit:
+            raise ToolRejected(
+                "invalid_request", f"send 1 to {limit} scenarios, not {len(scenarios)}"
+            )
+        return scenarios
+
+    def _one(self, index: int, item: object) -> dict[str, Any]:
+        try:
+            scenario = self._scenario(item)
+        except v.InvalidScenario as exc:
+            self._budget.note_invalid_proposal()
+            return {"index": index, "status": "invalid", "problem": str(exc)}
+        key = result_id(scenario)
+        known = self._results.get(key)
+        if known is not None and known.minimum_distance_mm is not None:
+            self._budget.note_cache_hit()
+            return self._summary(index, key, known, cache_hit=True)
+        self._budget.note_native_call()
+        result = v.evaluate(scenario, self._measure)
+        self._results[key] = result
+        return self._summary(index, key, result, cache_hit=False)
+
+    @staticmethod
+    def _scenario(item: object) -> v.Scenario:
+        if type(item) is not dict or set(item) != _SCENARIO_KEYS:
+            raise v.InvalidScenario("a scenario is an object with exactly angle_deg and offset_mm")
+        return v.validate_scenario(item["angle_deg"], item["offset_mm"])
+
+    @staticmethod
+    def _summary(index: int, key: str, result: v.ClearanceResult, *, cache_hit: bool):
+        return {
+            "index": index,
+            "status": "evaluated",
+            "result_id": key,
+            "angle_deg": result.scenario.angle_deg,
+            "offset_mm": result.scenario.offset_mm,
+            "verdict": result.requirement_verdict,
+            "reason_codes": list(result.reason_codes),
+            "gap_mm": result.minimum_distance_mm,
+            "minimum_clearance_mm": result.minimum_clearance_mm,
+            "native_error": result.native_error,
+            "cache_hit": cache_hit,
+        }
+
+    # --- read_evidence ------------------------------------------------------------------------
+
+    def read_evidence(self, raw: object) -> dict[str, Any]:
+        self._charge_dispatch()
+        body = self._exact_keys(raw, frozenset({"ids"}), "read_evidence")
+        ids = body["ids"]
+        if type(ids) is not list or not 1 <= len(ids) <= 8:
+            raise ToolRejected("invalid_request", "ids must be a list of 1 to 8 strings")
+        if any(type(i) is not str for i in ids):
+            raise ToolRejected("invalid_request", "every id must be a string")
+        with self._lock:
+            evidence = [self._evidence(i) for i in ids]
+        return self._bounded({"evidence": evidence})
+
+    def _evidence(self, key: str) -> dict[str, Any]:
+        result = self._results.get(key)
+        if result is None:
+            return {"id": key[:64], "status": "not_found"}
+        return {
+            "id": key,
+            "status": "found",
+            "scenario": {
+                "angle_deg": result.scenario.angle_deg,
+                "offset_mm": result.scenario.offset_mm,
+            },
+            "verdict": result.requirement_verdict,
+            "reason_codes": list(result.reason_codes),
+            "gap_mm": result.minimum_distance_mm,
+            "relation": result.relation,
+            "native_error": result.native_error,
+            "provenance": {
+                "checked_pair": list(result.checked_pair),
+                "minimum_clearance_mm": result.minimum_clearance_mm,
+                "oracle_tolerance_mm": result.settings.oracle_tolerance_mm,
+                "ambiguity_band_mm": result.settings.ambiguity_band_mm,
+            },
+        }
+
+    # --- what the controller reads ------------------------------------------------------------
+
+    def evidence_ids(self) -> frozenset[str]:
+        """Every result id this workflow measured. The allowlist a cited id is checked against."""
+        with self._lock:
+            return frozenset(self._results)
+
+    def measured(self) -> tuple[dict[str, Any], ...]:
+        """The stored results as plain rows, sorted by id, for the run record."""
+        with self._lock:
+            return tuple(
+                {
+                    "result_id": key,
+                    "angle_deg": result.scenario.angle_deg,
+                    "offset_mm": result.scenario.offset_mm,
+                    "verdict": result.requirement_verdict,
+                    "gap_mm": result.minimum_distance_mm,
+                }
+                for key, result in sorted(self._results.items())
+            )
+
+    def outcome(self) -> v.Conclusion:
+        """The campaign outcome, derived from stored verdicts. Nothing measured is never a pass."""
+        with self._lock:
+            verdicts = [r.requirement_verdict for r in self._results.values()]
+        if not verdicts:
+            return "inconclusive"
+        return v.aggregate_conclusion(verdicts)

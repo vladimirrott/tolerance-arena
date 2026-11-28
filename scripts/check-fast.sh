@@ -17,8 +17,10 @@ echo "== ruff check =="
 echo "== ruff format --check =="
 "$RUFF" format --check . || { echo "!! ruff format check failed" >&2; exit 1; }
 
-echo "== pytest -m 'not native' =="
-out="$(timeout --kill-after=10 600 "$PY" -m pytest -m 'not native' -q -p no:cacheprovider 2>&1)"
+# tests/agents needs the optional Strands runtime and has its own gate (check-agents.sh), so it is
+# ignored here: a collection error from a missing optional package must not look like a red suite.
+echo "== pytest -m 'not native and not agents' =="
+out="$(timeout --kill-after=10 600 "$PY" -m pytest -m 'not native and not agents' --ignore=tests/agents -q -p no:cacheprovider 2>&1)"
 rc=$?
 printf '%s\n' "$out"
 [ "$rc" -eq 0 ] || { echo "!! pytest exited $rc" >&2; exit 1; }

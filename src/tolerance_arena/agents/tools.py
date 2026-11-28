@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: EUPL-1.2
+"""The domain tools as Strands tools (spec 8.4). Needs the optional agent runtime.
+
+Each tool is a ``PythonAgentTool`` over one gateway method. A hand-written tool spec and the raw
+``tool_use["input"]`` keep the model's JSON away from any coercion: the gateway checks every key
+and type itself. A refused call comes back as an error result with a stable code. An unexpected
+failure comes back as ``internal_error`` with no exception text, because the text may name a path
+or a value that must not reach a provider.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Callable
+from typing import Any
+
+from strands.tools.tools import PythonAgentTool
+
+from tolerance_arena.agents.budget import BudgetLimits
+from tolerance_arena.agents.gateway import Gateway, ToolRejected
+from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
+
+_log = logging.getLogger(__name__)
+_MAX_BATCH = BudgetLimits().max_batch
+
+
+def _result(tool_use_id: str, status: str, text: str) -> dict[str, Any]:
+    return {"toolUseId": tool_use_id, "status": status, "content": [{"text": text}]}
+
+
+def _adapter(handler: Callable[[object], dict[str, Any]]) -> Callable[..., dict[str, Any]]:
+    def call(tool_use: dict[str, Any], **_invocation_state: Any) -> dict[str, Any]:
+        tool_use_id = str(tool_use.get("toolUseId", ""))
+        try:
+            payload = handler(tool_use.get("input"))
+        except ToolRejected as exc:
+            return _result(tool_use_id, "error", f"{exc.code}: {exc}")
+        except Exception:
+            _log.exception("tool %s failed", tool_use.get("name"))
+            return _result(
+                tool_use_id, "error", "internal_error: the tool failed and nothing was measured"
+            )
+        return _result(
+            tool_use_id, "success", json.dumps(payload, allow_nan=False, separators=(",", ":"))
+        )
+
+    return call
+
+
+def _spec(name: str, description: str, schema: dict[str, Any]) -> dict[str, Any]:
+    return {"name": name, "description": description, "inputSchema": {"json": schema}}
+
+
+def _specs() -> dict[str, dict[str, Any]]:
+    scenario = {
+        "type": "object",
+        "properties": {
+            "angle_deg": {
+                "type": "number",
+                "minimum": ANGLE_RANGE_DEG[0],
+                "maximum": ANGLE_RANGE_DEG[1],
+                "description": "Arm angle of the pin in degrees.",
+            },
+            "offset_mm": {
+                "type": "number",
+                "minimum": OFFSET_RANGE_MM[0],
+                "maximum": OFFSET_RANGE_MM[1],
+                "description": "Radial shift of the obstacle in millimetres.",
+            },
+        },
+        "required": ["angle_deg", "offset_mm"],
+        "additionalProperties": False,
+    }
+    return {
+        "describe_problem": _spec(
+            "describe_problem",
+            "Read the fixture: units, parameter bounds, the clearance requirement and the "
+            "remaining budget. Takes no arguments.",
+            {"type": "object", "properties": {}, "additionalProperties": False},
+        ),
+        "evaluate_scenarios": _spec(
+            "evaluate_scenarios",
+            f"Measure 1 to {_MAX_BATCH} scenarios with the CAD verifier. Each scenario costs one "
+            "evaluation credit, including invalid ones. Returns a result id and the measured gap "
+            "for each. Only these measured values count as engineering facts.",
+            {
+                "type": "object",
+                "properties": {
+                    "scenarios": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": _MAX_BATCH,
+                        "items": scenario,
+                    }
+                },
+                "required": ["scenarios"],
+                "additionalProperties": False,
+            },
+        ),
+        "read_evidence": _spec(
+            "read_evidence",
+            "Read stored results by result id (at most 8). Only ids returned by "
+            "evaluate_scenarios in this run exist.",
+            {
+                "type": "object",
+                "properties": {
+                    "ids": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "items": {"type": "string"},
+                    }
+                },
+                "required": ["ids"],
+                "additionalProperties": False,
+            },
+        ),
+    }
+
+
+def build_domain_tools(gateway: Gateway) -> list[PythonAgentTool]:
+    """The three tools of the failure analyst, bound to one gateway."""
+    specs = _specs()
+    handlers: dict[str, Callable[[object], dict[str, Any]]] = {
+        "describe_problem": gateway.describe_problem,
+        "evaluate_scenarios": gateway.evaluate_scenarios,
+        "read_evidence": gateway.read_evidence,
+    }
+    return [
+        PythonAgentTool(name, specs[name], _adapter(handler)) for name, handler in handlers.items()
+    ]

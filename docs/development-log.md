@@ -56,3 +56,28 @@ Everything after B0: H0, M0 to M7, the Kiro-native review, hooks, and the Strand
 - The owner asked for a distinctive interface. Research found Cloudscape (open design system) and the usual signs of generated interfaces (gradients, Inter, glass, identical cards, invented metrics). Three GitHub skills were considered. Two were dropped: one is a single file last updated in 2025 and one targets marketing pages. `h3nryprod01/design-taste` fits an application screen. Its files were read, scanned for shell and network instructions (none) and installed at user level, byte-identical, pinned to commit `3218793`, markdown only. They are not part of this repository, which keeps `.kiro` as the only instruction tree.
 - `.kiro/steering/design.md` carries the rules for Kiro, loaded only for `web/**/*`. A contract test checks its front matter and the invariants; deleting one invariant made the test fail.
 - Issue #26 (design system and motion) was added with a native blocker on #11, and #11 and #17 were amended. The scrubbing latency over HTTP is unmeasured; the steering file says so.
+
+### Claude-owned issues 3 and 4, 2026-11-28
+
+The owner approved the Claude-owned work that no Kiro step blocks. Claude Code did all of it. No Kiro feature ran, and the `.kiro` files touched here (`design.md`, `structure.md`) were written without opening Kiro.
+
+**Issue 3, worker and doctor.** Tests first, each watched failing for its stated reason, then the code.
+
+- Added `kernel_types.py` so the supervisor shares `NativeMeasurement` and the error types without importing a CAD library. A test runs a clean interpreter and checks that importing `worker` loads neither `build123d` nor `OCP`, with a positive control that importing `native` loads both.
+- Built the supervisor in three parts: the JSON protocol and strict reply validation, the child loop, and the parent with its reaper. The mutation harness got 38 worker mutants.
+- The first real-kernel crash test returned `worker_protocol_error` where `worker_crashed` was right. The cause was `is_alive()` lagging behind a multi-threaded OCCT exit (see the defects in `docs/progress.md`). Classifying by the exception `recv_bytes` raised fixed it.
+- A probe of invalid solids showed OCCT returning finite gaps. The adapter now refuses them, and `tests/test_relations.py` pins the five relation fixtures against the real kernel.
+- `arena doctor` checks four capabilities by doing each once. Its tests include seven negative controls (a wrong kernel gap, an invalid shape given a number, a wrong reason code, a lying worker, a worker that keeps its process, no process to stop, a worker that restarts and answers wrongly).
+- Flakiness check: the worker tests ran green six times idle and twice under twelve busy loops.
+- A check of leftovers used `pgrep -f` twice, and both times the search matched its own shell. Exact command-line and `/proc/<pid>/exe` matches gave zero leftovers.
+
+**Issue 4, analyst.** Strands read from the installed 1.68.0 source, not from memory.
+
+- Installed the two pinned packages in a scratch environment first. Both resolved. `strands-agents` does not pull `openai` unless the `openai` extra is named, and the OpenAI client 3.60.0 uses `httpx2`, which changed the request-hook types.
+- Tools are hand-written `PythonAgentTool`s so the model's JSON reaches the gateway without coercion.
+- A fake httpx2 transport counts the requests that really reach the wire. That is where the "fifth request is refused" claim is proved, not in the agent loop's own events.
+- Two expectations were wrong and the run said so: the structured-output tool call ends the loop (stop reason `tool_use`, one request fewer than I had scripted), and the SDK turn cap of 4 fires before the admission cap. Tests now cover both caps separately.
+- Mutation harness: 93 agent mutants, each run against its own test scope with `--python` choosing an interpreter that has the agents group. The first run kept 2 survivors (one replaced as wrong, one proved equivalent and removed) and the last kept 3 more, each fixed with a test and killed on rerun. Every mutant is killed in its latest run.
+- `scripts/analyst_live_run.py` is written and its two refusal paths ran (no runtime, no key). It has not made a live call.
+
+**Honest status.** #3 meets its acceptance criteria. #4 does not: the live run, the two-model comparison and the recorded trace still wait for the owner's key.

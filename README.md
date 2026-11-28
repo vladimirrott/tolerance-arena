@@ -23,6 +23,8 @@ uv sync
 
 Write negative values with an equals sign (`--offset-mm=-1.2`). The nominal pose measures a 2.0 mm gap and exits 0. At 45 degrees with the obstacle shifted 1.2 mm toward the origin the gap is 0.8 mm and the command exits 1. The coarse sweep above samples 0, 30, 60 and 90 degrees, reports `no_failure_found`, and says it covers only those grid points. Add 45 degrees to the list and the sweep finds the violation.
 
+Every kernel query runs in a separate worker process with a 10 s deadline. A crash or a hang gives exit 2 and a `worker_*` reason code, never a verdict. `--in-process` skips the worker. `arena doctor` prints the environment and checks each capability this build advertises by doing it once: a kernel query, a failed-query report, a worker round trip and a worker restart after `SIGKILL`.
+
 Exit status: 0 for `satisfied` or `no_failure_found`, 1 for `violated` or `failure_found`, 2 for everything else (invalid input, a failed query, `indeterminate`, `inconclusive`, an unexpected error).
 
 ## Check it
@@ -38,7 +40,7 @@ bash scripts/check-geometry.sh   # the tests that run the real OCCT kernel, unde
 
 ## Project layout
 
-- `src/tolerance_arena/`: `oracle.py` (formula), `fixture.py` (solids), `native.py` (kernel query), `verify.py` (verdict rules and sweep), `cli.py`.
+- `src/tolerance_arena/`: `oracle.py` (formula), `fixture.py` (solids), `native.py` (kernel query), `worker.py` (supervised CAD process), `verify.py` (verdict rules and sweep), `doctor.py` (capability check), `cli.py`.
 - `.kiro/`: steering files and the `clearance-verifier` spec (requirements, design, tasks). `AGENTS.md` indexes them.
 - `docs/community-spec.md`: the specification this work follows. `docs/progress.md`, `docs/development-log.md` and `docs/KIRO_USAGE.md`: the honest record.
 

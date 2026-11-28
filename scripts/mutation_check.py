@@ -27,6 +27,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ADDRESS_SPACE_BYTES = 10 << 30
 RUN_TIMEOUT_S = 300
+# Test scopes for the agent-layer mutants: plain-Python layers, then those plus the Strands runtime.
+AGENT_FAST = (
+    "tests/test_agent_budget.py",
+    "tests/test_agent_gateway.py",
+    "tests/test_agent_schemas.py",
+)
+AGENT_ALL = (*AGENT_FAST, "tests/agents")
+AGENT_ISOLATION = ("tests/test_agent_isolation.py", "tests/agents/test_isolation.py")
 
 
 @dataclass(frozen=True)
@@ -36,6 +44,7 @@ class Mutant:
     old: str
     new: str
     note: str
+    scope: tuple[str, ...] = ("tests",)  # test paths this mutant is run against
 
 
 MUTANTS = [
@@ -560,18 +569,854 @@ MUTANTS = [
         "message size limit not validated",
     ),
     Mutant(
-        "N07",
+        "N08",
         "src/tolerance_arena/native.py",
         "if not _is_valid(label, shape):",
         "if False:",
         "invalid shape accepted",
     ),
     Mutant(
-        "N08",
+        "N09",
         "src/tolerance_arena/native.py",
         'raise NativeQueryError("kernel_exception", detail) from exc',
         'raise NativeQueryError("invalid_shape", detail) from exc',
         "a failing validity check reads as an invalid shape",
+    ),
+    Mutant(
+        "D01",
+        "src/tolerance_arena/doctor.py",
+        'return bool(self.capabilities) and all(c.status == "ok" for c in self.capabilities)',
+        'return all(c.status == "ok" for c in self.capabilities)',
+        "an empty report reads as ok",
+    ),
+    Mutant(
+        "D02",
+        "src/tolerance_arena/doctor.py",
+        "except Exception as exc:",
+        "except ZeroDivisionError as exc:",
+        "a check that raises crashes the doctor",
+    ),
+    Mutant(
+        "D03",
+        "src/tolerance_arena/doctor.py",
+        "ok = difference <= v.ORACLE_TOLERANCE_MM  # a NaN difference compares false",
+        "ok = True",
+        "a wrong kernel gap reads as ok",
+    ),
+    Mutant(
+        "D04",
+        "src/tolerance_arena/doctor.py",
+        "if exc.reason_code != expected:",
+        "if False:",
+        "a wrong reason code reads as ok",
+    ),
+    Mutant(
+        "D05",
+        "src/tolerance_arena/doctor.py",
+        'problems.append(f"{expected}: answered with a distance")',
+        "pass",
+        "a distance for an invalid shape reads as ok",
+    ),
+    Mutant(
+        "D06",
+        "src/tolerance_arena/doctor.py",
+        "restarted = worker.pid not in (None, before) and worker.generation > generation",
+        "restarted = True",
+        "no fresh process still reads as recovered",
+    ),
+    Mutant(
+        "D07",
+        "src/tolerance_arena/doctor.py",
+        "if before is None:",
+        "if False:",
+        "a missing worker process is not reported",
+    ),
+    Mutant(
+        "D08",
+        "src/tolerance_arena/doctor.py",
+        "agrees = abs(measurement.distance_mm - reference) <= v.ORACLE_TOLERANCE_MM",
+        "agrees = True",
+        "a wrong answer after recovery reads as ok",
+    ),
+    Mutant(
+        "D09",
+        "src/tolerance_arena/doctor.py",
+        "return Outcome(difference <= v.ORACLE_TOLERANCE_MM, detail, measured)",
+        "return Outcome(True, detail, measured)",
+        "a wrong worker answer reads as ok",
+    ),
+    Mutant(
+        "C09",
+        "src/tolerance_arena/cli.py",
+        "with CadWorker() as worker:\n        return _check(args, worker.measure)",
+        "return _check(args, v.measure_scenario)",
+        "verify and sweep skip the worker by default",
+    ),
+    Mutant(
+        "C10",
+        "src/tolerance_arena/cli.py",
+        "if args.in_process:\n        return _check(args, v.measure_scenario)",
+        "if False:\n        return _check(args, v.measure_scenario)",
+        "--in-process is ignored",
+    ),
+    Mutant(
+        "C11",
+        "src/tolerance_arena/cli.py",
+        "return 0 if report.ok else FAIL_CLOSED",
+        "return 0",
+        "doctor always exits 0",
+    ),
+    Mutant(
+        "C12",
+        "src/tolerance_arena/cli.py",
+        "report = doctor.build_report(doctor.default_capabilities(worker))",
+        "report = doctor.build_report([])",
+        "doctor checks nothing by default",
+    ),
+    # agent layer (issue 4): budget, gateway, schemas, tools, factory, provider
+    Mutant(
+        "AGB01",
+        "src/tolerance_arena/agents/budget.py",
+        "if self._used[resource] + amount > limit:",
+        "if self._used[resource] + amount >= limit:",
+        "limit reached one early",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGB02",
+        "src/tolerance_arena/agents/budget.py",
+        "if self._used[resource] + amount > limit:",
+        "if self._used[resource] > limit:",
+        "reservation ignores its size",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGB03",
+        "src/tolerance_arena/agents/budget.py",
+        "            self._check_time_locked()\n            limit = getattr(self.limits, resource)\n",
+        "            limit = getattr(self.limits, resource)\n",
+        "spending ignores the clock",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGB04",
+        "src/tolerance_arena/agents/budget.py",
+        "if isinstance(amount, bool) or not isinstance(amount, int) or amount < 1:",
+        "if amount < 1:",
+        "credit request accepts a bool or a float",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGB05",
+        "src/tolerance_arena/agents/budget.py",
+        "if isinstance(value, bool) or not isinstance(value, int) or value < 1:",
+        "if value < 1:",
+        "limit accepts a bool or a float",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGB06",
+        "src/tolerance_arena/agents/budget.py",
+        "if not math.isfinite(seconds) or seconds <= 0:",
+        "if seconds <= 0:",
+        "time limit accepts inf or NaN",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGB07",
+        "src/tolerance_arena/agents/budget.py",
+        '"requested_evaluations": self._used["evaluation_credits"],',
+        '"requested_evaluations": 0,',
+        "requested evaluations never counted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGB08",
+        "src/tolerance_arena/agents/budget.py",
+        "    def check_time(self) -> None:\n        with self._lock:\n            self._check_time_locked()\n",
+        "    def check_time(self) -> None:\n        return None\n",
+        "check_time never raises",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG01",
+        "src/tolerance_arena/agents/gateway.py",
+        "            self._charge_dispatch()\n            batch = self._batch(raw)\n",
+        "            batch = self._batch(raw)\n",
+        "evaluate_scenarios is not charged a dispatch",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG02",
+        "src/tolerance_arena/agents/gateway.py",
+        '        self._charge_dispatch()\n        self._exact_keys(raw, frozenset(), "describe_problem")',
+        '        self._exact_keys(raw, frozenset(), "describe_problem")',
+        "describe_problem is not charged a dispatch",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG03",
+        "src/tolerance_arena/agents/gateway.py",
+        '        self._charge_dispatch()\n        body = self._exact_keys(raw, frozenset({"ids"}), "read_evidence")',
+        '        body = self._exact_keys(raw, frozenset({"ids"}), "read_evidence")',
+        "read_evidence is not charged a dispatch",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG04",
+        "src/tolerance_arena/agents/gateway.py",
+        "if not 1 <= len(scenarios) <= limit:",
+        "if not len(scenarios) <= limit:",
+        "an empty batch is accepted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG05",
+        "src/tolerance_arena/agents/gateway.py",
+        "if not 1 <= len(scenarios) <= limit:",
+        "if not 1 <= len(scenarios):",
+        "an oversized batch is accepted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG06",
+        "src/tolerance_arena/agents/gateway.py",
+        "self._budget.reserve_credits(len(batch))",
+        "self._budget.reserve_credits(1)",
+        "a batch reserves one credit, not its size",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG07",
+        "src/tolerance_arena/agents/gateway.py",
+        "            self._budget.note_invalid_proposal()\n",
+        "            pass\n",
+        "invalid proposals not counted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG08",
+        "src/tolerance_arena/agents/gateway.py",
+        "            self._budget.note_cache_hit()\n",
+        "            pass\n",
+        "cache hits not counted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG09",
+        "src/tolerance_arena/agents/gateway.py",
+        "if known is not None and known.minimum_distance_mm is not None:",
+        "if known is not None:",
+        "a failed query is served from the cache",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG10",
+        "src/tolerance_arena/agents/gateway.py",
+        "        self._budget.note_native_call()\n",
+        "        pass\n",
+        "native calls not counted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG11",
+        "src/tolerance_arena/agents/gateway.py",
+        '"offset_mm": scenario.offset_mm + 0.0',
+        '"offset_mm": scenario.offset_mm',
+        "-0.0 and 0.0 get two ids",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG12",
+        "src/tolerance_arena/agents/gateway.py",
+        "if recorded_digest != digest:",
+        "if False:",
+        "same request id with other arguments replays",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG13",
+        "src/tolerance_arena/agents/gateway.py",
+        "if request_id is not None and request_id in self._deliveries:",
+        "if False:",
+        "a retried delivery is charged again",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG14",
+        "src/tolerance_arena/agents/gateway.py",
+        "if size > MAX_RESULT_BYTES:",
+        "if size > 10 * MAX_RESULT_BYTES:",
+        "result size cap raised tenfold",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG15",
+        "src/tolerance_arena/agents/gateway.py",
+        "        if unknown or missing:\n",
+        "        if missing:\n",
+        "unknown argument keys accepted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG16",
+        "src/tolerance_arena/agents/gateway.py",
+        '        if result is None:\n            return {"id": key[:64], "status": "not_found"}',
+        '        if False:\n            return {"id": key[:64], "status": "not_found"}',
+        "an unknown id is not reported as not_found",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG17",
+        "src/tolerance_arena/agents/gateway.py",
+        '        if not verdicts:\n            return "inconclusive"',
+        '        if not verdicts:\n            return "no_failure_found"',
+        "nothing measured reads as a clean run",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG18",
+        "src/tolerance_arena/agents/gateway.py",
+        "or not 1 <= len(ids) <= 8:",
+        "or not 1 <= len(ids) <= 80:",
+        "evidence id cap raised",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG19",
+        "src/tolerance_arena/agents/gateway.py",
+        "        if any(type(i) is not str for i in ids):\n",
+        "        if False:\n",
+        "non-string ids accepted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGG20",
+        "src/tolerance_arena/agents/gateway.py",
+        "if type(item) is not dict or set(item) != _SCENARIO_KEYS:",
+        "if type(item) is not dict:",
+        "scenario keys unchecked",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS01",
+        "src/tolerance_arena/agents/schemas.py",
+        "Field(min_length=1, max_length=1000)",
+        "Field(min_length=1, max_length=10000)",
+        "summary cap raised",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS02",
+        "src/tolerance_arena/agents/schemas.py",
+        "Field(max_length=8)",
+        "Field(max_length=80)",
+        "evidence id cap raised",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS03",
+        "src/tolerance_arena/agents/schemas.py",
+        "        if len(set(ids)) != len(ids):\n",
+        "        if False:\n",
+        "duplicate evidence ids accepted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS04",
+        "src/tolerance_arena/agents/schemas.py",
+        'pattern=r"^res-[0-9a-f]{16}$"',
+        'pattern=r"res-[0-9a-f]{16}"',
+        "evidence id pattern unanchored",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS05",
+        "src/tolerance_arena/agents/schemas.py",
+        "    if unknown:\n",
+        "    if False:\n",
+        "unknown cited ids accepted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS06",
+        "src/tolerance_arena/agents/schemas.py",
+        'if analysis.suggested_next_action == "inspect_finding" and not analysis.evidence_ids:',
+        "if False:",
+        "inspect_finding without evidence accepted",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS07",
+        "src/tolerance_arena/agents/schemas.py",
+        "    if match:\n",
+        "    if False:\n",
+        "claim screen switched off",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS08",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\b(?:continuous(?:ly)?|globally|universally)\\s+safe\\b",\n',
+        "",
+        "claim screen lets 'continuously safe' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS09",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\bsafe\\s+(?:for|over|across|in)\\s+(?:all|every|any|the\\s+(?:whole|entire|full))\\b",\n',
+        "",
+        "claim screen lets 'safe for every ...' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS10",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\bno\\s+failures?\\s+(?:exists?|anywhere|at\\s+all|can\\s+occur)\\b",\n',
+        "",
+        "claim screen lets 'no failure exists' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS11",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\bcannot\\s+fail\\b|\\bnever\\s+fails?\\b|\\bwill\\s+never\\s+fail\\b",\n',
+        "",
+        "claim screen lets 'cannot fail' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS12",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\bguarantee[sd]?\\b",\n',
+        "",
+        "claim screen lets 'guaranteed' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS13",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\boptim(?:al|um|ised|ized)\\b",\n',
+        "",
+        "claim screen lets 'optimal' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS14",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\b(?:faster|quicker|more\\s+efficient)\\s+than\\b",\n',
+        "",
+        "claim screen lets 'faster than' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS15",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\boutperform(?:s|ed)?\\b",\n',
+        "",
+        "claim screen lets 'outperforms' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS16",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\bbetter\\s+than\\s+(?:random\\s+|grid\\s+|numerical\\s+|classical\\s+)?"\n    r"(?:search|sampling|optimi[sz]ation)\\b",\n',
+        "",
+        "claim screen lets 'better than ... search' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS17",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\bcertif(?:y|ies|ied|ication)\\b",\n',
+        "",
+        "claim screen lets 'certified' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGS18",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\b(?:all|every)\\s+(?:scenarios?|poses?|cases?|angles?)\\s+(?:pass|passes|satisf(?:y|ies))\\b",\n',
+        "",
+        "claim screen lets 'all scenarios pass' through",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGT01",
+        "src/tolerance_arena/agents/tools.py",
+        "        except Exception:\n            _log.exception",
+        "        except ZeroDivisionError:\n            _log.exception",
+        "an unexpected tool failure escapes the adapter",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGT02",
+        "src/tolerance_arena/agents/tools.py",
+        'return _result(tool_use_id, "error", f"{exc.code}: {exc}")',
+        'return _result(tool_use_id, "success", f"{exc.code}: {exc}")',
+        "a refused call reports success",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGT03",
+        "src/tolerance_arena/agents/tools.py",
+        '"maxItems": _MAX_BATCH,',
+        '"maxItems": 80,',
+        "declared batch cap raised",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGT04",
+        "src/tolerance_arena/agents/tools.py",
+        '"minimum": ANGLE_RANGE_DEG[0],',
+        '"minimum": -90,',
+        "declared angle bound widened",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGT05",
+        "src/tolerance_arena/agents/tools.py",
+        '        except Exception:\n            _log.exception("tool %s failed", tool_use.get("name"))\n            return _result(\n                tool_use_id, "error", "internal_error: the tool failed and nothing was measured"\n            )\n',
+        '        except Exception as exc:\n            _log.exception("tool %s failed", tool_use.get("name"))\n            return _result(tool_use_id, "error", f"internal_error: {exc}")\n',
+        "an unexpected tool failure sends its exception text to the model",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF01",
+        "src/tolerance_arena/agents/factory.py",
+        "        builtin_tools=[],\n",
+        "",
+        "built-in tools left on",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF02",
+        "src/tolerance_arena/agents/factory.py",
+        "        builtin_plugins=[],\n",
+        "",
+        "built-in plugins left on",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF03",
+        "src/tolerance_arena/agents/factory.py",
+        "        session=False,\n",
+        "",
+        "session persistence left on",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF04",
+        "src/tolerance_arena/agents/factory.py",
+        "        skills=False,\n",
+        "",
+        "skills left on",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF05",
+        "src/tolerance_arena/agents/factory.py",
+        "        memory=False,\n",
+        "",
+        "memory left on",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF06",
+        "src/tolerance_arena/agents/factory.py",
+        "        background_tasks=False,\n",
+        "",
+        "background tasks left on",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF07",
+        "src/tolerance_arena/agents/factory.py",
+        "        context_manager=False,\n",
+        "",
+        "context manager left on",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF08",
+        "src/tolerance_arena/agents/factory.py",
+        "        callback_handler=None,\n",
+        "",
+        "console callback left on",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF09",
+        "src/tolerance_arena/agents/factory.py",
+        "        retry_strategy=ModelRetryStrategy(max_attempts=1),\n",
+        "",
+        "runtime retries left at the default",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF10",
+        "src/tolerance_arena/agents/factory.py",
+        "        system_prompt=domain_prompt,\n",
+        "        instructions=domain_prompt,\n",
+        "prompt appended to the assembled prompt",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGF11",
+        "src/tolerance_arena/agents/factory.py",
+        "        load_tools_from_directory=False,\n",
+        "        load_tools_from_directory=True,\n",
+        "tools directory loaded",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP01",
+        "src/tolerance_arena/agents/provider.py",
+        "            max_retries=0,\n",
+        "            max_retries=2,\n",
+        "the client retries",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP02",
+        "src/tolerance_arena/agents/provider.py",
+        "        follow_redirects=False,\n",
+        "        follow_redirects=True,\n",
+        "redirects followed",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP03",
+        "src/tolerance_arena/agents/provider.py",
+        'event_hooks={"request": [admission_hook(budget)]},',
+        'event_hooks={"request": []},',
+        "admission hook not installed",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP04",
+        "src/tolerance_arena/agents/provider.py",
+        "        _check_endpoint(request)\n        _check_body(request)\n",
+        "        _check_body(request)\n",
+        "endpoint not checked",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP05",
+        "src/tolerance_arena/agents/provider.py",
+        "        _check_body(request)\n        try:\n",
+        "        try:\n",
+        "body not checked",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP06",
+        "src/tolerance_arena/agents/provider.py",
+        'if refused or body.get("n", 1) != 1:',
+        "if refused:",
+        "n other than 1 accepted",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP07",
+        "src/tolerance_arena/agents/provider.py",
+        '{"logprobs", "logit_bias", "top_logprobs", "prompt_cache_key", "prompt_cache_retention"}',
+        '{"logit_bias", "top_logprobs", "prompt_cache_key", "prompt_cache_retention"}',
+        "logprobs accepted",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP08",
+        "src/tolerance_arena/agents/provider.py",
+        "    api_key: str = field(repr=False)\n",
+        "    api_key: str\n",
+        "the key shows in a repr",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP09",
+        "src/tolerance_arena/agents/provider.py",
+        "url.host != _HOST",
+        "_HOST not in url.host",
+        "host check is a substring match",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP10",
+        "src/tolerance_arena/agents/provider.py",
+        'url.scheme != "https"',
+        "False",
+        "plain http accepted",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP11",
+        "src/tolerance_arena/agents/provider.py",
+        'request.method != "POST"',
+        "False",
+        "any method accepted",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP12",
+        "src/tolerance_arena/agents/provider.py",
+        "        if bad:\n",
+        "        if False:\n",
+        "refused message fields accepted",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP13",
+        "src/tolerance_arena/agents/provider.py",
+        "name for name, value in ((_KEY_VARIABLE, key), (_MODEL_VARIABLE, model_id)) if not value",
+        "name for name, value in ((_KEY_VARIABLE, key), (_MODEL_VARIABLE, model_id)) if value is None",
+        "a blank value counts as set",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGP14",
+        "src/tolerance_arena/agents/provider.py",
+        "            budget.reserve_model_request()\n",
+        "            pass\n",
+        "model requests not reserved",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA01",
+        "src/tolerance_arena/agents/analyst.py",
+        "    if cancel.is_set():\n",
+        "    if False:\n",
+        "a signal that is already set still starts a run",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA02",
+        "src/tolerance_arena/agents/analyst.py",
+        "        budget.begin_invocation()\n",
+        "        pass\n",
+        "a second invocation is allowed",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA03",
+        "src/tolerance_arena/agents/analyst.py",
+        "        validate_analysis(analysis, gateway.evidence_ids())\n",
+        "        pass\n",
+        "cited ids and claims are not checked",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA04",
+        "src/tolerance_arena/agents/analyst.py",
+        "        outcome=gateway.outcome(),\n",
+        '        outcome="no_failure_found",\n',
+        "the outcome is not derived from the verdicts",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA05",
+        "src/tolerance_arena/agents/analyst.py",
+        "        evidence_ids=tuple(sorted(gateway.evidence_ids())),\n",
+        "        evidence_ids=(),\n",
+        "a failed run drops the measured evidence",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA06",
+        "src/tolerance_arena/agents/analyst.py",
+        "            timeout=remaining,\n",
+        "            timeout=3600,\n",
+        "the phase deadline is not enforced",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA07",
+        "src/tolerance_arena/agents/analyst.py",
+        '    if reason == "cancelled":\n',
+        "    if False:\n",
+        "a cancelled stop reads as a normal end",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA08",
+        "src/tolerance_arena/agents/analyst.py",
+        "    if reason in _SDK_CAPS:\n",
+        "    if False:\n",
+        "an SDK cap reads as a normal end",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA09",
+        "src/tolerance_arena/agents/analyst.py",
+        "error_code=type(exc).__name__",
+        "error_code=str(exc)",
+        "a provider error message reaches the run record",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA10",
+        "src/tolerance_arena/agents/analyst.py",
+        "        if isinstance(link, AdmissionDenied):\n",
+        "        if False:\n",
+        "an admission denial reads as a provider error",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA11",
+        "src/tolerance_arena/agents/analyst.py",
+        '            exhausted = link.code.endswith("_exhausted")\n',
+        "            exhausted = True\n",
+        "every denial reads as budget exhaustion",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA12",
+        "src/tolerance_arena/agents/analyst.py",
+        "    if any(isinstance(link, StructuredOutputException) for link in _cause_chain(exc)):",
+        "    if False:",
+        "missing structured output reads as a provider error",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA13",
+        "src/tolerance_arena/agents/analyst.py",
+        '"turns": 4,',
+        '"turns": 40,',
+        "the SDK turn cap is raised tenfold",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA14",
+        "src/tolerance_arena/agents/analyst.py",
+        "    if reason in _BLOCKED:\n",
+        "    if False:\n",
+        "a filtered answer reads as missing output",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGA15",
+        "src/tolerance_arena/agents/analyst.py",
+        '        return _run(\n            gateway, "missing_credentials", error_code="missing_credentials", detail=str(exc)\n        )\n',
+        "        raise\n",
+        "missing credentials raise instead of turning the action off",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGI01",
+        "src/tolerance_arena/agents/gateway.py",
+        "import threading\nfrom typing import Any\n",
+        "import threading\nfrom typing import Any\n\nimport openai  # noqa: F401\n",
+        "the plain gateway imports the agent runtime",
+        AGENT_ISOLATION,
+    ),
+    Mutant(
+        "AGI02",
+        "src/tolerance_arena/verify.py",
+        '"""Scenario validation, verdict rules, fail-closed evaluation and the finite sweep.\n',
+        '"""Scenario validation, verdict rules, fail-closed evaluation and the finite sweep. GROQ_API_KEY.\n',
+        "a plain module names the provider key",
+        AGENT_ISOLATION,
     ),
 ]
 
@@ -584,15 +1429,20 @@ def cap_resources() -> None:
     resource.setrlimit(resource.RLIMIT_AS, (ADDRESS_SPACE_BYTES, ADDRESS_SPACE_BYTES))
 
 
-def run_suite(tree: Path) -> tuple[str, str, list[str], int | None]:
-    """Run the whole suite in ``tree``. Returns (outcome, summary, failing tests, passed count)."""
+def run_suite(
+    tree: Path, scope: tuple[str, ...] = ("tests",), python: Path | None = None
+) -> tuple[str, str, list[str], int | None]:
+    """Run ``scope`` (default: the whole suite) in ``tree``.
+
+    Returns (outcome, summary, failing tests, passed count).
+    """
     for cache in tree.rglob("__pycache__"):
         shutil.rmtree(cache, ignore_errors=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env.pop("PYTHONPATH", None)
     cmd = [
-        ROOT / ".venv/bin/python",
+        python or ROOT / ".venv/bin/python",
         "-m",
         "pytest",
         "-q",
@@ -600,7 +1450,7 @@ def run_suite(tree: Path) -> tuple[str, str, list[str], int | None]:
         "no:cacheprovider",
         "--maxfail=4",
         "-rf",
-        "tests",
+        *scope,
     ]
     proc = subprocess.Popen(
         [str(c) for c in cmd],
@@ -634,6 +1484,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "mutation check").splitlines()[0])
     parser.add_argument("--workdir", type=Path, required=True, help="empty scratch directory")
     parser.add_argument("--only", help="run only the mutants whose name matches this regex")
+    parser.add_argument(
+        "--python",
+        type=Path,
+        default=ROOT / ".venv/bin/python",
+        help="interpreter for the test runs (it needs the agents dependency group for AG mutants)",
+    )
     args = parser.parse_args()
     work = args.workdir.resolve()
     if work.exists() and any(work.iterdir()):
@@ -654,8 +1510,13 @@ def main() -> int:
         print(f"!! no repository created in {tree}", file=sys.stderr)
         return 2
 
-    state, summary, failing, baseline = run_suite(tree)
-    print(f"control before: {state} ({summary})", flush=True)
+    chosen = [m for m in MUTANTS if not args.only or re.search(args.only, m.name)]
+    if not chosen:
+        print(f"!! --only {args.only!r} selects no mutant", file=sys.stderr)
+        return 2
+    control_scope = tuple(sorted({path for m in chosen for path in m.scope}))
+    state, summary, failing, baseline = run_suite(tree, control_scope, args.python)
+    print(f"control before: {state} ({summary}) scope={' '.join(control_scope)}", flush=True)
     if state != "PASS" or not baseline:
         print("!! the pristine copy does not pass: no mutant result would mean anything")
         for name in failing:
@@ -663,10 +1524,6 @@ def main() -> int:
         return 2
 
     rows: list[tuple[str, str, str, str]] = []
-    chosen = [m for m in MUTANTS if not args.only or re.search(args.only, m.name)]
-    if not chosen:
-        print(f"!! --only {args.only!r} selects no mutant", file=sys.stderr)
-        return 2
     for mutant in chosen:
         target = tree / mutant.path
         pristine = target.read_bytes()
@@ -684,7 +1541,7 @@ def main() -> int:
             rows.append((mutant.name, "INVALID", mutant.note, "edit did not land"))
             continue
         time.sleep(2)  # an equal-size edit inside one second would reuse stale bytecode
-        state, summary, failing, _ = run_suite(tree)
+        state, summary, failing, _ = run_suite(tree, mutant.scope, args.python)
         target.write_bytes(pristine)
         if sha(target.read_bytes()) != pristine_hash:
             print(f"!! restore of {mutant.path} failed", file=sys.stderr)
@@ -694,7 +1551,7 @@ def main() -> int:
         rows.append((mutant.name, status, mutant.note, detail))
         print(f"{mutant.name} {status:9} {mutant.note} :: {detail[:150]}", flush=True)
 
-    state, summary, _, after = run_suite(tree)
+    state, summary, _, after = run_suite(tree, control_scope, args.python)
     print(f"control after: {state} ({summary})", flush=True)
 
     tally = {
