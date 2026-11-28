@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: EUPL-1.2
-"""Command line: ``verify`` one pose, or ``sweep`` a finite grid of poses and offsets.
+"""Command line: ``verify`` one pose, ``sweep`` a finite grid, or run ``doctor``.
+
+Queries run in a supervised worker process by default, so a crash or a hang in the kernel ends as
+``indeterminate`` and exit status 2. ``--in-process`` runs the kernel in this process instead.
 
 Exit status: 0 for ``satisfied`` / ``no_failure_found``, 1 for ``violated`` / ``failure_found``,
 2 for everything else (invalid input, failed query, ``indeterminate``, ``inconclusive``, an
@@ -14,7 +17,9 @@ import re
 import sys
 from collections.abc import Sequence
 
+from tolerance_arena import doctor
 from tolerance_arena import verify as v
+from tolerance_arena.worker import CadWorker
 
 _DECIMAL = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
 
@@ -29,6 +34,7 @@ _EXIT_CODES = {
 FAIL_CLOSED = 2
 
 PAIR_TEXT = ", ".join(v.CHECKED_PAIR)
+IN_PROCESS_HELP = "run the kernel in this process: no isolation and no deadline (for debugging)"
 VERIFY_SCOPE = (
     "Checked the pair pin/obstacle at this one pose only. Nothing else was checked: "
     "no other pairs, poses, offsets or assemblies."
@@ -62,7 +68,7 @@ def _parser() -> argparse.ArgumentParser:
             "Write negative values with an equals sign, for example --offset-mm=-1.2."
         ),
     )
-    commands = parser.add_subparsers(dest="command", required=True, metavar="{verify,sweep}")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="{verify,sweep,doctor}")
 
     one = commands.add_parser("verify", help="check one pose")
     one.add_argument("--angle-deg", type=_number, required=True, help="pin angle, 0 to 90")
@@ -70,6 +76,7 @@ def _parser() -> argparse.ArgumentParser:
         "--offset-mm", type=_number, required=True, help="obstacle offset, -1.2 to 1.2"
     )
     one.add_argument("--json", action="store_true", help="print one JSON document")
+    one.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
 
     grid = commands.add_parser("sweep", help="check every pair from a finite grid")
     grid.add_argument(
@@ -82,6 +89,12 @@ def _parser() -> argparse.ArgumentParser:
         help="comma list in the equals form, for example --offsets-mm=-1.2,0",
     )
     grid.add_argument("--json", action="store_true", help="print one JSON document")
+    grid.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
+
+    check = commands.add_parser(
+        "doctor", help="print the environment and check the advertised capabilities"
+    )
+    check.add_argument("--json", action="store_true", help="print one JSON document")
     return parser
 
 
@@ -142,7 +155,35 @@ def _emit(document: dict[str, object]) -> None:
     print(json.dumps(document, indent=2, allow_nan=False))
 
 
-def _run(args: argparse.Namespace, measure: v.MeasureFn) -> int:
+def _doctor(args: argparse.Namespace, capabilities: Sequence[doctor.Capability] | None) -> int:
+    if capabilities is not None:
+        report = doctor.build_report(capabilities)
+    else:
+        with CadWorker() as worker:
+            report = doctor.build_report(doctor.default_capabilities(worker))
+    if args.json:
+        _emit(doctor.report_document(report))
+    else:
+        print(doctor.render_text(report))
+    return 0 if report.ok else FAIL_CLOSED
+
+
+def _run(
+    args: argparse.Namespace,
+    measure: v.MeasureFn | None,
+    capabilities: Sequence[doctor.Capability] | None,
+) -> int:
+    if args.command == "doctor":
+        return _doctor(args, capabilities)
+    if measure is not None:
+        return _check(args, measure)
+    if args.in_process:
+        return _check(args, v.measure_scenario)
+    with CadWorker() as worker:
+        return _check(args, worker.measure)
+
+
+def _check(args: argparse.Namespace, measure: v.MeasureFn) -> int:
     if args.command == "verify":
         scenario = v.validate_scenario(args.angle_deg, args.offset_mm)
         result = v.evaluate(scenario, measure)
@@ -163,14 +204,23 @@ def _run(args: argparse.Namespace, measure: v.MeasureFn) -> int:
     return exit_code_for(swept.campaign_conclusion)
 
 
-def main(argv: Sequence[str] | None = None, *, measure: v.MeasureFn = v.measure_scenario) -> int:
-    """Run the command and return the exit status. ``measure`` is the test injection seam."""
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    measure: v.MeasureFn | None = None,
+    capabilities: Sequence[doctor.Capability] | None = None,
+) -> int:
+    """Run the command and return the exit status.
+
+    ``measure`` and ``capabilities`` are test injection seams. With neither, queries run in a
+    supervised worker and ``doctor`` checks the real capabilities.
+    """
     try:
         args = _parser().parse_args(argv)
     except SystemExit as exc:  # argparse: 0 for --help, 2 for a usage error
         return exc.code if isinstance(exc.code, int) else FAIL_CLOSED
     try:
-        return _run(args, measure)
+        return _run(args, measure, capabilities)
     except v.InvalidScenario as exc:
         print(f"invalid input: {exc}", file=sys.stderr)
         return FAIL_CLOSED

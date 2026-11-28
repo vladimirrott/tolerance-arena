@@ -1,0 +1,293 @@
+# SPDX-License-Identifier: EUPL-1.2
+"""``arena doctor``: environment, versions and the capabilities this build advertises (issue 3).
+
+A doctor that checks nothing and prints "ok" is worse than none, so an empty list, a check that
+raises and a check that returns a wrong value must each read as a missing capability.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+from tolerance_arena import cli, doctor
+
+OK = doctor.Capability("alpha", lambda: doctor.Outcome(True, "fine", {"alpha_s": 1.5}))
+BAD = doctor.Capability("beta", lambda: doctor.Outcome(False, "kernel not found"))
+
+
+def _boom() -> doctor.Outcome:
+    raise RuntimeError("boom")
+
+
+RAISES = doctor.Capability("gamma", _boom)
+
+
+# --- the report -------------------------------------------------------------------------------
+
+
+def test_a_report_is_ok_only_when_every_capability_is_ok():
+    assert doctor.build_report([OK, OK]).ok
+    assert not doctor.build_report([OK, BAD]).ok
+
+
+def test_an_empty_list_of_capabilities_is_not_ok():
+    report = doctor.build_report([])
+    assert not report.ok and "no capability was checked" in doctor.render_text(report)
+
+
+def test_a_check_that_raises_is_a_missing_capability_not_a_crash():
+    report = doctor.build_report([OK, RAISES])
+    gamma = report.capabilities[1]
+    assert not report.ok and gamma.status == "missing"
+    assert "RuntimeError: boom" in gamma.detail
+
+
+def test_measurements_from_every_check_are_collected():
+    report = doctor.build_report(
+        [OK, doctor.Capability("d", lambda: doctor.Outcome(True, "", {"d_s": 2.0}))]
+    )
+    assert report.measurements == {"alpha_s": 1.5, "d_s": 2.0}
+
+
+def test_text_report_lists_the_environment_each_capability_and_the_verdict():
+    text = doctor.render_text(doctor.build_report([OK, BAD]))
+    for key in (
+        "os: ",
+        "python: ",
+        "build123d: ",
+        "cadquery-ocp-novtk: ",
+        "ocp: ",
+        "occt: not exposed by OCP",
+        "tolerance-arena: ",
+        "worker_start_method: spawn",
+        "worker_limits: deadline_s=10.0 terminate_grace_s=2.0",
+        "capability.alpha: ok (fine)",
+        "capability.beta: MISSING (kernel not found)",
+        "measurement.alpha_s: 1.5",
+        "relation_policy: separated only",
+        "not_advertised: ",
+    ):
+        assert key in text, key
+    assert text.splitlines()[-1] == "doctor: capability missing"
+
+
+def test_text_report_ends_with_ok_when_everything_works():
+    assert doctor.render_text(doctor.build_report([OK])).splitlines()[-1] == "doctor: ok"
+
+
+def test_json_report_carries_the_same_facts():
+    document = doctor.report_document(doctor.build_report([OK, BAD]))
+    assert document["ok"] is False
+    assert [c["name"] for c in document["capabilities"]] == ["alpha", "beta"]
+    assert document["capabilities"][1] == {
+        "name": "beta",
+        "status": "missing",
+        "detail": "kernel not found",
+    }
+    assert document["measurements"] == {"alpha_s": 1.5}
+    assert document["environment"]["python"]
+    json.dumps(document, allow_nan=False)  # plain JSON, no NaN
+
+
+# --- the command ------------------------------------------------------------------------------
+
+
+def test_the_command_exits_2_when_a_capability_is_missing(capsys):
+    assert cli.main(["doctor"], capabilities=[OK, BAD]) == 2
+    assert "capability.beta: MISSING" in capsys.readouterr().out
+
+
+def test_the_command_exits_0_when_every_capability_is_ok(capsys):
+    assert cli.main(["doctor"], capabilities=[OK]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "doctor: ok"
+
+
+def test_the_command_exits_2_for_an_empty_capability_list(capsys):
+    assert cli.main(["doctor"], capabilities=[]) == 2
+
+
+def test_the_command_can_print_one_json_document(capsys):
+    assert cli.main(["doctor", "--json"], capabilities=[OK, BAD]) == 2
+    assert json.loads(capsys.readouterr().out)["ok"] is False
+
+
+# --- the real checks --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def real_worker():
+    from tolerance_arena.worker import CadWorker
+
+    with CadWorker() as worker:
+        yield worker
+
+
+@pytest.mark.native
+def test_the_real_doctor_finds_every_advertised_capability_working(real_worker):
+    report = doctor.build_report(doctor.default_capabilities(real_worker))
+    assert [c.name for c in report.capabilities] == [
+        "kernel_distance_query",
+        "failed_query_reporting",
+        "worker_round_trip",
+        "worker_recovery",
+    ]
+    assert report.ok, [(c.name, c.detail) for c in report.capabilities if c.status != "ok"]
+    for key in ("worker_startup_s", "worker_query_ms", "worker_peak_rss_mib"):
+        assert report.measurements[key] > 0, key
+
+
+def _capability(real_worker, name):
+    return next(c for c in doctor.default_capabilities(real_worker) if c.name == name)
+
+
+@pytest.mark.native
+def test_the_distance_check_fails_when_the_kernel_answers_wrongly(monkeypatch, real_worker):
+    from tolerance_arena import verify as v
+    from tolerance_arena.kernel_types import NativeMeasurement
+
+    wrong = NativeMeasurement(3.0, (0.0, 0.0, 0.0), (3.0, 0.0, 0.0), False, 1)
+    monkeypatch.setattr(v, "measure_scenario", lambda _scenario: wrong)
+    outcome = _capability(real_worker, "kernel_distance_query").check()
+    assert outcome.ok is False and "3" in outcome.detail
+
+
+@pytest.mark.native
+def test_the_failure_check_fails_when_an_invalid_shape_gets_a_number(monkeypatch, real_worker):
+    from tolerance_arena import native
+    from tolerance_arena.kernel_types import NativeMeasurement
+
+    monkeypatch.setattr(
+        native,
+        "measure_distance",
+        lambda *_a: NativeMeasurement(4.0, (0.0,) * 3, (4.0, 0.0, 0.0), False, 1),
+    )
+    outcome = _capability(real_worker, "failed_query_reporting").check()
+    assert outcome.ok is False
+
+
+@pytest.mark.native
+def test_the_failure_check_fails_when_the_wrong_reason_code_is_raised(monkeypatch, real_worker):
+    from tolerance_arena import native
+    from tolerance_arena.kernel_types import NativeQueryError
+
+    def wrong_reason(*_args):
+        raise NativeQueryError("something_else")
+
+    monkeypatch.setattr(native, "measure_distance", wrong_reason)
+    outcome = _capability(real_worker, "failed_query_reporting").check()
+    assert outcome.ok is False and "raised something_else" in outcome.detail
+
+
+@pytest.mark.native
+def test_the_round_trip_check_fails_when_the_worker_answers_wrongly(real_worker):
+    from tolerance_arena.kernel_types import NativeMeasurement
+
+    class Liar:
+        pid = 1
+        generation = 1
+        stats = SimpleNamespace(startup_s=1.0, last_query_s=0.01, peak_rss_kib=1000)
+
+        def measure(self, _scenario):
+            return NativeMeasurement(3.0, (0.0,) * 3, (3.0, 0.0, 0.0), False, 1)
+
+    outcome = _capability(Liar(), "worker_round_trip").check()
+    assert outcome.ok is False
+
+
+@pytest.mark.native
+def test_the_recovery_check_fails_when_the_worker_keeps_the_same_process():
+    from tolerance_arena.kernel_types import NativeMeasurement
+
+    sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+
+    class Stubborn:
+        """Answers correctly after the kill but never starts a fresh process."""
+
+        pid = sleeper.pid
+        generation = 1
+        stats = SimpleNamespace(startup_s=1.0, last_query_s=0.01, peak_rss_kib=1000)
+
+        def measure(self, _scenario):
+            return NativeMeasurement(0.8, (0.0,) * 3, (0.8, 0.0, 0.0), False, 1)
+
+    try:
+        outcome = _capability(Stubborn(), "worker_recovery").check()
+    finally:
+        sleeper.kill()
+        sleeper.wait()
+    assert outcome.ok is False and "did not start a fresh process" in outcome.detail
+
+
+@pytest.mark.native
+def test_the_recovery_check_fails_when_there_is_no_process_to_stop():
+    from tolerance_arena.kernel_types import NativeMeasurement
+
+    class Idle:
+        pid = None
+        generation = 0
+        stats = SimpleNamespace(startup_s=None, last_query_s=None, peak_rss_kib=0)
+
+        def measure(self, _scenario):
+            return NativeMeasurement(0.8, (0.0,) * 3, (0.8, 0.0, 0.0), False, 1)
+
+    outcome = _capability(Idle(), "worker_recovery").check()
+    assert outcome.ok is False and "no worker process to stop" in outcome.detail
+
+
+@pytest.mark.native
+def test_the_recovery_check_fails_when_the_fresh_process_answers_wrongly():
+    from tolerance_arena.kernel_types import NativeMeasurement
+
+    sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+
+    class Reborn:
+        """Starts a fresh process after the kill, but the new process gives a wrong gap."""
+
+        calls = 0
+        stats = SimpleNamespace(startup_s=1.0, last_query_s=0.01, peak_rss_kib=1000)
+
+        @property
+        def pid(self):
+            return sleeper.pid if self.calls < 2 else sleeper.pid + 1
+
+        @property
+        def generation(self):
+            return 1 if self.calls < 2 else 2
+
+        def measure(self, _scenario):
+            self.calls += 1
+            return NativeMeasurement(3.0, (0.0,) * 3, (3.0, 0.0, 0.0), False, 1)
+
+    try:
+        outcome = _capability(Reborn(), "worker_recovery").check()
+    finally:
+        sleeper.kill()
+        sleeper.wait()
+    assert outcome.ok is False and "answered 3.0 mm" in outcome.detail
+
+
+@pytest.mark.native
+def test_arena_doctor_in_a_fresh_process_exits_zero():
+    done = subprocess.run(
+        [sys.executable, "-m", "tolerance_arena.cli", "doctor"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "capability.worker_recovery: ok" in done.stdout
+    assert done.stdout.splitlines()[-1] == "doctor: ok"
+
+
+@pytest.mark.native
+def test_the_command_checks_the_real_capabilities_by_default(capsys):
+    assert cli.main(["doctor"]) == 0
+    text = capsys.readouterr().out
+    for name in ("kernel_distance_query", "worker_round_trip", "worker_recovery"):
+        assert f"capability.{name}: ok" in text, name
+    assert text.splitlines()[-1] == "doctor: ok"

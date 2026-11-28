@@ -95,6 +95,9 @@ def hang_on_second(conn) -> None:
 
 def hang_ignoring_sigterm(conn) -> None:
     signal.signal(signal.SIGTERM, signal.SIG_IGN)  # only SIGKILL can stop this one
+    # A supervisor that never sends SIGKILL (a mutant) would leave this child alive and make the
+    # interpreter wait for it at exit. SIGALRM's default action ends the child on its own.
+    signal.alarm(30)
 
     def handler(_request):
         time.sleep(3600)
