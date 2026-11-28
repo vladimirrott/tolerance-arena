@@ -12,11 +12,14 @@ inclusion: always
 
 | Work | Owner |
 |---|---|
-| B0 single-fixture bootstrap | Claude Code (a Codex run is an owner-approved substitute) |
-| Remaining H0, M0, M1, then M2, M3, M4, M5, M6 | Kiro CLI |
-| Native spec review, Correctness properties, hooks, bugfix specs | Kiro IDE |
-| Optional independent review after handoff | Claude Code, only when assigned |
-| Requirements, scope, license, spending, publication | The owner |
+| B0 single-fixture bootstrap (done 2026-11-28) | Claude Code |
+| Features where requirements map to properties: typed verifier and evidence contract, motion and variation, search and replay, repair-policy immutability | Kiro IDE: spec, design properties, linked property tests, implementation, bugfix specs |
+| Everything else: process supervision, local API and viewer, Strands analyst, repair runtime, hosted demo, release engineering | Claude Code |
+| Independent review, test hardening, polish, advanced features that stay in the public tool (yield estimate, counterexample reduction, report export) | Kiro CLI |
+| Hooks, a custom reviewer agent, an MCP server for the verifier | Kiro IDE or CLI, whichever the installed docs support; logged only after a real run |
+| Requirements, scope, license, spending, publication, the Devpost entry, the blog and social posts | The owner |
+
+The Correctness workflow (property extraction from EARS requirements, linked Hypothesis tests, counterexample review) exists only in the Kiro IDE. Claude Code and Kiro CLI run ordinary Hypothesis tests but never claim that workflow.
 
 One writer per spec and per `tasks.md` at a time. Use a branch or worktree for disjoint work.
 
@@ -35,10 +38,14 @@ Before any edit: state the milestone, the commit and the task ID. Read the steer
 
 Hook files live in `.kiro/hooks/*.json`: `{"version": "v1", "hooks": [...]}`. Per the Kiro docs read on 2026-11-28, CLI V3 trigger names are PascalCase (`PostTaskExec`, `PostFileSave`, `PreTaskExec`, ...). File triggers fire only for agent-made changes. A hook command may only run a reviewed `bash scripts/check-*.sh`. No installs, uploads, paid calls or publishing in hooks. `tests/test_repo_contract.py` validates any hook file against this schema. Register and trigger hooks in a real Kiro session, then log the run.
 
-## Custom agents (optional)
+## Custom agents
 
 The Kiro docs disagree on whether custom agents inherit steering by default. If a custom agent is added, list `file://.kiro/steering/**/*.md` and `file://AGENTS.md` in its `resources` and confirm in a live session.
 
+## Issues
+
+Every unit of work is a GitHub issue with one owner label (`owner:kiro-ide`, `owner:kiro-cli`, `owner:claude-code`, `owner:human`), one priority label (`prio:must`, `prio:should`, `prio:stretch`), one type label and one milestone. The body holds Outcome, Scope, Context, Acceptance criteria and Proof, plus `Blocked by` when a true prerequisite exists. An issue closes only when its Proof ran and its output is quoted in the closing comment. Commit messages name the issue number.
+
 ## Commits
 
-Small commits to `main` after a green `scripts/check-fast.sh`. Run `scripts/check-geometry.sh` for any change under the native path.
+Commits go straight to `main`; there is no pull-request flow and no hosted CI. Run `scripts/check-fast.sh` before each commit and `scripts/check-geometry.sh` for any change under the native path. `.githooks/pre-push` runs both gates on every push; enable it once per clone with `git config core.hooksPath .githooks`. After any affected change, rerun the tests before the next change.

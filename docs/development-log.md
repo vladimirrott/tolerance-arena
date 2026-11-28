@@ -42,3 +42,10 @@ Every module followed the same loop: write the tests, run them, watch them fail 
 ### Not done
 
 Everything after B0: H0, M0 to M7, the Kiro-native review, hooks, and the Strands agent. Spec section 11 makes those Kiro-owned.
+
+### Planning, later on 2026-11-28
+
+- The owner pasted the official Kiroween 2026 rules. They replaced the third-party summaries: eligibility, the blog and social bonus rules, the credit deadline and the write-up topics all come from them now (`docs/progress.md`).
+- Searched for how mechanical engineers work with tolerances and clearances (`docs/use-cases.md`) and for the Kiro IDE features the CLI lacks. The IDE alone offers the spec Correctness workflow, so the IDE owns only the features whose requirements map to properties.
+- Created 21 GitHub issues with owner, priority and milestone labels and native blocked-by links. A first run of the issue script left the text `Blocked by` lines out of the bodies because the helper never received the lists; the validator had nothing to check. The lines were added afterwards and read back.
+- Claude Code did this planning work. No Kiro surface was used.

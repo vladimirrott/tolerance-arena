@@ -51,14 +51,16 @@ The first run killed 31 of 38 mutants. The seven survivors were guards that no t
 - No CI workflow. `.githooks/pre-push` runs both gates; enable with `git config core.hooksPath .githooks`.
 - `tasks.md` uses Kiro-style checkboxes and requirement links, but Kiro does not document that syntax. CV-T09 confirms how the IDE reads it.
 
-## Open work (Kiro-owned, nothing started)
+## Kiro credits (issue 1)
 
-| Task | Owner | State |
-|---|---|---|
-| CV-T09 IDE spec review and Correctness run | Kiro IDE | pending |
-| CV-T10 register and trigger hooks | Kiro IDE or CLI | pending |
-| H0, M0, M1, M2 and later milestones in the spec | Kiro | pending |
+Credit request submitted by the owner about 8 hours before 2026-11-28 07:09 UTC. Review takes up to 48 business hours. Status: pending approval. The rules require redeeming credit codes by 2026-12-04, and unredeemed codes expire. Check the Kiro usage dashboard for the credit amount once approved.
 
-## Kiroween facts that are not verified
+## Open work
 
-Devpost refuses automated reads, so the following come from third-party pages and need a check in a browser by the owner: deadline 4 December 2026 14:00 PT, the eligibility list (Mexico is not named either way), a claimed 16 November eligibility amendment, the blog bonus rules (2025 required dev.to; the hashtag differs between sources) and the requirement for a public repository with an OSI license and a root `.kiro` directory.
+Work is tracked as GitHub issues, 21 in total: https://github.com/vladimirrott/tolerance-arena/issues. Each has an owner label (`owner:kiro-ide`, `owner:kiro-cli`, `owner:claude-code`, `owner:human`), a priority, a milestone and native `blocked by` links. The Kiro IDE owns the features whose requirements map to properties (typed verifier, motion and variation, search and replay, repair policy). The first IDE issue is the native spec review and Correctness run (CV-T09). Nothing Kiro-owned has started.
+
+## Kiroween rules
+
+The owner pasted the official rules on 2026-11-28. Facts taken from them: submission closes 2026-12-04 14:00 PT with no extensions; the credit request form closes 2026-12-01 12:00 PT and codes must be redeemed by 2026-12-04; the entry needs a functional URL that stays free until judging ends on 2027-01-29, a public GitHub repository with a detectable open source license and a root `.kiro/` directory that is not gitignored, a public YouTube video under three minutes, and a write-up on how Kiro was used. Insufficient use of Kiro leads to disqualification. Quebec, Argentina, Brazil, Italy, the Philippines, Russia, the UAE and sanctioned regions are excluded; Mexico and Romania are not on the list. The blog bonus accepts any third-party platform and requires a mention of the Kiroween 2026 hackathon.
+
+Still to confirm by the owner: the Kiro features and models available in the owner's region, and the credit approval (issue 1).
