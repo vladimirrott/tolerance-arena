@@ -10,33 +10,14 @@ error as an indeterminate engineering result, never as a pass and never as a cue
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
 
 from build123d import Shape
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.Extrema import Extrema_ExtFlag
 
-Point = tuple[float, float, float]
+from tolerance_arena.kernel_types import NativeMeasurement, NativeQueryError, Point
 
-
-class NativeQueryError(Exception):
-    """The kernel did not return a usable distance."""
-
-    def __init__(self, reason_code: str, detail: str = "") -> None:
-        super().__init__(f"{reason_code}: {detail}" if detail else reason_code)
-        self.reason_code = reason_code
-        self.detail = detail
-
-
-@dataclass(frozen=True)
-class NativeMeasurement:
-    """A completed minimum-distance query between two shapes."""
-
-    distance_mm: float
-    point_on_first_mm: Point
-    point_on_second_mm: Point
-    inner_solution: bool  # OCCT inclusion flag: one shape may lie inside the other
-    solution_count: int
+__all__ = ["NativeMeasurement", "NativeQueryError", "Point", "measure_distance"]
 
 
 def _xyz(point: object) -> Point:
@@ -46,11 +27,25 @@ def _xyz(point: object) -> Point:
     return xyz
 
 
+def _is_valid(label: str, shape: Shape) -> bool:
+    try:
+        return bool(shape.is_valid)
+    except Exception as exc:  # the validity check runs native code too
+        detail = f"{label} validity check: {type(exc).__name__}: {exc}"
+        raise NativeQueryError("kernel_exception", detail) from exc
+
+
 def measure_distance(first: Shape, second: Shape) -> NativeMeasurement:
-    """Minimum B-rep distance between ``first`` and ``second``, or ``NativeQueryError``."""
+    """Minimum B-rep distance between ``first`` and ``second``, or ``NativeQueryError``.
+
+    OCCT answers with a confident number for shapes it calls invalid (an open shell and a
+    zero-radius cylinder gave 2 mm and 4 mm in the M0 probe), so an invalid shape is refused here.
+    """
     for label, shape in (("first", first), ("second", second)):
         if shape is None or not shape:
             raise NativeQueryError("empty_shape", f"{label} shape is empty")
+        if not _is_valid(label, shape):
+            raise NativeQueryError("invalid_shape", f"{label} shape is not valid")
     try:
         kernel = BRepExtrema_DistShapeShape()
         kernel.LoadS1(first.wrapped)

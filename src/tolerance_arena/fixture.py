@@ -12,6 +12,8 @@ import math
 
 from build123d import Axis, Location, Plane, Solid
 
+from tolerance_arena.kernel_types import FixtureError
+
 CYLINDER_RADIUS_MM = 2.0
 CYLINDER_HEIGHT_MM = 8.0
 PIN_ORBIT_RADIUS_MM = 40.0
@@ -22,10 +24,6 @@ OBSTACLE_ANGLE_DEG = 45.0
 # not the 1.5 mm engineering requirement.
 FIXTURE_CHECK_TOLERANCE_MM = 1e-6
 VOLUME_RELATIVE_TOLERANCE = 1e-9
-
-
-class FixtureError(Exception):
-    """A built solid does not match the fixture definition."""
 
 
 def _cylinder() -> Solid:

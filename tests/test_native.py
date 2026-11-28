@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 
 import pytest
-from build123d import Align, Cylinder, Location, Shape, Solid
+from build123d import Align, Cylinder, Face, Location, Plane, Shape, Shell, Solid, Wire
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
@@ -125,6 +125,46 @@ def test_an_empty_shape_is_a_failed_query_not_a_distance():
     with pytest.raises(native.NativeQueryError) as raised:
         native.measure_distance(Shape(), fixture.build_obstacle(0.0))
     assert raised.value.reason_code == "empty_shape"
+
+
+def _open_shell_solid() -> Solid:
+    """One circular face wrapped as a Solid: not closed, so not a solid body."""
+    return Solid(Shell([Face(Wire.make_circle(2.0, Plane.XY))]))
+
+
+def _zero_radius_cylinder() -> Solid:
+    return Solid.make_cylinder(0.0, 8.0, Plane.XY)
+
+
+@pytest.mark.parametrize("position", ["first", "second"])
+@pytest.mark.parametrize(
+    "make_invalid", [_open_shell_solid, _zero_radius_cylinder], ids=["open_shell", "zero_radius"]
+)
+def test_an_invalid_shape_is_a_failed_query_not_a_distance(make_invalid, position):
+    """OCCT answers with a confident number for these shapes (2 mm and 4 mm in the M0 probe)."""
+    invalid = make_invalid()
+    assert invalid.is_valid is False, "positive control: the kernel itself calls this shape invalid"
+    good = fixture.build_obstacle(0.0)
+    shapes = (invalid, good) if position == "first" else (good, invalid)
+    with pytest.raises(native.NativeQueryError) as raised:
+        native.measure_distance(*shapes)
+    assert raised.value.reason_code == "invalid_shape"
+    assert position in raised.value.detail
+
+
+def test_a_validity_check_that_raises_is_a_kernel_exception_not_a_crash():
+    class Exploding:
+        def __bool__(self):
+            return True
+
+        @property
+        def is_valid(self):
+            raise RuntimeError("boom")
+
+    with pytest.raises(native.NativeQueryError) as raised:
+        native.measure_distance(Exploding(), fixture.build_obstacle(0.0))
+    assert raised.value.reason_code == "kernel_exception"
+    assert "first" in raised.value.detail and "boom" in raised.value.detail
 
 
 def make_fake_kernel(*, done=True, solutions=1, value=2.0, inner=False, perform_error=None):
