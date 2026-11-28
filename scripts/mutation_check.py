@@ -307,6 +307,272 @@ MUTANTS = [
         "return 0",
         "verify always exits 0",
     ),
+    Mutant(
+        "W01",
+        "src/tolerance_arena/worker.py",
+        "child_end.close()",
+        "pass",
+        "parent keeps the child's pipe end, so a dead child never reads as EOF",
+    ),
+    Mutant(
+        "W02",
+        "src/tolerance_arena/worker.py",
+        "if isinstance(reply_id, bool) or reply_id != request_id:",
+        "if False:",
+        "reply id not checked",
+    ),
+    Mutant(
+        "W03",
+        "src/tolerance_arena/worker.py",
+        "if not _is_finite_number(distance) or distance < 0:  # type: ignore[operator]",
+        "if False:  # type: ignore[operator]",
+        "any distance accepted",
+    ),
+    Mutant(
+        "W04",
+        "src/tolerance_arena/worker.py",
+        "or distance < 0:  # type: ignore[operator]",
+        ":  # type: ignore[operator]",
+        "negative distance accepted",
+    ),
+    Mutant(
+        "W05",
+        "src/tolerance_arena/worker.py",
+        "process.terminate()",
+        "pass",
+        "reap never sends SIGTERM",
+    ),
+    Mutant(
+        "W06",
+        "src/tolerance_arena/worker.py",
+        "process.kill()",
+        "pass",
+        "reap never sends SIGKILL",
+    ),
+    Mutant(
+        "W07",
+        "src/tolerance_arena/worker.py",
+        "process.join(limits.terminate_grace_s)",
+        "pass",
+        "reap does not wait for the terminate grace",
+    ),
+    Mutant(
+        "W08",
+        "src/tolerance_arena/worker.py",
+        "process.join(limits.kill_wait_s)",
+        "pass",
+        "reap does not wait after SIGKILL",
+    ),
+    Mutant(
+        "W09",
+        "src/tolerance_arena/worker.py",
+        'if process.is_alive():\n        pid = getattr(process, "pid", None)',
+        'if False:\n        pid = getattr(process, "pid", None)',
+        "a process that survives SIGKILL is not reported",
+    ),
+    Mutant(
+        "W10",
+        "src/tolerance_arena/worker.py",
+        "kind, raw = self._receive(self.limits.deadline_s)",
+        "kind, raw = self._receive(3600.0)",
+        "query deadline replaced by an hour",
+    ),
+    Mutant(
+        "W11",
+        "src/tolerance_arena/worker.py",
+        "if self._process is not None and not self._process.is_alive():",
+        "if False:",
+        "a worker that died while idle is not noticed",
+    ),
+    Mutant(
+        "W12",
+        "src/tolerance_arena/worker.py",
+        'if exc.reason_code == "worker_protocol_error":',
+        "if False:",
+        "a worker that lied is kept",
+    ),
+    Mutant(
+        "W13",
+        "src/tolerance_arena/worker.py",
+        "self._lock = threading.Lock()",
+        'self._lock = type("L", (), {"__enter__": lambda s: 0, "__exit__": lambda s, *a: 0})()',
+        "no lock around a query",
+    ),
+    Mutant(
+        "W14",
+        "src/tolerance_arena/worker.py",
+        "if self._quarantined:",
+        "if False:",
+        "a quarantined slot is reused",
+    ),
+    Mutant(
+        "W15",
+        "src/tolerance_arena/worker.py",
+        "self._quarantined = True",
+        "self._quarantined = False",
+        "a failed reap does not quarantine",
+    ),
+    Mutant(
+        "W16",
+        "src/tolerance_arena/worker.py",
+        'raise NativeQueryError("worker_closed", "the worker was closed")',
+        "pass",
+        "a closed worker still answers",
+    ),
+    Mutant(
+        "W17",
+        "src/tolerance_arena/worker.py",
+        'return "oversized", b""',
+        'return "closed", b""',
+        "an oversized reply reads as a crash",
+    ),
+    Mutant(
+        "W18",
+        "src/tolerance_arena/worker.py",
+        "except (EOFError, ConnectionError):",
+        "except EOFError:",
+        "a connection reset reads as an oversized reply",
+    ),
+    Mutant(
+        "W19",
+        "src/tolerance_arena/worker.py",
+        '_REASON_CODE = re.compile(r"[a-z][a-z0-9_]{0,63}")',
+        '_REASON_CODE = re.compile(r".*", re.S)',
+        "free text accepted as a reason code",
+    ),
+    Mutant(
+        "W20",
+        "src/tolerance_arena/worker.py",
+        "detail = detail[:MAX_DETAIL_CHARS]",
+        "detail = detail",
+        "error detail not truncated",
+    ),
+    Mutant(
+        "W21",
+        "src/tolerance_arena/worker.py",
+        "if len(raw) > max_bytes:",
+        "if False:",
+        "message size limit not enforced",
+    ),
+    Mutant(
+        "W22",
+        "src/tolerance_arena/worker.py",
+        'message = json.loads(raw.decode("utf-8"), parse_constant=_reject_constant)',
+        'message = json.loads(raw.decode("utf-8"))',
+        "NaN and Infinity accepted on the wire",
+    ),
+    Mutant(
+        "W23",
+        "src/tolerance_arena/worker.py",
+        'multiprocessing.get_context("spawn")',
+        'multiprocessing.get_context("fork")',
+        "worker forked instead of spawned",
+    ),
+    Mutant(
+        "W24",
+        "src/tolerance_arena/worker.py",
+        'if kind != "message":',
+        "if False:",
+        "start-up failure not classified",
+    ),
+    Mutant(
+        "W25",
+        "src/tolerance_arena/worker.py",
+        'if ready.get("type") != "ready":',
+        "if False:",
+        "first message not required to be ready",
+    ),
+    Mutant(
+        "W26",
+        "src/tolerance_arena/worker.py",
+        'if request.get("type") == "shutdown":',
+        "if False:",
+        "child ignores the shutdown message",
+    ),
+    Mutant(
+        "W27",
+        "src/tolerance_arena/worker.py",
+        'request_id = request.get("id")',
+        "request_id = None",
+        "child never echoes the request id",
+    ),
+    Mutant(
+        "W28",
+        "src/tolerance_arena/worker.py",
+        'self._conn.send_bytes(encode_message({"type": "shutdown"}))',
+        "pass",
+        "close sends no shutdown message",
+    ),
+    Mutant(
+        "W29",
+        "src/tolerance_arena/worker.py",
+        "self._process.join(self.limits.terminate_grace_s)",
+        "pass",
+        "close does not wait for a clean exit",
+    ),
+    Mutant(
+        "W30",
+        "src/tolerance_arena/worker.py",
+        "except OSError as exc:\n                code = self._discard()",
+        "except ZeroDivisionError as exc:\n                code = self._discard()",
+        "a failed send is not handled",
+    ),
+    Mutant(
+        "W31",
+        "src/tolerance_arena/worker.py",
+        "except (TypeError, ValueError) as exc:",
+        "except ZeroDivisionError as exc:",
+        "a reply that cannot be encoded kills the child",
+    ),
+    Mutant(
+        "W32",
+        "src/tolerance_arena/worker.py",
+        "except Exception as exc:  # noqa: BLE001 - reported to the parent, never swallowed",
+        "except ZeroDivisionError as exc:  # noqa: BLE001",
+        "a handler exception kills the child",
+    ),
+    Mutant(
+        "W33",
+        "src/tolerance_arena/worker.py",
+        "except FixtureError as exc:\n        return",
+        "except ZeroDivisionError as exc:\n        return",
+        "child does not turn a fixture error into a reply",
+    ),
+    Mutant(
+        "W34",
+        "src/tolerance_arena/worker.py",
+        "or value <= 0",
+        "or False",
+        "a zero limit accepted",
+    ),
+    Mutant(
+        "W35",
+        "src/tolerance_arena/worker.py",
+        "or not math.isfinite(value)",
+        "or False",
+        "a non-finite limit accepted",
+    ),
+    Mutant(
+        "W36",
+        "src/tolerance_arena/worker.py",
+        "if isinstance(size, bool) or not isinstance(size, int) or size < 1024:",
+        "if False:",
+        "message size limit not validated",
+    ),
+    Mutant(
+        "N07",
+        "src/tolerance_arena/native.py",
+        "if not _is_valid(label, shape):",
+        "if False:",
+        "invalid shape accepted",
+    ),
+    Mutant(
+        "N08",
+        "src/tolerance_arena/native.py",
+        'raise NativeQueryError("kernel_exception", detail) from exc',
+        'raise NativeQueryError("invalid_shape", detail) from exc',
+        "a failing validity check reads as an invalid shape",
+    ),
 ]
 
 
@@ -367,6 +633,7 @@ def run_suite(tree: Path) -> tuple[str, str, list[str], int | None]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "mutation check").splitlines()[0])
     parser.add_argument("--workdir", type=Path, required=True, help="empty scratch directory")
+    parser.add_argument("--only", help="run only the mutants whose name matches this regex")
     args = parser.parse_args()
     work = args.workdir.resolve()
     if work.exists() and any(work.iterdir()):
@@ -396,7 +663,11 @@ def main() -> int:
         return 2
 
     rows: list[tuple[str, str, str, str]] = []
-    for mutant in MUTANTS:
+    chosen = [m for m in MUTANTS if not args.only or re.search(args.only, m.name)]
+    if not chosen:
+        print(f"!! --only {args.only!r} selects no mutant", file=sys.stderr)
+        return 2
+    for mutant in chosen:
         target = tree / mutant.path
         pristine = target.read_bytes()
         pristine_hash = sha(pristine)
