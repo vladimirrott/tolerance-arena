@@ -41,6 +41,8 @@ The first run killed 31 of 38 mutants. The seven survivors were guards that no t
 - **Added criterion CV-04.5.** A gap above 1.5 mm plus the band with an unclassified relation gives `indeterminate` (`relation_unclassified`). The first verdict table had no row for it.
 - **LLM provider is Groq** (owner decision, 2026-11-28), recorded in `.kiro/steering/tech.md`. Spec sections 8.8, 9.4.1, 10.2 and 15.1 still say Anthropic first and need a text revision. `GROQ_API_KEY` was not set in the build environment. Groq refuses some VPN exit addresses with HTTP 403.
 - **Public name is "ToleranceArena".** The spec title says "Community Edition"; the repository drops that label so it does not suggest a paid edition.
+- **AI roles (planned, nothing measured yet).** The model does not find failures faster than numerical search, and no text may say it does. It supplies what search cannot: reading a mechanism from prose (#23), proposing contributors the problem omits, such as a coating on the cylinders (#22, the headline), and choosing among allowed bindings by a design note (#16). Every number still comes from the kernel and carries a result ID. A benchmark on planted cases with published raw tallies (#25) decides what the README may claim.
+- **Design direction (planned).** The viewer uses the open Cloudscape design system for its shell and a custom Three.js workbench, with its own tokens, IBM Plex type and live scrubbing against the real kernel. The rules live in `.kiro/steering/design.md`, which loads only for files under `web/`. The `design-taste` skill is installed at user level, pinned to commit `3218793`, and is not part of the repository.
 
 ## Known limits
 
@@ -57,7 +59,9 @@ Credit request submitted by the owner about 8 hours before 2026-11-28 07:09 UTC.
 
 ## Open work
 
-Work is tracked as GitHub issues, 21 in total: https://github.com/vladimirrott/tolerance-arena/issues. Each has an owner label (`owner:kiro-ide`, `owner:kiro-cli`, `owner:claude-code`, `owner:human`), a priority, a milestone and native `blocked by` links. The Kiro IDE owns the features whose requirements map to properties (typed verifier, motion and variation, search and replay, repair policy). The first IDE issue is the native spec review and Correctness run (CV-T09). Nothing Kiro-owned has started.
+Work is tracked as GitHub issues, 26 in total: https://github.com/vladimirrott/tolerance-arena/issues. Each has an owner label (`owner:kiro-ide`, `owner:kiro-cli`, `owner:claude-code`, `owner:human`), a priority, a milestone and native `blocked by` links. The Kiro IDE owns the features whose requirements map to properties (typed verifier, motion and variation, search and replay, repair policy). The first IDE issue is the native spec review and Correctness run (CV-T09). Nothing Kiro-owned has started.
+
+Issues #22 to #25 (omission analyst, prose-to-fixture, sketch input, benchmark) and #26 (design system and motion) were added after the first plan. Issues #3 and #4 have no blocker and belong to Claude Code. Issues #11, #17, #22 to #24 and #26 wait on the Kiro IDE chain (#7, #8, #9, #10), so Claude Code cannot start them without taking work the ownership rule reserves for the IDE.
 
 ## Kiroween rules
 

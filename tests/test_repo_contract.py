@@ -251,6 +251,30 @@ def test_steering_file_is_present_and_valid(name: str):
     assert front_matter_errors(path.read_text(encoding="utf-8")) == []
 
 
+def test_design_steering_loads_only_for_the_viewer_and_states_the_invariants():
+    path = STEERING / "design.md"
+    assert path.is_file(), f"missing {path.relative_to(ROOT)}"
+    text = path.read_text(encoding="utf-8")
+    assert front_matter_errors(text) == []
+    block = text.split("\n---\n", 1)[0]
+    fields = dict(re.findall(r"^(\w+):\s*(.+)$", block, re.MULTILINE))
+    assert fields["inclusion"] == "fileMatch", "design rules must not load for engine work"
+    assert fields["fileMatchPattern"].strip("\"'") == "web/**/*"
+    # The invariants the owner asked for, plus the ones the contest rules and the product require.
+    for needle in (
+        "result ID",  # every number traces to a stored result
+        "prefers-reduced-motion",
+        "300 ms",
+        "IBM Plex",
+        "No AWS logos",  # the video rules ban third-party trademarks
+        "never computes a verdict",
+        "assumption, not validated",
+        "ghost",  # the single Halloween touch
+    ):
+        assert needle in text, f"design.md must state: {needle}"
+    assert "—" not in text and "–" not in text, "no em or en dashes as punctuation"
+
+
 def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
     specs = sorted(p for p in SPECS.iterdir() if p.is_dir()) if SPECS.is_dir() else []
     assert [p.name for p in specs] == ["clearance-verifier"]
