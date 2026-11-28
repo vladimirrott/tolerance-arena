@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Local run output. Evidence bundles are written to a path the user names.
+runs/
+
+# Local secrets
+.env
+.env.*
+*.key
+
+# The contest requires the root .kiro/ directory to be tracked.
+# Never add .kiro or any sub-folder of it to this file.
+# tests/test_repo_contract.py fails if you do.

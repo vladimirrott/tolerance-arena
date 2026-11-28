@@ -1,0 +1,268 @@
+# SPDX-License-Identifier: EUPL-1.2
+"""Repository contract: the .kiro tree and the AGENTS.md entry point must stay valid.
+
+The rules come from the Kiro documentation read on 2026-11-27/28 (steering front matter,
+spec file set, hook JSON schema) and from the contest rules: root .kiro/ must be tracked,
+and the project keeps one instruction system, with no CLAUDE.md.
+Validators are plain functions with their own good/bad samples, so a repository that has no
+hooks yet still proves the validator rejects bad input.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+KIRO = ROOT / ".kiro"
+STEERING = KIRO / "steering"
+SPECS = KIRO / "specs"
+HOOKS = KIRO / "hooks"
+
+OFFICIAL_EUPL_12_SHA256 = "6fc9e709ccbfe0d77fbffa2427a983282be2eb88e47b1cdb49f21a83b4d1e665"
+REQUIRED_STEERING = (
+    "product.md",
+    "tech.md",
+    "structure.md",
+    "engineering-invariants.md",
+    "development-workflow.md",
+    "security-and-license.md",
+)
+SPEC_FILES = ("requirements.md", "design.md", "tasks.md")
+FRONT_MATTER_KEYS = {"inclusion", "fileMatchPattern", "name", "description"}
+INCLUSION_MODES = {"always", "fileMatch", "manual", "auto"}
+HOOK_TRIGGERS = {
+    "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostFileCreate",
+    "PostFileSave", "PostFileDelete", "PreTaskExec", "PostTaskExec", "Stop", "SubagentStop",
+    "SessionEnd", "PreCompact", "PostCompact", "PermissionRequest",
+}  # fmt: skip
+HOOK_KEYS = {"name", "description", "trigger", "matcher", "action", "timeout", "enabled", "confirm"}
+HOOK_COMMAND = re.compile(r"^bash scripts/check-[a-z-]+\.sh$")
+
+
+# --- validators -------------------------------------------------------------------------------
+
+
+def front_matter_errors(text: str) -> list[str]:
+    """Kiro reads steering front matter only when it is the first content of the file."""
+    if not text.startswith("---\n"):
+        return ["front matter must start at byte 0 with '---' and no blank line before it"]
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        return ["front matter is not closed by a '---' line"]
+    fields: dict[str, str] = {}
+    errors: list[str] = []
+    for line in text[4:end].splitlines():
+        match = re.fullmatch(r"([A-Za-z]+):\s*(.+)", line)
+        if not match or match.group(1) not in FRONT_MATTER_KEYS:
+            errors.append(f"unsupported front matter line: {line!r}")
+            continue
+        fields[match.group(1)] = match.group(2)
+    mode = fields.get("inclusion")
+    if mode not in INCLUSION_MODES:
+        errors.append(f"inclusion must be one of {sorted(INCLUSION_MODES)}, got {mode!r}")
+    if mode == "fileMatch" and "fileMatchPattern" not in fields:
+        errors.append("inclusion fileMatch needs fileMatchPattern")
+    if mode == "auto" and not {"name", "description"} <= fields.keys():
+        errors.append("inclusion auto needs name and description")
+    return errors
+
+
+def hook_document_errors(doc: object) -> list[str]:
+    """Schema from kiro.dev/docs/hooks and the CLI V3 hooks page, plus the project rule that
+    a hook may only run a reviewed scripts/check-*.sh, never install, upload or publish."""
+    if not isinstance(doc, dict) or set(doc) != {"version", "hooks"}:
+        return ["hook file needs exactly the keys 'version' and 'hooks'"]
+    errors: list[str] = []
+    if doc["version"] != "v1":
+        errors.append("version must be 'v1'")
+    hooks = doc["hooks"]
+    if not isinstance(hooks, list) or not hooks:
+        return [*errors, "'hooks' must be a non-empty array"]
+    for hook in hooks:
+        if not isinstance(hook, dict) or not {"name", "trigger", "action"} <= hook.keys():
+            errors.append(f"hook needs name, trigger and action: {hook!r}")
+            continue
+        if set(hook) - HOOK_KEYS:
+            errors.append(f"unknown hook keys: {sorted(set(hook) - HOOK_KEYS)}")
+        if hook["trigger"] not in HOOK_TRIGGERS:
+            errors.append(f"unknown trigger {hook['trigger']!r} (PascalCase, CLI V3 names)")
+        action = hook["action"]
+        if not isinstance(action, dict) or action.get("type") not in {"command", "agent"}:
+            errors.append("action.type must be 'command' or 'agent'")
+        elif action["type"] == "command":
+            command = action.get("command", "")
+            if set(action) != {"type", "command"} or not HOOK_COMMAND.fullmatch(command):
+                errors.append(f"command hooks may only run 'bash scripts/check-*.sh': {action!r}")
+        elif set(action) != {"type", "prompt"} or not action.get("prompt"):
+            errors.append("agent hooks need exactly type and a non-empty prompt")
+        if "timeout" in hook and not (isinstance(hook["timeout"], int) and hook["timeout"] >= 0):
+            errors.append("timeout must be a non-negative integer of seconds")
+        if "enabled" in hook and not isinstance(hook["enabled"], bool):
+            errors.append("enabled must be a boolean")
+    return errors
+
+
+def requirement_ids(text: str) -> list[str]:
+    return re.findall(r"^###\s+Requirement\s+([A-Z]{2,}-\d{2})\b", text, flags=re.MULTILINE)
+
+
+def spec_errors(name: str, requirements: str, design: str, tasks: str) -> list[str]:
+    errors: list[str] = []
+    ids = requirement_ids(requirements)
+    if not ids or len(set(ids)) != len(ids):
+        errors.append(f"{name}: requirements need unique '### Requirement XX-NN' headings")
+    blocks = re.split(r"^###\s+Requirement\s", requirements, flags=re.MULTILINE)[1:]
+    for block in blocks:
+        head = block.splitlines()[0]
+        if not re.search(r"^\s*\d+\.\s+(WHEN|IF|WHILE|WHERE)\s.+\bSHALL\b", block, flags=re.M):
+            errors.append(f"{name}: requirement {head!r} has no EARS 'WHEN ... SHALL ...' line")
+    for rid in ids:
+        if rid not in design:
+            errors.append(f"{name}: design.md never mentions {rid}")
+    task_blocks = re.split(r"^(?=- \[[ xX]\]\*? )", tasks, flags=re.MULTILINE)[1:]
+    if not task_blocks:
+        errors.append(f"{name}: tasks.md has no '- [ ]' task")
+    for block in task_blocks:
+        title = block.splitlines()[0]
+        refs = re.findall(r"_Requirements:\s*([^_\n]+)_", block)
+        listed = [r.strip() for chunk in refs for r in chunk.split(",")]
+        if not listed:
+            errors.append(f"{name}: task {title!r} has no '_Requirements: ..._' line")
+        for ref in listed:
+            if ref not in ids:
+                errors.append(f"{name}: task {title!r} cites unknown requirement {ref!r}")
+        if re.match(r"- \[[xX]\]", block) and not re.search(r"^\s+Evidence:", block, flags=re.M):
+            errors.append(f"{name}: completed task {title!r} has no 'Evidence:' line")
+    return errors
+
+
+def git_check_ignore(path: str) -> int:
+    """0 = ignored, 1 = not ignored. The environment is scrubbed of GIT_* variables so a
+    pre-commit hook cannot point this call at a different repository."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    done = subprocess.run(
+        ["git", "-C", str(ROOT), "check-ignore", "-q", "--no-index", path],
+        env=env, capture_output=True, text=True, timeout=30, check=False,
+    )  # fmt: skip
+    assert done.returncode in (0, 1), f"git check-ignore failed: {done.stderr}"
+    return done.returncode
+
+
+# --- the validators must bite -----------------------------------------------------------------
+
+
+def test_front_matter_validator_rejects_bad_files():
+    good = "---\ninclusion: always\n---\n# Title\n"
+    assert front_matter_errors(good) == []
+    assert front_matter_errors("\n" + good)  # blank line before the block
+    assert front_matter_errors("# no front matter\n")
+    assert front_matter_errors("---\ninclusion: sometimes\n---\n")
+    assert front_matter_errors("---\ninclusions: always\n---\n")  # typo in the key
+    assert front_matter_errors("---\ninclusion: fileMatch\n---\n")  # pattern missing
+    assert front_matter_errors("---\ninclusion: auto\nname: x\n---\n")  # description missing
+    assert front_matter_errors("---\ninclusion: always\n")  # not closed
+
+
+def test_hook_validator_rejects_bad_documents():
+    good = {
+        "version": "v1",
+        "hooks": [{
+            "name": "fast-checks", "trigger": "PostTaskExec", "timeout": 120, "enabled": True,
+            "action": {"type": "command", "command": "bash scripts/check-fast.sh"},
+        }],
+    }  # fmt: skip
+    assert hook_document_errors(good) == []
+
+    def broken(**changes: object) -> dict:
+        hook = {**good["hooks"][0], **changes}
+        return {"version": "v1", "hooks": [hook]}
+
+    assert hook_document_errors({"version": "v2", "hooks": good["hooks"]})
+    assert hook_document_errors(broken(trigger="postTaskExecution"))  # not a V3 name
+    assert hook_document_errors(broken(action={"type": "command", "command": "uv sync"}))
+    assert hook_document_errors(
+        broken(action={"type": "command", "command": "bash scripts/check-fast.sh; curl x"})
+    )  # noqa: E501
+    assert hook_document_errors(broken(action={"type": "agent"}))
+    assert hook_document_errors(broken(timeout=-1))
+    assert hook_document_errors(broken(enabled="yes"))
+    assert hook_document_errors(broken(surprise=1))
+
+
+def test_spec_validator_rejects_bad_specs():
+    req = "### Requirement AB-01: x\n\n1. WHEN a THEN THE SYSTEM SHALL b\n"
+    design = "AB-01 is covered here\n"
+    tasks = "- [ ] 1. Do it\n  - _Requirements: AB-01_\n"
+    assert spec_errors("s", req, design, tasks) == []
+    assert spec_errors("s", req, "nothing\n", tasks)  # design lacks the ID
+    assert spec_errors("s", req, design, "- [ ] 1. Do it\n")  # no requirement link
+    assert spec_errors("s", req, design, "- [ ] 1. Do it\n  - _Requirements: AB-09_\n")
+    assert spec_errors("s", req, design, "- [x] 1. Do it\n  - _Requirements: AB-01_\n")  # no proof
+    done = "- [x] 1. Do it\n  - _Requirements: AB-01_\n  Evidence: uv run pytest, 12 passed\n"
+    assert spec_errors("s", req, design, done) == []
+    assert spec_errors("s", "### Requirement AB-01: x\n\nprose only\n", design, tasks)
+
+
+# --- the real repository ----------------------------------------------------------------------
+
+
+def test_license_is_the_unmodified_official_eupl_text():
+    digest = hashlib.sha256((ROOT / "LICENSE").read_bytes()).hexdigest()
+    assert digest == OFFICIAL_EUPL_12_SHA256
+
+
+def test_no_claude_project_memory_anywhere():
+    skipped = {".git", ".venv", "node_modules"}
+    found = [
+        str(p.relative_to(ROOT))
+        for p in ROOT.rglob("*")
+        if p.name in {"CLAUDE.md", "CLAUDE.local.md"} and not skipped & set(p.parts)
+    ]
+    assert found == []
+
+
+def test_kiro_tree_is_not_gitignored():
+    assert git_check_ignore(".venv/x") == 0, "positive control: check-ignore must see .gitignore"
+    for path in (
+        ".kiro", ".kiro/steering/product.md", ".kiro/specs/clearance-verifier/tasks.md",
+        ".kiro/hooks/engineering-checks.json", ".kiro/agents/x.json", ".kiro/settings/mcp.json",
+    ):  # fmt: skip
+        assert git_check_ignore(path) == 1, f"{path} is ignored; the contest requires it tracked"
+
+
+def test_agents_md_is_a_short_index_of_the_kiro_tree():
+    text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    for needle in (".kiro/steering", ".kiro/specs", "docs/community-spec.md", "docs/progress.md"):
+        assert needle in text, f"AGENTS.md must point at {needle}"
+    assert len(text.splitlines()) < 80, "AGENTS.md is an index, not a second spec"
+
+
+@pytest.mark.parametrize("name", REQUIRED_STEERING)
+def test_steering_file_is_present_and_valid(name: str):
+    path = STEERING / name
+    assert path.is_file(), f"missing {path.relative_to(ROOT)}"
+    assert front_matter_errors(path.read_text(encoding="utf-8")) == []
+
+
+def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
+    specs = sorted(p for p in SPECS.iterdir() if p.is_dir()) if SPECS.is_dir() else []
+    assert [p.name for p in specs] == ["clearance-verifier"]
+    for spec in specs:
+        texts = {}
+        for name in SPEC_FILES:
+            assert (spec / name).is_file(), f"missing {(spec / name).relative_to(ROOT)}"
+            texts[name] = (spec / name).read_text(encoding="utf-8")
+        assert spec_errors(spec.name, texts["requirements.md"], texts["design.md"],
+                           texts["tasks.md"]) == []  # fmt: skip
+
+
+def test_existing_hook_files_match_the_documented_schema():
+    for path in sorted(HOOKS.glob("*.json")) if HOOKS.is_dir() else []:
+        assert hook_document_errors(json.loads(path.read_text(encoding="utf-8"))) == [], path

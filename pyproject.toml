@@ -1,0 +1,45 @@
+[project]
+name = "tolerance-arena"
+version = "0.1.0"
+description = "Clearance verifier: measured, replayable tolerance violations in a moving mechanism."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "EUPL-1.2"
+license-files = ["LICENSE"]
+authors = [{ name = "Vladimir Rotariu" }]
+dependencies = [
+    "build123d",
+    "cadquery-ocp-novtk",
+    "pydantic",
+]
+
+[project.scripts]
+arena = "tolerance_arena.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "hypothesis",
+    "ruff",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers"
+markers = [
+    "native: needs the real OCCT kernel through build123d/OCP (run by scripts/check-geometry.sh)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# docs/community-spec.md is a verbatim copy of the community spec; ruff must not rewrite its code blocks.
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
