@@ -1,14 +1,15 @@
 # ToleranceArena Community Edition: AI clearance discovery and verified repair
 
-**Version:** 1.3  
-**Research and revision date:** 27 November 2026, America/Mexico_City  
+**Version:** 1.4  
+**Research and revision date:** 28 November 2026 (UTC)  
 **Target release:** `0.1.0-kiroween` | **Category:** Frankenstein  
 **First-party license:** European Union Public Licence, version 1.2 only; SPDX `EUPL-1.2`  
-**Selected agent runtime:** [Strands Agents Harness SDK repository](https://github.com/strands-agents/harness-sdk), using the Python `strands-harness` package and its `create_harness()` factory  
+**Selected agent runtime:** [Strands Agents SDK](https://github.com/strands-agents/harness-sdk), core Python `strands-agents[openai]` package, instantiated directly with `strands.Agent`. No assembled harness.  
+**Inference:** Groq Chat Completions at `https://api.groq.com/openai/v1`; default `openai/gpt-oss-120b`, explicit alternative `openai/gpt-oss-20b`; no automatic provider or model fallback.  
 **Audience:** Claude Code or Codex for the bounded bootstrap; Kiro IDE and Kiro CLI for subsequent implementation; the owner and reviewers  
 **Status:** A development specification. Source checks and analytical calculations support the decisions below. No ToleranceArena implementation, native CAD run, live model run, resolved dependency lock, or distributable binary has been validated in this revision.
 
-This document supersedes Community spec v1.2. It remains a subset of the general product plan: a local, reproducible geometric verification tool with a bounded AI workflow. The one promoted advanced feature is **AI-proposed numeric repair with verified before/after comparison**. It was already within the general plan's controlled-repair scope; this revision makes its narrow Community form part of the intended hackathon submission.
+This document supersedes Community spec v1.3. It remains a subset of the general product plan: a local, reproducible geometric verification tool with a bounded AI workflow. The required advanced feature remains **AI-proposed numeric repair with verified before/after comparison**. The runtime is now the core Strands Agents SDK (not the assembled harness), with Groq as the only Community inference provider. No engineering acceptance condition, Community license or bootstrap boundary is relaxed by this revision.
 
 ## Start here: immediate execution contract
 
@@ -29,10 +30,12 @@ The finished submission should demonstrate: nominal inspection; AI-assisted disc
 
 | Item | Decision or correction | Evidence status |
 |---|---|---|
-| Agent implementation | Replace the custom HTTPX model/tool loop with `strands-harness`; reuse Strands provider adapters and orchestration | Factory and package documentation checked; installed behavior still gated in M5 |
-| Candidate agent versions | `strands-harness==0.6.0`, `strands-agents==1.68.0` | Published releases and provenance checked [A02][A03]; no local install or resolved lock yet |
-| Default harness capabilities | Explicitly remove generic tools, automatic environment context, memory, sessions, skills and background delegation | Released README/current configuration checked [A02][A04][A05]; negative capability tests required |
-| Dependency footprint | Keep mandatory AWS, Anthropic, OpenTelemetry and Monty packages in the inventory even when related capabilities are off | Current manifests checked [A12][A13]; actual released wheel metadata/SBOM still required |
+| Agent implementation | Direct `strands.Agent` from `strands-agents[openai]`; reuse the model/tool loop and OpenAI-compatible adapter | Current SDK source and docs checked [A02][A04][A05]; installed behavior gated in M5 |
+| Candidate agent versions | `strands-agents[openai]==1.68.0`, initial candidate carried forward from v1.3; resolve and lock the OpenAI client and HTTPX | Prior release metadata [A03]; current main manifest checked [A13]; exact wheel compatibility not tested |
+| Agent capabilities | Explicit allowlisted tools, no assembled harness, plugins, sessions, automatic context tools, dynamic loading, remote tools or delegation | Direct Agent constructor reviewed [A04]; negative capability tests required |
+| Dependency footprint | Core SDK still declares AWS, MCP, HTTPX and telemetry packages; current OpenAI extra also declares an AWS token helper. No harness, Anthropic extra or Monty requested | Current source manifest [A13]; released wheel metadata/SBOM required |
+| Inference provider | Groq only, GPT-OSS 120B default, 20B explicit alternative; Chat Completions, sequential local tools | Groq compatibility, reasoning and tool docs [A16][A17][A18]; actual account and integration pending |
+| Provider compatibility | First use non-streaming model calls, SDK structured-output workflow, no simultaneous native JSON Schema mode and tools; enforce all sends and test actual request/response format | SDK OpenAI adapter [A05], Groq docs [A16][A17][A19]; mock and live gates required |
 | Advanced feature | Promote one bounded repair and verified comparison to M6, after a working MVP and Strands integration | Detailed contract in section 6.5; no implemented feature claimed |
 | Demo arithmetic | At the adverse pose, original radius 46.0 mm gives 0.8 mm; proposed radius 46.8 mm gives 1.6 mm | Independent Python arithmetic and geometric derivation checked; native CAD confirmation pending |
 | Containment | `InnerSolution()` indicates partial or complete inclusion, not proof of full containment | Official OCCT reference checked [S08][S24] |
@@ -52,7 +55,7 @@ Exact version candidates are starting points for a reproducible install, not pro
 - [5. Data contracts and file formats](#5-data-contracts-and-file-formats)
 - [6. Verification, search and bounded repair](#6-verification-search-and-bounded-repair)
 - [7. Local application, jobs, API and interface](#7-local-application-jobs-api-and-interface)
-- [8. Strands Harness integration and bounded AI roles](#8-strands-harness-integration-and-bounded-ai-roles)
+- [8. Strands Agents SDK and Groq integration](#8-strands-agents-sdk-and-groq-integration)
 - [9. Technology stack and dependency register](#9-technology-stack-and-dependency-register)
 - [10. EUPL-1.2 licensing, ownership and publication gate](#10-eupl-12-licensing-ownership-and-publication-gate)
 - [11. Step-by-step implementation plan](#11-step-by-step-implementation-plan)
@@ -210,14 +213,14 @@ Create a short ADR when implementing each decision. Record alternatives, evidenc
 | ADR-007 | Explicit engineering sidecar | CAD import does not establish joints, functional intent, or editable parameter bindings. |
 | ADR-008 | CAD process isolation | Contain native crashes, memory growth, and timeouts. Do not rely on thread cancellation. |
 | ADR-009 | SciPy first, Optuna when needed | Avoid duplicate optimizers initially; retain Optuna for trials, studies, and campaign management when useful. |
-| ADR-010 | Actual Python Strands Harness factory | Use the selected upstream model/tool runtime through one restricted adapter; reuse provider integrations. Supersedes the custom HTTPX loop and prior Pydantic AI suggestion. |
+| ADR-010 | Core Strands Agents SDK with Groq | Use `strands.Agent` with `OpenAIModel` and an explicit Groq endpoint; reuse the upstream loop. Supersedes the full harness and custom provider-loop proposals; install only the selected provider extra. |
 | ADR-011 | SQLAlchemy/Alembic for the local app | Preserve a mature persistence layer. The early CLI can use files before there is a database. |
 | ADR-012 | Local-first deployment | Match customer CAD confidentiality; hosting is a product choice, not an assumed first step. |
 | ADR-013 | Self-contained public repository | All necessary submitted functionality is reproducible from public source. |
 | ADR-014 | Dependency groups and exact release locks | Install relevant features while preserving reproducibility and auditing the real transitive tree. |
 | ADR-015 | Add services only for measured needs | Introduce a broker, distributed workers, object storage, or Kubernetes after local requirements exceed the simple design. |
 | ADR-016 | Separate fixed policy and design identities | A repair changes a design revision while preserving requirements; cached results cannot cross design identities. |
-| ADR-017 | Two sequential restricted roles | The controller starts the failure and repair roles through the same factory, with one shared resource ledger and no native delegation. |
+| ADR-017 | Two sequential restricted roles | The controller starts direct SDK agents with distinct tool allowlists and a shared resource ledger; no native delegation. |
 | ADR-018 | Bounded repair belongs to Community | One synthetic template parameter and its verification remain public; no private module is needed for the demo. |
 
 ### 3.3 CAD stack selection gate
@@ -555,7 +558,7 @@ Keep both original and reduced scenarios. Every accepted reduction must retain a
 
 A1 adds one controlled design revision to the demonstrated workflow: an AI proposes a nominal obstacle-placement change, the user reviews it, and the deterministic engine compares the original and revised geometry under the same engineering conditions. Implement A1 as M6, after the engineering MVP, offline replay, viewer and live Strands failure analyst pass their gates. Complete it before M7 release. B0 remains unchanged. Do not start repair while the basic native measurements or replay are unreliable.
 
-The entire feature belongs to Community: proposal schemas, prompts, harness configuration, parameter binding, regeneration, validation, viewer, evidence export and offline replay. It requires no private optimizer, hosted control plane, enterprise entitlement or proprietary dataset. Its scope is one editable number in the owned synthetic template. General CAD redesign, topology editing, commercial CAD integrations, manufacturing-cost optimization and autonomous multi-agent iteration remain outside this release.
+The entire feature belongs to Community: proposal schemas, prompts, SDK/Groq configuration, parameter binding, regeneration, validation, viewer, evidence export and offline replay. It requires no private optimizer, hosted control plane, enterprise entitlement or proprietary dataset. Its scope is one editable number in the owned synthetic template. General CAD redesign, topology editing, commercial CAD integrations, manufacturing-cost optimization and autonomous multi-agent iteration remain outside this release.
 
 #### A1.1 Editable variable and fixed engineering policy
 
@@ -594,7 +597,7 @@ These are analytical expectations, not recorded native results. The AI may propo
 
 #### A1.2 Controller-owned workflow and human review
 
-Use two sequential, application-constructed Strands harness roles: the failure analyst from M5 and a repair proposer. The application starts the second role only after it has a confirmed source counterexample and the user requests a proposal. Native subagent delegation, swarms, recursive spawning and autonomous design loops remain disabled. The controller owns phase transitions, permissions, budgets and durable state.
+Use two sequential, application-constructed Strands SDK roles: the failure analyst from M5 and a repair proposer. The application starts the second role only after it has a confirmed source counterexample and the user requests a proposal. Native subagent delegation, swarms, recursive spawning and autonomous design loops remain disabled. The controller owns phase transitions, permissions, budgets and durable state.
 
 The repair role receives the editable binding, allowed bounds, original parameter value, fixed-policy summary, advisory guard and measured source evidence. Its allowlisted tools describe that scope, read approved evidence and submit a typed `propose_revision` result. It cannot evaluate geometry, apply changes, edit requirements, read arbitrary files or invoke the failure analyst's search tools. Do not expose the frozen validation scenarios or their results before the final candidate is selected.
 
@@ -804,17 +807,19 @@ Bind to `127.0.0.1` by default; enforce allowed origins and a local session/toke
 
 Do not expose this single-user local API to the internet. If a functional hosted URL is required, use a deliberately restricted demo with an allowlisted built-in fixture, no arbitrary uploads/code execution, strict bounded jobs, rate limiting, temporary storage isolation, no secrets in frontend, and a reviewed deployment/access plan. If unable to provide safe hosted access, ask organizers whether a public release URL plus reproducible local instructions is acceptable. A recorded video alone is not the functional application URL.
 
-## 8. Strands Harness integration and bounded AI roles
+## 8. Strands Agents SDK and Groq integration
 
 ### 8.1 Selected runtime and implementation boundary
 
-Use the Python harness from `strands-agents/harness-sdk`. Install `strands-harness` and construct runtime agents with `strands_harness.create_harness()`. Its returned object is a `strands.Agent` supplied by `strands-agents`. Reuse its model loop, tool dispatch, structured output, streaming and lifecycle support. ToleranceArena owns campaign policy, geometry validation, evidence and revision approval. Do not implement a second model/tool loop or fork the harness. [A01][A04]
+Use the core Python SDK from `strands-agents/harness-sdk`. Install `strands-agents[openai]` and construct agents directly with `strands.Agent`. Do not install `strands-harness`, call `create_harness()`, add general-purpose tool bundles, or fork the runtime. The assembled harness is designed for broader autonomous work; this application only needs a scoped model/tool loop, typed outputs, lifecycle controls and an explicit provider model. [A01][A02][A04][A05]
 
-The initial integration candidates are `strands-harness==0.6.0` and `strands-agents==1.68.0`, published on November 27, 2026. Their PyPI provenance identifies commit `7e5722136c5ecb80fd706a0d554a1cd0839f497a`. These are release metadata observations, not proof of a working local installation. M5 must inspect the installed distributions, lock the complete dependency tree and pass the integration checks below. Do not infer the latest release from an older documentation footer. [A02][A03]
+The initial candidate is `strands-agents[openai]==1.68.0` from the prior specification. Confirm the actual released wheel metadata, required OpenAI client range, optional extras, installed signatures and artifact hashes before adopting the lock. The rolling main branch supports the needed model/client injection and non-streaming option, but main is not proof that a particular wheel implements the same signature. If a required capability is absent, select the nearest reviewed stable release and record why in ADR-010; rerun all mock and live integration tests. No silent switch of provider or SDK. [A03][A05][A13]
 
-Both Strands packages declare Apache-2.0. Preserve upstream license and NOTICE material in distributed artifacts; original ToleranceArena code remains EUPL-1.2 under the project's licensing policy. The hard dependencies include provider, telemetry and Monty packages even when corresponding runtime features are disabled. Resolve their actual licenses and native artifacts in the release audit. [A12][A13][A14][A15]
+The core SDK is Apache-2.0. Keep upstream license and applicable NOTICE files. Current SDK metadata still requires AWS and OpenTelemetry libraries, and the OpenAI extra includes an AWS token helper; those dependencies are not a reason to initialize AWS credentials, use Bedrock, or enable telemetry. The actual lock defines the audit scope. [A13][A14][A15]
 
-AI integration starts at M5, after deterministic verification, search and replay work. B0 remains the small Claude bootstrap described elsewhere. A normal verifier command, replay or non-AI search must not import the optional agent runtime or require a provider key.
+AI integration begins at M5, after deterministic verification, search and replay. B0 remains unchanged. Base installation, ordinary verification, comparison replay and non-AI search must work without Strands, an API key or outbound network. No Groq account is needed to reproduce persisted engineering results; a live model run is a separate feature with separate billing and access requirements.
+
+Only Groq is supported for live inference in the contest release. The `OpenAIModel` adapter name refers to a compatible client/protocol, not an OpenAI API account or service. Neither model weights nor a local GPU are part of the delivered runtime. The application owns the engineering tools, validation, budgets, evidence, explicit role transitions and user approval; do not implement a competing agent loop.
 
 ### 8.2 Two scoped roles, executed sequentially
 
@@ -825,47 +830,41 @@ Create a fresh agent instance for each role invocation. At most one role runs wi
 | `failure_analyst` | `describe_problem`, `evaluate_scenarios`, `search_failure`, `read_evidence` | Select bounded scenarios, request existing numerical search, and explain recorded failures. Cannot change geometry, tolerances or requirements. |
 | `repair_proposer` | `describe_problem`, `read_evidence`, `propose_revision` | Suggest one supported fixture parameter change using verified evidence. Cannot run a search, apply a revision or change acceptance criteria. |
 
-The application supplies the repair role with evidence IDs and the permitted edit schema. It does not transfer hidden reasoning or the discovery agent's complete transcript. Both roles use the same factory profile and parent workflow ledger.
+The application supplies the repair role with evidence IDs and the permitted edit schema. It does not transfer hidden reasoning or the discovery agent's complete transcript. Both roles use the same direct SDK construction function and parent workflow ledger.
 
 Store reviewed prompts at `src/tolerance_arena/agents/prompts/failure_analyst.md` and `repair_proposer.md`. Each prompt identifies units, tool contracts, limits and the obligation to cite evidence IDs. Prompts must not disclose planted expected answers as instructions to claim a successful search. Keep test oracle data in tests.
 
 `.kiro` remains development configuration. Runtime agents receive the domain prompts explicitly. They do not read development `AGENTS.md`, `.kiro`, `CLAUDE.md`, local skills or arbitrary repository instructions. The project still creates no `CLAUDE.md`.
 
-### 8.3 Restricted harness factory
+### 8.3 Direct SDK agent construction: no general-purpose harness
 
-The harness normally supplies general tools and persistence. Adding `tools` alone leaves built-ins available; an empty `builtin_tools` list disables them. The released README also documents explicit false values for background tasks, sessions, skills and memory. [A02][A05]
+Instantiate a fresh `Agent` with an explicit provider model and an allowlist of reviewed domain tool objects. The direct SDK does not require the assembled harness defaults. The current constructor supports disabling tool-directory discovery and context management, setting a sequential executor, and supplying plugins, hooks and a session manager explicitly. Do not choose an agentic context mode: that mode can introduce additional tools. Do not register tools as module-name strings or import `strands-agents-tools`. [A04][A07][A09]
 
-Use this configuration as the implementation template. It is valid Python syntax and uses documented API names, but has not been executed for this specification. `model`, `domain_tools` and `domain_prompt` are application inputs; this is not a complete runnable program.
+The following Python template uses documented/current-source names. Validate exact installed signatures and behavior before adopting it. `model`, `domain_tools` and `domain_prompt` are application inputs, not model-controlled values.
 
 ```python
-from strands import ModelRetryStrategy
+from strands import Agent, ModelRetryStrategy
 from strands.tools.executors import SequentialToolExecutor
-from strands_harness import create_harness
 
 
 def build_role_agent(*, model, domain_tools, domain_prompt):
-    return create_harness(
+    return Agent(
         model=model,
-        tools=domain_tools,
-        builtin_tools=[],
-        builtin_plugins=[],
-        background_tasks=False,
-        session=False,
-        skills=False,
-        memory=False,
-        context_manager=False,
-        caching=False,
+        tools=list(domain_tools),
         system_prompt=domain_prompt,
         callback_handler=None,
         tool_executor=SequentialToolExecutor(),
         retry_strategy=ModelRetryStrategy(max_attempts=1),
         load_tools_from_directory=False,
+        context_manager=False,
+        plugins=[],
+        session_manager=None,
     )
 ```
 
-The factory forwards remaining arguments to `Agent`. `system_prompt` replaces the assembled prompt, whereas `instructions` appends to it. Disabling built-in plugins prevents the default environment plugin from importing project context. [A04] Sequential execution is explicitly supported through `SequentialToolExecutor`; it controls scheduling, not permissions or process isolation. [A07]
+No file, shell, network, MCP, code-interpreter, subagent, memory or skill tools; no automatic loading of `.kiro`/AGENTS.md; no model router, remote sandbox or auxiliary model. The default host execution context is not a security sandbox: reviewed Python domain tools run with process privileges. The parent/worker isolation and IPC gateway are mandatory. Test the actual tool list transmitted to Groq, allowing the SDK's structured-output submission tool only when it has no domain authority. Fail closed if a framework update injects a new capability. Do not expose tool registries, agent objects, clients or dynamic Python callbacks to model inputs.
 
-Use a preconfigured provider model instance. Its own timeout, retry and output settings remain the application's responsibility. Disabling harness caching does not establish a provider retention policy. The launch environment must omit inherited exporter credentials and endpoints and disable external telemetry; confirm that behavior with a denied-network test. Never log API keys or export CAD geometry by default.
+Use only the bounded in-memory invocation state; no durable agent sessions or shared conversation memory. The application persists domain evidence independently. Keep external telemetry disabled (including inherited OTLP configuration and exporter credentials); verify using an outbound-network-denial test and inspect the actual agent process. Disable raw prompt/response DEBUG logging. The provider may have its own caching and retention behavior; never equate application settings with provider deletion guarantees.
 
 ### 8.4 Tool contracts and validation
 
@@ -900,7 +899,7 @@ Apply these defaults to each workflow. The controller may lower limits for a hos
 | Agent invocations | 1 | 1 | 2 |
 | Maximum scenarios in one explicit batch | 8 | Not available | 8 |
 
-SDK invocation caps additionally request 4 turns, 2,000 output tokens and 10,000 total tokens per invocation. SDK caps are checked between iterations and may overshoot during a call; they reset on the next invocation. Treat them as secondary controls. They are not hard provider cost, HTTP request or CAD limits. [A06]
+SDK invocation caps additionally request 4 turns, 2,000 output tokens and 10,000 total tokens per invocation. The initial Groq per-request `max_completion_tokens` is 2,000 (including any reasoning tokens counted by the provider). These are distinct limits. Keep requests concise and validate real usage; do not assume the invocation cap or a 64 KiB byte limit fits an 8,000 TPM provider allowance. SDK caps are checked between iterations and may overshoot during a call; they reset on the next invocation. Treat them as secondary controls. They are not hard provider cost, HTTP request or CAD limits. [A06]
 
 Reserve a model-request slot immediately before every outbound generation request, including any structured-output correction or provider retry. The fourth request is not four reasoning turns plus an extra formatting call. Deny a fifth request even if the SDK would otherwise continue. Keep both provider HTTP retries at zero and Strands `max_attempts=1`; each instance gets its own retry strategy. [A09] The adapter must prove that this counts real outbound attempts, rather than assuming a loop hook observes every transport retry.
 
@@ -914,7 +913,7 @@ Measure active time with a monotonic clock in the parent controller. It includes
 
 ### 8.6 Invocation and typed results
 
-Strands supports Pydantic output models through `structured_output_model`; successful parsing establishes shape, not factual correctness. [A08] Define FailureAnalysis with a summary of at most 1,000 characters, at most 8 evidence IDs and a suggested_next_action enum of inspect_finding, request_repair, run_baseline or stop. Limit each tool result to 16 KiB of public structured data and the assembled input to 64 KiB before model admission; expose a typed size-limit failure instead of silently dropping engineering fields. Validate these initial product limits with the selected model. Any prose explanation is advisory; numerical and verdict cards render from deterministic records. Do not give it authority to set campaign outcome, clearance measurements or approval state.
+Strands supports Pydantic output models through `structured_output_model` on normal agent invocation; use that supported tool-capable workflow, not the separate provider-native parse method. Groq native JSON Schema Structured Outputs cannot currently be combined with tool use or streaming [A19]. Inspect the actual transmitted requests: domain tool calls must not carry `response_format` with native JSON Schema. Any SDK schema submission or correction consumes the same request allowance. Successful parsing establishes shape, not factual correctness. [A08] Define FailureAnalysis with a summary of at most 1,000 characters, at most 8 evidence IDs and a suggested_next_action enum of inspect_finding, request_repair, run_baseline or stop. Limit each tool result to 16 KiB of public structured data and the assembled input to 64 KiB before model admission; expose a typed size-limit failure instead of silently dropping engineering fields. Validate these initial product limits with the selected model. Any prose explanation is advisory; numerical and verdict cards render from deterministic records. Do not give it authority to set campaign outcome, clearance measurements or approval state.
 
 This invocation is a documentation template. The application supplies the validated prompt, role agent and output model; the installed-version acceptance test must exercise the complete combination.
 
@@ -938,7 +937,7 @@ async def invoke_analysis(agent, prompt, FailureAnalysis):
     return result
 ```
 
-Create the threading.Event inside the agent process. A child-side IPC listener sets it when the parent sends a cancellation request; do not pickle or attempt to share the threading.Event itself across processes. Register that bridge before invocation, and retain parent-owned terminate/kill/reap enforcement if the child stops responding. Use the same supported invocation controls with `stream_async` when emitting progress. Normal completion, budget exhaustion, cancellation, blocked output, missing structured output and raised SDK exceptions remain distinct states. A failed summary does not erase a verified counterexample; an empty response never creates a successful campaign.
+Create the threading.Event inside the agent process. A child-side IPC listener sets it when the parent sends a cancellation request; do not pickle or attempt to share the threading.Event itself across processes. Register that bridge before invocation, and retain parent-owned terminate/kill/reap enforcement if the child stops responding. Use controller progress events first. If later enabling SDK `stream_async` for UI progress, use the same supported invocation controls; keep provider streaming off until its separate compatibility test passes. Normal completion, budget exhaustion, cancellation, blocked output, missing structured output and raised SDK exceptions remain distinct states. A failed summary does not erase a verified counterexample; an empty response never creates a successful campaign.
 
 ### 8.7 Process supervision and persistence
 
@@ -950,61 +949,91 @@ SDK cancellation is cooperative for running tools. Python `agent.cancel()` invok
 
 Persist gateway decisions and completed verifier results before acknowledging them. Recovery may replay a recorded result, but must not silently restart an interrupted agent with a replenished budget. Export sufficient domain evidence for offline replay without requiring Strands, an LLM session, private chain of thought or a live model service.
 
-### 8.8 Provider configuration
+### 8.8 Groq provider configuration, account limits and request admission
 
-Use Anthropic's direct API first. Require a server-side `ANTHROPIC_API_KEY` and explicit `TOLERANCE_ARENA_MODEL_ID`; choose and record the model at M5 using actual account access and a metered synthetic-fixture test. Missing configuration disables AI actions while deterministic operations remain usable. Do not hardcode an unverified default model or let the harness silently select Bedrock.
+**Provider:** Groq's OpenAI-compatible Chat Completions endpoint `https://api.groq.com/openai/v1`. Use `strands.models.openai.OpenAIModel` with an injected OpenAI Python `AsyncOpenAI` client, explicitly configured with the Groq key and base URL. Do not use OpenAI Responses API, default OpenAI URLs, Groq's built-in tools, remote MCP, Bedrock, LiteLLM, a custom inference loop, or a second provider in the submission. The compatibility layer is not a promise that every OpenAI API parameter is accepted. [A05][A16][A17]
 
-Use an explicitly configured `AnthropicModel` with an injected `AsyncAnthropic` client. The documented constructor accepts `client` or `client_args`, but rejects both together. `model_id`, `max_tokens`, `anthropic_tools` and `use_native_token_count` are supported model configuration fields. The caller owns the injected client's lifetime. [A17]
+| Environment variable / setting | Value / rule |
+|---|---|
+| `GROQ_API_KEY` | Required only for live AI, server/agent process secret. Never a `VITE_` variable or a CLI argument, exported artifact, repo file or logged value. |
+| `TOLERANCE_ARENA_MODEL_ID` | Default `openai/gpt-oss-120b`; optional explicit `openai/gpt-oss-20b`. Reject anything else in the Community release until reviewed and added to the allowlist. |
+| `TOLERANCE_ARENA_REASONING_EFFORT` | Default `medium`; allow `low`, `medium`, `high`. Use a reviewed `low` setting for rate-limited smoke tests if necessary; record it. |
+| Provider base URL | Constant, not supplied by a model/user request. No redirects or fallback to `api.openai.com`. |
+| `temperature` | Initial 0.2, a tunable demo setting; not a reproducibility guarantee. Compare with the provider-recommended settings if calls are unreliable. |
+| `max_completion_tokens` | Initial 2,000 per request; provider may count reasoning. The earlier 4,096 example is not the default here because the existing workflow has tighter budgets. |
+| `parallel_tool_calls` | False, because GPT-OSS 20B and 120B do not support parallel tool calls. Sequential SDK executor is also required. |
+| `stream` | False for M5; verify a complete non-streaming tool round trip first. UI progress is controller events/polling, independent of provider streaming. |
 
-Current Anthropic Python releases use HTTPX2. Its client, timeout, transport and hook types must come from `httpx2`; the existing `httpx` dependency may remain elsewhere in the resolved tree. Configure both Anthropic retries and HTTP transport retries to zero. HTTPX2 async request hooks run before network transmission and must be async functions. [A18][A19][A20]
+The `.env.example` contains only placeholders and non-secret defaults. Use environment/approved secret injection in the agent subprocess, not global frontend configuration. No key, missing extra or invalid settings disables live AI with a clear diagnostic; deterministic operations remain usable. An authorized account and model access must be checked by a bounded live smoke test, not assumed from a published model card. Do not request account access, paid usage or key disclosure without authorization.
 
-The following is a syntax-checked configuration template assembled from documented interfaces. It has not been installed or executed. `admission_hook` is an application-supplied async function, not a Strands API. Its mandatory contract follows the snippet. M5 must test the complete locked dependency combination and preserve explicit resource cleanup.
+**Provider configuration template:** the current OpenAI adapter source accepts an injected client, a model ID, `stream` and `params`; the application owns client lifetime. Test the exact candidate wheel and client API. Use normal HTTPX types, not an assumed alternative transport. `admission_hook` is an application async callable with the contract below; this code is not a complete runnable application. [A05][A20][A21]
 
 ```python
 from contextlib import asynccontextmanager
 
-import httpx2
-from anthropic import AsyncAnthropic
-from strands.models.anthropic import AnthropicModel
+import httpx
+from openai import AsyncOpenAI
+from strands.models.openai import OpenAIModel
+
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+ALLOWED_MODELS = {"openai/gpt-oss-120b", "openai/gpt-oss-20b"}
+ALLOWED_EFFORTS = {"low", "medium", "high"}
 
 
 @asynccontextmanager
-async def provider_model(*, api_key, model_id, admission_hook):
-    timeout = httpx2.Timeout(
+async def provider_model(*, api_key, admission_hook,
+                         model_id="openai/gpt-oss-120b",
+                         reasoning_effort="medium"):
+    if not api_key or model_id not in ALLOWED_MODELS:
+        raise ValueError("Missing Groq key or unsupported model")
+    if reasoning_effort not in ALLOWED_EFFORTS:
+        raise ValueError("Unsupported reasoning effort")
+    timeout = httpx.Timeout(
         20.0, connect=5.0, read=20.0, write=10.0, pool=5.0
     )
-    async with httpx2.AsyncClient(
-        transport=httpx2.AsyncHTTPTransport(retries=0),
+    async with httpx.AsyncClient(
+        transport=httpx.AsyncHTTPTransport(retries=0),
         timeout=timeout,
         follow_redirects=False,
         trust_env=False,
         event_hooks={"request": [admission_hook]},
     ) as http_client:
-        async with AsyncAnthropic(
+        async with AsyncOpenAI(
             api_key=api_key,
-            base_url="https://api.anthropic.com",
+            base_url=GROQ_BASE_URL,
             max_retries=0,
             timeout=timeout,
             http_client=http_client,
         ) as client:
-            yield AnthropicModel(
+            yield OpenAIModel(
                 client=client,
                 model_id=model_id,
-                max_tokens=2000,
-                anthropic_tools=[],
-                use_native_token_count=False,
+                stream=False,
+                params={
+                    "temperature": 0.2,
+                    "max_completion_tokens": 2000,
+                    "reasoning_effort": reasoning_effort,
+                    "parallel_tool_calls": False,
+                    "extra_body": {"include_reasoning": False},
+                },
             )
 ```
 
-Construct and invoke the role inside this async context. For a network requiring an organizational proxy or custom CA, pass reviewed explicit settings and preserve the applicable controls; do not bypass them to make this template work. Do not expose the provider client, model configuration mutation, or HTTP hook to an agent tool. Keep server-side tools empty and native remote token counting disabled. Do not add `temperature=0`: current provider documentation says the newer Anthropic API rejects sampling parameters. Select and test the actual accessible model at M5; this template intentionally has no default model ID. [A17][A16]
+For GPT-OSS, use Groq's `include_reasoning` parameter rather than `reasoning_format`, which its GPT-OSS documentation says is unsupported. The OpenAI SDK's `extra_body` passes a provider extension into the request; verify that Strands preserves it and that Groq's response remains tool-compatible. If omission of reasoning prevents a valid multi-turn tool interaction, test a provider-supported alternative and keep any returned reasoning in ephemeral internal state only; never show or export it. No external reasoning traces or raw model messages are required for offline replay. [A18] The `temperature`, non-streaming behavior, sequential tool flag and completion parameter are integration candidates, not proof of model quality or accepted request format. A 400 is an integration failure; diagnose the exact rejected parameter using sanitized metadata, adjust the approved configuration, and rerun the gates. Never silently drop the endpoint/key/allowlist or switch services.
 
-**Request admission contract.** The hook validates the final prepared method, HTTPS endpoint and Messages API path against an application allowlist. Before sending, it obtains an atomic, persisted reservation from the parent ledger through bounded IPC. The parent checks phase/workflow request counts, cancellation and remaining active time. A missing, late or denied acknowledgment raises and sends nothing. Each prepared outgoing request obtains a fresh attempt identity; identical request bodies do not make provider attempts free. Do not pass keys, authorization headers or raw prompts into the ledger. If the provider wraps an admission exception, the controller's recorded denial reason remains the authoritative terminal state.
+Create/invoke the role within this async context in one event loop. Use reviewed explicit proxy/custom CA settings only if required, preserving TLS verification and admission controls. Do not reuse the injected client across processes/event loops. Tool schemas contain only local function tools; no Groq built-in tools, remote connections, provider-hosted code execution, web search, automatic cache routing or extra model calls. Do not configure `response_format` for JSON Schema alongside domain tools. Prefer normal `structured_output_model` invocation as described in 8.6. If the locked version cannot combine the SDK schema tool with Groq, use the SDK's existing tool loop plus a narrow local output-validation adapter, or a separate schema-only final request within the same budget; prove the actual transport shape. Do not silently accept free-form text as a structured proposal, create a second orchestration loop, or report a failed summary as success. Any fallback is a reviewed M5 decision.
 
-The four-request phase cap includes structured-output attempts and any provider recovery request. Strands' Anthropic adapter documents an internal retry for invalidated thinking-block bindings; ordinary client retry settings do not prove that it cannot make another request. Its server-side tools can also resume internally, which is another reason to keep them disabled here. Test the actual HTTP send count, not only agent-loop events. [A16] The implementation retains the upstream model loop: it configures the provider and admits outbound attempts while Strands controls generation and tools.
+**Request admission contract.** The async HTTPX request hook validates the final prepared request before transmission. Accept only POST to `https://api.groq.com/openai/v1/chat/completions` (normal HTTPS port, no user info, unexpected query or redirects). Reject unknown model, unapproved parameter set, native JSON Schema mode plus tools, server tools, unexpected tool manifests, missing limits, invalid body, excessive message size and forbidden outbound data. The body must contain only the bound public synthetic fixture and reviewed role instructions. Validate tool declarations (local functions only, no dynamic registrations), compare the model against the phase's immutable configuration and inspect the effective request rather than relying on the input `params` dictionary. An approved SDK structured-output function may appear only with the expected name/schema and no domain authority. Verify raw parsed tool argument shape before framework coercion at the gateway. If an adapter discards malformed originals or coerces unsafe values, reject/replace that integration path rather than weakening validation.
 
-Test with a fake provider transport: ordinary success; five requested generations; structured-output repair; HTTP 429/500; connection failure; a simulated thinking-binding recovery; cancellation while admission is pending; redirects and an unexpected endpoint. Assert that no more than four sends occur in one phase and eight in a workflow. Confirm the outer supervisor still stops a streaming call whose individual reads keep arriving within the read timeout. Preserve unknown remote usage after a forced stop.
+Before every send, obtain an atomic, persisted reservation from the parent ledger through bounded IPC. Parent checks phase/workflow request counts, cancellation, remaining active time, selected model and rate/spend admission policy. A missing, late or denied acknowledgment raises and sends nothing. Every prepared attempt, even with the same body, has a new attempt ID. Never place secrets, authorization headers or raw messages in the ledger. If a provider wraps admission errors, the controller's recorded reason is authoritative. SDK `max_attempts=1`, OpenAI `max_retries=0` and transport `retries=0` are defense in depth, not the actual request cap. The fourth request includes any formatting call or correction, and the fifth is denied; both roles consume the same workflow allowance. If a transport error occurs after admission, count the attempt, record unknown remote billing where applicable, do not refund it or silently retry.
 
-OpenAI and Bedrock are later optional provider configurations. They must pass the same contract tests. Do not install the LiteLLM extra, add a custom HTTP agent loop, or make Node.js a backend runtime requirement. Model API access and charges are separate from Kiro or Claude Code development subscriptions. Provider pricing and retention must be verified when configuring an actual account.
+**Rate limits and cost:** Groq's public model cards give approximately 500 tokens/s for GPT-OSS 120B and 1,000 tokens/s for 20B, not end-to-end latency guarantees. At this revision the advertised non-cached per-million-token prices are $0.15/$0.60 (120B input/output), $0.075/$0.30 (20B); check current price and billing at setup. Published free-tier summaries list 30 RPM, 1,000 RPD, 8,000 TPM and 200,000 TPD for both; actual org/project limits and model access may differ. [A22][A23][A24] A four-request conversation can exceed the TPM limit because prompts accumulate. Keep tool descriptions and returned evidence compact, meter actual usage, enforce a conservative admission policy against the configured/account-observed token headroom, and check the response's rate-limit headers. The 64 KiB input bound is a data-size cap, not a tokenizer. Start with small synthetic prompts and measure the first live round trip before a full workflow. Do not burn paid credits merely to exercise a rejected tool. If insufficient headroom or 429, expose `provider_rate_limited` with available retry/reset metadata; retain evidence and stop without automatic retry or reset of the existing phase. A user may explicitly start another workflow under the configured spend/usage policy. Switching to 20B is an explicit configuration decision for a new run, not a hidden fallback. Avoid artificial waits extending a compute deadline. Provision enough account capacity for the judge demo; if not possible, label saved live evidence and provide deterministic replay, while treating live integration/access as its own outstanding gate.
+
+Capture public sanitized metadata: provider `groq`, exact model ID and SDK/client versions, approved settings, attempted and completed requests, provider request ID when present, reported prompt/completion/total and cached/reasoning token fields when available, latency and terminal status. Distinguish unknown usage from zero and compute cost estimates from the observed price version; no fabricated counts or hard dollar claim from soft caps. Do not forward Groq secrets to the CAD process, browser, GitHub or competition form. Restrict initial live data to public synthetic dimensions/evidence; confirm actual provider data controls and applicable service terms before hosting. [A25]
+
+**Transport tests:** use a scripted OpenAI-compatible provider and HTTPX mock transport (network denied) for ordinary success; sequential local tool call and final output; five generations; schema-output correction; 400/401/429/500; connection failure; unexpected tool/response format; unknown model/endpoint; redirects; and cancellation while admission is pending. Assert at most four admitted sends per phase and eight per workflow, no provider retries, no requests to non-Groq URLs, no provider-hosted tools, correct secret redaction and resource cleanup. Test missing usage and a slow provider response against the parent deadline; non-streaming HTTP read timeout is not the overall workflow timeout. If later enabling streaming, separately verify Groq's supported stream fields, partial tool assembly, usage and cancellation before shipping. Preserve unknown remote usage after a forced stop.
+
+No separate OpenAI, Anthropic or AWS account is required for this inference configuration. Groq runtime billing and Kiro/Claude development credits remain separate. Keep API credentials out of the release and offer the deterministic offline workflow even when no live key is configured.
 
 ### 8.9 Public progress events and demo behavior
 
@@ -1018,12 +1047,12 @@ Give application events monotonically increasing IDs and reconnect replay. Emit 
 
 Before enabling the AI button:
 
-1. Install exact candidate versions in clean Python 3.12; record resolved versions, hashes, licenses and native distributions. A resolver or import failure blocks AI integration, not deterministic development.
+1. Install the core SDK with only its OpenAI extra in clean Python 3.12; record resolved versions, hashes, licenses and native distributions. Confirm the OpenAI adapter constructor, non-streaming response conversion and typed output workflow; verify the actual emitted tool schema and Groq endpoint. A resolver or import failure blocks AI integration, not deterministic development.
 2. Use a scripted provider with network denied. Inspect tool declarations it receives and exercise permitted tools. Do not rely on an undocumented registry introspection method.
 3. Demonstrate that shell, code, file, web, memory, skills, subagents, background tasks, automatic project instructions and external telemetry are absent from this profile. Include a hostile fixture label requesting each prohibited capability.
 4. Test malformed values, NaN/infinity, out-of-bounds scenarios, cross-workflow evidence IDs, changed constraints, duplicate deliveries, altered duplicate payloads, exhausted budgets and actual termination of a blocked worker.
 5. Verify that proposal generation cannot evaluate or apply changes, and that user evaluation/apply actions preserve the parent revision and budget ledger.
-6. Run one metered provider integration on public synthetic geometry. Record usage and failures; compare discovery against the deterministic baseline without claiming AI superiority from one demo.
+6. Run a metered live Groq smoke test on the public fixture with the selected GPT-OSS model: one real local-tool round trip, then an actual bounded discovery invocation with structured output. Test the repair role in M6. Record model, usage, latency, rate-limit behavior and failures; compare discovery against the deterministic baseline without claiming AI superiority from one demo.
 7. Verify that replay and normal search issue zero model requests and that polling refreshes cannot repeat side effects. Apply the same reconnect test to SSE if that optional transport is implemented.
 
 This specification verifies published metadata and documented API surfaces. Installed package behavior, complete dependency clearance, provider quality, native performance and end-to-end reliability remain implementation gates. Passing them demonstrates a bounded AI-assisted workflow, not an engineering safety certificate.
@@ -1107,9 +1136,9 @@ Other unrelated domain libraries are not dependencies of this project.
 | Alembic | Application migrations | MIT upstream; introduced with persistent application schema |
 | SQLite / `sqlite3` | Initial local database | SQLite is public-domain software; Python wrapper has its own distribution context |
 | PostgreSQL | Later deployment only; not part of the contest | PostgreSQL license; actual extensions and drivers require audit |
-| HTTPX | Retained transitive dependency and optional application HTTP/test transport | BSD-3-Clause upstream; Strands owns the provider loop; no bespoke LLM orchestrator |
-| HTTPX2 (`httpx2`) | Direct optional AI transport configuration for the current Anthropic client | BSD-3-Clause upstream [A21]; resolve separately from `httpx`, including `httpcore2` and TLS transitives |
-| Strands Harness / SDK | Selected optional runtime integration at M5 | Apache-2.0; exact profile, candidate pins and mandatory dependencies below |
+| HTTPX | Direct optional AI transport and application/test HTTP client | BSD-3-Clause upstream; hook counts real outbound attempts; Strands owns the provider loop |
+| OpenAI Python client | Optional AI extra, used only as a Groq-compatible client | Apache-2.0 upstream [A20]; exact locked license and dependencies must be checked; no OpenAI endpoint or account required |
+| Strands Agents SDK | Optional runtime integration at M5, `strands-agents[openai]` | Apache-2.0; direct Agent, scoped tools, Groq only; detailed register below |
 | Pydantic AI / Pi / OpenAI Agents SDK / other harnesses | Reviewed alternatives, not selected | Do not install alongside Strands or silently replace the owner's selection; reassess only for a documented blocker |
 | LiteLLM OSS SDK | Not selected initially; possible later alternative | Separate OSS and enterprise licensing; audit exact packaged files if reconsidered |
 | LiteLLM Enterprise | Not selected | Commercial terms; do not accidentally ship enterprise code |
@@ -1121,22 +1150,22 @@ The former HTTPX-only orchestration choice is superseded. Keep HTTPX where the r
 
 ### 9.4.1 Strands dependency addendum
 
-These are source-level observations as of November 27, 2026. They are not a resolved lockfile or complete SBOM. The actual release audit must inspect every installed distribution, license file, NOTICE and bundled native component. Disabling a capability does not remove its mandatory package.
+These are source-level observations checked against the current SDK main manifest on 28 November 2026. They are not a resolved lockfile or a complete SBOM. The published candidate wheel may differ from main. Inspect its METADATA (`Requires-Dist`, extras and license files) before approving the lock.
 
-| Package | Selection or observed requirement | License evidence | Action |
-| --- | --- | --- | --- |
-| `strands-harness` | Candidate pin `0.6.0` | Apache-2.0 in upstream manifest/LICENSE [A12][A14] | Keep, use restricted `create_harness`; retain NOTICE. |
-| `strands-agents` | Candidate pin `1.68.0`; harness currently requires `[otel]>=1.67.0,<2` | Apache-2.0 [A13][A14] | Keep; validate exact pair and generated lock. |
-| `anthropic[bedrock]` | Mandatory harness requirement `>=1.7.0,<3` | **Current project Apache-2.0; earlier releases/contributions retain MIT licensing.** [Official package license statement](https://pypi.org/project/anthropic/), [LICENSE](https://github.com/anthropics/anthropic-sdk-python/blob/main/LICENSE) | Preserve both applicable license notices from the locked wheel. Do not describe every version as MIT. Direct Anthropic runtime still installs this extra. |
-| `boto3` | Mandatory `>=1.43.127,<2` in harness source | [Apache-2.0](https://github.com/boto/boto3/blob/develop/LICENSE) | Retain even when direct Anthropic is selected; audit its dependencies. |
-| `botocore` | Mandatory `>=1.43.127,<2` in harness source | [Apache-2.0](https://github.com/boto/botocore/blob/develop/LICENSE.txt) | Retain; inspect exact wheel notices. |
-| `pydantic-monty` | Mandatory exact `0.0.23` in harness source | [MIT release metadata](https://pypi.org/project/pydantic-monty/0.0.23/), [upstream license](https://github.com/pydantic/monty/blob/main/LICENSE) | Keep installed, with model code execution disabled. Account for client/runtime distributions and their bundled native dependencies after resolution. |
-| `pydantic` | Mandatory `>=2.5,<3` in harness source | MIT under the existing dependency audit; confirm locked artifact | Reuse existing schema dependency. Include `pydantic-core` native components in SBOM. |
-| OpenTelemetry Python packages | Required by the SDK and harness `[otel]` extra | [Apache-2.0](https://github.com/open-telemetry/opentelemetry-python/blob/main/LICENSE) for the main project; inspect each resolved instrumentation/exporter package | Keep installed; disable external export by default and test it. |
-| SDK supporting packages | HTTPX, jsonschema, MCP, PyYAML, typing-extensions, docstring_parser, watchdog and their dependencies [A13] | Inspect exact artifacts individually; upstream aggregate license does not cover them all | Record each resolved distribution, even if ToleranceArena does not directly import it. |
-| Provider extras | OpenAI/Bedrock optional configuration later; LiteLLM extra not selected | Provider SDK licenses and service terms audited separately | Avoid installing every optional extra. No custom stripped harness fork. |
+| Package | Selection or observed requirement | License planning note | Action |
+|---|---|---|---|
+| `strands-agents[openai]` | Initial candidate `1.68.0` | Apache-2.0, LICENSE/NOTICE [A03][A13][A14][A15] | Use core SDK, not assembled harness; verify signatures and full lock |
+| `openai` | Current main OpenAI extra declares `>=1.68.0,<4.0.0` | [Apache-2.0](https://github.com/openai/openai-python/blob/main/LICENSE); confirm resolved release | Use `AsyncOpenAI` only against explicit Groq endpoint; inspect native/transitive wheels |
+| `httpx` | Current main SDK `>=0.28.1,<1.0.0`; explicitly import in AI adapter | [BSD-3-Clause](https://github.com/encode/httpx/blob/master/LICENSE.md) | Hook admission, HTTPS, timeout, mock transport; audit httpcore/TLS transitives |
+| `boto3`, `botocore` | Current SDK base requires `>=1.26.0,<2.0.0` and `>=1.29.0,<2.0.0`, respectively | Apache-2.0 upstream | Audit if installed; no AWS runtime account or credentials used |
+| `aws-bedrock-token-generator` | Current main OpenAI extra `>=1.1.0,<2.0.0` | Inspect actual package source and license files; no inferred clearance | If resolved, include in SBOM; do not initialize or use Bedrock |
+| `pydantic` | Current SDK base `>=2.4.0,<3.0.0` | MIT upstream; native `pydantic-core` separately inspect | Reuse engineering schemas; reject unsafe/coerced raw inputs |
+| OpenTelemetry | Current SDK base includes API, SDK and threading instrumentation | Apache-2.0 upstream; inspect resolved packages | Retain required packages, no exporter extra, no external traces by default; test network behavior |
+| SDK support packages | docstring_parser, jsonschema, MCP, PyYAML, typing-extensions, watchdog and dependencies [A13] | Individual license checks | No MCP server/tools merely because MCP package is installed |
+| Full `strands-harness`, Anthropic provider extra, Monty, other provider extras, SDK tool bundles, LiteLLM | Not selected | Reassess only through explicit ADR and artifact audit | Do not add in M5; if unexpectedly present transitively, investigate rather than manually deleting required files |
+| Groq service and hosted GPT-OSS models | External inference service, no model weights redistributed | Separate service/model terms; API access not granted by SDK license | Check configured account, model availability, data terms and charges |
 
-The harness is not a minimal provider-only dependency. Accept the required packages consciously and keep the base deterministic installation separate from the optional AI extra. Adding HTTP wrappers does not remove software already bundled by a mandatory package, nor does it eliminate commercial API terms.
+The core SDK still has a real dependency footprint; eliminating the assembled harness does not eliminate mandatory AWS, MCP or telemetry packages. Keep the base deterministic installation separate from the optional AI extra. Add only dependencies required by this integration, and do not copy an upstream source tree into Community. Verify exact resolved wheel licenses and native components at release.
 
 ### 9.5 Frontend
 
@@ -1227,9 +1256,8 @@ dependencies = [
 cli = ["typer", "rich"]
 server = ["fastapi", "uvicorn"]
 persistence = ["sqlalchemy", "alembic"]
-agents = ["strands-harness==0.6.0", "strands-agents==1.68.0", "httpx2"]
-# Add only after its provider contract is implemented and tested:
-# agents_openai = ["strands-harness[openai]==0.6.0", "strands-agents==1.68.0"]
+agents = ["strands-agents[openai]==1.68.0", "httpx"]
+# Initial candidate, validate wheel metadata and Groq integration at M5.
 optimization = ["optuna", "sympy"]
 
 [dependency-groups]
@@ -1261,11 +1289,11 @@ Future general CAD repair, PLM integrations, customer datasets and private bench
 
 ### 10.2 Strands and other dependencies
 
-The selected [Strands Harness repository](https://github.com/strands-agents/harness-sdk) carries [Apache-2.0](https://raw.githubusercontent.com/strands-agents/harness-sdk/main/LICENSE.APACHE) and a [NOTICE](https://raw.githubusercontent.com/strands-agents/harness-sdk/main/NOTICE). The European Commission identifies permissive Apache, MIT and BSD licenses as inbound-compatible with EUPL. Preserve applicable upstream license, attribution, NOTICE and modification notices in distributed artifacts. This permits the planned dependency relationship; it is not clearance of every transitive package or future proprietary combination. [H13][H14]
+The selected [Strands Agents SDK repository](https://github.com/strands-agents/harness-sdk) carries [Apache-2.0](https://raw.githubusercontent.com/strands-agents/harness-sdk/main/LICENSE.APACHE) and a [NOTICE](https://raw.githubusercontent.com/strands-agents/harness-sdk/main/NOTICE). The European Commission identifies permissive Apache, MIT and BSD licenses as inbound-compatible with EUPL. Preserve applicable upstream license, attribution, NOTICE and modification notices in distributed artifacts. This permits the planned dependency relationship; it is not clearance of every transitive package or future proprietary combination. [H13][H14]
 
 Keep the dependency register in section 9, including useful optional and deferred libraries. Activation depends on an implemented feature and a resolved, reviewed package graph. Do not remove a permissive dependency because it is substantial, or replace a tested library with custom code solely to reduce the manifest's length.
 
-The Harness's mandatory dependencies remain installed even when their associated built-in capabilities are disabled. Record the actual provider extra and its dependencies, including native components and telemetry libraries. SDK licenses do not grant model-service access, credits or hosting rights. Keep deployed model billing separate from development-tool subscriptions.
+The core SDK and selected OpenAI extra can still bring AWS, MCP and telemetry packages. Record the actual resolved dependencies, including native components and telemetry libraries. SDK licenses do not grant Groq API access, credits or hosting rights. Keep deployed model billing separate from development-tool subscriptions.
 
 Review LGPL/MPL/EPL, GPL/AGPL, dual licenses, exceptions, source-available terms and unknown metadata in the context of the combined work and distribution. No license family receives automatic approval or a blanket prohibition here. Resolve conflicts before including an affected component in a release. A Python wrapper, subprocess, HTTP interface, separate repository or container does not automatically settle copyright dependence or copyleft obligations.
 
@@ -1383,23 +1411,23 @@ Implement one gate at a time. B0 is a subset of H0/M0/M1/M2, not completion of t
 
 **Gate:** a user can run the fixture, inspect a verified failure and replay it through the UI. The engine works offline after installation. The viewer does not compute engineering verdicts.
 
-### M5: Actual Strands Harness integration
+### M5: Actual core Strands SDK + Groq integration
 
-- [ ] Install `strands-harness==0.6.0` and `strands-agents==1.68.0` as candidate pins; validate resolved versions, imports and signatures before adopting the lock.
-- [ ] Implement `agents/strands_runtime.py` around `create_harness()` using the restricted profile in section 8. Do not write a replacement model/tool loop.
+- [ ] Install `strands-agents[openai]==1.68.0` as the initial candidate plus direct HTTPX; resolve and lock the SDK/client/transport, validate signatures and non-streaming support. Keep base installation independent of AI; record any version change in ADR-010. `uv sync --extra agents` is the target when the optional dependency group has been added, not a B0 instruction.
+- [ ] Implement `agents/strands_runtime.py` around direct `strands.Agent` and `agents/provider_config.py` around the injected Groq `OpenAIModel` in section 8. Use `GROQ_API_KEY`, explicit model/effort allowlists and a redacted `.env.example`. Do not write a replacement model/tool loop.
 - [ ] Connect scoped domain tools to the coordinator ledger. Keep provider keys outside CAD workers; keep prompts and all advertised runtime code public.
-- [ ] Run the no-network scripted-provider gate: correct tool manifest, no built-in shell/file/web/subagent access, no automatic instruction loading, no unexpected session/memory files or telemetry export.
+- [ ] Run the no-network scripted-provider gate: actual Groq endpoint and request shape, non-streaming tool loop and schema output, allowlisted tools, no automatic context/session/memory files, no remote tools or external telemetry; prove real send counting, zero retries and negative-path handling.
 - [ ] Test malformed/out-of-bounds requests, duplicate calls, budget exhaustion, transport errors, cancellation during a tool, missing credentials and structured-output validation failures.
-- [ ] With separately authorized runtime credentials, run one small live test on the public fixture. Record the provider, model, actual versions, admitted tools, measured result IDs, observed usage and stop reason.
+- [ ] With separately authorized Groq runtime credentials, run a small live GPT-OSS 120B smoke test (20B only as explicit recorded alternative) followed by bounded discovery. Record actual model, versions, tool/evidence IDs, reported usage/latency, observed rate limits and stop reason. No automatic model/provider fallback; handle 429, missing key and unsupported parameters visibly.
 - [ ] Compare the live run with the declared numerical baseline. Export a sanitized, labeled recorded trace for offline inspection.
 
-**Gate:** the actual selected harness reaches the real verifier through typed tools, and the app renders only validated evidence as engineering fact. Missing access blocks the live-AI claim; a recorded trace is not a substitute for this integration test.
+**Gate:** the actual selected Strands SDK and Groq model reach the real verifier through typed tools, and the app renders only validated evidence as engineering fact. Missing access blocks the live-AI claim; a recorded trace is not a substitute for this integration test.
 
 ### M6: Required advanced Community feature A1
 
 - [ ] Add immutable revision proposals and the separate `policy_hash` / `design_revision_hash` model from section 6.5.
 - [ ] Freeze and hash the final validation cases before proposing a repair. Do not disclose their results to the repair role during selection.
-- [ ] Instantiate the restricted repair role through the same Strands factory. It may propose only the allowed nominal obstacle-radius change and cite stored evidence.
+- [ ] Instantiate the restricted repair role through the same direct SDK constructor. It may propose only the allowed nominal obstacle-radius change and cite stored evidence.
 - [ ] Show the proposed edit, units, limits and fixed requirements for user review. The backend validates it before creating a candidate; the model cannot apply it.
 - [ ] On “Evaluate proposal,” regenerate real candidate geometry and screen the source case. On “Run final comparison,” evaluate the selected original/candidate pair against the reserved 180-credit paired plan within the 200-credit repair allocation.
 - [ ] Render synchronized before/after geometry, measured source-case values, both clearance curves, completion counts, changed dimension and unchanged requirement/bounds.
@@ -1434,7 +1462,7 @@ Dates are planning windows. Start from the real checkpoint; do not replay comple
 |---|---|---|
 | Now, until B0 stop/access | Claude/Codex single-fixture proof | No Strands, viewer or repair work yet |
 | As soon as Kiro is available | IDE requirement review; CLI completes M0–M3 | Establish verified counterexample and replay before new UI work |
-| 29 Nov–1 Dec, subject to gates | M4 viewer and M5 harness | Keep one fixture and one tested provider; request credits before the official cutoff |
+| 29 Nov–1 Dec, subject to gates | M4 viewer and M5 Groq/Strands integration | Keep one fixture and one tested provider; request credits before the official cutoff |
 | 1–2 Dec | M6 repair and comparison; IDE properties and hooks | Protect the single advanced feature by cutting unrelated extras |
 | 3 Dec | Feature freeze, clean install, public repository, working URL and video | No new feature implementation |
 | 4 Dec, before 14:00 PST / 16:00 Mexico City / 22:00 UTC | Final submission check and entry | Submit early; do not depend on the final minutes |
@@ -1628,7 +1656,7 @@ At the start of every session, before any write, the agent must identify the ass
 | File | Mandatory contents |
 |---|---|
 | `product.md` | Community purpose, Frankenstein category, demo flow, P0/P1/P2 scope, truthful limitations |
-| `tech.md` | Python 3.12/uv, provisional build123d/OCP, NumPy/SciPy, retained application/UI dependencies, restricted Strands Harness, no GPU/training, separate fallback env |
+| `tech.md` | Python 3.12/uv, provisional build123d/OCP, NumPy/SciPy, retained application/UI dependencies, core Strands Agents SDK + Groq (GPT-OSS 120B/20B), no GPU/training, separate fallback env |
 | `structure.md` | Domain boundaries, one verifier, CAD worker isolation, evidence ownership, test layout |
 | `engineering-invariants.md` | Requirements REQ-01..16, unit/frame rules, separate result levels, fixed uncertainty and constraints, independent replay, no proof from sampling |
 | `development-workflow.md` | Role allocation from section 12.1; gate/evidence logging; explicit `.kiro` reads; no Claude memory file; native Kiro IDE correctness, CLI implementation, shared scripts, honest attribution |
@@ -1778,7 +1806,7 @@ docs/progress.md and previous test evidence. Identify the next incomplete
 Kiro-owned task. Complete outstanding B0/H0/M0/M1 tasks, then implement
 M2 motion/uncertainty and M3 bounded search, evidence and deterministic
 replay. Implement the minimal M4 API/worker/viewer, then M5 bounded AI
-failure analysis with the restricted Strands Harness factory and deterministic verifier.
+failure analysis with the restricted core Strands SDK, Groq provider, and deterministic verifier.
 After M5 passes, implement M6: one permitted radius proposal, reviewed
 regeneration, fixed-policy paired retest, synchronized comparison and
 offline replay. M7 handles the public release. Do not recreate the agent
@@ -1821,7 +1849,7 @@ Test behavior and engineering invariants, not implementation details or repeated
 | Replay and reduction | Fresh-process replay; parameter provenance; reduction retains failure; no requirement mutation |
 | Repair/A1 | Allowed continuous edit; policy hash unchanged; original retained; source-case vs validation distinction; fixed paired cases; 188-attempt plan within 200 credits; threshold/guard ambiguity; infeasible/no-finding status; comparison replay |
 | Persistence | Interrupted write; restart recovery; cancellation; migration; backup/restore |
-| Strands gateway | Factory profile and emitted tool manifest; no automatic tools/context/persistence/telemetry; strict schemas; role separation; cross-revision IDs; shared debit accounting; idempotency; real request counting; zero configured client/transport retries with every provider recovery attempt charged; cancellation and hard process stop |
+| Strands gateway | Direct SDK construction and emitted tool manifest; no automatic tools/context/persistence/telemetry; strict schemas; role separation; cross-revision IDs; shared debit accounting; idempotency; real request counting; zero configured client/transport retries with every outbound attempt charged; Groq endpoint/model allowlist, actual tool/schema round trip and rate-limit handling; cancellation and hard process stop |
 | UI/API | Evidence parity; unit labels; occurrence selection; honest result labels; scoped artifact access; synchronized original/candidate view; unmeasured previews labeled; SSE/poll reconnect cannot repeat work |
 | Packaging | Minimal install; optional-group isolation; clean environment; no private dependency in core |
 
@@ -1885,7 +1913,7 @@ Do not run expensive full campaigns on every documentation edit. Broaden testing
 | Arbitrary STEP lacks joints/tolerances | Trusted fixture first, explicit sidecar; unsupported imports clearly rejected |
 | Slow or unstable search | Measure, lower budget/complexity, bounded supervised jobs; no claims of exhaustive coverage |
 | LLM hallucination or missing API | Typed bounded Strands tools and deterministic checks; show provider failure; keep offline baseline |
-| Harness defaults or version drift | Explicit restricted factory, candidate pins, emitted-tool contract tests, full transitive inventory and installed-signature gate |
+| SDK/provider drift or limits | Explicit tool manifest and Groq endpoint, candidate pins, non-streaming tool/schema contract tests, actual rate limits, full transitive inventory and installed-signature gate |
 | Repair appears successful by changing the problem | Fixed policy hash, allowed binding only, fresh paired evaluations and original revision preservation |
 | Kiro credits delayed / Claude quota exhausted | Preserve B0 checkpoint; use genuine authorized Kiro access when available; reserve remaining M0/M1 and M2-M6 for substantive Kiro work; narrow scope or continue independently if needed; verify eligibility |
 | License or asset provenance uncertain | Resolve exact versions and rights before publication; remove/replace only affected dependency/asset |
@@ -1921,52 +1949,48 @@ Suggested description, to use only after the advertised workflow is implemented:
 
 ### 14.2 Submission definition of done
 
-The requested release is complete only when B0's real measurements lead to a working M3 engine, the M4 viewer shows its evidence, M5 uses the selected Strands factory with a tested provider, M6 performs the reviewed paired comparison, and M7 passes clean installation, licensing, source and judging-access checks. Each completed task links to actual commands/results or observed UI behavior. The spec, a generated screen or a provider's narrative is not proof of completion.
+The requested release is complete only when B0's real measurements lead to a working M3 engine, the M4 viewer shows its evidence, M5 uses the direct Strands SDK with a tested Groq provider, M6 performs the reviewed paired comparison, and M7 passes clean installation, licensing, source and judging-access checks. Each completed task links to actual commands/results or observed UI behavior. The spec, a generated screen or a provider's narrative is not proof of completion.
 
 Keep a concise capability matrix in the README: supported geometry, allowed edit, evaluated scope, live AI configuration, recorded replay, verified OS/runtime and deferred features. Keep any unresolved native compatibility, model access or license issue marked unresolved. A failed optional component may be omitted; a failed advertised component must be fixed or removed through an explicit scope decision.
 
 ## 15. Sources and implementation evidence
 
-This revision rechecked the selected Strands repository/package documentation, core configuration and lifecycle APIs, license texts and compatibility guidance, current contest requirements, Kiro/Claude configuration, CAD package availability, relevant OCCT query semantics and coordinate/export references. The fixture calculations were independently executed with Python's standard library. Source checks are dated 27 November 2026 in the user's timezone.
+This revision uses the complete Community v1.3 source and updates the AI runtime and provider decisions. I rechecked the current Strands core manifest, Agent constructor, OpenAI adapter source, structured-output guidance, and Groq endpoint, tool, reasoning, model and rate-limit documentation on 28 November 2026. The v1.3 CAD, contest, license, Kiro and engineering references remain carried forward, not freshly reverified in v1.4. The source specification for this rewrite has SHA-256 `2923ed738e77e57eb783d595f23b93adaf632b905376ae0d9972884cc20e1e9a`.
 
 **Checks still pending:** installing the combined Python environment; examining the actual wheel/native payloads; resolving and auditing every transitive dependency and asset; executing native CAD and provider calls; measuring laptop performance; testing the app; validating a real Kiro installation; and verifying a public release/deployment. This document does not mark those checks passed. Optional/deferred dependencies remain a planning inventory; audit the chosen release when activating one.
 
-Rolling documentation can differ from a pinned package. Keep exact versioned package links and record installed signatures and observed behavior in the corresponding ADR. The source URLs below establish facts or provide implementation references; they do not substitute for tests. The source specification supplied for this rewrite was Community v1.2, SHA-256 `06fafc9e1a046d1aedc190388dfd04c2d3b4d2a3c155a9671a8994c0fefd0adc`.
+Rolling documentation can differ from a pinned package. Keep exact versioned package links, installed signatures and observed behavior in the corresponding ADR. The URLs below are implementation references, not substitutes for tests. The previous artifact provenance is carried forward as a candidate; v1.4 has not downloaded or installed that wheel.
 
-### 15.1 Strands sources checked for this revision
+### 15.1 Strands SDK and Groq sources
 
-| ID | Primary source | What was checked |
+| ID | Primary source | Scope |
 |---|---|---|
-| A01 | [Selected repository](https://github.com/strands-agents/harness-sdk) | Python assembled harness versus SDK, repo scope and upstream identity |
-| A02 | [strands-harness 0.6.0](https://pypi.org/project/strands-harness/0.6.0/) | Released README, factory options, package/license metadata and provenance |
-| A03 | [strands-agents 1.68.0](https://pypi.org/project/strands-agents/1.68.0/) | Underlying SDK release metadata, Python requirement and provenance |
-| A04 | [Harness configuration](https://strandsagents.com/docs/user-guide/harness/reference/configuration/) | Explicit factory settings and Agent passthrough |
-| A05 | [Tools and instructions](https://strandsagents.com/docs/user-guide/harness/configure/tools-and-instructions/) | Consumer tools append; built-in selection must be explicit |
-| A06 | [Lifecycle controls](https://strandsagents.com/docs/user-guide/sdk/agents/lifecycle-controls/) | Invocation limits, cancellation and stop reasons |
-| A07 | [Tool executors](https://strandsagents.com/docs/user-guide/sdk/tools/executors/) | Sequential scheduling and cooperative cancellation |
-| A08 | [Structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/) | Pydantic output schemas and result handling |
-| A09 | [Retry strategies](https://strandsagents.com/docs/user-guide/sdk/agents/retry-strategies/) | Retry attempt count and per-agent strategy instance |
-| A10 | [Stream events](https://strandsagents.com/docs/user-guide/sdk/streaming/events/) | Python event fields; sanitize into application events |
-| A11 | [Browser streaming](https://strandsagents.com/docs/user-guide/sdk/streaming/streaming-to-the-browser-guide/) | SSE integration guidance and event identity cautions |
-| A12 | [Harness source manifest](https://github.com/strands-agents/harness-sdk/blob/main/harness-py/pyproject.toml) | Mandatory dependencies and optional provider extras; current main is not a lockfile |
-| A13 | [SDK source manifest](https://github.com/strands-agents/harness-sdk/blob/main/strands-py/pyproject.toml) | Supporting and telemetry packages; verify actual released artifact |
-| A14 | [Apache license](https://github.com/strands-agents/harness-sdk/blob/main/LICENSE.APACHE) | Upstream license text |
-| A15 | [NOTICE](https://raw.githubusercontent.com/strands-agents/harness-sdk/main/NOTICE) | Upstream attribution notice |
-| A16 | [Anthropic provider guide](https://strandsagents.com/docs/user-guide/sdk/model-providers/anthropic/) | Provider configuration reference; validate installed client API |
-| A17 | [Anthropic provider API](https://strandsagents.com/docs/api/python/strands.models.anthropic/) | Exact model/client interface reference |
-| A18 | [Anthropic Python SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python) | Current HTTPX2 transport, retry, timeout and client lifetime configuration |
-| A19 | [HTTPX2 event hooks](https://pydantic.dev/docs/httpx2/advanced/event-hooks/) | Async request hook before transmission |
-| A20 | [HTTPX2 async guide](https://pydantic.dev/docs/httpx2/guides/async/) | Async client and transport management |
-| A21 | [HTTPX2 license](https://github.com/pydantic/httpx2/blob/main/LICENSE.md) | Upstream BSD-3-Clause; inspect locked transitive packages |
+| A01 | [Selected repository](https://github.com/strands-agents/harness-sdk) | Shared repository; use core Python SDK rather than assembled harness |
+| A02 | [Core SDK documentation](https://strandsagents.com/docs/) | SDK versus assembled harness; direct agents |
+| A03 | [strands-agents 1.68.0](https://pypi.org/project/strands-agents/1.68.0/) | Candidate release provenance carried forward from v1.3; verify wheel metadata |
+| A04 | [Agent constructor source](https://github.com/strands-agents/harness-sdk/blob/main/strands-py/src/strands/agent/agent.py) | Direct Agent initialization, explicit tools/context/session/plugins and default host execution |
+| A05 | [OpenAI model adapter source](https://github.com/strands-agents/harness-sdk/blob/main/strands-py/src/strands/models/openai.py) | Client injection, params, Chat Completions, non-streaming and request conversion; rolling main |
+| A06 | [Lifecycle controls](https://strandsagents.com/docs/user-guide/sdk/agents/lifecycle-controls/) | Invocation limits and cooperative cancellation (carried forward) |
+| A07 | [Tool executors](https://strandsagents.com/docs/user-guide/sdk/tools/executors/) | Sequential scheduling, not a permission sandbox (carried forward) |
+| A08 | [Structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/) | Normal invocation schema with domain tools, result.structured_output |
+| A09 | [Retry strategies](https://strandsagents.com/docs/user-guide/sdk/agents/retry-strategies/) | Retry attempt count (carried forward) |
+| A10 | [Stream events](https://strandsagents.com/docs/user-guide/sdk/streaming/events/) | Sanitization into controller events (carried forward) |
+| A11 | [Browser streaming](https://strandsagents.com/docs/user-guide/sdk/streaming/streaming-to-the-browser-guide/) | Optional SSE observation (carried forward) |
+| A13 | [SDK source manifest](https://github.com/strands-agents/harness-sdk/blob/main/strands-py/pyproject.toml) | Core and OpenAI-extra dependencies; current main not a lockfile |
+| A14 | [Apache license](https://github.com/strands-agents/harness-sdk/blob/main/LICENSE.APACHE) | Upstream license text (carried forward) |
+| A15 | [NOTICE](https://raw.githubusercontent.com/strands-agents/harness-sdk/main/NOTICE) | Upstream attribution; inspect actual wheel (carried forward) |
+| A16 | [Groq OpenAI compatibility](https://console.groq.com/docs/openai) | Client configuration, compatible endpoint and limitations |
+| A17 | [Groq tool use](https://console.groq.com/docs/tool-use/overview) | Local function calling and GPT-OSS parallel tool limitation |
+| A18 | [Groq reasoning](https://console.groq.com/docs/reasoning), [API reference](https://console.groq.com/docs/api-reference) | GPT-OSS effort, completion and reasoning-output settings |
+| A19 | [Groq structured outputs](https://console.groq.com/docs/structured-outputs) | Native JSON Schema mode incompatibility with tool use/streaming |
+| A20 | [OpenAI Python SDK](https://github.com/openai/openai-python) | Async client, base URL, HTTP client, retries and extra_body; inspect actual release |
+| A21 | [HTTPX event hooks](https://www.python-httpx.org/advanced/event-hooks/), [async client](https://www.python-httpx.org/async/) | Async pre-send hooks, client lifetime and mock transport |
+| A22 | [GPT-OSS 120B](https://console.groq.com/docs/model/openai/gpt-oss-120b) | Model ID, advertised price and speed |
+| A23 | [GPT-OSS 20B](https://console.groq.com/docs/model/openai/gpt-oss-20b) | Alternative model ID, advertised price and speed |
+| A24 | [Groq rate limits](https://console.groq.com/docs/rate-limits) | Published summaries, 429 and account-specific limits |
+| A25 | [Groq data controls](https://console.groq.com/docs/your-data) | Review applicable retention/data settings before enabling live/hosted service |
 
-PyPI publishes the following wheel SHA-256 values. These identify the observed candidate artifacts; the implementation must verify downloaded bytes and record every resolved dependency hash.
-
-| Wheel | Published SHA-256 |
-|---|---|
-| `strands_harness-0.6.0-py3-none-any.whl` | `4e54b5dc19cfbd6576925f2c6089189f93fab29e3ac082768f080c66f7772ce9` |
-| `strands_agents-1.68.0-py3-none-any.whl` | `1c755ab2ed2fcb0aa3b3624b9c20be3883e414ad952b4bcab8ecb3fd8dcd4be6` |
-
-The publishing provenance points to commit `7e5722136c5ecb80fd706a0d554a1cd0839f497a`. It is not a claim about current branch HEAD or an independently inspected build.
+Carry-forward candidate wheel checksum from v1.3 (not downloaded or independently reverified in this revision): `strands_agents-1.68.0-py3-none-any.whl`, SHA-256 `1c755ab2ed2fcb0aa3b3624b9c20be3883e414ad952b4bcab8ecb3fd8dcd4be6`. Earlier provenance identified commit `7e5722136c5ecb80fd706a0d554a1cd0839f497a`; this revision could inspect rolling source, not retrieve that exact commit manifest. Verify the actual candidate artifact, metadata, license files and required API before lock adoption. The OpenAI extra changes the dependency resolution, not the core wheel's identity; record every transitive artifact hash. No assembled harness wheel is selected.
 
 ### 15.2 Contest, license and developer-tool references
 

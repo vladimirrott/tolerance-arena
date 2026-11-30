@@ -22,8 +22,13 @@ from strands.types.exceptions import StructuredOutputException
 from wire import Wire, text_chunks, tool_call_chunks
 
 from tolerance_arena.agents.analyst import (
+    _BLOCKED,
+    _SDK_CAPS,
+    SDK_LIMITS,
     AnalysisRun,
     _failed,
+    _trace,
+    _trace_block,
     analyse_with_groq,
     run_failure_analysis,
 )
@@ -62,7 +67,7 @@ def test_a_completed_run_returns_a_typed_analysis_and_a_derived_outcome():
     )
     run = analyse(model)
     assert isinstance(run, AnalysisRun) and run.status == "completed"
-    assert isinstance(run.analysis, FailureAnalysis) and run.analysis.evidence_ids == [ADVERSE_ID]
+    assert isinstance(run.analysis, FailureAnalysis) and run.analysis.evidence_ids == (ADVERSE_ID,)
     assert run.outcome == "failure_found"  # from the stored verdict, not from the model's words
     assert run.evidence_ids == (ADVERSE_ID,)
     assert run.stop_reason == "tool_use"  # the structured-output tool call ends the loop
@@ -328,3 +333,343 @@ def test_an_http_failure_is_a_provider_error_after_one_request():
     run, _ = analyse_on_wire(wire)
     assert len(wire.requests) == 1
     assert run.status == "provider_error" and run.error_code == "InternalServerError"
+
+
+# --- the deadline separates the budget from a model's own timeout ------------------------------
+
+
+def test_a_timeout_raised_inside_the_model_is_a_provider_error_not_a_spent_budget():
+    run = analyse(ScriptedModel([TimeoutError("read timed out")]))
+    assert run.status == "provider_error"
+    assert run.error_code != "active_seconds"
+    assert "read timed out" not in repr(run)
+
+
+class DelayedModel(ScriptedModel):
+    """A scripted model whose every turn takes ``delay`` seconds."""
+
+    def __init__(self, turns, delay):
+        super().__init__(turns)
+        self.delay = delay
+
+    async def stream(self, *args, **kwargs):
+        await asyncio.sleep(self.delay)
+        async for event in super().stream(*args, **kwargs):
+            yield event
+
+
+def test_two_slow_turns_stop_at_the_allowance_not_after_both():
+    gateway, _ = setup(BudgetLimits(active_seconds=0.5))
+    model = DelayedModel(
+        [tool_call("describe_problem", {}), tool_call("FailureAnalysis", {**GOOD})], delay=0.3
+    )
+    started = time.monotonic()
+    run = analyse(model, gateway)
+    assert time.monotonic() - started < 0.8
+    assert run.status == "budget_exhausted" and run.error_code == "active_seconds"
+
+
+class FakeClock:
+    now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+def test_the_deadline_counts_the_time_the_phase_already_used():
+    clock = FakeClock()
+    budget = Budget(BudgetLimits(active_seconds=0.5), clock=clock)
+    gateway = Gateway(budget=budget, measure=OracleMeasure())
+    clock.now += 0.4  # 0.1 s of the allowance is left when the analyst starts
+    model = DelayedModel([tool_call("FailureAnalysis", {**GOOD, "evidence_ids": []})], delay=0.3)
+    started = time.monotonic()
+    run = analyse(model, gateway)
+    assert time.monotonic() - started < 0.25
+    assert run.status == "budget_exhausted" and run.error_code == "active_seconds"
+
+
+# --- exactly one typed status -------------------------------------------------------------------
+
+
+def test_a_failure_to_build_the_agent_is_a_provider_error_after_the_invocation_was_spent(
+    monkeypatch,
+):
+    def broken(**_kwargs):
+        raise RuntimeError("secret build detail")
+
+    monkeypatch.setattr("tolerance_arena.agents.analyst.build_role_agent", broken)
+    gateway, budget = setup()
+    run = analyse(ScriptedModel([say("never asked")]), gateway)
+    assert run.status == "provider_error" and run.error_code == "agent_build_failed"
+    assert run.detail == "RuntimeError" and "secret" not in repr(run)
+    assert budget.snapshot()["agent_invocations"]["used"] == 1
+    assert run.analysis is None and run.admitted_tools == ()
+
+
+def test_a_missing_prompt_is_a_provider_error_not_an_exception(monkeypatch):
+    def missing(*_args, **_kwargs):
+        raise FileNotFoundError("prompts/failure_analyst.md")
+
+    monkeypatch.setattr("tolerance_arena.agents.analyst.load_prompt", missing)
+    run = analyse(ScriptedModel([say("never asked")]))
+    assert run.status == "provider_error" and run.error_code == "agent_build_failed"
+
+
+def test_a_cancelled_inner_task_is_the_cancelled_status():
+    cancel = threading.Event()
+    run = analyse(ScriptedModel([asyncio.CancelledError()]), cancel_signal=cancel)
+    assert run.status == "cancelled" and run.stop_reason == "cancelled"
+    assert run.error_code == "cancelled" and cancel.is_set()
+
+
+def test_cancelling_the_surrounding_task_sets_the_signal_and_propagates():
+    cancel = threading.Event()
+    gateway, _ = setup()
+
+    async def go():
+        task = asyncio.ensure_future(
+            run_failure_analysis(
+                model=SlowModel(), gateway=gateway, budget=gateway.budget, cancel_signal=cancel
+            )
+        )
+        await asyncio.sleep(0.2)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(go())
+    assert cancel.is_set()
+
+
+def test_a_malformed_message_cannot_hide_the_error_that_ended_the_run(monkeypatch):
+    from strands.types.exceptions import ModelThrottledException
+
+    def malformed(_messages):
+        raise KeyError("role")
+
+    monkeypatch.setattr("tolerance_arena.agents.analyst._trace", malformed)
+    run = analyse(ScriptedModel([ModelThrottledException("slow down")]))
+    assert run.status == "provider_error" and run.error_code == "ModelThrottledException"
+    assert run.trace == () and "trace_unavailable" in run.detail
+
+
+def test_the_trace_helper_keeps_known_blocks_drops_reasoning_and_does_not_swallow_a_bad_message():
+    assert _trace_block({"text": "hi"}) == {"kind": "text", "text": "hi"}
+    assert _trace_block({"reasoningContent": {"text": "x"}}) is None
+    assert _trace_block({"toolUse": {"name": "n", "input": {"a": 1}}}) == {
+        "kind": "tool_use",
+        "name": "n",
+        "input": {"a": 1},
+    }
+    result = {"toolResult": {"status": "success", "content": [{"text": "a"}, {"json": {}}]}}
+    assert _trace_block(result) == {"kind": "tool_result", "status": "success", "text": "a"}
+    assert _trace([{"role": "user", "content": [{"text": "q"}, {"image": {}}]}]) == (
+        {"role": "user", "content": [{"kind": "text", "text": "q"}]},
+    )
+    with pytest.raises(KeyError):
+        _trace([{"content": []}])
+    with pytest.raises(KeyError):
+        _trace([{"role": "user"}])
+
+
+# --- the budget is the gateway's budget ---------------------------------------------------------
+
+
+def test_a_budget_that_is_not_the_gateways_is_refused():
+    gateway, _ = setup()
+    other = Budget()
+    with pytest.raises(ValueError, match="gateway"):
+        asyncio.run(run_failure_analysis(model=ScriptedModel([]), gateway=gateway, budget=other))
+    with pytest.raises(ValueError, match="gateway"):
+        asyncio.run(analyse_with_groq(env=ENV, gateway=gateway, budget=other))
+    assert other.snapshot()["agent_invocations"]["used"] == 0
+    assert gateway.budget.snapshot()["agent_invocations"]["used"] == 0
+
+
+# --- the run object states its own invariants ---------------------------------------------------
+
+ZERO = {"inputTokens": 0, "outputTokens": 0, "totalTokens": 0}
+FULL = {"inputTokens": 1, "outputTokens": 1, "totalTokens": 2}
+ANALYSIS_OBJECT = FailureAnalysis(
+    summary="The gap is 0.8 mm.", evidence_ids=[ADVERSE_ID], suggested_next_action="inspect_finding"
+)
+
+
+def make_run(**over):
+    fields = {
+        "status": "provider_error",
+        "analysis": None,
+        "outcome": "inconclusive",
+        "evidence_ids": (),
+        "stop_reason": None,
+        "usage": ZERO,
+        "budget": {"model_requests": {"used": 0, "limit": 4}},
+        "counters": {"requested_evaluations": 0},
+        "error_code": "RuntimeError",
+    }
+    return AnalysisRun(**{**fields, **over})
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"status": "finished"},
+        {"status": "completed", "error_code": None, "analysis": None},
+        {"analysis": ANALYSIS_OBJECT, "evidence_ids": (ADVERSE_ID,)},  # not completed, has analysis
+        {"status": "completed", "analysis": ANALYSIS_OBJECT, "evidence_ids": (ADVERSE_ID,)},
+        {"error_code": None},
+        {"outcome": "no_failure_found", "evidence_ids": ()},
+        {
+            "status": "completed",
+            "error_code": None,
+            "analysis": ANALYSIS_OBJECT,
+            "evidence_ids": (),
+            "outcome": "failure_found",
+        },
+        {
+            "status": "completed",
+            "error_code": None,
+            "analysis": ANALYSIS_OBJECT,
+            "evidence_ids": (ADVERSE_ID,),
+            "usage": None,
+        },
+    ],
+    ids=[
+        "unknown-status",
+        "completed-without-analysis",
+        "analysis-without-completed",
+        "completed-with-error-code",
+        "failure-without-error-code",
+        "clean-outcome-without-evidence",
+        "analysis-cites-unmeasured-id",
+        "completed-with-unknown-usage",
+    ],
+)
+def test_an_inconsistent_run_cannot_be_built(over):
+    with pytest.raises(ValueError):
+        make_run(**over)
+
+
+def test_a_consistent_completed_run_can_be_built():
+    run = make_run(
+        status="completed",
+        error_code=None,
+        analysis=ANALYSIS_OBJECT,
+        evidence_ids=(ADVERSE_ID,),
+        outcome="failure_found",
+        usage=FULL,
+    )
+    assert run.status == "completed"
+
+
+def test_the_numbers_a_run_carries_are_read_only_copies():
+    source = {"model_requests": {"used": 1, "limit": 4}}
+    usage = dict(FULL)
+    run = make_run(budget=source, usage=usage, counters={"cache_hits": 0})
+    source["model_requests"]["used"] = 99
+    usage["totalTokens"] = 99
+    assert run.budget["model_requests"]["used"] == 1 and run.usage["totalTokens"] == 2
+    for mapping in (run.budget, run.budget["model_requests"], run.usage, run.counters):
+        with pytest.raises(TypeError):
+            mapping["used"] = 0
+
+
+# --- usage is unknown when the model was asked and reported nothing ----------------------------
+
+
+def test_no_model_request_means_a_known_zero_usage():
+    run, _ = analyse_on_wire(Wire([]), env={})
+    assert run.status == "missing_credentials" and run.usage == ZERO
+    cancelled = threading.Event()
+    cancelled.set()
+    early = analyse(ScriptedModel([say("never asked")]), cancel_signal=cancelled)
+    assert early.status == "cancelled" and early.usage == ZERO
+    gateway, budget = setup()
+    budget.begin_invocation()
+    spent = analyse(ScriptedModel([say("never asked")]), gateway)
+    assert spent.status == "budget_exhausted" and spent.usage == ZERO
+
+
+def test_a_request_that_failed_without_usage_leaves_usage_unknown():
+    wire = Wire([httpx2.Response(500, json={"error": {"message": "boom"}})])
+    run, _ = analyse_on_wire(wire)
+    assert run.budget["model_requests"]["used"] == 1
+    assert run.status == "provider_error" and run.usage is None
+
+
+def test_an_answer_that_reported_no_usage_is_not_completed():
+    empty = {**GOOD, "evidence_ids": [], "suggested_next_action": "stop"}
+    wire = Wire([tool_call_chunks("FailureAnalysis", empty)[:-1]])  # the usage chunk is dropped
+    run, _ = analyse_on_wire(wire)
+    assert run.usage is None
+    assert run.status == "provider_error" and run.error_code == "usage_not_reported"
+    assert run.analysis is None
+
+
+def test_reported_usage_is_kept_as_reported():
+    wire = Wire(
+        [tool_call_chunks("evaluate_scenarios", ADVERSE), tool_call_chunks("FailureAnalysis", GOOD)]
+    )
+    run, _ = analyse_on_wire(wire)
+    assert run.status == "completed" and run.usage["totalTokens"] == 30
+
+
+# --- every budget path is the same status -------------------------------------------------------
+
+
+def test_a_budget_error_raised_directly_is_a_spent_budget():
+    from tolerance_arena.agents.budget import BudgetExhausted
+
+    gateway, _ = setup()
+    wrapped = RuntimeError("loop failed")
+    wrapped.__cause__ = BudgetExhausted("tool_dispatches")
+    run = _failed(gateway, wrapped, ())
+    assert run.status == "budget_exhausted" and run.error_code == "tool_dispatches"
+
+
+def test_an_admission_denied_for_any_budget_resource_is_a_spent_budget():
+    from tolerance_arena.agents.provider import AdmissionDenied
+
+    gateway, _ = setup()
+    for resource in ("model_requests", "active_seconds"):
+        denial = AdmissionDenied(f"{resource}_exhausted", "spent", budget_resource=resource)
+        run = _failed(gateway, denial, ())
+        assert run.status == "budget_exhausted" and run.error_code == f"{resource}_exhausted"
+    refused = _failed(gateway, AdmissionDenied("input_too_large", "too big"), ())
+    assert refused.status == "request_denied"
+    # a code that merely ends in "_exhausted" is not a budget unless the denial names a resource
+    lookalike = _failed(gateway, AdmissionDenied("pool_exhausted", "x"), ())
+    assert lookalike.status == "request_denied"
+
+
+def test_the_expired_phase_denies_the_request_as_a_spent_budget_through_admission():
+    from tolerance_arena.agents.provider import admission_hook
+
+    clock = FakeClock()
+    budget = Budget(clock=clock)
+    clock.now += 500.0
+    import json as _json
+
+    request = httpx2.Request(
+        "POST",
+        "https://api.groq.com/openai/v1/chat/completions",
+        content=_json.dumps({"model": "m", "messages": []}).encode(),
+    )
+    with pytest.raises(Exception) as caught:
+        asyncio.run(admission_hook(budget)(request))
+    assert caught.value.budget_resource == "active_seconds"
+
+
+# --- the numbers of the secondary SDK caps ------------------------------------------------------
+
+
+def test_the_sdk_caps_are_the_spec_numbers_and_cannot_be_changed():
+    assert dict(SDK_LIMITS) == {
+        "turns": 4,
+        "output_tokens": 2000,
+        "total_tokens": 10000,
+        "structured_output_attempts": 2,
+    }
+    with pytest.raises(TypeError):
+        SDK_LIMITS["turns"] = 400  # type: ignore[index]
+    assert isinstance(_BLOCKED, frozenset) and isinstance(_SDK_CAPS, frozenset)

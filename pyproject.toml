@@ -1,16 +1,17 @@
 [project]
 name = "tolerance-arena"
 version = "0.1.0"
-description = "Clearance verifier: measured, replayable tolerance violations in a moving mechanism."
+description = "Clearance verifier: measured, re-runnable tolerance checks for a moving mechanism."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "EUPL-1.2"
 license-files = ["LICENSE"]
 authors = [{ name = "Vladimir Rotariu" }]
+# The 1e-5 mm oracle tolerance was measured on one kernel build, so the kernel pair is pinned.
 dependencies = [
-    "build123d",
-    "cadquery-ocp-novtk",
-    "pydantic",
+    "build123d==0.13.0",
+    "cadquery-ocp-novtk==8.0.1.1.0",
+    "pydantic>=2.14,<3",
 ]
 
 [project.scripts]
@@ -21,6 +22,7 @@ dev = [
     "pytest",
     "hypothesis",
     "ruff",
+    "mypy",
 ]
 # The optional agent runtime. No normal command imports it; scripts/check-agents.sh needs it.
 agents = [
@@ -53,3 +55,15 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.ruff.lint.per-file-ignores]
 # The mutants quote source lines verbatim, so a long line is the point, not a style slip.
 "scripts/mutation_check.py" = ["E501"]
+
+# Checked over src/ by scripts/check-fast.sh. Tests are not type-checked.
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+files = ["src"]
+
+# OCP ships no stubs or py.typed marker; every use sits behind native.py and doctor.py.
+[[tool.mypy.overrides]]
+module = ["OCP", "OCP.*"]
+ignore_missing_imports = true

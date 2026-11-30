@@ -15,6 +15,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 _COUNT_FIELDS = ("evaluation_credits", "model_requests", "tool_dispatches", "agent_invocations")
+# Spec 8.5 discovery-phase maxima. A later repair phase gets its own ceiling.
+_CEILING: dict[str, int | float] = {
+    "evaluation_credits": 500,
+    "model_requests": 4,
+    "tool_dispatches": 8,
+    "active_seconds": 120.0,
+    "agent_invocations": 1,
+    "max_batch": 8,
+}
 
 
 class BudgetExhausted(Exception):
@@ -27,7 +36,11 @@ class BudgetExhausted(Exception):
 
 @dataclass(frozen=True)
 class BudgetLimits:
-    """Discovery-phase defaults from spec section 8.5. A caller may lower them, never raise them."""
+    """Discovery-phase limits from spec section 8.5, which are also their ceiling.
+
+    A caller may lower them. Raising one raises ValueError (spec 8.5). A repair-phase budget is
+    built from a different ceiling when the repair issue defines one.
+    """
 
     evaluation_credits: int = 500
     model_requests: int = 4
@@ -46,6 +59,9 @@ class BudgetLimits:
             raise ValueError(f"active_seconds must be a number, got {seconds!r}")
         if not math.isfinite(seconds) or seconds <= 0:
             raise ValueError(f"active_seconds must be positive and finite, got {seconds!r}")
+        for name, ceiling in _CEILING.items():
+            if getattr(self, name) > ceiling:
+                raise ValueError(f"{name} may not exceed the spec 8.5 limit of {ceiling}")
 
 
 class Budget:
@@ -57,7 +73,7 @@ class Budget:
         *,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        self.limits = limits or BudgetLimits()
+        self._limits = limits or BudgetLimits()
         self._clock = clock
         self._started = clock()
         self._lock = threading.Lock()
@@ -67,6 +83,11 @@ class Budget:
             "invalid_proposals": 0,
             "native_cad_calls": 0,
         }
+
+    @property
+    def limits(self) -> BudgetLimits:
+        """Read-only: a spent budget must not be revived by swapping in larger limits."""
+        return self._limits
 
     # --- time ---------------------------------------------------------------------------------
 
@@ -110,17 +131,18 @@ class Budget:
 
     # --- work counters ------------------------------------------------------------------------
 
-    def note_cache_hit(self) -> None:
+    def _note(self, counter: str) -> None:
         with self._lock:
-            self._counters["cache_hits"] += 1
+            self._counters[counter] += 1
+
+    def note_cache_hit(self) -> None:
+        self._note("cache_hits")
 
     def note_invalid_proposal(self) -> None:
-        with self._lock:
-            self._counters["invalid_proposals"] += 1
+        self._note("invalid_proposals")
 
     def note_native_call(self) -> None:
-        with self._lock:
-            self._counters["native_cad_calls"] += 1
+        self._note("native_cad_calls")
 
     def counters(self) -> dict[str, int]:
         """Requested evaluations, cache hits, invalid proposals and actual native CAD calls."""

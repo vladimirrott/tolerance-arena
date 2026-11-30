@@ -60,6 +60,8 @@ def test_the_declarations_carry_the_fixture_bounds_and_forbid_extra_keys():
         item["properties"]["offset_mm"]["maximum"],
     ) == (-1.2, 1.2)
     assert specs["read_evidence"]["inputSchema"]["json"]["properties"]["ids"]["maxItems"] == 8
+    assert "at most 8" in specs["read_evidence"]["description"]
+    assert "1 to 8 scenarios" in specs["evaluate_scenarios"]["description"]
     assert specs["describe_problem"]["inputSchema"]["json"]["properties"] == {}
 
 

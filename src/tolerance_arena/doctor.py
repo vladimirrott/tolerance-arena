@@ -15,13 +15,14 @@ import signal
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from types import MappingProxyType
+from typing import Any, Literal, Protocol
 
 from tolerance_arena import fixture, native
 from tolerance_arena import verify as v
-from tolerance_arena.kernel_types import NativeQueryError
+from tolerance_arena.kernel_types import NativeMeasurement, NativeQueryError
 from tolerance_arena.oracle import reference_clearance_mm
-from tolerance_arena.worker import WorkerLimits
+from tolerance_arena.worker import WorkerLimits, WorkerStats
 
 RELATION_POLICY = (
     "separated only; touching, overlap and inclusion report unknown; "
@@ -37,9 +38,28 @@ NOT_ADVERTISED = (
 
 @dataclass(frozen=True)
 class Outcome:
+    """What one check found. ``measurements`` is a read-only copy of finite numbers by name."""
+
     ok: bool
     detail: str
     measurements: Mapping[str, float] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if type(self.ok) is not bool:
+            raise ValueError(f"ok must be a bool, got {self.ok!r}")
+        if not isinstance(self.detail, str):
+            raise ValueError(f"detail must be text, got {self.detail!r}")
+        checked: dict[str, float] = {}
+        for name, value in dict(self.measurements).items():
+            if (
+                not isinstance(name, str)
+                or isinstance(value, bool)
+                or not isinstance(value, int | float)
+                or not math.isfinite(value)
+            ):
+                raise ValueError(f"measurement {name!r} is not a finite number: {value!r}")
+            checked[name] = float(value)
+        object.__setattr__(self, "measurements", MappingProxyType(checked))
 
 
 @dataclass(frozen=True)
@@ -51,8 +71,12 @@ class Capability:
 @dataclass(frozen=True)
 class CapabilityResult:
     name: str
-    status: str  # "ok" or "missing"
+    status: Literal["ok", "missing"]
     detail: str
+
+    def __post_init__(self) -> None:
+        if self.status not in ("ok", "missing"):
+            raise ValueError(f"status must be 'ok' or 'missing', got {self.status!r}")
 
 
 @dataclass(frozen=True)
@@ -60,6 +84,10 @@ class DoctorReport:
     environment: Mapping[str, str]
     capabilities: tuple[CapabilityResult, ...]
     measurements: Mapping[str, float]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "environment", MappingProxyType(dict(self.environment)))
+        object.__setattr__(self, "measurements", MappingProxyType(dict(self.measurements)))
 
     @property
     def ok(self) -> bool:
@@ -88,6 +116,11 @@ def environment() -> dict[str, str]:
 
 
 def build_report(capabilities: Sequence[Capability]) -> DoctorReport:
+    """Run every check once. A repeated capability name or measurement key raises ValueError."""
+    names = [capability.name for capability in capabilities]
+    duplicates = sorted({name for name in names if names.count(name) > 1})
+    if duplicates:
+        raise ValueError(f"capability names must be unique, repeated: {duplicates}")
     results: list[CapabilityResult] = []
     measurements: dict[str, float] = {}
     for capability in capabilities:
@@ -98,17 +131,39 @@ def build_report(capabilities: Sequence[Capability]) -> DoctorReport:
                 CapabilityResult(capability.name, "missing", f"{type(exc).__name__}: {exc}")
             )
             continue
-        status = "ok" if outcome.ok else "missing"
+        if not isinstance(outcome, Outcome):
+            detail = f"the check returned {type(outcome).__name__}, not an Outcome"
+            results.append(CapabilityResult(capability.name, "missing", detail))
+            continue
+        repeated = sorted(set(measurements) & set(outcome.measurements))
+        if repeated:
+            raise ValueError(f"measurement keys must be unique, repeated: {repeated}")
+        status: Literal["ok", "missing"] = "ok" if outcome.ok else "missing"
         results.append(CapabilityResult(capability.name, status, outcome.detail))
         measurements.update(outcome.measurements)
     return DoctorReport(environment(), tuple(results), measurements)
 
 
-def render_text(report: DoctorReport) -> str:
-    limits = WorkerLimits()
+class _WorkerDescription(Protocol):
+    """What the report prints about the worker it checked."""
+
+    @property
+    def limits(self) -> WorkerLimits: ...
+
+    @property
+    def start_method(self) -> str: ...
+
+
+def render_text(report: DoctorReport, worker: _WorkerDescription | None = None) -> str:
+    """The report as text. ``worker`` supplies the start method and limits it actually uses.
+
+    Without a worker (injected capabilities) the defaults of a new ``CadWorker`` are shown.
+    """
+    limits = worker.limits if worker is not None else WorkerLimits()
+    start_method = worker.start_method if worker is not None else "spawn"
     lines = ["ToleranceArena doctor"]
     lines += [f"{key}: {value}" for key, value in report.environment.items()]
-    lines.append("worker_start_method: spawn")
+    lines.append(f"worker_start_method: {start_method}")
     lines.append(
         f"worker_limits: deadline_s={limits.deadline_s}"
         f" terminate_grace_s={limits.terminate_grace_s} kill_wait_s={limits.kill_wait_s}"
@@ -125,8 +180,10 @@ def render_text(report: DoctorReport) -> str:
     return "\n".join(lines)
 
 
-def report_document(report: DoctorReport) -> dict[str, Any]:
-    return {
+def report_document(
+    report: DoctorReport, worker: _WorkerDescription | None = None
+) -> dict[str, Any]:
+    document: dict[str, Any] = {
         "ok": report.ok,
         "environment": dict(report.environment),
         "capabilities": [
@@ -136,17 +193,32 @@ def report_document(report: DoctorReport) -> dict[str, Any]:
         "relation_policy": RELATION_POLICY,
         "not_advertised": list(NOT_ADVERTISED),
     }
+    if worker is not None:
+        document["worker"] = {
+            "start_method": worker.start_method,
+            "deadline_s": worker.limits.deadline_s,
+            "terminate_grace_s": worker.limits.terminate_grace_s,
+            "kill_wait_s": worker.limits.kill_wait_s,
+        }
+    return document
 
 
 # --- the real checks --------------------------------------------------------------------------
 
 
 class _WorkerLike(Protocol):
-    pid: int | None
-    generation: int
-    stats: Any
+    """The part of ``CadWorker`` the checks use. Read-only, so a real worker satisfies it."""
 
-    def measure(self, scenario: Any) -> Any: ...
+    @property
+    def pid(self) -> int | None: ...
+
+    @property
+    def generation(self) -> int: ...
+
+    @property
+    def stats(self) -> WorkerStats: ...
+
+    def measure(self, scenario: v.Scenario) -> NativeMeasurement: ...
 
 
 def _wait_for_exit(pid: int, timeout_s: float = 5.0) -> None:
@@ -203,7 +275,8 @@ def _worker_round_trip(worker: _WorkerLike) -> Outcome:
         measured["worker_startup_s"] = float(stats.startup_s)
     if stats.last_query_s is not None:
         measured["worker_query_ms"] = float(stats.last_query_s) * 1000.0
-    measured["worker_peak_rss_mib"] = float(stats.peak_rss_kib) / 1024.0
+    if stats.peak_rss_kib is not None:
+        measured["worker_peak_rss_mib"] = float(stats.peak_rss_kib) / 1024.0
     detail = (
         f"gap {measurement.distance_mm:.12g} mm from process {worker.pid}, oracle {reference:.12g} "
         f"mm, difference {difference:.3g} mm"
@@ -231,7 +304,11 @@ def _worker_recovery(worker: _WorkerLike) -> Outcome:
 
 
 def default_capabilities(worker: _WorkerLike) -> list[Capability]:
-    """The four capabilities this build advertises, checked against ``worker``."""
+    """The four capabilities this build advertises.
+
+    ``kernel_distance_query`` and ``failed_query_reporting`` run in the doctor's own process, with
+    no deadline. ``worker_round_trip`` and ``worker_recovery`` run in ``worker``'s process.
+    """
     return [
         Capability("kernel_distance_query", _kernel_distance_query),
         Capability("failed_query_reporting", _failed_query_reporting),

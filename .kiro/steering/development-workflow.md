@@ -48,4 +48,4 @@ Every unit of work is a GitHub issue with one owner label (`owner:kiro-ide`, `ow
 
 ## Commits
 
-Commits go straight to `main`; there is no pull-request flow and no hosted CI. Run `scripts/check-fast.sh` before each commit and `scripts/check-geometry.sh` for any change under the native path. `.githooks/pre-push` runs both gates on every push; enable it once per clone with `git config core.hooksPath .githooks`. After any affected change, rerun the tests before the next change.
+Commits go straight to `main`; there is no pull-request flow and no hosted CI. Run `scripts/check-fast.sh` before each commit and `scripts/check-geometry.sh` for any change under the native path. `.githooks/pre-push` runs `check-fast.sh`, `check-geometry.sh` and `check-agents.sh` on every push; enable it once per clone with `git config core.hooksPath .githooks`. After any affected change, rerun the tests before the next change.

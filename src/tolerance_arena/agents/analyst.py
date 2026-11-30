@@ -4,18 +4,20 @@
 A run ends in exactly one typed status. The campaign outcome and the evidence ids always come
 from the gateway's stored verifier results, never from what the model wrote, so a failed summary
 cannot erase a measured counterexample and an empty answer cannot make a clean campaign. Error
-details carry codes and class names only: an exception message from a provider can quote headers
-or credentials.
+details carry codes, class names and the controller's own messages (a missing variable name, the
+refused parameter, the matched phrase). The text of a provider exception is never copied: it can
+quote headers or credentials.
 """
 
 from __future__ import annotations
 
 import asyncio
 import threading
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from importlib.resources import files
-from typing import Any, Literal
+from types import MappingProxyType
+from typing import Any, Literal, get_args
 
 import httpx2
 from strands.types.exceptions import StructuredOutputException
@@ -24,7 +26,9 @@ from tolerance_arena.agents.budget import Budget, BudgetExhausted
 from tolerance_arena.agents.factory import build_role_agent
 from tolerance_arena.agents.gateway import Gateway
 from tolerance_arena.agents.provider import (
+    MAX_OUTPUT_TOKENS,
     AdmissionDenied,
+    InvalidCredentials,
     MissingCredentials,
     groq_model,
     read_groq_settings,
@@ -50,56 +54,121 @@ DEFAULT_TASK = (
     "scenarios with the tools, then report what the verifier measured."
 )
 # Secondary SDK caps (spec 8.5). They are checked between iterations, not a hard budget.
-SDK_LIMITS = {
-    "turns": 4,
-    "output_tokens": 2000,
-    "total_tokens": 10000,
-    "structured_output_attempts": 2,
-}
-_BLOCKED = {"content_filtered", "guardrail_intervened"}
-_SDK_CAPS = {"limit_turns", "limit_output_tokens", "limit_total_tokens"}
+SDK_LIMITS = MappingProxyType(
+    {
+        "turns": 4,
+        "output_tokens": MAX_OUTPUT_TOKENS,
+        "total_tokens": 10000,
+        "structured_output_attempts": 2,
+    }
+)
+_BLOCKED = frozenset({"content_filtered", "guardrail_intervened"})
+_SDK_CAPS = frozenset({"limit_turns", "limit_output_tokens", "limit_total_tokens"})
+_STATUSES = frozenset(get_args(Status))
+_ZERO_USAGE = {"inputTokens": 0, "outputTokens": 0, "totalTokens": 0}
+
+
+def _freeze(value: Any) -> Any:
+    """A deep, read-only copy of nested mappings. Other values are returned as they are."""
+    if isinstance(value, Mapping):
+        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
+    return value
 
 
 @dataclass(frozen=True)
 class AnalysisRun:
+    """One run, in exactly one status. The constructor refuses a combination that cannot happen.
+
+    ``usage`` is ``None`` when the model was asked and reported no usage. It is a real zero
+    mapping when no model request was sent. ``usage``, ``budget`` and ``counters`` are read-only.
+    """
+
     status: Status
     analysis: FailureAnalysis | None
     outcome: Conclusion
     evidence_ids: tuple[str, ...]
     stop_reason: str | None
-    usage: dict[str, int]
-    budget: dict[str, dict[str, float]]
-    counters: dict[str, int]
+    usage: Mapping[str, int] | None
+    budget: Mapping[str, Mapping[str, float]]
+    counters: Mapping[str, int]
     error_code: str | None = None
     detail: str | None = None
     trace: tuple[dict[str, Any], ...] = ()
     admitted_tools: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        completed = self.status == "completed"
+        if self.status not in _STATUSES:
+            raise ValueError(f"unknown status {self.status!r}")
+        if completed != (self.analysis is not None):
+            raise ValueError("a run carries an analysis exactly when its status is completed")
+        if completed != (self.error_code is None):
+            raise ValueError("a completed run has no error code and every other status has one")
+        if completed and self.usage is None:
+            raise ValueError("a completed run needs known usage")
+        if self.outcome == "no_failure_found" and not self.evidence_ids:
+            raise ValueError("no_failure_found needs the measured results it rests on")
+        if self.analysis is not None and not set(self.analysis.evidence_ids) <= set(
+            self.evidence_ids
+        ):
+            raise ValueError("the analysis cites an id that no completed measurement carries")
+        for name in ("usage", "budget", "counters"):
+            value = getattr(self, name)
+            if value is not None:
+                object.__setattr__(self, name, _freeze(value))
 
 
 def load_prompt(role: str = "failure_analyst") -> str:
     return files("tolerance_arena.agents").joinpath(f"prompts/{role}.md").read_text("utf-8")
 
 
+def _trace_block(block: Mapping[str, Any]) -> dict[str, Any] | None:
+    """One content block as a plain row, or None for reasoning and unknown blocks."""
+    if "text" in block:
+        return {"kind": "text", "text": block["text"]}
+    if "toolUse" in block:
+        use = block["toolUse"]
+        return {"kind": "tool_use", "name": use["name"], "input": use["input"]}
+    if "toolResult" in block:
+        result = block["toolResult"]
+        text = "".join(part.get("text", "") for part in result["content"])
+        return {"kind": "tool_result", "status": result["status"], "text": text}
+    return None
+
+
 def _trace(messages: list[Any]) -> tuple[dict[str, Any], ...]:
-    """The conversation as plain rows. Reasoning blocks and unknown blocks are dropped."""
-    rows: list[dict[str, Any]] = []
-    for message in messages:
-        blocks: list[dict[str, Any]] = []
-        for block in message["content"]:
-            if "text" in block:
-                blocks.append({"kind": "text", "text": block["text"]})
-            elif "toolUse" in block:
-                use = block["toolUse"]
-                blocks.append({"kind": "tool_use", "name": use["name"], "input": use["input"]})
-            elif "toolResult" in block:
-                result = block["toolResult"]
-                text = "".join(part.get("text", "") for part in result["content"])
-                blocks.append({"kind": "tool_result", "status": result["status"], "text": text})
-        rows.append({"role": message["role"], "content": blocks})
-    return tuple(rows)
+    """The conversation as plain rows. Reasoning blocks and unknown blocks are dropped.
+
+    A message without ``role`` or ``content`` raises KeyError: ``_trace_of`` is the caller that
+    keeps such a message from hiding the error that ended the run.
+    """
+    return tuple(
+        {
+            "role": message["role"],
+            "content": [row for block in message["content"] if (row := _trace_block(block))],
+        }
+        for message in messages
+    )
 
 
-def _cause_chain(exc: BaseException | None):
+def _trace_of(agent: Any) -> tuple[tuple[dict[str, Any], ...], str | None]:
+    """The trace, or an empty one and a note when a malformed message defeats ``_trace``.
+
+    It runs inside exception handlers, so it must never raise: a failure here would hide the
+    error that ended the run.
+    """
+    try:
+        return _trace(agent.messages), None
+    except Exception:
+        return (), "trace_unavailable"
+
+
+def _detail(*parts: str | None) -> str | None:
+    kept = [part for part in parts if part]
+    return "; ".join(kept) if kept else None
+
+
+def _cause_chain(exc: BaseException | None) -> Iterator[BaseException]:
     seen: set[int] = set()
     while exc is not None and id(exc) not in seen:
         seen.add(id(exc))
@@ -118,14 +187,15 @@ def _run(
     detail: str | None = None,
     trace: tuple[dict[str, Any], ...] = (),
 ) -> AnalysisRun:
+    snapshot = gateway.budget.snapshot()
     return AnalysisRun(
         status=status,
         analysis=analysis,
         outcome=gateway.outcome(),
         evidence_ids=tuple(sorted(gateway.evidence_ids())),
         stop_reason=stop_reason,
-        usage=dict(usage or {}),
-        budget=gateway.budget.snapshot(),
+        usage=_known_usage(usage, asked=snapshot["model_requests"]["used"] > 0),
+        budget=snapshot,
         counters=gateway.budget.counters(),
         error_code=error_code,
         detail=detail,
@@ -133,24 +203,51 @@ def _run(
     )
 
 
-def _failed(gateway: Gateway, exc: BaseException, trace) -> AnalysisRun:
+def _known_usage(usage: Mapping[str, int] | None, *, asked: bool) -> dict[str, int] | None:
+    """Usage as reported, a zero mapping when no request was sent, ``None`` when it is unknown."""
+    if usage is not None and usage.get("totalTokens", 0) > 0:
+        return dict(usage)
+    return None if asked else dict(_ZERO_USAGE)
+
+
+def _failed(
+    gateway: Gateway,
+    exc: BaseException,
+    trace: tuple[dict[str, Any], ...],
+    detail: str | None = None,
+) -> AnalysisRun:
     for link in _cause_chain(exc):
         if isinstance(link, AdmissionDenied):
-            exhausted = link.code.endswith("_exhausted")
+            exhausted = link.budget_resource is not None
             return _run(
                 gateway,
                 "budget_exhausted" if exhausted else "request_denied",
                 error_code=link.code,
-                detail=str(link),
+                detail=_detail(str(link), detail),
                 trace=trace,
             )
         if isinstance(link, BudgetExhausted):
-            return _run(gateway, "budget_exhausted", error_code=link.resource, trace=trace)
+            return _run(
+                gateway, "budget_exhausted", error_code=link.resource, detail=detail, trace=trace
+            )
     if any(isinstance(link, StructuredOutputException) for link in _cause_chain(exc)):
         return _run(
-            gateway, "no_structured_output", error_code="StructuredOutputException", trace=trace
+            gateway,
+            "no_structured_output",
+            error_code="StructuredOutputException",
+            detail=detail,
+            trace=trace,
         )
-    return _run(gateway, "provider_error", error_code=type(exc).__name__, trace=trace)
+    return _run(
+        gateway, "provider_error", error_code=type(exc).__name__, detail=detail, trace=trace
+    )
+
+
+def _gateway_budget(gateway: Gateway, budget: Budget | None) -> Budget:
+    """The budget of the run. A different one would let the run spend what the record omits."""
+    if budget is not None and budget is not gateway.budget:
+        raise ValueError("the budget must be the gateway's own budget")
+    return gateway.budget
 
 
 async def run_failure_analysis(
@@ -162,63 +259,100 @@ async def run_failure_analysis(
     cancel_signal: threading.Event | None = None,
 ) -> AnalysisRun:
     """Run the failure analyst once. ``cancel_signal`` is the controller's Stop for this run."""
-    budget = budget or gateway.budget
+    budget = _gateway_budget(gateway, budget)
     cancel = cancel_signal or threading.Event()
     if cancel.is_set():
-        return _run(gateway, "cancelled", stop_reason="cancelled")
+        return _run(gateway, "cancelled", stop_reason="cancelled", error_code="cancelled")
     try:
         budget.begin_invocation()
     except BudgetExhausted as exc:
         return _run(gateway, "budget_exhausted", error_code=exc.resource)
 
-    agent = build_role_agent(
-        model=model, domain_tools=build_domain_tools(gateway), domain_prompt=load_prompt()
-    )
-    admitted = tuple(sorted(agent.tool_registry.get_all_tools_config()))
-    run = await _invoke(agent, gateway, budget, prompt, cancel)
+    try:
+        agent = build_role_agent(
+            model=model, domain_tools=build_domain_tools(gateway), domain_prompt=load_prompt()
+        )
+        admitted = tuple(sorted(agent.tool_registry.get_all_tools_config()))
+    except Exception as exc:  # the invocation is spent: say so instead of raising
+        return _run(
+            gateway, "provider_error", error_code="agent_build_failed", detail=type(exc).__name__
+        )
+    run = await _invoke(agent, gateway, prompt, cancel)
     return replace(run, admitted_tools=admitted)
 
 
+def _own_task_is_cancelling() -> bool:
+    task = asyncio.current_task()
+    return task is not None and task.cancelling() > 0
+
+
 async def _invoke(
-    agent: Any, gateway: Gateway, budget: Budget, prompt: str, cancel: threading.Event
+    agent: Any, gateway: Gateway, prompt: str, cancel: threading.Event
 ) -> AnalysisRun:
-    clock = budget.snapshot()["active_seconds"]
+    clock = gateway.budget.snapshot()["active_seconds"]
     remaining = max(clock["limit"] - clock["used"], 0.001)
+    deadline = asyncio.timeout(remaining)
     try:
-        result = await asyncio.wait_for(
-            agent.invoke_async(
+        async with deadline:
+            result = await agent.invoke_async(
                 prompt,
-                limits=SDK_LIMITS,
+                limits=dict(SDK_LIMITS),
                 cancel_signal=cancel,
                 structured_output_model=FailureAnalysis,
-            ),
-            timeout=remaining,
-        )
-    except TimeoutError:
-        cancel.set()  # ask a running tool to stop; the deadline itself is enforced here
+            )
+    except asyncio.CancelledError:
+        cancel.set()
+        if _own_task_is_cancelling():
+            raise  # the caller cancelled this task: let it stop
+        trace, note = _trace_of(agent)
         return _run(
-            gateway, "budget_exhausted", error_code="active_seconds", trace=_trace(agent.messages)
+            gateway,
+            "cancelled",
+            stop_reason="cancelled",
+            error_code="cancelled",
+            detail=note,
+            trace=trace,
         )
     except Exception as exc:
-        return _failed(gateway, exc, _trace(agent.messages))
+        trace, note = _trace_of(agent)
+        if deadline.expired():
+            # Ask a running tool to stop. This deadline bounds the wait for the model; a tool
+            # thread is not cancelled, and the gateway checks the deadline between scenarios.
+            cancel.set()
+            return _run(
+                gateway, "budget_exhausted", error_code="active_seconds", detail=note, trace=trace
+            )
+        return _failed(gateway, exc, trace, note)
 
     usage = dict(result.metrics.accumulated_usage)
     reason = result.stop_reason
-    common = {"stop_reason": reason, "usage": usage, "trace": _trace(agent.messages)}
+    trace, note = _trace_of(agent)
+    common = {"stop_reason": reason, "usage": usage, "trace": trace}
     if reason == "cancelled":
-        return _run(gateway, "cancelled", **common)
+        return _run(gateway, "cancelled", error_code="cancelled", detail=note, **common)
     if reason in _SDK_CAPS:
-        return _run(gateway, "budget_exhausted", error_code=reason, **common)
+        return _run(gateway, "budget_exhausted", error_code=reason, detail=note, **common)
     if reason in _BLOCKED:
-        return _run(gateway, "blocked_output", error_code=reason, **common)
+        return _run(gateway, "blocked_output", error_code=reason, detail=note, **common)
     analysis = result.structured_output
     if not isinstance(analysis, FailureAnalysis):
-        return _run(gateway, "no_structured_output", error_code=reason, **common)
+        return _run(gateway, "no_structured_output", error_code=reason, detail=note, **common)
     try:
         validate_analysis(analysis, gateway.evidence_ids())
     except UnsupportedClaim as exc:
-        return _run(gateway, "unsupported_claim", error_code=exc.code, detail=str(exc), **common)
-    return _run(gateway, "completed", analysis=analysis, **common)
+        return _run(
+            gateway,
+            "unsupported_claim",
+            error_code=exc.code,
+            detail=_detail(str(exc), note),
+            **common,
+        )
+    if usage.get("totalTokens", 0) <= 0:
+        # The record would not say what the run cost, so the answer is not reported as completed.
+        return _run(
+            gateway, "provider_error", error_code="usage_not_reported", detail=note, **common
+        )
+    return _run(gateway, "completed", analysis=analysis, detail=note, **common)
 
 
 async def analyse_with_groq(
@@ -231,9 +365,13 @@ async def analyse_with_groq(
     transport: httpx2.AsyncBaseTransport | None = None,
 ) -> AnalysisRun:
     """Read the Groq settings from ``env`` and run the analyst. Missing settings turn it off."""
-    budget = budget or gateway.budget
+    budget = _gateway_budget(gateway, budget)
     try:
         settings = read_groq_settings(env)
+    except InvalidCredentials as exc:
+        return _run(
+            gateway, "missing_credentials", error_code="invalid_credentials", detail=str(exc)
+        )
     except MissingCredentials as exc:
         return _run(
             gateway, "missing_credentials", error_code="missing_credentials", detail=str(exc)

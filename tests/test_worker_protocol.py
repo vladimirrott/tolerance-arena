@@ -122,8 +122,9 @@ def test_a_native_error_reply_keeps_its_reason_code_and_detail():
 
 def test_a_fixture_error_reply_becomes_the_fixture_error_the_verifier_handles():
     reply = {"id": 7, "ok": False, "kind": "fixture", "detail": "pin does not match"}
-    with pytest.raises(FixtureError, match="pin does not match"):
+    with pytest.raises(FixtureError) as raised:
         worker.measurement_from_reply(7, reply)
+    assert str(raised.value) == "fixture check failed in the worker", "the child's text is dropped"
 
 
 @pytest.mark.parametrize(

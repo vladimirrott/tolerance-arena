@@ -1,14 +1,22 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Supervised CAD worker: explicit ``spawn``, JSON over a pipe, a hard deadline, terminate, kill,
-reap, and a fresh channel after any failure (spec section 7.2).
+reap, and a fresh process after any failure (spec section 7.2).
 
 The parent never trusts a worker. Requests and replies are JSON objects with a size limit, never
-pickles, so a compromised worker cannot run code in the parent. A reply that is not exactly the
-documented shape is a protocol error, and the supervisor discards that worker. Every failure
-surfaces as ``NativeQueryError`` with a ``worker_*`` reason code, which the verifier already reads
-as ``indeterminate``: a crash, a hang or a lie can never become ``satisfied``.
+pickles, so a compromised worker cannot run code in the parent. A reply with a missing field or a
+wrongly typed value is a protocol error and the supervisor discards that worker. Unknown extra
+fields are ignored. After a crash, a hang, a start failure or a protocol error the old process is
+reaped, its channel dropped, and the next query starts a fresh process. An honest error reply keeps
+the worker.
 
-This module imports no CAD library. The kernel loads inside the worker only.
+Every failure the supervisor detects surfaces as ``NativeQueryError`` with a ``worker_*`` reason
+code (a failed reap is ``SupervisorError``, a ``NativeQueryError`` too). An honest error reply keeps
+its kernel reason code or arrives as ``FixtureError``. ``evaluate`` reads all of them as
+``indeterminate``. A well-formed reply that agrees with the oracle within 1e-5 mm is accepted: the
+supervisor cannot detect a worker that echoes the formula.
+
+This module imports no CAD library. The arena command still loads OCP in its parent process,
+because ``verify`` and ``doctor`` import ``fixture`` and ``native``.
 """
 
 from __future__ import annotations
@@ -27,14 +35,31 @@ from multiprocessing.connection import Connection
 from typing import Any, Protocol
 
 from tolerance_arena.kernel_types import FixtureError, NativeMeasurement, NativeQueryError, Point
+from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
 
 MAX_DETAIL_CHARS = 300
 _MAX_REQUEST_BYTES = 4096
 _REASON_CODE = re.compile(r"[a-z][a-z0-9_]{0,63}")
+_MAX_EXACT_INT = 2**53  # larger integers do not survive a round trip through a double
+# Credentials a native CAD worker never needs (spec 8.7). The child inherits the parent's
+# environment at spawn, so these are removed for the duration of the start call.
+_PROVIDER_ENV = (
+    "GROQ_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "OPENAI_ORG_ID",
+    "OPENAI_PROJECT_ID",
+    "OPENAI_BASE_URL",
+    "ANTHROPIC_BASE_URL",
+)
+_ENV_LOCK = threading.Lock()
 
 
-class SupervisorError(Exception):
+class SupervisorError(NativeQueryError):
     """A worker process could not be reaped. Its slot is quarantined and never reused."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__("worker_unreapable", detail)
 
 
 def _positive_number(name: str, value: object) -> None:
@@ -98,7 +123,20 @@ def _protocol_error(detail: str) -> NativeQueryError:
 
 
 def _is_finite_number(value: object) -> bool:
-    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+    """A finite float, or an int small enough to be exact. ``bool`` is not a number here."""
+    if isinstance(value, float):
+        return math.isfinite(value)
+    return type(value) is int and abs(value) < _MAX_EXACT_INT
+
+
+def _request_number(name: str, value: object, bounds: tuple[float, float]) -> float:
+    """``value`` as a float inside ``bounds``, or ``worker_invalid_request``."""
+    low, high = bounds
+    if not _is_finite_number(value) or not low <= value <= high:  # type: ignore[operator]
+        raise NativeQueryError(
+            "worker_invalid_request", f"{name} must be a finite number from {low} to {high}"
+        )
+    return float(value)  # type: ignore[arg-type]
 
 
 def _point(name: str, value: object) -> Point:
@@ -119,7 +157,8 @@ def _error_from_reply(reply: dict[str, Any]) -> Exception:
             return _protocol_error("reason_code is not a lowercase code")
         return NativeQueryError(code, detail)
     if kind == "fixture":
-        return FixtureError(detail)
+        # The child's text could carry prompt-injection or terminal escapes, so none of it travels.
+        return FixtureError("fixture check failed in the worker")
     if kind == "invalid_request":
         return NativeQueryError("worker_invalid_request", detail)
     if kind == "unexpected":
@@ -160,7 +199,25 @@ def measurement_from_reply(request_id: int, reply: object) -> NativeMeasurement:
 # --- reaping ----------------------------------------------------------------------------------
 
 
-def reap(process: Any, limits: WorkerLimits) -> int | None:
+class _ProcessLike(Protocol):
+    """The part of ``multiprocessing.Process`` that ``reap`` uses."""
+
+    @property
+    def pid(self) -> int | None: ...
+
+    @property
+    def exitcode(self) -> int | None: ...
+
+    def is_alive(self) -> bool: ...
+
+    def terminate(self) -> None: ...
+
+    def kill(self) -> None: ...
+
+    def join(self, timeout: float | None = None) -> None: ...
+
+
+def reap(process: _ProcessLike, limits: WorkerLimits) -> int | None:
     """Terminate, then kill, then join ``process``. Returns its exit code.
 
     Raises ``SupervisorError`` if the process is still alive after SIGKILL. Cancellation is not
@@ -212,7 +269,9 @@ def serve_loop(conn: Connection, handler: Callable[[dict[str, Any]], dict[str, A
         try:
             raw = conn.recv_bytes(_MAX_REQUEST_BYTES)
         except (EOFError, OSError):
-            return  # the parent is gone
+            # the parent is gone, or sent a request over _MAX_REQUEST_BYTES (recv_bytes raises
+            # OSError for both)
+            return
         request_id: object = None
         try:
             request = decode_message(raw, max_bytes=_MAX_REQUEST_BYTES)
@@ -266,26 +325,33 @@ def serve(conn: Connection) -> None:
 
 
 class ScenarioLike(Protocol):
-    angle_deg: float
-    offset_mm: float
+    @property
+    def angle_deg(self) -> float: ...
+
+    @property
+    def offset_mm(self) -> float: ...
 
 
 @dataclass(frozen=True)
 class WorkerStats:
-    """Measured, not promised. ``peak_rss_kib`` is the largest value any worker reported."""
+    """Measured, not promised.
+
+    ``peak_rss_kib`` is the largest value any worker reported, or ``None`` before one has reported.
+    """
 
     starts: int = 0
     startup_s: float | None = None  # last successful start: spawn until the ready message
     queries: int = 0
     last_query_s: float | None = None  # last query as the caller saw it: send until reply
-    peak_rss_kib: int = 0
+    peak_rss_kib: int | None = None
 
 
 class CadWorker:
     """One supervised CAD worker. ``measure`` has the signature the verifier already injects.
 
-    Safe to call from several threads: queries run one at a time. After any failure the old
-    process is reaped and its channel dropped, and the next query starts a fresh process.
+    Safe to call from several threads: queries run one at a time. After a crash, a hang, a start
+    failure or a protocol error the old process is reaped, its channel dropped, and the next query
+    starts a fresh process. An honest error reply keeps the worker.
     """
 
     def __init__(
@@ -324,6 +390,11 @@ class CadWorker:
         return self._generation
 
     @property
+    def start_method(self) -> str:
+        """The multiprocessing start method of the worker processes: always ``spawn``."""
+        return self._context.get_start_method()
+
+    @property
     def last_exit_code(self) -> int | None:
         """Exit code of the last reaped worker. A negative value is a signal number."""
         return self._last_exit_code
@@ -350,26 +421,75 @@ class CadWorker:
         self._last_exit_code = code
         return code
 
+    def _kill_current(self) -> None:
+        """Watchdog action: SIGKILL the current process so a blocked read sees end of file."""
+        process = self._process
+        if process is not None:
+            try:
+                process.kill()
+            except (OSError, ValueError, AttributeError):
+                pass  # already gone or closed: the read ends either way
+
     def _receive(self, timeout: float) -> tuple[str, bytes]:
-        """('message', bytes), ('timeout', b''), ('closed', b'') or ('oversized', b'')."""
+        """('message', bytes), ('timeout', b''), ('closed', b'') or ('oversized', b'').
+
+        ``timeout`` bounds the whole read. ``poll`` returns on the first byte, so a worker that
+        sends half a message would block ``recv_bytes`` for good: a timer kills it instead.
+        """
         conn = self._conn
         assert conn is not None
+        started = time.monotonic()
         if not conn.poll(timeout):
             return "timeout", b""
+        fired: list[bool] = []
+
+        def expire() -> None:
+            fired.append(True)
+            self._kill_current()
+
+        timer = threading.Timer(max(timeout - (time.monotonic() - started), 0.0), expire)
+        timer.daemon = True
+        timer.start()
         try:
-            return "message", conn.recv_bytes(self.limits.max_message_bytes)
-        except (EOFError, ConnectionError):
+            raw = conn.recv_bytes(self.limits.max_message_bytes)
+        except EOFError:
             # The peer is gone. OCCT runs threads, so right after a kill the process can still
             # look alive for a few milliseconds: classify by what recv says, never by is_alive().
+            return ("timeout" if fired else "closed"), b""
+        except OSError as exc:
+            if fired:
+                return "timeout", b""
+            # recv_bytes raises a plain OSError for a message over the limit, and for end of file
+            # in the middle of a message (a crash after a partial write).
+            if "bad message length" in str(exc):
+                return "oversized", b""
             return "closed", b""
-        except OSError:
-            # recv_bytes raises a plain OSError for a message over the limit.
-            return "oversized", b""
+        finally:
+            timer.cancel()
+            timer.join()  # a callback already running must finish before ``fired`` is read
+        return ("timeout", b"") if fired else ("message", raw)
 
     def _note_memory(self, message: dict[str, Any]) -> None:
         rss = message.get("peak_rss_kib")
-        if isinstance(rss, int) and not isinstance(rss, bool) and rss > self._stats.peak_rss_kib:
+        known = self._stats.peak_rss_kib
+        if isinstance(rss, int) and not isinstance(rss, bool) and (known is None or rss > known):
             self._stats = replace(self._stats, peak_rss_kib=rss)
+
+    @staticmethod
+    def _start_without_provider_keys(process: Any) -> None:
+        """``process.start()`` with the provider credentials removed from the environment.
+
+        A spawned child inherits ``os.environ``, and a native CAD worker needs no credential. The
+        keys are absent only for the duration of the start call and are restored exactly, also
+        when the start raises. Another thread that reads one of them during that window sees it
+        missing.
+        """
+        with _ENV_LOCK:
+            saved = {name: os.environ.pop(name) for name in _PROVIDER_ENV if name in os.environ}
+            try:
+                process.start()
+            finally:
+                os.environ.update(saved)
 
     def _start(self) -> None:
         parent_end, child_end = self._context.Pipe(duplex=True)
@@ -377,7 +497,12 @@ class CadWorker:
             target=self._target, args=(child_end,), name="tolerance-arena-cad-worker", daemon=True
         )
         started = time.monotonic()
-        process.start()
+        try:
+            self._start_without_provider_keys(process)
+        except OSError as exc:
+            parent_end.close()
+            child_end.close()
+            raise NativeQueryError("worker_start_failed", f"{type(exc).__name__}: {exc}") from exc
         child_end.close()  # the parent must not hold the child's end, or a dead child is never EOF
         self._process, self._conn = process, parent_end
         self._generation += 1
@@ -412,7 +537,14 @@ class CadWorker:
     # -- public --
 
     def measure(self, scenario: ScenarioLike) -> NativeMeasurement:
-        """Measure ``scenario`` in the worker, or raise what the verifier already handles."""
+        """Measure ``scenario`` in the worker.
+
+        Raises ``NativeQueryError`` (also ``SupervisorError``) or ``FixtureError``: what the
+        verifier already handles. A scenario outside the fixture domain is refused with
+        ``worker_invalid_request`` before any process starts.
+        """
+        angle = _request_number("angle_deg", scenario.angle_deg, ANGLE_RANGE_DEG)
+        offset = _request_number("offset_mm", scenario.offset_mm, OFFSET_RANGE_MM)
         with self._lock:
             if self._closed:
                 raise NativeQueryError("worker_closed", "the worker was closed")
@@ -423,11 +555,7 @@ class CadWorker:
             assert conn is not None
             self._next_id += 1
             request_id = self._next_id
-            request = {
-                "id": request_id,
-                "angle_deg": float(scenario.angle_deg),
-                "offset_mm": float(scenario.offset_mm),
-            }
+            request = {"id": request_id, "angle_deg": angle, "offset_mm": offset}
             started = time.monotonic()
             try:
                 conn.send_bytes(encode_message(request))
@@ -443,27 +571,32 @@ class CadWorker:
             if kind == "closed":
                 code = self._discard()
                 raise NativeQueryError("worker_crashed", f"worker exited with code {code}")
-            if kind == "oversized":
-                self._discard()
-                limit = self.limits.max_message_bytes
-                raise _protocol_error(f"reply longer than {limit} bytes")
             try:
-                reply = decode_message(raw, max_bytes=self.limits.max_message_bytes)
-            except ValueError as exc:
-                self._discard()
-                raise _protocol_error(str(exc)) from exc
-            self._stats = replace(
-                self._stats,
-                queries=self._stats.queries + 1,
-                last_query_s=time.monotonic() - started,
-            )
-            self._note_memory(reply)
-            try:
+                if kind == "oversized":
+                    limit = self.limits.max_message_bytes
+                    raise _protocol_error(f"reply longer than {limit} bytes")
+                try:
+                    reply = decode_message(raw, max_bytes=self.limits.max_message_bytes)
+                except ValueError as exc:
+                    raise _protocol_error(str(exc)) from exc
+                self._stats = replace(
+                    self._stats,
+                    queries=self._stats.queries + 1,
+                    last_query_s=time.monotonic() - started,
+                )
+                self._note_memory(reply)
                 return measurement_from_reply(request_id, reply)
             except NativeQueryError as exc:
                 if exc.reason_code == "worker_protocol_error":
                     self._discard()  # a worker that lied is replaced, never reused
                 raise
+            except FixtureError:
+                raise  # an honest error reply: the worker stays
+            except Exception as exc:
+                # OverflowError, RecursionError or anything else raised while reading a reply:
+                # the reply was not understood, so the process that sent it is not reused.
+                self._discard()
+                raise _protocol_error(f"{type(exc).__name__} while reading the reply") from exc
 
     def close(self) -> None:
         """Stop the worker and reap it. Idempotent. Later queries raise ``worker_closed``."""

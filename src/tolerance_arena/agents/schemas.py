@@ -13,7 +13,7 @@ import re
 from collections.abc import Collection
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 EvidenceId = Annotated[str, StringConstraints(strict=True, pattern=r"^res-[0-9a-f]{16}$")]
 NextAction = Literal["inspect_finding", "request_repair", "run_baseline", "stop"]
@@ -24,13 +24,16 @@ class FailureAnalysis(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    summary: Annotated[StrictStr, Field(min_length=1, max_length=1000)]
-    evidence_ids: Annotated[list[EvidenceId], Field(max_length=8)]
+    summary: Annotated[
+        str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+    # A tuple: a list on a frozen model could still grow after validate_analysis passed.
+    evidence_ids: Annotated[tuple[EvidenceId, ...], Field(max_length=8)]
     suggested_next_action: NextAction
 
     @field_validator("evidence_ids")
     @classmethod
-    def _distinct(cls, ids: list[str]) -> list[str]:
+    def _distinct(cls, ids: tuple[str, ...]) -> tuple[str, ...]:
         if len(set(ids)) != len(ids):
             raise ValueError("evidence ids must be distinct")
         return ids
@@ -45,24 +48,32 @@ class UnsupportedClaim(Exception):
 
 
 _CLAIM_PATTERNS = (
-    r"\b(?:continuous(?:ly)?|globally|universally)\s+safe\b",
-    r"\bsafe\s+(?:for|over|across|in)\s+(?:all|every|any|the\s+(?:whole|entire|full))\b",
     r"\bno\s+failures?\s+(?:exists?|anywhere|at\s+all|can\s+occur)\b",
     r"\bcannot\s+fail\b|\bnever\s+fails?\b|\bwill\s+never\s+fail\b",
     r"\bguarantee[sd]?\b",
     r"\boptim(?:al|um|ised|ized)\b",
     r"\b(?:faster|quicker|more\s+efficient)\s+than\b",
+    r"\bquicker\b",
+    r"\bsuperior\s+to\b",
+    r"\bbeat(?:s)?\b[^.]{0,40}\b(?:numerical|grid|random|bayesian)?\s*search\b",
     r"\boutperform(?:s|ed)?\b",
     r"\bbetter\s+than\s+(?:random\s+|grid\s+|numerical\s+|classical\s+)?"
     r"(?:search|sampling|optimi[sz]ation)\b",
     r"\bcertif(?:y|ies|ied|ication)\b",
+    # SAFE and COLLISION_FREE are labels the invariants forbid for a sampled search. A negated
+    # report of a measured failure ("the pin is not safe at 45 degrees") stays allowed.
+    r"(?<!not )(?<!n't )(?<!never )\bsafe\b",
+    r"\bcollision[\s_-]*free\b",
     r"\b(?:all|every)\s+(?:scenarios?|poses?|cases?|angles?)\s+(?:pass|passes|satisf(?:y|ies))\b",
 )
 _CLAIMS = re.compile("|".join(f"(?:{p})" for p in _CLAIM_PATTERNS), re.IGNORECASE)
 
 
 def validate_analysis(analysis: FailureAnalysis, allowed_ids: Collection[str]) -> None:
-    """Raise ``UnsupportedClaim`` unless every cited id is known and the prose stays in scope."""
+    """Raise ``UnsupportedClaim`` unless every cited id is known and the prose stays in scope.
+
+    The prose check is a pattern list over advisory text. A minimal screen, not a proof.
+    """
     unknown = [i for i in analysis.evidence_ids if i not in allowed_ids]
     if unknown:
         raise UnsupportedClaim(

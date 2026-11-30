@@ -20,18 +20,18 @@ NumPy and SciPy for sampling and search, NetworkX for the joint graph, FastAPI a
 
 Spec v1.3 section 8.8 names Anthropic first. The owner chose Groq instead. This file overrides that section until the spec text is revised.
 
-- Route: Strands `OpenAIModel` with `client_args` `base_url="https://api.groq.com/openai/v1"`. No LiteLLM extra and no hand-written model loop.
+- Route: Strands `OpenAIModel(client=...)` with an injected `openai.AsyncOpenAI(base_url="https://api.groq.com/openai/v1")`, built in `src/tolerance_arena/agents/provider.py`. No LiteLLM extra and no hand-written model loop.
 - Secrets: `GROQ_API_KEY` from the server-side environment only. `TOLERANCE_ARENA_MODEL_ID` names the model explicitly. Missing values disable the AI buttons; the verifier keeps working.
 - Groq limits to cover in the M5 gate (read from the Groq docs on 2026-11-28; confirm on the installed build):
   - Structured outputs cannot be combined with tool use in one request. Test the Strands `structured_output_model` path against Groq with tools attached.
   - Groq answers HTTP 400 for `logprobs`, `logit_bias`, `top_logprobs`, `messages[].name`, and `n` other than 1. The request-admission hook must catch these before sending.
   - Assistant reasoning must not be replayed as `reasoning_content` in later turns. Another harness triggered a 400 that way. Assert on the real outbound body.
   - Strict structured output is documented for the `openai/gpt-oss` models only. Expect occasional `tool_use_failed` and `json_validate_failed` responses and count each as a model request.
-  - Tool calling works best at low temperature. Pin it in `provider_config.py` and record it.
+  - Tool calling works best at low temperature. `provider.py` pins it with the other request parameters and the run record stores them.
 - Groq refuses some VPN exit addresses with HTTP 403 that looks like a bad key. Test from a clean network path before debugging keys.
 - Keep both provider HTTP retries and the Strands retry at zero. The controller owns the request budget.
 
 ## Commands
 
-- `bash scripts/check-fast.sh`: ruff and every test that issues no native kernel query.
+- `bash scripts/check-fast.sh`: ruff and every test that needs neither the native kernel nor the agent runtime.
 - `bash scripts/check-geometry.sh`: the native-kernel tests under a hard timeout.

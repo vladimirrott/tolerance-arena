@@ -13,6 +13,7 @@ import math
 from build123d import Axis, Location, Plane, Solid
 
 from tolerance_arena.kernel_types import FixtureError
+from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM, RADIUS_RANGE_MM
 
 CYLINDER_RADIUS_MM = 2.0
 CYLINDER_HEIGHT_MM = 8.0
@@ -24,6 +25,19 @@ OBSTACLE_ANGLE_DEG = 45.0
 # not the 1.5 mm engineering requirement.
 FIXTURE_CHECK_TOLERANCE_MM = 1e-6
 VOLUME_RELATIVE_TOLERANCE = 1e-9
+
+
+def _in_domain(label: str, value: object, bounds: tuple[float, float]) -> float:
+    """``value`` as a float inside ``bounds``, or ``FixtureError``: nothing outside is built."""
+    low, high = bounds
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or not low <= value <= high
+    ):
+        raise FixtureError(f"{label} must be a finite number from {low} to {high}, got {value!r}")
+    return float(value)
 
 
 def _cylinder() -> Solid:
@@ -67,6 +81,7 @@ def check_cylinder(
 
 def build_pin(q_deg: float) -> Solid:
     """The moving pin: centre 40 mm from the origin, rotated by ``q_deg`` about +Z."""
+    q_deg = _in_domain("angle", q_deg, ANGLE_RANGE_DEG)
     solid = _cylinder().moved(Location((PIN_ORBIT_RADIUS_MM, 0.0, 0.0))).rotate(Axis.Z, q_deg)
     q = math.radians(q_deg)
     centre = (PIN_ORBIT_RADIUS_MM * math.cos(q), PIN_ORBIT_RADIUS_MM * math.sin(q))
@@ -75,6 +90,8 @@ def build_pin(q_deg: float) -> Solid:
 
 def build_obstacle(delta_mm: float, nominal_radius_mm: float = OBSTACLE_NOMINAL_RADIUS_MM) -> Solid:
     """The fixed obstacle at polar radius ``nominal_radius_mm + delta_mm`` and 45 degrees."""
+    delta_mm = _in_domain("offset", delta_mm, OFFSET_RANGE_MM)
+    nominal_radius_mm = _in_domain("nominal radius", nominal_radius_mm, RADIUS_RANGE_MM)
     radius = nominal_radius_mm + delta_mm
     angle = math.radians(OBSTACLE_ANGLE_DEG)
     centre = (radius * math.cos(angle), radius * math.sin(angle))

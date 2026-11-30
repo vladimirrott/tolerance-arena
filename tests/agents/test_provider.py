@@ -17,12 +17,14 @@ from agent_helpers import OracleMeasure
 from strands.types.exceptions import EventLoopException, ModelThrottledException
 from wire import Wire, text_chunks, tool_call_chunks
 
+from tolerance_arena.agents import provider
 from tolerance_arena.agents.budget import Budget
 from tolerance_arena.agents.factory import build_role_agent
 from tolerance_arena.agents.gateway import Gateway
 from tolerance_arena.agents.provider import (
     AdmissionDenied,
     GroqSettings,
+    InvalidCredentials,
     MissingCredentials,
     admission_hook,
     groq_model,
@@ -43,6 +45,7 @@ ALLOWED_BODY_KEYS = {
     "stream_options",
     "tools",
     "max_completion_tokens",
+    "temperature",
 }
 FORBIDDEN_BY_GROQ = {"logprobs", "logit_bias", "top_logprobs", "n"}
 
@@ -63,6 +66,7 @@ def run_agent(wire, *, budget=None):
     return asyncio.run(go()), budget
 
 
+# A local copy on purpose: a leak test must not enumerate the chain with the code under test.
 def cause_chain(exc):
     while exc is not None:
         yield exc
@@ -79,8 +83,13 @@ def test_missing_credentials_name_the_variables_and_never_a_value():
     with pytest.raises(MissingCredentials) as caught:
         read_groq_settings({"GROQ_API_KEY": KEY})
     assert "TOLERANCE_ARENA_MODEL_ID" in str(caught.value) and KEY not in str(caught.value)
-    with pytest.raises(MissingCredentials):
+    with pytest.raises(MissingCredentials) as blank:
         read_groq_settings({"GROQ_API_KEY": "  ", "TOLERANCE_ARENA_MODEL_ID": "m"})
+    # A blank value is missing, not invalid: InvalidCredentials is a subclass and must not stand in.
+    assert type(blank.value) is MissingCredentials and "GROQ_API_KEY" in str(blank.value)
+    with pytest.raises(MissingCredentials) as blank_model:
+        read_groq_settings({"GROQ_API_KEY": KEY, "TOLERANCE_ARENA_MODEL_ID": ""})
+    assert type(blank_model.value) is MissingCredentials
 
 
 def test_complete_settings_are_read_from_the_environment_mapping():
@@ -245,3 +254,133 @@ def test_a_denied_request_takes_no_budget():
     with pytest.raises(AdmissionDenied):
         asyncio.run(admission_hook(budget)(request({**GOOD, "n": 2})))
     assert budget.snapshot()["model_requests"]["used"] == 0
+
+
+# --- credentials that cannot be a header value -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "bad", ["abc\nX-Evil: 1", "abc\r\nHost: evil", "ke y\x00", "\tkey", " key", "key "]
+)
+def test_settings_refuse_a_key_that_could_inject_a_header(bad):
+    with pytest.raises(ValueError, match="api_key"):
+        GroqSettings(api_key=bad, model_id="m")
+
+
+@pytest.mark.parametrize("blank", ["", "   ", "\n"])
+def test_settings_refuse_a_blank_key_or_model_id(blank):
+    with pytest.raises(ValueError, match="api_key"):
+        GroqSettings(api_key=blank, model_id="m")
+    with pytest.raises(ValueError, match="model_id"):
+        GroqSettings(api_key=KEY, model_id=blank)
+
+
+@pytest.mark.parametrize(
+    ("variable", "env"),
+    [
+        ("GROQ_API_KEY", {"GROQ_API_KEY": "abc\nX-Evil: 1", "TOLERANCE_ARENA_MODEL_ID": "m"}),
+        ("TOLERANCE_ARENA_MODEL_ID", {"GROQ_API_KEY": KEY, "TOLERANCE_ARENA_MODEL_ID": "m\x00x"}),
+    ],
+)
+def test_an_unusable_value_is_named_by_its_variable_and_never_shown(variable, env):
+    with pytest.raises(InvalidCredentials) as caught:
+        read_groq_settings(env)
+    assert variable in str(caught.value)
+    assert "X-Evil" not in str(caught.value) and "\x00" not in str(caught.value)
+
+
+def test_a_key_with_a_stray_edge_newline_from_a_paste_is_read_stripped():
+    settings = read_groq_settings({"GROQ_API_KEY": KEY + "\n", "TOLERANCE_ARENA_MODEL_ID": " m \n"})
+    assert settings == GroqSettings(api_key=KEY, model_id="m")
+
+
+# --- what the OpenAI client adds from its own environment --------------------------------------
+
+
+def test_the_openai_organisation_and_project_headers_never_reach_groq(monkeypatch):
+    monkeypatch.setenv("OPENAI_ORG_ID", "org-leaky")
+    monkeypatch.setenv("OPENAI_PROJECT_ID", "proj-leaky")
+    wire = Wire([text_chunks("hello")])
+    run_agent(wire)
+    headers = wire.requests[0].headers
+    assert "openai-organization" not in headers and "openai-project" not in headers
+    assert "org-leaky" not in repr(dict(headers)) and "proj-leaky" not in repr(dict(headers))
+
+
+def test_the_hook_removes_those_headers_from_a_request_it_admits():
+    asked = request(GOOD)
+    asked.headers["openai-organization"] = "org-x"
+    asked.headers["OpenAI-Project"] = "proj-x"
+    asyncio.run(hook()(asked))
+    assert "openai-organization" not in asked.headers and "openai-project" not in asked.headers
+
+
+# --- the assembled input is capped at 64 KiB ---------------------------------------------------
+
+LIMIT = 64 * 1024
+
+
+def padded(size):
+    """A valid request body of exactly ``size`` bytes."""
+    base = json.dumps({**GOOD, "pad": ""}).encode()
+    body = json.dumps({**GOOD, "pad": "x" * (size - len(base))}).encode()
+    assert len(body) == size
+    return httpx2.Request("POST", URL, content=body)
+
+
+def test_a_body_of_exactly_64_kib_is_admitted_and_one_byte_more_is_refused():
+    budget = Budget()
+    asyncio.run(admission_hook(budget)(padded(LIMIT)))
+    assert budget.snapshot()["model_requests"]["used"] == 1
+    with pytest.raises(AdmissionDenied) as caught:
+        asyncio.run(admission_hook(budget)(padded(LIMIT + 1)))
+    assert caught.value.code == "input_too_large" and caught.value.budget_resource is None
+    assert budget.snapshot()["model_requests"]["used"] == 1  # the refusal reserved no slot
+
+
+def test_an_oversized_prompt_never_reaches_the_transport():
+    wire = Wire([text_chunks("never")])
+    with pytest.raises(Exception) as caught:
+        asyncio.run(run_with_prompt(wire, "x" * (LIMIT + 10)))
+    assert any(isinstance(e, AdmissionDenied) for e in cause_chain(caught.value))
+    assert wire.requests == []
+
+
+async def run_with_prompt(wire, prompt):
+    budget = Budget()
+    async with groq_model(settings=SETTINGS, budget=budget, transport=wire.transport()) as model:
+        agent = build_role_agent(model=model, domain_tools=[], domain_prompt=prompt)
+        return await agent.invoke_async("go")
+
+
+# --- sampling and the client's own configuration ----------------------------------------------
+
+
+def test_every_request_on_the_wire_carries_the_output_cap_and_the_low_temperature():
+    wire = Wire([tool_call_chunks("describe_problem", {}), text_chunks("done")])
+    run_agent(wire)
+    assert len(wire.bodies()) == 2
+    for body in wire.bodies():
+        assert body["max_completion_tokens"] == 2000
+        assert body["temperature"] == 0.2
+
+
+def test_the_sampling_parameters_are_one_named_constant():
+    assert provider.MAX_OUTPUT_TOKENS == 2000
+    assert dict(provider.SAMPLING) == {"max_completion_tokens": 2000, "temperature": 0.2}
+
+
+def test_the_http_client_ignores_the_environment_and_follows_no_redirects(monkeypatch):
+    seen: list[dict] = []
+    real = httpx2.AsyncClient
+
+    class Spy(real):
+        def __init__(self, *args, **kwargs):
+            seen.append(kwargs)
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(provider.httpx2, "AsyncClient", Spy)
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.invalid:3128")
+    run_agent(Wire([text_chunks("hello")]))
+    assert len(seen) == 1
+    assert seen[0]["trust_env"] is False and seen[0]["follow_redirects"] is False

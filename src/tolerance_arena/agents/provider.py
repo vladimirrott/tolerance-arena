@@ -15,7 +15,7 @@ import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from typing import Any
+from types import MappingProxyType
 
 import httpx2
 import openai
@@ -33,18 +33,37 @@ _REFUSED_BODY_KEYS = frozenset(
 )
 _REFUSED_MESSAGE_KEYS = frozenset({"name", "reasoning_content", "reasoning"})
 MAX_OUTPUT_TOKENS = 2000
+MAX_INPUT_BYTES = 64 * 1024  # spec 8.6: the assembled input of one request
+# Sent with every request and copied into the run record. Steering tech.md asks for low temperature.
+SAMPLING = MappingProxyType({"max_completion_tokens": MAX_OUTPUT_TOKENS, "temperature": 0.2})
+# The OpenAI client adds these from its own environment. They name an OpenAI account, not Groq's.
+_FOREIGN_HEADERS = ("openai-organization", "openai-project")
 
 
 class MissingCredentials(Exception):
     """A required environment variable is unset. The message names variables, never values."""
 
 
-class AdmissionDenied(Exception):
-    """A request the controller refused to send. ``code`` is stable."""
+class InvalidCredentials(MissingCredentials):
+    """A variable is set but its value cannot be used. The message names the variable only."""
 
-    def __init__(self, code: str, message: str) -> None:
+
+class AdmissionDenied(Exception):
+    """A request the controller refused to send. ``code`` is stable.
+
+    ``budget_resource`` names the budget resource that was spent when that is the reason, so a
+    caller tells a spent budget from any other refusal without reading the code text.
+    """
+
+    def __init__(self, code: str, message: str, *, budget_resource: str | None = None) -> None:
         super().__init__(message)
         self.code = code
+        self.budget_resource = budget_resource
+
+
+def _usable(value: str) -> bool:
+    """True for a non-blank, printable value with no edge whitespace: safe as a header value."""
+    return bool(value) and value.isprintable() and value == value.strip()
 
 
 @dataclass(frozen=True)
@@ -52,16 +71,33 @@ class GroqSettings:
     api_key: str = field(repr=False)
     model_id: str
 
+    def __post_init__(self) -> None:
+        # The key becomes an Authorization header, so a newline in it would add a header line.
+        # The message names the field and never the value.
+        for name in ("api_key", "model_id"):
+            if not _usable(getattr(self, name)):
+                raise ValueError(f"{name} must be non-blank, printable and without edge whitespace")
+
 
 def read_groq_settings(env: Mapping[str, str]) -> GroqSettings:
-    """Read the key and the explicit model id. A blank value counts as missing."""
+    """Read the key and the explicit model id.
+
+    A blank value counts as missing. A value with a control character inside counts as invalid.
+    Whitespace at either end (a pasted newline) is dropped.
+    """
     key = env.get(_KEY_VARIABLE, "").strip()
     model_id = env.get(_MODEL_VARIABLE, "").strip()
+    pairs = ((_KEY_VARIABLE, key), (_MODEL_VARIABLE, model_id))
     missing = [
         name for name, value in ((_KEY_VARIABLE, key), (_MODEL_VARIABLE, model_id)) if not value
     ]
     if missing:
         raise MissingCredentials(f"AI actions are off: set {', '.join(missing)}")
+    invalid = [name for name, value in pairs if not _usable(value)]
+    if invalid:
+        raise InvalidCredentials(
+            f"AI actions are off: {', '.join(invalid)} holds a character it cannot contain"
+        )
     return GroqSettings(api_key=key, model_id=model_id)
 
 
@@ -74,6 +110,10 @@ def _check_endpoint(request: httpx2.Request) -> None:
 
 
 def _check_body(request: httpx2.Request) -> None:
+    if len(request.content) > MAX_INPUT_BYTES:
+        raise AdmissionDenied(
+            "input_too_large", f"the request is over {MAX_INPUT_BYTES} bytes: nothing was sent"
+        )
     try:
         body = json.loads(request.content)
     except (ValueError, TypeError) as exc:
@@ -95,16 +135,17 @@ def admission_hook(budget: Budget) -> Callable[[httpx2.Request], Awaitable[None]
     """An async request hook: check the request, then reserve one model request, or raise."""
 
     async def admit(request: httpx2.Request) -> None:
+        for name in _FOREIGN_HEADERS:
+            request.headers.pop(name, None)
         _check_endpoint(request)
         _check_body(request)
         try:
             budget.reserve_model_request()
         except BudgetExhausted as exc:
             raise AdmissionDenied(
-                "model_requests_exhausted"
-                if exc.resource == "model_requests"
-                else f"{exc.resource}_exhausted",
+                f"{exc.resource}_exhausted",
                 f"{exc.resource} exhausted: no further model request is sent",
+                budget_resource=exc.resource,
             ) from exc
 
     return admit
@@ -137,5 +178,4 @@ async def groq_model(
             timeout=timeout,
             http_client=http_client,
         ) as client:
-            params: dict[str, Any] = {"max_completion_tokens": MAX_OUTPUT_TOKENS}
-            yield OpenAIModel(client=client, model_id=settings.model_id, params=params)
+            yield OpenAIModel(client=client, model_id=settings.model_id, params=dict(SAMPLING))

@@ -47,5 +47,5 @@ Runtime tests live in `tests/agents/` and run through `scripts/check-agents.sh` 
 ## Tests (`tests/`)
 
 - `test_repo_contract.py`: `.kiro` tree, steering front matter, spec traceability, license hash. Needs no CAD.
-- Files that need the kernel carry `pytestmark = pytest.mark.native`.
+- Files that need the kernel carry `pytestmark = pytest.mark.native`, or each kernel test carries `@pytest.mark.native`.
 - Fixture truth comes from the oracle and from first-principles geometry (volume, bounding box, centre), never from a value copied out of the code under test.

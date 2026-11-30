@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 
 import httpx2
 import pytest
 from agent_helpers import OracleMeasure
 from wire import Wire, text_chunks, tool_call_chunks
 
+from tolerance_arena import verify as v
 from tolerance_arena.agents.gateway import result_id
 from tolerance_arena.agents.record import (
     BASELINE_ANGLES_DEG,
@@ -170,3 +172,136 @@ def test_a_failed_run_keeps_the_evidence_measured_before_the_failure():
 def test_library_versions_report_what_is_installed():
     versions = library_versions()
     assert versions["pydantic"] and versions["python"].count(".") == 2
+
+
+# --- scrub: keys, non-finite numbers ----------------------------------------------------------
+
+
+def test_scrub_replaces_a_secret_used_as_a_key_and_keeps_both_entries_on_a_collision():
+    assert scrub({KEY: 1, f"a-{KEY}": 2}, [KEY]) == {"[redacted]": 1, "a-[redacted]": 2}
+    clean = scrub({KEY: 1, "[redacted]": 2}, [KEY])
+    assert sorted(clean.values()) == [1, 2] and len(clean) == 2  # no value is lost
+
+
+@pytest.mark.parametrize(
+    ("value", "text"), [(math.nan, "nan"), (math.inf, "inf"), (-math.inf, "-inf")]
+)
+def test_scrub_turns_a_non_finite_number_into_its_repr_string(value, text):
+    assert scrub({"x": [value, 1.5]}, []) == {"x": [text, 1.5]}
+
+
+def test_a_nan_in_a_model_tool_input_still_yields_a_json_record():
+    nan_input = {"scenarios": [{"angle_deg": math.nan, "offset_mm": 0}]}
+    wire = Wire(
+        [
+            tool_call_chunks("evaluate_scenarios", nan_input),
+            tool_call_chunks("FailureAnalysis", {**ANALYSIS, "evidence_ids": []}),
+        ]
+    )
+    record = record_for(wire)
+    text = json.dumps(record, allow_nan=False)  # raises if a NaN survived into the record
+    assert '"nan"' in text
+    call = next(b for m in record["trace"] for b in m["content"] if b["kind"] == "tool_use")
+    assert call["input"]["scenarios"][0]["angle_deg"] == "nan"
+
+
+def test_a_secret_in_a_dict_key_of_a_tool_input_is_scrubbed_end_to_end():
+    keyed = {"scenarios": [{KEY: 1, "angle_deg": 45, "offset_mm": 0}]}
+    wire = Wire(
+        [
+            tool_call_chunks("evaluate_scenarios", keyed),
+            tool_call_chunks("FailureAnalysis", {**ANALYSIS, "evidence_ids": []}),
+        ]
+    )
+    text = json.dumps(record_for(wire), allow_nan=False)
+    assert KEY not in text
+
+
+# --- the baseline may fail without costing the paid recording ---------------------------------
+
+
+class FailsOnBaseline(OracleMeasure):
+    """Answers the agent's one pose, then fails like a crashed kernel would."""
+
+    def __call__(self, scenario):
+        if len(self.calls) >= 1:
+            raise RuntimeError("kernel gone")
+        return super().__call__(scenario)
+
+
+def test_a_failing_baseline_leaves_the_recorded_run_intact():
+    record = record_for(completed_wire(), measure=FailsOnBaseline())
+    assert record["status"] == "completed" and record["analysis"]["evidence_ids"] == [ADVERSE_ID]
+    assert record["baseline"] == {"error": "RuntimeError"}
+    comparison = record["comparison"]
+    assert comparison["baseline_evaluations"] is None and comparison["baseline_error"] == (
+        "RuntimeError"
+    )
+    assert comparison["baseline_found_violation"] is None
+    assert comparison["agent_found_violation"] is True
+    assert "kernel gone" not in json.dumps(record)
+    json.dumps(record, allow_nan=False)
+
+
+# --- the outcome states its scope ---------------------------------------------------------------
+
+
+def test_the_outcome_says_how_many_poses_it_rests_on():
+    record = record_for(completed_wire())
+    assert record["outcome_scope"] == (
+        "Sampled: 1 poses measured in this run (1 completed). Nothing else was checked."
+    )
+
+
+def test_a_failed_query_counts_as_measured_but_not_completed():
+    def failing(_scenario):
+        from tolerance_arena.kernel_types import NativeQueryError
+
+        raise NativeQueryError("worker_crashed", "died")
+
+    wire = Wire(
+        [
+            tool_call_chunks("evaluate_scenarios", ADVERSE),
+            tool_call_chunks("FailureAnalysis", {**ANALYSIS, "evidence_ids": []}),
+        ]
+    )
+    record = record_for(wire, measure=failing)
+    assert "Sampled: 1 poses measured in this run (0 completed)." in record["outcome_scope"]
+
+
+def test_a_run_that_measured_nothing_states_a_scope_of_zero():
+    record = record_for(Wire([]), env={})
+    assert record["outcome_scope"].startswith("Sampled: 0 poses measured in this run (0 completed)")
+
+
+# --- sampling, usage and versions ---------------------------------------------------------------
+
+
+def test_the_record_names_the_sampling_parameters_it_sent():
+    record = record_for(completed_wire())
+    assert record["sampling"] == {"max_completion_tokens": 2000, "temperature": 0.2}
+
+
+def test_usage_is_a_known_zero_when_no_request_was_sent_and_unknown_when_none_was_reported():
+    none_sent = record_for(Wire([]), env={})
+    assert none_sent["usage_known"] is True and none_sent["usage"]["totalTokens"] == 0
+    silent = tool_call_chunks(
+        "FailureAnalysis", {**ANALYSIS, "evidence_ids": [], "suggested_next_action": "stop"}
+    )
+    record = record_for(Wire([silent[:-1]]))  # the provider sent no usage chunk
+    assert record["usage"] is None and record["usage_known"] is False
+    assert record["budget"]["model_requests"]["used"] == 1
+
+
+def test_the_record_is_plain_dicts_all_the_way_down():
+    record = record_for(completed_wire())
+    json.dumps(record, allow_nan=False)
+    for key in ("budget", "counters", "usage", "comparison"):
+        assert type(record[key]) is dict
+    assert all(type(row) is dict for row in record["budget"].values())
+
+
+def test_library_versions_come_from_the_verifier_helper(monkeypatch):
+    monkeypatch.setattr(v, "distribution_version", lambda name: f"v-{name}")
+    versions = library_versions()
+    assert versions["openai"] == "v-openai" and versions["tolerance-arena"] == "v-tolerance-arena"

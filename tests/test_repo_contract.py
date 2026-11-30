@@ -50,7 +50,9 @@ HOOK_COMMAND = re.compile(r"^bash scripts/check-[a-z-]+\.sh$")
 
 
 def front_matter_errors(text: str) -> list[str]:
-    """Kiro reads steering front matter only when it is the first content of the file."""
+    """Per the Kiro docs read on 2026-11-27 and 28 (not yet confirmed in an installed Kiro,
+    KIRO_USAGE K01), steering front matter is read only when it is the first content of the file.
+    """
     if not text.startswith("---\n"):
         return ["front matter must start at byte 0 with '---' and no blank line before it"]
     end = text.find("\n---\n", 4)

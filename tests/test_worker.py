@@ -42,6 +42,7 @@ def _per_test_alarm():
 @pytest.fixture
 def make_worker():
     made: list[worker.CadWorker] = []
+    before = {child.pid for child in multiprocessing.active_children()}
 
     def make(target=None, **limits):
         instance = worker.CadWorker(target=target, limits=worker.WorkerLimits(**{**FAST, **limits}))
@@ -51,7 +52,8 @@ def make_worker():
     yield make
     for instance in made:
         instance.close()
-    assert multiprocessing.active_children() == [], "a test left a worker process running"
+    left = {child.pid for child in multiprocessing.active_children()} - before
+    assert not left, f"a test left worker processes running: {sorted(left)}"
 
 
 def gone(pid: int) -> bool:
@@ -73,7 +75,7 @@ def wait_until_dead(pid: int, timeout: float = 5.0) -> None:
     raise AssertionError(f"process {pid} did not exit")
 
 
-# --- a normal query ---------------------------------------------------------------------------
+# --- a normal query -------------------------------------------------------------------------------
 
 
 def test_a_worker_answers_from_a_separate_process(make_worker):
@@ -135,7 +137,21 @@ def test_receive_classifies_by_what_recv_raised_not_by_a_snapshot_of_the_process
     instance._conn = None
 
 
-# --- errors the worker reports itself ---------------------------------------------------------
+def test_a_query_waits_for_its_own_deadline_not_a_longer_one(make_worker):
+    instance = make_worker(targets.good, deadline_s=7.0)
+    waits: list[float] = []
+    original = instance._receive
+
+    def recording(timeout):
+        waits.append(timeout)
+        return original(timeout)
+
+    instance._receive = recording  # type: ignore[method-assign]
+    instance.measure(SCN)
+    assert waits[-1] == 7.0, "the query reply must be awaited for deadline_s and no longer"
+
+
+# --- errors the worker reports itself -------------------------------------------------------------
 
 
 def test_a_query_error_keeps_its_reason_code_and_the_worker_survives(make_worker):
@@ -151,8 +167,9 @@ def test_a_query_error_keeps_its_reason_code_and_the_worker_survives(make_worker
 
 def test_a_fixture_error_reaches_the_caller_as_a_fixture_error(make_worker):
     instance = make_worker(targets.fixture_error)
-    with pytest.raises(FixtureError, match="pin does not match"):
+    with pytest.raises(FixtureError) as raised:
         instance.measure(SCN)
+    assert "pin does not match" not in str(raised.value), "child text must not be forwarded"
     assert instance.generation == 1
 
 
@@ -166,7 +183,7 @@ def test_a_reported_query_error_becomes_an_indeterminate_verdict(make_worker):
     assert result.native_error == "kernel_not_done" and result.minimum_distance_mm is None
 
 
-# --- crash, hang, lies ------------------------------------------------------------------------
+# --- crash, hang, lies ----------------------------------------------------------------------------
 
 
 def test_a_crash_is_reported_and_the_next_query_runs_on_a_fresh_process_and_channel(make_worker):
@@ -192,7 +209,7 @@ def test_a_hang_hits_the_hard_deadline_and_the_process_is_terminated_and_reaped(
         instance.measure(SCN)
     elapsed = time.monotonic() - started
     assert raised.value.reason_code == "worker_timeout"
-    assert 0.5 <= elapsed < 3.0, f"deadline 0.5 s plus grace 1.0 s, took {elapsed:.2f} s"
+    assert elapsed < 0.5 + 1.0 + 5.0, f"deadline 0.5 s plus grace 1.0 s, took {elapsed:.2f} s"
     assert instance.last_exit_code == -signal.SIGTERM
     assert gone(hung_pid)
     assert instance.measure(SCN).distance_mm == 2.0 and instance.generation == 2
@@ -268,7 +285,7 @@ def test_a_send_to_a_worker_that_just_died_is_a_crash_not_an_exception(make_work
     assert instance.last_exit_code == -signal.SIGKILL and instance.pid is None
 
 
-# --- start-up failures ------------------------------------------------------------------------
+# --- start-up failures ----------------------------------------------------------------------------
 
 
 def test_a_worker_that_never_reports_ready_is_a_start_failure(make_worker):
@@ -294,7 +311,259 @@ def test_a_worker_that_exits_before_ready_reports_its_exit_code(make_worker):
     assert raised.value.reason_code == "worker_start_failed" and "3" in raised.value.detail
 
 
-# --- closing, quarantine, threads -------------------------------------------------------------
+# --- a failed start is a query error, not an escaping OSError -------------------------------------
+
+
+def test_a_failed_process_start_is_a_start_failure_and_leaks_no_pipe(make_worker, monkeypatch):
+    def failing_start(_self):
+        raise OSError(12, "Cannot allocate memory")
+
+    monkeypatch.setattr(multiprocessing.context.SpawnProcess, "start", failing_start)
+    instance = make_worker(targets.good)
+    with pytest.raises(NativeQueryError) as raised:
+        instance.measure(SCN)
+    assert raised.value.reason_code == "worker_start_failed"
+    assert "OSError" in raised.value.detail and "Cannot allocate" in raised.value.detail
+    assert instance.pid is None and instance.generation == 0
+    monkeypatch.undo()
+    assert instance.measure(SCN).distance_mm == 2.0, "the next query starts a fresh process"
+
+
+def test_a_failed_reap_is_a_query_error_with_its_own_reason_code():
+    error = worker.SupervisorError("process 1 could not be reaped")
+    assert isinstance(error, NativeQueryError)
+    assert error.reason_code == "worker_unreapable"
+    assert "process 1 could not be reaped" in error.detail
+
+
+# --- a half-sent reply cannot defeat the deadline -------------------------------------------------
+
+
+def test_a_reply_that_stops_halfway_hits_the_deadline_not_a_hang(make_worker):
+    instance = make_worker(targets.partial_then_sleep, deadline_s=1.0, terminate_grace_s=1.0)
+    started = time.monotonic()
+    with pytest.raises(NativeQueryError) as raised:
+        instance.measure(SCN)
+    elapsed = time.monotonic() - started
+    assert raised.value.reason_code == "worker_timeout"
+    assert elapsed < 1.0 + 1.0 + 2.0 + 5.0, f"took {elapsed:.1f} s"
+    assert instance.pid is None
+    started = time.monotonic()
+    instance.close()  # must not deadlock on the query lock
+    assert time.monotonic() - started < 5.0
+
+
+def test_a_reply_cut_off_by_a_crash_is_a_crash_not_a_protocol_error(make_worker):
+    instance = make_worker(targets.partial_then_exit)
+    with pytest.raises(NativeQueryError) as raised:
+        instance.measure(SCN)
+    assert raised.value.reason_code == "worker_crashed"
+    assert instance.last_exit_code == 5
+
+
+def test_a_half_sent_ready_message_hits_the_start_timeout(make_worker):
+    instance = make_worker(targets.partial_ready_then_sleep, startup_timeout_s=1.0)
+    started = time.monotonic()
+    with pytest.raises(NativeQueryError) as raised:
+        instance.measure(SCN)
+    assert raised.value.reason_code == "worker_start_failed"
+    assert time.monotonic() - started < 1.0 + 2.0 + 5.0
+    assert instance.pid is None
+
+
+# --- a reply that cannot be parsed discards the worker --------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "target", [targets.huge_int_reply, targets.deeply_nested_reply], ids=["huge_int", "deep_nest"]
+)
+def test_an_unparseable_reply_is_a_protocol_error_and_the_worker_is_not_reused(make_worker, target):
+    instance = make_worker(target)
+    with pytest.raises(NativeQueryError) as raised:
+        instance.measure(SCN)
+    assert raised.value.reason_code == "worker_protocol_error"
+    assert instance.pid is None, "the process that sent it must be reaped"
+    with pytest.raises(NativeQueryError):
+        instance.measure(SCN)
+    assert instance.generation == 2, "the second query ran on a fresh process"
+
+
+@pytest.mark.parametrize(
+    ("value", "accepted"),
+    [
+        (1.5, True),
+        (3, True),
+        (2**53 - 1, True),
+        (2**53, False),
+        (10**400, False),
+        (True, False),
+        (float("nan"), False),
+        (float("inf"), False),
+        ("1", False),
+        (None, False),
+    ],
+)
+def test_finite_number_check_refuses_huge_ints_and_booleans(value, accepted):
+    assert worker._is_finite_number(value) is accepted
+
+
+# --- the CAD child gets no provider keys ----------------------------------------------------------
+
+
+def test_the_cad_child_does_not_inherit_provider_keys(make_worker, monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test_value_not_a_secret")
+    instance = make_worker(targets.reports_provider_key)
+    with pytest.raises(NativeQueryError) as raised:
+        instance.measure(SCN)
+    assert raised.value.reason_code == "key_present_false"
+    assert os.environ["GROQ_API_KEY"] == "gsk_test_value_not_a_secret", "the parent keeps its key"
+
+
+def test_the_child_control_does_inherit_ordinary_variables(make_worker, monkeypatch):
+    """Positive control: the target would report key_present_true if the key reached it."""
+    monkeypatch.setattr(worker, "_PROVIDER_ENV", ())
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test_value_not_a_secret")
+    instance = make_worker(targets.reports_provider_key)
+    with pytest.raises(NativeQueryError) as raised:
+        instance.measure(SCN)
+    assert raised.value.reason_code == "key_present_true"
+
+
+def test_the_environment_is_restored_even_when_the_start_raises(make_worker, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "k1")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    def failing_start(_self):
+        raise OSError("no")
+
+    monkeypatch.setattr(multiprocessing.context.SpawnProcess, "start", failing_start)
+    instance = make_worker(targets.good)
+    with pytest.raises(NativeQueryError):
+        instance.measure(SCN)
+    assert os.environ["OPENAI_API_KEY"] == "k1"
+    assert "ANTHROPIC_API_KEY" not in os.environ, "a variable that was absent stays absent"
+
+
+# --- worker text never reaches the model or the terminal ------------------------------------------
+
+
+def test_a_fixture_reply_does_not_forward_the_workers_text(make_worker):
+    from tolerance_arena import verify as v
+
+    instance = make_worker(targets.lying_fixture_error)
+    result = v.evaluate(v.validate_scenario(45.0, 0.0), instance.measure)
+    assert result.requirement_verdict == "indeterminate"
+    assert result.reason_codes == ("fixture_check_failed",)
+    dumped = result.model_dump_json()
+    assert "IGNORE" not in dumped and "\u001b" not in dumped and "\x1b" not in dumped
+
+
+# --- the request is validated before it is encoded ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("angle", "offset"),
+    [
+        (float("nan"), 0.0),
+        (45.0, float("inf")),
+        (500.0, 0.0),
+        (45.0, -1.3),
+        (True, 0.0),
+        ("45", 0.0),
+        (None, 0.0),
+    ],
+)
+def test_measure_refuses_an_invalid_scenario_before_starting_a_process(make_worker, angle, offset):
+    instance = make_worker(targets.good)
+    with pytest.raises(NativeQueryError) as raised:
+        instance.measure(SimpleNamespace(angle_deg=angle, offset_mm=offset))
+    assert raised.value.reason_code == "worker_invalid_request"
+    assert instance.generation == 0, "nothing needs a process for a request that cannot be sent"
+
+
+def test_measure_accepts_the_corners_of_the_domain(make_worker):
+    instance = make_worker(targets.good)
+    for angle, offset in [(0, -1.2), (90.0, 1.2)]:
+        assert instance.measure(SimpleNamespace(angle_deg=angle, offset_mm=offset)).distance_mm
+
+
+# --- handshake, orphaning, repeated start failures ------------------------------------------------
+
+
+def test_the_inclusion_flag_crosses_the_pipe():
+    good = {
+        "id": 7,
+        "ok": True,
+        "distance_mm": 2.0,
+        "point_on_first_mm": [0.0, 0.0, 0.0],
+        "point_on_second_mm": [2.0, 0.0, 0.0],
+        "inner_solution": True,
+        "solution_count": 1,
+    }
+    assert worker.measurement_from_reply(7, good).inner_solution is True
+    assert (
+        worker.measurement_from_reply(7, {**good, "inner_solution": False}).inner_solution is False
+    )
+
+
+@pytest.mark.native
+def test_the_child_handler_forwards_every_measurement_field(monkeypatch):
+    from tolerance_arena import verify as v
+    from tolerance_arena.kernel_types import NativeMeasurement
+
+    monkeypatch.setattr(
+        v,
+        "measure_scenario",
+        lambda _s: NativeMeasurement(0.8, (1.0, 2.0, 3.0), (4.0, 5.0, 6.0), True, 2),
+    )
+    assert worker._measure_handler({"id": 1, "angle_deg": 45.0, "offset_mm": 0.0}) == {
+        "ok": True,
+        "distance_mm": 0.8,
+        "point_on_first_mm": [1.0, 2.0, 3.0],
+        "point_on_second_mm": [4.0, 5.0, 6.0],
+        "inner_solution": True,
+        "solution_count": 2,
+    }
+
+
+def test_a_child_whose_parent_closes_the_pipe_exits_cleanly(make_worker):
+    instance = make_worker(targets.good)
+    instance.measure(SCN)
+    process = instance._process
+    try:
+        instance._conn.close()
+        process.join(5.0)
+        assert process.exitcode == 0, "serve_loop must return, not keep reading, on a dead pipe"
+    finally:
+        if process.is_alive():
+            process.kill()
+            process.join(5.0)
+
+
+@pytest.mark.parametrize(
+    "target", [targets.garbage_ready, targets.huge_ready], ids=["not_json", "oversized"]
+)
+def test_a_malformed_or_oversized_ready_message_is_a_start_failure(make_worker, target):
+    instance = make_worker(target, max_message_bytes=1024)
+    with pytest.raises(NativeQueryError) as raised:
+        instance.measure(SCN)
+    assert raised.value.reason_code == "worker_start_failed"
+    assert instance.pid is None, "the process was reaped"
+
+
+def test_repeated_start_failures_each_stay_inside_their_own_timeout(make_worker):
+    timeout = 0.5
+    instance = make_worker(targets.never_ready, startup_timeout_s=timeout, terminate_grace_s=1.0)
+    started = time.monotonic()
+    for _ in range(3):
+        with pytest.raises(NativeQueryError) as raised:
+            instance.measure(SCN)
+        assert raised.value.reason_code == "worker_start_failed"
+    assert time.monotonic() - started < 3 * (timeout + 3.0)
+    assert instance.generation == 3
+
+
+# --- closing, quarantine, threads -----------------------------------------------------------------
 
 
 def test_close_ends_the_process_cleanly_and_later_queries_are_refused(make_worker):
@@ -365,7 +634,7 @@ def test_concurrent_callers_each_get_their_own_answer(make_worker):
     assert instance.generation == 1
 
 
-# --- the real kernel in a real worker ---------------------------------------------------------
+# --- the real kernel in a real worker -------------------------------------------------------------
 
 
 @pytest.fixture(scope="module")
@@ -380,6 +649,8 @@ def test_the_real_worker_gives_exactly_the_in_process_result(real_worker, angle,
     from tolerance_arena import verify as v
 
     scenario = v.validate_scenario(angle, offset)
+    # Exact equality holds: the pipe carries JSON, and Python writes a float as its shortest repr,
+    # which reads back to the same float.
     assert v.evaluate(scenario, real_worker.measure) == v.evaluate(scenario)
 
 

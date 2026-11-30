@@ -12,11 +12,11 @@ import math
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from kernel_stubs import measurement, perfect_kernel
 
 from tolerance_arena import verify
 from tolerance_arena.fixture import FixtureError
-from tolerance_arena.native import NativeMeasurement, NativeQueryError
-from tolerance_arena.oracle import reference_clearance_mm
+from tolerance_arena.native import NativeQueryError
 from tolerance_arena.verify import (
     AMBIGUITY_BAND_MM,
     MINIMUM_CLEARANCE_MM,
@@ -31,12 +31,6 @@ from tolerance_arena.verify import (
 
 LOW = MINIMUM_CLEARANCE_MM - AMBIGUITY_BAND_MM
 HIGH = MINIMUM_CLEARANCE_MM + AMBIGUITY_BAND_MM
-
-
-def perfect_kernel(scenario):
-    """A stand-in kernel that always returns the analytic gap. Used only through injection."""
-    d = reference_clearance_mm(scenario.angle_deg, scenario.offset_mm)
-    return NativeMeasurement(d, (0.0, 0.0, 0.0), (d, 0.0, 0.0), False, 1)
 
 
 def failing_kernel(reason="kernel_not_done"):
@@ -184,7 +178,7 @@ def test_a_failed_fixture_check_is_indeterminate_too():
 
 def test_a_kernel_value_that_disagrees_with_the_oracle_is_indeterminate():
     def liar(scenario):  # claims 2.0 mm where the true gap is 0.8 mm
-        return NativeMeasurement(2.0, (0.0, 0.0, 0.0), (2.0, 0.0, 0.0), False, 1)
+        return measurement(2.0)
 
     result = evaluate(validate_scenario(45.0, -1.2), measure=liar)
     assert result.requirement_verdict == "indeterminate"
@@ -194,7 +188,7 @@ def test_a_kernel_value_that_disagrees_with_the_oracle_is_indeterminate():
 
 def test_kernel_inclusion_evidence_blocks_a_separated_relation():
     def inclusion(scenario):
-        return NativeMeasurement(2.0, (0.0, 0.0, 0.0), (2.0, 0.0, 0.0), True, 1)
+        return measurement(2.0, inner=True)
 
     result = evaluate(validate_scenario(45.0, 0.0), measure=inclusion)
     assert result.relation == "unknown"

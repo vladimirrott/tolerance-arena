@@ -7,6 +7,10 @@ budget before it does any work, and returns plain JSON. A measured number can on
 ``verify.evaluate``. The campaign outcome is derived here from stored verdicts, never from text
 the model wrote.
 
+The phase deadline is checked before each scenario of a batch, not inside a kernel query. A
+query already running ends at the worker's own deadline (10 s), so a batch can overrun the
+allowance by up to that much. Results measured before the deadline stay stored.
+
 ``search_failure`` (needs the search issue) and ``propose_revision`` (needs the repair issue) are
 not implemented here yet; ``describe_problem`` lists no supported search methods until they are.
 """
@@ -24,6 +28,14 @@ from tolerance_arena.agents.budget import Budget, BudgetExhausted
 from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
 
 MAX_RESULT_BYTES = 16 * 1024
+MAX_EVIDENCE_IDS = 8
+
+
+def compact_json(payload: object) -> str:
+    """The one JSON form a tool result takes: compact, and never NaN or infinity."""
+    return json.dumps(payload, allow_nan=False, separators=(",", ":"))
+
+
 _SCENARIO_KEYS = frozenset({"angle_deg", "offset_mm"})
 
 
@@ -59,7 +71,11 @@ class Gateway:
     def __init__(self, *, budget: Budget, measure: v.MeasureFn) -> None:
         self._budget = budget
         self._measure = measure
-        self._lock = threading.RLock()
+        # ``_work`` serialises whole tool calls that measure. ``_lock`` guards the stored results
+        # and is held only to copy or insert one, so the controller can read the outcome while a
+        # kernel query is in flight.
+        self._work = threading.Lock()
+        self._lock = threading.Lock()
         self._results: dict[str, v.ClearanceResult] = {}
         self._deliveries: dict[str, tuple[str, dict[str, Any]]] = {}
 
@@ -77,7 +93,7 @@ class Gateway:
 
     @staticmethod
     def _bounded(payload: dict[str, Any]) -> dict[str, Any]:
-        size = len(json.dumps(payload, allow_nan=False, separators=(",", ":")).encode())
+        size = len(compact_json(payload).encode())
         if size > MAX_RESULT_BYTES:
             raise ToolRejected(
                 "result_too_large", f"the result is {size} bytes; the limit is {MAX_RESULT_BYTES}"
@@ -129,9 +145,13 @@ class Gateway:
     # --- evaluate_scenarios -------------------------------------------------------------------
 
     def evaluate_scenarios(self, raw: object, *, request_id: str | None = None) -> dict[str, Any]:
-        """Measure 1 to 8 scenarios. ``request_id`` is application-issued, never model-issued."""
+        """Measure 1 to 8 scenarios. ``request_id`` is application-issued, never model-issued.
+
+        The deadline is checked before each scenario. A scenario the deadline cut off keeps its
+        credit (it was reserved with the batch); the ones measured before it stay stored.
+        """
         digest = _payload_hash(raw)
-        with self._lock:
+        with self._work:
             if request_id is not None and request_id in self._deliveries:
                 recorded_digest, recorded = self._deliveries[request_id]
                 if recorded_digest != digest:
@@ -148,7 +168,7 @@ class Gateway:
                 raise ToolRejected("budget_exhausted", f"{exc.resource} exhausted") from exc
             output = self._bounded(
                 {
-                    "results": [self._one(index, item) for index, item in enumerate(batch)],
+                    "results": self._measure_batch(batch),
                     "budget": self._budget.snapshot(),
                 }
             )
@@ -168,6 +188,16 @@ class Gateway:
             )
         return scenarios
 
+    def _measure_batch(self, batch: list[object]) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for index, item in enumerate(batch):
+            try:
+                self._budget.check_time()
+            except BudgetExhausted as exc:
+                raise ToolRejected("budget_exhausted", f"{exc.resource} exhausted") from exc
+            rows.append(self._one(index, item))
+        return rows
+
     def _one(self, index: int, item: object) -> dict[str, Any]:
         try:
             scenario = self._scenario(item)
@@ -175,13 +205,16 @@ class Gateway:
             self._budget.note_invalid_proposal()
             return {"index": index, "status": "invalid", "problem": str(exc)}
         key = result_id(scenario)
-        known = self._results.get(key)
+        with self._lock:
+            known = self._results.get(key)
         if known is not None and known.minimum_distance_mm is not None:
             self._budget.note_cache_hit()
             return self._summary(index, key, known, cache_hit=True)
+        # A failed query is not cached: it may be transient, so it is measured again and charged.
         self._budget.note_native_call()
         result = v.evaluate(scenario, self._measure)
-        self._results[key] = result
+        with self._lock:
+            self._results[key] = result
         return self._summary(index, key, result, cache_hit=False)
 
     @staticmethod
@@ -191,7 +224,17 @@ class Gateway:
         return v.validate_scenario(item["angle_deg"], item["offset_mm"])
 
     @staticmethod
-    def _summary(index: int, key: str, result: v.ClearanceResult, *, cache_hit: bool):
+    def _native_code(result: v.ClearanceResult) -> str | None:
+        """The failure as a code. A fixture error carries free text, which never reaches a model."""
+        error = result.native_error
+        if error is not None and error.startswith("fixture"):
+            return "fixture_check_failed"
+        return error
+
+    @staticmethod
+    def _summary(
+        index: int, key: str, result: v.ClearanceResult, *, cache_hit: bool
+    ) -> dict[str, Any]:
         return {
             "index": index,
             "status": "evaluated",
@@ -202,7 +245,7 @@ class Gateway:
             "reason_codes": list(result.reason_codes),
             "gap_mm": result.minimum_distance_mm,
             "minimum_clearance_mm": result.minimum_clearance_mm,
-            "native_error": result.native_error,
+            "native_error": Gateway._native_code(result),
             "cache_hit": cache_hit,
         }
 
@@ -212,18 +255,24 @@ class Gateway:
         self._charge_dispatch()
         body = self._exact_keys(raw, frozenset({"ids"}), "read_evidence")
         ids = body["ids"]
-        if type(ids) is not list or not 1 <= len(ids) <= 8:
-            raise ToolRejected("invalid_request", "ids must be a list of 1 to 8 strings")
+        if type(ids) is not list or not 1 <= len(ids) <= MAX_EVIDENCE_IDS:
+            raise ToolRejected(
+                "invalid_request", f"ids must be a list of 1 to {MAX_EVIDENCE_IDS} strings"
+            )
         if any(type(i) is not str for i in ids):
             raise ToolRejected("invalid_request", "every id must be a string")
-        with self._lock:
-            evidence = [self._evidence(i) for i in ids]
+        evidence = [self._evidence(i) for i in ids]
         return self._bounded({"evidence": evidence})
 
     def _evidence(self, key: str) -> dict[str, Any]:
-        result = self._results.get(key)
+        with self._lock:
+            result = self._results.get(key)
         if result is None:
             return {"id": key[:64], "status": "not_found"}
+        return self._evidence_for(result, key)
+
+    @staticmethod
+    def _evidence_for(result: v.ClearanceResult, key: str) -> dict[str, Any]:
         return {
             "id": key,
             "status": "found",
@@ -235,7 +284,7 @@ class Gateway:
             "reason_codes": list(result.reason_codes),
             "gap_mm": result.minimum_distance_mm,
             "relation": result.relation,
-            "native_error": result.native_error,
+            "native_error": Gateway._native_code(result),
             "provenance": {
                 "checked_pair": list(result.checked_pair),
                 "minimum_clearance_mm": result.minimum_clearance_mm,
@@ -247,9 +296,15 @@ class Gateway:
     # --- what the controller reads ------------------------------------------------------------
 
     def evidence_ids(self) -> frozenset[str]:
-        """Every result id this workflow measured. The allowlist a cited id is checked against."""
+        """Ids of results whose kernel query completed: the allowlist a cited id is checked against.
+
+        A failed query stays stored and readable, but it carries no measured gap, so it is not
+        evidence an analysis may cite (spec 8.4: a completed verifier status).
+        """
         with self._lock:
-            return frozenset(self._results)
+            return frozenset(
+                key for key, r in self._results.items() if r.minimum_distance_mm is not None
+            )
 
     def measured(self) -> tuple[dict[str, Any], ...]:
         """The stored results as plain rows, sorted by id, for the run record."""

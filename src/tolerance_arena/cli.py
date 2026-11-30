@@ -46,7 +46,13 @@ def exit_code_for(outcome: str) -> int:
     return _EXIT_CODES.get(outcome, FAIL_CLOSED)
 
 
+def safe_text(value: object) -> str:
+    """``value`` as printable ASCII, so error text cannot send an escape sequence to a terminal."""
+    return v.printable_ascii(str(value))
+
+
 def _number(text: str) -> float:
+    # float() also accepts '4_5' and ' 45'; take plain decimals only.
     if not _DECIMAL.fullmatch(text):
         raise argparse.ArgumentTypeError(f"{text!r} is not a plain decimal number")
     return float(text)
@@ -65,7 +71,8 @@ def _parser() -> argparse.ArgumentParser:
         description=(
             "ToleranceArena B0: measure the gap between the pin and the obstacle of the "
             "rotating_pin_v1 fixture with the OCCT kernel and judge it against 1.5 mm. "
-            "Write negative values with an equals sign, for example --offset-mm=-1.2."
+            "A comma list that starts with a negative value needs an equals sign, for example "
+            "--offsets-mm=-1.2,0. A single negative value works either way."
         ),
     )
     commands = parser.add_subparsers(dest="command", required=True, metavar="{verify,sweep,doctor}")
@@ -73,12 +80,17 @@ def _parser() -> argparse.ArgumentParser:
     one = commands.add_parser("verify", help="check one pose")
     one.add_argument("--angle-deg", type=_number, required=True, help="pin angle, 0 to 90")
     one.add_argument(
-        "--offset-mm", type=_number, required=True, help="obstacle offset, -1.2 to 1.2"
+        "--offset-mm",
+        type=_number,
+        required=True,
+        help="obstacle offset, -1.2 to 1.2 (--offset-mm -1.2 and --offset-mm=-1.2 both work)",
     )
     one.add_argument("--json", action="store_true", help="print one JSON document")
     one.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
 
-    grid = commands.add_parser("sweep", help="check every pair from a finite grid")
+    grid = commands.add_parser(
+        "sweep", help="check every angle and offset combination of a finite grid"
+    )
     grid.add_argument(
         "--angles-deg", type=_number_list, required=True, help="comma list, for example 0,30,45,90"
     )
@@ -86,7 +98,7 @@ def _parser() -> argparse.ArgumentParser:
         "--offsets-mm",
         type=_number_list,
         required=True,
-        help="comma list in the equals form, for example --offsets-mm=-1.2,0",
+        help="comma list; one that starts with a negative value needs --offsets-mm=-1.2,0",
     )
     grid.add_argument("--json", action="store_true", help="print one JSON document")
     grid.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
@@ -105,6 +117,8 @@ def _num(value: float | None) -> str:
 def _verify_text(result: v.ClearanceResult) -> str:
     lines = [
         f"ToleranceArena clearance check: {v.CHECKED_PAIR[0]} vs {v.CHECKED_PAIR[1]}",
+        f"fixture: {result.fixture}",
+        f"requirement: {result.requirement}",
         f"angle_deg: {_num(result.scenario.angle_deg)}",
         f"offset_mm: {_num(result.scenario.offset_mm)}",
         f"native_gap_mm: {_num(result.minimum_distance_mm)}",
@@ -116,7 +130,8 @@ def _verify_text(result: v.ClearanceResult) -> str:
         f"relation: {result.relation}",
         f"verdict: {result.requirement_verdict}",
         f"reason_codes: {', '.join(result.reason_codes) or 'none'}",
-        f"native_error: {result.native_error or 'none'}",
+        f"native_error: {safe_text(result.native_error or 'none')}",
+        f"native_detail: {safe_text(result.native_detail or 'none')}",
         f"checked_pair: {PAIR_TEXT}",
         f"scope: {VERIFY_SCOPE}",
     ]
@@ -155,16 +170,33 @@ def _emit(document: dict[str, object]) -> None:
     print(json.dumps(document, indent=2, allow_nan=False))
 
 
+def _close(worker: CadWorker, *, result_printed: bool) -> None:
+    """Close ``worker``. A failure is a warning: it never discards a result or a pending error."""
+    try:
+        worker.close()
+    except Exception as exc:  # noqa: BLE001 - reported, and the caller's outcome stays as it is
+        note = "; the result above stands" if result_printed else ""
+        print(f"warning: {safe_text(exc)}{note}", file=sys.stderr)
+
+
 def _doctor(args: argparse.Namespace, capabilities: Sequence[doctor.Capability] | None) -> int:
-    if capabilities is not None:
-        report = doctor.build_report(capabilities)
-    else:
-        with CadWorker() as worker:
+    worker: CadWorker | None = None
+    try:
+        if capabilities is not None:
+            report = doctor.build_report(capabilities)
+        else:
+            worker = CadWorker()
             report = doctor.build_report(doctor.default_capabilities(worker))
-    if args.json:
-        _emit(doctor.report_document(report))
-    else:
-        print(doctor.render_text(report))
+        if args.json:
+            _emit(doctor.report_document(report, worker))
+        else:
+            print(doctor.render_text(report, worker))
+    except BaseException:
+        if worker is not None:
+            _close(worker, result_printed=False)
+        raise
+    if worker is not None:
+        _close(worker, result_printed=True)
     return 0 if report.ok else FAIL_CLOSED
 
 
@@ -179,8 +211,14 @@ def _run(
         return _check(args, measure)
     if args.in_process:
         return _check(args, v.measure_scenario)
-    with CadWorker() as worker:
-        return _check(args, worker.measure)
+    worker = CadWorker()
+    try:
+        code = _check(args, worker.measure)
+    except BaseException:
+        _close(worker, result_printed=False)
+        raise
+    _close(worker, result_printed=True)
+    return code
 
 
 def _check(args: argparse.Namespace, measure: v.MeasureFn) -> int:

@@ -28,6 +28,8 @@ def build_role_agent(*, model: Any, domain_tools: Sequence[Any], domain_prompt: 
         skills=False,
         memory=False,
         context_manager=False,
+        # Redundant today: a pre-built model instance gets no prompt caching. Kept so a default
+        # change cannot turn it on.
         caching=False,
         system_prompt=domain_prompt,
         callback_handler=None,

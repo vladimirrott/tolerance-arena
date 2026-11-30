@@ -28,7 +28,7 @@ Contest: Kiroween 2026, Frankenstein category. The stitched parts are OCCT B-rep
 
 ## Checkpoint
 
-B0 is the only work in progress: one fixture, one measurement, one small CLI. See `docs/progress.md`.
+B0 is complete: one fixture, one measurement, one small CLI. A supervised CAD worker, `arena doctor` and an offline-tested Strands analyst sit on top of it, all built by Claude Code. The live analyst run and every Kiro-owned milestone are open. See `docs/progress.md`.
 
 ## Limits to state in every demo
 

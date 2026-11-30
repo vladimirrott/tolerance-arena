@@ -9,11 +9,11 @@ success rates: one run on one fixture supports neither. Needs the optional agent
 
 from __future__ import annotations
 
+import math
 import platform
 import time
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
-from importlib import metadata
 from typing import Any
 
 import httpx2
@@ -22,7 +22,12 @@ from tolerance_arena import verify as v
 from tolerance_arena.agents.analyst import AnalysisRun, analyse_with_groq
 from tolerance_arena.agents.budget import Budget
 from tolerance_arena.agents.gateway import Gateway
-from tolerance_arena.agents.provider import GROQ_BASE_URL, MissingCredentials, read_groq_settings
+from tolerance_arena.agents.provider import (
+    GROQ_BASE_URL,
+    SAMPLING,
+    MissingCredentials,
+    read_groq_settings,
+)
 
 BASELINE_ANGLES_DEG = (0, 15, 30, 45, 60, 75, 90)
 BASELINE_OFFSETS_MM = (-1.2, 0.0, 1.2)
@@ -50,10 +55,7 @@ _DISTRIBUTIONS = (
 def library_versions() -> dict[str, str]:
     versions = {"python": platform.python_version()}
     for name in _DISTRIBUTIONS:
-        try:
-            versions[name] = metadata.version(name)
-        except metadata.PackageNotFoundError:
-            versions[name] = "not installed"
+        versions[name] = v.distribution_version(name)
     return versions
 
 
@@ -75,15 +77,34 @@ def numerical_baseline(
     }
 
 
+def _scrubbed_mapping(value: Mapping[Any, Any], live: Sequence[str]) -> dict[Any, Any]:
+    clean: dict[Any, Any] = {}
+    for key, item in value.items():
+        name = scrub(key, live)
+        suffix = 1
+        while name in clean:  # two keys that scrub to one name keep both values
+            suffix += 1
+            name = f"{scrub(key, live)}#{suffix}"
+        clean[name] = scrub(item, live)
+    return clean
+
+
 def scrub(value: Any, secrets: Sequence[str]) -> Any:
-    """Replace every non-empty secret in any string, key or value, at any depth."""
+    """Make ``value`` safe to write as JSON: no secret, no mapping proxy, no NaN.
+
+    Every non-empty secret is replaced in any string, key or value, at any depth. A non-finite
+    float becomes its ``repr`` string, because ``json.dumps(allow_nan=False)`` would refuse the
+    whole record and a paid recording would be lost.
+    """
     live = [s for s in secrets if s]
     if isinstance(value, str):
         for secret in live:
             value = value.replace(secret, REDACTED)
         return value
+    if isinstance(value, float) and not math.isfinite(value):
+        return repr(value)
     if isinstance(value, Mapping):
-        return {scrub(k, live): scrub(item, live) for k, item in value.items()}
+        return _scrubbed_mapping(value, live)
     if isinstance(value, (list, tuple)):
         return [scrub(item, live) for item in value]
     return value
@@ -91,18 +112,30 @@ def scrub(value: Any, secrets: Sequence[str]) -> Any:
 
 def _comparison(
     run: AnalysisRun, measured: Sequence[Mapping[str, Any]], baseline: Mapping[str, Any]
-):
+) -> dict[str, Any]:
     gaps = [m["gap_mm"] for m in measured if m["gap_mm"] is not None]
+    # A baseline that failed to run has only an "error" key: the comparison then says it is missing.
+    ran = "error" not in baseline
     return {
         "agent_evaluations_requested": run.counters["requested_evaluations"],
         "agent_native_cad_calls": run.counters["native_cad_calls"],
         "agent_smallest_gap_mm": min(gaps) if gaps else None,
         "agent_found_violation": run.outcome == "failure_found",
-        "baseline_evaluations": baseline["evaluations"],
-        "baseline_smallest_gap_mm": baseline["smallest_gap_mm"],
-        "baseline_found_violation": baseline["conclusion"] == "failure_found",
+        "baseline_evaluations": baseline["evaluations"] if ran else None,
+        "baseline_smallest_gap_mm": baseline["smallest_gap_mm"] if ran else None,
+        "baseline_found_violation": baseline["conclusion"] == "failure_found" if ran else None,
+        "baseline_error": None if ran else baseline["error"],
         "note": COMPARISON_NOTE,
     }
+
+
+def outcome_scope(measured: Sequence[Mapping[str, Any]]) -> str:
+    """What the outcome rests on: the poses measured in this run and nothing else."""
+    completed = sum(1 for m in measured if m["gap_mm"] is not None)
+    return (
+        f"Sampled: {len(measured)} poses measured in this run ({completed} completed). "
+        "Nothing else was checked."
+    )
 
 
 def run_record(
@@ -115,7 +148,7 @@ def run_record(
     elapsed_s: float,
     secrets: Sequence[str] = (),
 ) -> dict[str, Any]:
-    record = {
+    record: dict[str, Any] = {
         "label": LABEL,
         "provider": "groq",
         "base_url": GROQ_BASE_URL,
@@ -128,17 +161,20 @@ def run_record(
         "stop_reason": run.stop_reason,
         "error_code": run.error_code,
         "outcome": run.outcome,
+        "outcome_scope": outcome_scope(measured),
         "analysis": run.analysis.model_dump() if run.analysis else None,
         "measured": [dict(m) for m in measured],
-        "usage": dict(run.usage) if run.usage else None,
-        "usage_known": bool(run.usage),
+        "sampling": dict(SAMPLING),
+        "usage": run.usage,  # read-only mappings in the run: scrub below turns them into dicts
+        "usage_known": run.usage is not None,
         "budget": run.budget,
         "counters": run.counters,
         "baseline": dict(baseline),
         "comparison": _comparison(run, measured, baseline),
         "trace": list(run.trace),
     }
-    return scrub(record, secrets)
+    cleaned: dict[str, Any] = scrub(record, secrets)
+    return cleaned
 
 
 async def execute(
@@ -159,11 +195,15 @@ async def execute(
         secrets = [settings.api_key]
     except MissingCredentials:
         model_id, secrets = None, []
+    try:
+        baseline = numerical_baseline(measure)
+    except Exception as exc:  # the paid run must survive a baseline that cannot be measured
+        baseline = {"error": type(exc).__name__}
     return run_record(
         run,
         model_id=model_id,
         measured=gateway.measured(),
-        baseline=numerical_baseline(measure),
+        baseline=baseline,
         started_at=started_at,
         elapsed_s=time.monotonic() - clock,
         secrets=secrets,

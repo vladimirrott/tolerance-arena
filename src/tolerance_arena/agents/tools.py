@@ -10,18 +10,19 @@ or a value that must not reach a provider.
 
 from __future__ import annotations
 
-import json
 import logging
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from strands.tools.tools import PythonAgentTool
 
 from tolerance_arena.agents.budget import BudgetLimits
-from tolerance_arena.agents.gateway import Gateway, ToolRejected
+from tolerance_arena.agents.gateway import MAX_EVIDENCE_IDS, Gateway, ToolRejected, compact_json
 from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
 
 _log = logging.getLogger(__name__)
+# The declared bound is the default batch size. A budget built with a lower max_batch is enforced
+# by the gateway, which rejects the longer batch with invalid_request.
 _MAX_BATCH = BudgetLimits().max_batch
 
 
@@ -41,9 +42,7 @@ def _adapter(handler: Callable[[object], dict[str, Any]]) -> Callable[..., dict[
             return _result(
                 tool_use_id, "error", "internal_error: the tool failed and nothing was measured"
             )
-        return _result(
-            tool_use_id, "success", json.dumps(payload, allow_nan=False, separators=(",", ":"))
-        )
+        return _result(tool_use_id, "success", compact_json(payload))
 
     return call
 
@@ -100,7 +99,7 @@ def _specs() -> dict[str, dict[str, Any]]:
         ),
         "read_evidence": _spec(
             "read_evidence",
-            "Read stored results by result id (at most 8). Only ids returned by "
+            f"Read stored results by result id (at most {MAX_EVIDENCE_IDS}). Only ids returned by "
             "evaluate_scenarios in this run exist.",
             {
                 "type": "object",
@@ -108,7 +107,7 @@ def _specs() -> dict[str, dict[str, Any]]:
                     "ids": {
                         "type": "array",
                         "minItems": 1,
-                        "maxItems": 8,
+                        "maxItems": MAX_EVIDENCE_IDS,
                         "items": {"type": "string"},
                     }
                 },
@@ -128,5 +127,6 @@ def build_domain_tools(gateway: Gateway) -> list[PythonAgentTool]:
         "read_evidence": gateway.read_evidence,
     }
     return [
-        PythonAgentTool(name, specs[name], _adapter(handler)) for name, handler in handlers.items()
+        PythonAgentTool(name, cast(Any, specs[name]), cast(Any, _adapter(handler)))
+        for name, handler in handlers.items()
     ]

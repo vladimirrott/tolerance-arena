@@ -11,34 +11,52 @@ requirement, the kernel-versus-oracle comparison tolerance, and the decision amb
 
 from __future__ import annotations
 
+import math
 import platform
 from collections.abc import Callable, Iterable, Sequence
 from importlib import metadata
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from tolerance_arena.fixture import FixtureError, build_obstacle, build_pin
-from tolerance_arena.native import NativeMeasurement, NativeQueryError, measure_distance
+from tolerance_arena.fixture import build_obstacle, build_pin
+from tolerance_arena.kernel_types import FixtureError, NativeMeasurement, NativeQueryError, Point
+from tolerance_arena.native import measure_distance
 from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM, reference_clearance_mm
 
 MINIMUM_CLEARANCE_MM = 1.5
 ORACLE_TOLERANCE_MM = 1e-5
 AMBIGUITY_BAND_MM = 1e-5
-CHECKED_PAIR = ("pin", "obstacle")
+FIXTURE_NAME: Literal["rotating_pin_v1"] = "rotating_pin_v1"
+SCOPE_PREFIX = "Sampled grid only"
+MAX_DETAIL_CHARS = 200
+_CONSISTENCY_ABS_TOL = 1e-12
 
 Verdict = Literal["satisfied", "violated", "indeterminate"]
 Relation = Literal["separated", "unknown"]
 Conclusion = Literal["failure_found", "no_failure_found", "inconclusive"]
-Point = tuple[float, float, float]
+ReasonCode = Literal[
+    "kernel_query_failed",
+    "fixture_check_failed",
+    "native_reference_mismatch",
+    "implausible_distance",
+    "clearance_below_minimum",
+    "within_ambiguity_band",
+    "relation_unclassified",
+]
+CheckedPair = tuple[Literal["pin"], Literal["obstacle"]]
+CHECKED_PAIR: CheckedPair = ("pin", "obstacle")
+Finite = Annotated[float, Field(allow_inf_nan=False)]
+NonNegativeFinite = Annotated[float, Field(ge=0.0, allow_inf_nan=False)]
+PositiveFinite = Annotated[float, Field(gt=0.0, allow_inf_nan=False)]
 
 Angle = Annotated[
     float,
-    Field(strict=True, ge=ANGLE_RANGE_DEG[0], le=ANGLE_RANGE_DEG[1], allow_inf_nan=False),
+    Field(ge=ANGLE_RANGE_DEG[0], le=ANGLE_RANGE_DEG[1], allow_inf_nan=False),
 ]
 Offset = Annotated[
     float,
-    Field(strict=True, ge=OFFSET_RANGE_MM[0], le=OFFSET_RANGE_MM[1], allow_inf_nan=False),
+    Field(ge=OFFSET_RANGE_MM[0], le=OFFSET_RANGE_MM[1], allow_inf_nan=False),
 ]
 
 
@@ -47,39 +65,141 @@ class InvalidScenario(ValueError):
 
 
 class Scenario(BaseModel):
-    """One pose and one obstacle offset. Degrees and millimetres. Never coerced."""
+    """One pose and one obstacle offset. Degrees and millimetres. Never coerced.
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    An instance is validated again whenever it is used as a model input, so a ``model_construct``
+    or ``model_copy(update=...)`` instance with an out-of-domain value does not pass as valid.
+    """
+
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", revalidate_instances="always", strict=True
+    )
 
     angle_deg: Angle
     offset_mm: Offset
 
 
-class Settings(BaseModel):
-    model_config = ConfigDict(frozen=True)
+def requirement_text(minimum_clearance_mm: float) -> str:
+    """The requirement a result judged, in words (REQ-03)."""
+    return f"{CHECKED_PAIR[0]}-{CHECKED_PAIR[1]} gap >= {minimum_clearance_mm:g} mm"
 
-    minimum_clearance_mm: float = MINIMUM_CLEARANCE_MM
-    oracle_tolerance_mm: float = ORACLE_TOLERANCE_MM
-    ambiguity_band_mm: float = AMBIGUITY_BAND_MM
+
+def printable_ascii(text: str, *, limit: int | None = None) -> str:
+    """``text`` with every character outside printable ASCII replaced by ``?``, cut to ``limit``.
+
+    Error text can come from another process or from the kernel. It is shown on a terminal and
+    stored in a result, so a control character or an escape sequence must not survive.
+    """
+    cleaned = "".join(c if 0x20 <= ord(c) < 0x7F else "?" for c in text)
+    return cleaned if limit is None else cleaned[:limit]
+
+
+class Settings(BaseModel):
+    """The three numbers ``classify_clearance`` and ``evaluate`` read (spec section 4.4).
+
+    ``minimum_clearance_mm`` is the engineering requirement. ``oracle_tolerance_mm`` is how far the
+    kernel may differ from the analytic reference before the result is a mismatch.
+    ``ambiguity_band_mm`` is the half-width around the requirement where no verdict is given.
+    They come from the spec: the 1.5 mm requirement, the 1e-5 mm comparison tolerance and the 1e-5
+    mm band. The band must be narrower than the requirement.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    minimum_clearance_mm: PositiveFinite = MINIMUM_CLEARANCE_MM
+    oracle_tolerance_mm: PositiveFinite = ORACLE_TOLERANCE_MM
+    ambiguity_band_mm: PositiveFinite = AMBIGUITY_BAND_MM
+
+    @model_validator(mode="after")
+    def _band_is_narrower_than_the_requirement(self) -> Settings:
+        if not self.ambiguity_band_mm < self.minimum_clearance_mm:
+            raise ValueError("ambiguity_band_mm must be smaller than minimum_clearance_mm")
+        return self
 
 
 class ClearanceResult(BaseModel):
-    """The measured gap for one scenario and what it means for the 1.5 mm requirement."""
+    """The measured gap for one scenario and what it means for the 1.5 mm requirement.
+
+    The validator recomputes the verdict, the reason codes, the relation and the difference from
+    the stored fields, so a result that was edited or built by hand cannot disagree with itself.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     scenario: Scenario
-    checked_pair: tuple[str, str]
-    minimum_clearance_mm: float
-    minimum_distance_mm: float | None
-    reference_distance_mm: float
-    abs_difference_mm: float | None
+    fixture: Literal["rotating_pin_v1"] = FIXTURE_NAME
+    requirement: str
+    checked_pair: CheckedPair
+    minimum_clearance_mm: Finite
+    minimum_distance_mm: NonNegativeFinite | None
+    reference_distance_mm: Finite
+    abs_difference_mm: NonNegativeFinite | None
     relation: Relation
     requirement_verdict: Verdict
-    reason_codes: tuple[str, ...]
+    reason_codes: tuple[ReasonCode, ...]
     witness_points_mm: tuple[Point, Point] | None
     native_error: str | None
+    native_detail: str | None = None
     settings: Settings
+
+    @model_validator(mode="after")
+    def _fields_agree_with_each_other(self) -> ClearanceResult:
+        settings = self.settings
+        if self.minimum_clearance_mm != settings.minimum_clearance_mm:
+            raise ValueError("minimum_clearance_mm differs from settings.minimum_clearance_mm")
+        if self.requirement != requirement_text(settings.minimum_clearance_mm):
+            raise ValueError("requirement does not describe minimum_clearance_mm")
+        reference = reference_clearance_mm(self.scenario.angle_deg, self.scenario.offset_mm)
+        if not math.isclose(self.reference_distance_mm, reference, abs_tol=_CONSISTENCY_ABS_TOL):
+            raise ValueError("reference_distance_mm is not the oracle value for this scenario")
+        if self.native_error is not None:
+            self._check_failed_query()
+        else:
+            self._check_completed_query(settings)
+        return self
+
+    def _check_failed_query(self) -> None:
+        if (
+            self.minimum_distance_mm is not None
+            or self.abs_difference_mm is not None
+            or self.witness_points_mm is not None
+        ):
+            raise ValueError("a failed query cannot carry a measurement")
+        if self.relation != "unknown" or self.requirement_verdict != "indeterminate":
+            raise ValueError("a failed query is indeterminate with an unknown relation")
+        if self.reason_codes not in (("kernel_query_failed",), ("fixture_check_failed",)):
+            raise ValueError(
+                "a failed query has the reason code kernel_query_failed or fixture_check_failed"
+            )
+        if self.reason_codes == ("fixture_check_failed",) and (
+            self.native_error != "fixture_check_failed"
+        ):
+            raise ValueError("a fixture failure has the native_error fixture_check_failed")
+
+    def _check_completed_query(self, settings: Settings) -> None:
+        distance, difference = self.minimum_distance_mm, self.abs_difference_mm
+        if distance is None or difference is None or self.witness_points_mm is None:
+            raise ValueError("a completed query has a distance, a difference and witness points")
+        if self.native_detail is not None:
+            raise ValueError("native_detail belongs to a failed query")
+        expected_difference = abs(distance - self.reference_distance_mm)
+        if not math.isclose(difference, expected_difference, abs_tol=_CONSISTENCY_ABS_TOL):
+            raise ValueError(
+                "abs_difference_mm is not |minimum_distance_mm - reference_distance_mm|"
+            )
+        if self.relation == "separated" and not distance > settings.oracle_tolerance_mm:
+            raise ValueError("a separated relation needs a gap above the oracle tolerance")
+        expected = classify_clearance(
+            distance,
+            agrees=difference <= settings.oracle_tolerance_mm,
+            relation=self.relation,
+            settings=settings,
+        )
+        if (self.requirement_verdict, self.reason_codes) != expected:
+            raise ValueError(
+                f"verdict {self.requirement_verdict} and reasons {self.reason_codes} do not follow "
+                f"from the measurement: expected {expected}"
+            )
 
 
 class SweepResult(BaseModel):
@@ -87,19 +207,43 @@ class SweepResult(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    checked_pair: tuple[str, str]
-    sampled: bool
+    checked_pair: CheckedPair
+    sampled: Literal[True]
     angles_deg: tuple[float, ...]
     offsets_mm: tuple[float, ...]
     points_evaluated: int
     violated: int
     indeterminate: int
     satisfied: int
-    minimum_measured_distance_mm: float | None
+    minimum_measured_distance_mm: NonNegativeFinite | None
     campaign_conclusion: Conclusion
     scope_statement: str
     results: tuple[ClearanceResult, ...]
     settings: Settings
+
+    @model_validator(mode="after")
+    def _summary_matches_the_results(self) -> SweepResult:
+        verdicts = [r.requirement_verdict for r in self.results]
+        if self.campaign_conclusion != aggregate_conclusion(verdicts):  # raises when empty
+            raise ValueError("campaign_conclusion does not follow from the results")
+        counts = (verdicts.count("violated"), verdicts.count("indeterminate"))
+        if (self.violated, self.indeterminate) != counts or self.satisfied != verdicts.count(
+            "satisfied"
+        ):
+            raise ValueError("the verdict counts differ from the results")
+        if self.points_evaluated != len(self.results):
+            raise ValueError("points_evaluated differs from the number of results")
+        grid = [(a, o) for a in self.angles_deg for o in self.offsets_mm]
+        if grid != [(r.scenario.angle_deg, r.scenario.offset_mm) for r in self.results]:
+            raise ValueError("the results are not the angles x offsets grid, in order")
+        distances = [
+            r.minimum_distance_mm for r in self.results if r.minimum_distance_mm is not None
+        ]
+        if self.minimum_measured_distance_mm != (min(distances) if distances else None):
+            raise ValueError("minimum_measured_distance_mm is not the minimum of the results")
+        if not self.scope_statement.startswith(SCOPE_PREFIX):
+            raise ValueError(f"scope_statement must start with {SCOPE_PREFIX!r}")
+        return self
 
 
 MeasureFn = Callable[[Scenario], NativeMeasurement]
@@ -115,17 +259,28 @@ def validate_scenario(angle_deg: object, offset_mm: object) -> Scenario:
 
 
 def classify_clearance(
-    distance_mm: float, *, agrees: bool, relation: Relation
-) -> tuple[Verdict, tuple[str, ...]]:
-    """The frozen decision rule. ``agrees`` means kernel and oracle match within tolerance."""
+    distance_mm: float,
+    *,
+    agrees: bool,
+    relation: Relation,
+    settings: Settings | None = None,
+) -> tuple[Verdict, tuple[ReasonCode, ...]]:
+    """The frozen decision rule. ``agrees`` means kernel and oracle match within tolerance.
+
+    A distance that is not a finite number is never judged: NaN compares false with everything and
+    would read as ``satisfied``, and an infinity would read as ``satisfied`` or ``violated``.
+    """
+    if not math.isfinite(distance_mm):
+        return "indeterminate", ("implausible_distance",)
+    settings = settings or Settings()
     if not agrees:
         return "indeterminate", ("native_reference_mismatch",)
-    if distance_mm < MINIMUM_CLEARANCE_MM - AMBIGUITY_BAND_MM:
-        reasons = ("clearance_below_minimum",)
+    if distance_mm < settings.minimum_clearance_mm - settings.ambiguity_band_mm:
+        reasons: tuple[ReasonCode, ...] = ("clearance_below_minimum",)
         if relation != "separated":
             reasons += ("relation_unclassified",)
         return "violated", reasons
-    if distance_mm <= MINIMUM_CLEARANCE_MM + AMBIGUITY_BAND_MM:
+    if distance_mm <= settings.minimum_clearance_mm + settings.ambiguity_band_mm:
         return "indeterminate", ("within_ambiguity_band",)
     if relation == "separated":
         return "satisfied", ()
@@ -137,45 +292,73 @@ def measure_scenario(scenario: Scenario) -> NativeMeasurement:
     return measure_distance(build_pin(scenario.angle_deg), build_obstacle(scenario.offset_mm))
 
 
-def evaluate(scenario: Scenario, measure: MeasureFn = measure_scenario) -> ClearanceResult:
-    """Measure ``scenario`` and judge it. ``measure`` is the injection seam for failure tests."""
+def _revalidated(scenario: object) -> Scenario:
+    """``scenario`` checked again against the fixture domain, or ``InvalidScenario``."""
+    if not isinstance(scenario, Scenario):
+        raise InvalidScenario(f"expected a Scenario, got {type(scenario).__name__}")
+    try:
+        return Scenario.model_validate(scenario)
+    except ValidationError as exc:
+        problems = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+        raise InvalidScenario(problems) from exc
+
+
+def evaluate(
+    scenario: Scenario,
+    measure: MeasureFn = measure_scenario,
+    settings: Settings | None = None,
+) -> ClearanceResult:
+    """Measure ``scenario`` and judge it. ``measure`` is the injection seam for failure tests.
+
+    A ``Scenario`` that was built around validation is refused with ``InvalidScenario``. A failed
+    query (``NativeQueryError``, which includes a failed reap, or ``FixtureError``) is an
+    ``indeterminate`` result, never an exception and never a value taken from the oracle.
+    """
+    scenario = _revalidated(scenario)
+    settings = settings or Settings()
     reference = reference_clearance_mm(scenario.angle_deg, scenario.offset_mm)
-    common = {
+    common: dict[str, Any] = {
         "scenario": scenario,
+        "requirement": requirement_text(settings.minimum_clearance_mm),
         "checked_pair": CHECKED_PAIR,
-        "minimum_clearance_mm": MINIMUM_CLEARANCE_MM,
+        "minimum_clearance_mm": settings.minimum_clearance_mm,
         "reference_distance_mm": reference,
-        "settings": Settings(),
+        "settings": settings,
     }
-    failed = {
+    failed: dict[str, Any] = {
         "minimum_distance_mm": None,
         "abs_difference_mm": None,
         "relation": "unknown",
         "requirement_verdict": "indeterminate",
         "witness_points_mm": None,
     }
-    try:
-        measurement = measure(scenario)
-    except NativeQueryError as exc:
-        return ClearanceResult(
-            **common, **failed, reason_codes=("kernel_query_failed",), native_error=exc.reason_code
-        )
-    except FixtureError as exc:
+
+    def failure(reason_code: ReasonCode, native_error: str, detail: str) -> ClearanceResult:
         return ClearanceResult(
             **common,
             **failed,
-            reason_codes=("fixture_check_failed",),
-            native_error=f"fixture: {exc}",
+            reason_codes=(reason_code,),
+            native_error=native_error,
+            native_detail=printable_ascii(detail, limit=MAX_DETAIL_CHARS),
         )
+
+    try:
+        measurement = measure(scenario)
+    except NativeQueryError as exc:
+        return failure("kernel_query_failed", exc.reason_code, exc.detail)
+    except FixtureError as exc:
+        return failure("fixture_check_failed", "fixture_check_failed", str(exc))
     distance = measurement.distance_mm
     difference = abs(distance - reference)
-    agrees = difference <= ORACLE_TOLERANCE_MM  # a NaN difference compares false: mismatch
+    agrees = difference <= settings.oracle_tolerance_mm  # a NaN difference compares false: mismatch
     relation: Relation = (
         "separated"
-        if distance > ORACLE_TOLERANCE_MM and not measurement.inner_solution
+        if distance > settings.oracle_tolerance_mm and not measurement.inner_solution
         else "unknown"
     )
-    verdict, reasons = classify_clearance(distance, agrees=agrees, relation=relation)
+    verdict, reasons = classify_clearance(
+        distance, agrees=agrees, relation=relation, settings=settings
+    )
     return ClearanceResult(
         **common,
         minimum_distance_mm=distance,
@@ -188,7 +371,7 @@ def evaluate(scenario: Scenario, measure: MeasureFn = measure_scenario) -> Clear
     )
 
 
-def aggregate_conclusion(verdicts: Iterable[str]) -> Conclusion:
+def aggregate_conclusion(verdicts: Iterable[Verdict]) -> Conclusion:
     """Campaign rule: a confirmed violation wins, then any open case, else a scoped clean run."""
     verdict_list = list(verdicts)
     if not verdict_list:
@@ -206,19 +389,21 @@ def sweep(
     angles_deg: Sequence[object],
     offsets_mm: Sequence[object],
     measure: MeasureFn = measure_scenario,
+    settings: Settings | None = None,
 ) -> SweepResult:
-    """Evaluate every angle and offset pair. The whole grid is validated before any CAD work."""
+    """Evaluate every angle and offset combination. The grid is validated before any CAD work."""
+    settings = settings or Settings()
     angles, offsets = tuple(angles_deg), tuple(offsets_mm)
     if not angles or not offsets:
         raise InvalidScenario("the grid is empty: give at least one angle and one offset")
     scenarios = [validate_scenario(a, o) for a in angles for o in offsets]
-    results = tuple(evaluate(s, measure) for s in scenarios)
+    results = tuple(evaluate(s, measure, settings) for s in scenarios)
     verdicts = [r.requirement_verdict for r in results]
     distances = [r.minimum_distance_mm for r in results if r.minimum_distance_mm is not None]
     angle_values = tuple(s.angle_deg for s in scenarios[:: len(offsets)])
     offset_values = tuple(s.offset_mm for s in scenarios[: len(offsets)])
     statement = (
-        f"Sampled grid only: {len(results)} points ({len(angle_values)} angles x "
+        f"{SCOPE_PREFIX}: {len(results)} points ({len(angle_values)} angles x "
         f"{len(offset_values)} offsets) for the pair pin/obstacle. This says nothing about "
         "angles or offsets between grid points, other occurrence pairs, or any assembly."
     )
@@ -235,22 +420,23 @@ def sweep(
         campaign_conclusion=aggregate_conclusion(verdicts),
         scope_statement=statement,
         results=results,
-        settings=Settings(),
+        settings=settings,
     )
+
+
+def distribution_version(distribution: str) -> str:
+    """The installed version of ``distribution``, or ``not installed``."""
+    try:
+        return metadata.version(distribution)
+    except metadata.PackageNotFoundError:
+        return "not installed"
 
 
 def environment() -> dict[str, str]:
     """Versions that a result depends on (REQ-03)."""
-
-    def version(distribution: str) -> str:
-        try:
-            return metadata.version(distribution)
-        except metadata.PackageNotFoundError:
-            return "not installed"
-
     return {
         "python": platform.python_version(),
-        "build123d": version("build123d"),
-        "cadquery-ocp-novtk": version("cadquery-ocp-novtk"),
-        "tolerance-arena": version("tolerance-arena"),
+        "build123d": distribution_version("build123d"),
+        "cadquery-ocp-novtk": distribution_version("cadquery-ocp-novtk"),
+        "tolerance-arena": distribution_version("tolerance-arena"),
     }

@@ -22,6 +22,9 @@ RUNTIME_MODULES = {
     "agents/record.py",
 }
 
+# worker.py names the key only to remove it: the CAD child must never inherit it.
+KEY_SCRUBBERS = {"worker.py"}
+
 
 def imported_roots(path: Path) -> set[str]:
     """Top-level package of every import in the file, at any depth (including lazy imports)."""
@@ -57,6 +60,6 @@ def test_the_runtime_modules_are_the_only_modules_that_name_the_provider_key():
         relative(path)
         for path in SRC.rglob("*.py")
         if "GROQ_API_KEY" in path.read_text(encoding="utf-8")
-        and relative(path) not in RUNTIME_MODULES
+        and relative(path) not in RUNTIME_MODULES | KEY_SCRUBBERS
     ]
     assert offenders == []

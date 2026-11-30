@@ -8,13 +8,19 @@ raises and a check that returns a wrong value must each read as a missing capabi
 from __future__ import annotations
 
 import json
+import math
+import os
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from kernel_stubs import measurement
 
+import tolerance_arena
 from tolerance_arena import cli, doctor
+from tolerance_arena.worker import CadWorker, WorkerLimits, WorkerStats
 
 OK = doctor.Capability("alpha", lambda: doctor.Outcome(True, "fine", {"alpha_s": 1.5}))
 BAD = doctor.Capability("beta", lambda: doctor.Outcome(False, "kernel not found"))
@@ -31,7 +37,8 @@ RAISES = doctor.Capability("gamma", _boom)
 
 
 def test_a_report_is_ok_only_when_every_capability_is_ok():
-    assert doctor.build_report([OK, OK]).ok
+    second = doctor.Capability("alpha_two", lambda: doctor.Outcome(True, "also fine"))
+    assert doctor.build_report([OK, second]).ok
     assert not doctor.build_report([OK, BAD]).ok
 
 
@@ -94,6 +101,134 @@ def test_json_report_carries_the_same_facts():
     json.dumps(document, allow_nan=False)  # plain JSON, no NaN
 
 
+# --- the types refuse impossible states -------------------------------------------------------
+
+
+@pytest.mark.parametrize("ok", ["yes", 1, 0, None, 1.0])
+def test_an_outcome_needs_a_real_boolean(ok):
+    with pytest.raises(ValueError, match="ok"):
+        doctor.Outcome(ok, "detail")
+
+
+@pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf, "1.0", None, True])
+def test_an_outcome_refuses_a_measurement_that_is_not_a_finite_number(bad):
+    with pytest.raises(ValueError, match="measurement"):
+        doctor.Outcome(True, "detail", {"x_s": bad})
+
+
+def test_an_outcome_refuses_a_measurement_without_a_text_name():
+    with pytest.raises(ValueError, match="measurement"):
+        doctor.Outcome(True, "detail", {1: 2.0})  # type: ignore[dict-item]
+
+
+def test_an_outcome_keeps_its_own_read_only_copy_of_the_measurements():
+    source = {"x_s": 1.5}
+    outcome = doctor.Outcome(True, "detail", source)
+    source["x_s"] = 99.0
+    assert outcome.measurements["x_s"] == 1.5
+    with pytest.raises(TypeError):
+        outcome.measurements["y_s"] = 1.0  # type: ignore[index]
+
+
+def test_a_capability_status_is_ok_or_missing():
+    assert doctor.CapabilityResult("a", "ok", "").status == "ok"
+    with pytest.raises(ValueError, match="status"):
+        doctor.CapabilityResult("a", "maybe", "")  # type: ignore[arg-type]
+
+
+def test_a_report_exposes_read_only_mappings():
+    report = doctor.build_report([OK])
+    with pytest.raises(TypeError):
+        report.environment["os"] = "elsewhere"  # type: ignore[index]
+    with pytest.raises(TypeError):
+        report.measurements["x_s"] = 1.0  # type: ignore[index]
+
+
+def test_a_check_that_returns_something_else_than_an_outcome_is_a_missing_capability():
+    report = doctor.build_report([doctor.Capability("none", lambda: None), OK])  # type: ignore[arg-type,return-value]
+    assert [c.status for c in report.capabilities] == ["missing", "ok"]
+    assert "NoneType" in report.capabilities[0].detail and not report.ok
+
+
+def test_a_check_whose_outcome_is_invalid_is_a_missing_capability():
+    def bad_outcome() -> doctor.Outcome:
+        return doctor.Outcome(True, "detail", {"x_s": math.nan})
+
+    report = doctor.build_report([doctor.Capability("nan", bad_outcome)])
+    assert report.capabilities[0].status == "missing" and not report.ok
+
+
+def test_two_capabilities_with_the_same_name_are_refused():
+    with pytest.raises(ValueError, match="alpha"):
+        doctor.build_report([OK, OK])
+
+
+def test_two_checks_measuring_the_same_key_are_refused():
+    other = doctor.Capability("other", lambda: doctor.Outcome(True, "", {"alpha_s": 2.0}))
+    with pytest.raises(ValueError, match="alpha_s"):
+        doctor.build_report([OK, other])
+
+
+# --- the worker the report describes -----------------------------------------------------------
+
+
+class _DescribedWorker:
+    start_method = "forkserver"
+    limits = WorkerLimits(deadline_s=3.0, terminate_grace_s=0.5, kill_wait_s=1.5)
+
+
+def test_the_text_report_prints_the_limits_and_start_method_of_the_worker_it_checked():
+    text = doctor.render_text(doctor.build_report([OK]), _DescribedWorker())
+    assert "worker_start_method: forkserver" in text
+    assert "worker_limits: deadline_s=3.0 terminate_grace_s=0.5 kill_wait_s=1.5" in text
+
+
+def test_the_real_supervisor_describes_itself_as_spawn_with_its_own_limits():
+    worker = CadWorker(limits=WorkerLimits(deadline_s=7.0))
+    assert worker.start_method == "spawn"
+    text = doctor.render_text(doctor.build_report([OK]), worker)
+    assert "worker_start_method: spawn" in text and "deadline_s=7.0" in text
+
+
+def test_the_json_report_carries_the_worker_description_when_there_is_one():
+    document = doctor.report_document(doctor.build_report([OK]), _DescribedWorker())
+    assert document["worker"] == {
+        "start_method": "forkserver",
+        "deadline_s": 3.0,
+        "terminate_grace_s": 0.5,
+        "kill_wait_s": 1.5,
+    }
+
+
+def test_a_worker_that_has_not_reported_memory_adds_no_memory_measurement():
+    class Quiet:
+        pid = 1
+        generation = 1
+        stats = WorkerStats(starts=1, startup_s=0.5, queries=1, last_query_s=0.01)
+        measure = staticmethod(lambda _scenario: measurement(0.8))
+
+    assert Quiet.stats.peak_rss_kib is None
+    outcome = doctor._worker_round_trip(Quiet())
+    assert "worker_peak_rss_mib" not in outcome.measurements
+    assert outcome.measurements["worker_startup_s"] == 0.5 and outcome.ok
+
+
+def test_a_worker_that_reported_memory_adds_it_in_mib():
+    class Loud:
+        pid = 1
+        generation = 1
+        stats = WorkerStats(
+            starts=1, startup_s=0.5, queries=1, last_query_s=0.01, peak_rss_kib=2048
+        )
+        measure = staticmethod(lambda _scenario: measurement(0.8))
+
+    assert doctor._worker_round_trip(Loud()).measurements["worker_peak_rss_mib"] == 2.0
+
+
+def test_a_new_supervisor_has_no_memory_figure_until_a_worker_reports_one():
+    assert CadWorker().stats.peak_rss_kib is None
+
+
 # --- the command ------------------------------------------------------------------------------
 
 
@@ -148,9 +283,8 @@ def _capability(real_worker, name):
 @pytest.mark.native
 def test_the_distance_check_fails_when_the_kernel_answers_wrongly(monkeypatch, real_worker):
     from tolerance_arena import verify as v
-    from tolerance_arena.kernel_types import NativeMeasurement
 
-    wrong = NativeMeasurement(3.0, (0.0, 0.0, 0.0), (3.0, 0.0, 0.0), False, 1)
+    wrong = measurement(3.0)
     monkeypatch.setattr(v, "measure_scenario", lambda _scenario: wrong)
     outcome = _capability(real_worker, "kernel_distance_query").check()
     assert outcome.ok is False and "3" in outcome.detail
@@ -159,12 +293,11 @@ def test_the_distance_check_fails_when_the_kernel_answers_wrongly(monkeypatch, r
 @pytest.mark.native
 def test_the_failure_check_fails_when_an_invalid_shape_gets_a_number(monkeypatch, real_worker):
     from tolerance_arena import native
-    from tolerance_arena.kernel_types import NativeMeasurement
 
     monkeypatch.setattr(
         native,
         "measure_distance",
-        lambda *_a: NativeMeasurement(4.0, (0.0,) * 3, (4.0, 0.0, 0.0), False, 1),
+        lambda *_a: measurement(4.0),
     )
     outcome = _capability(real_worker, "failed_query_reporting").check()
     assert outcome.ok is False
@@ -185,15 +318,13 @@ def test_the_failure_check_fails_when_the_wrong_reason_code_is_raised(monkeypatc
 
 @pytest.mark.native
 def test_the_round_trip_check_fails_when_the_worker_answers_wrongly(real_worker):
-    from tolerance_arena.kernel_types import NativeMeasurement
-
     class Liar:
         pid = 1
         generation = 1
         stats = SimpleNamespace(startup_s=1.0, last_query_s=0.01, peak_rss_kib=1000)
 
         def measure(self, _scenario):
-            return NativeMeasurement(3.0, (0.0,) * 3, (3.0, 0.0, 0.0), False, 1)
+            return measurement(3.0)
 
     outcome = _capability(Liar(), "worker_round_trip").check()
     assert outcome.ok is False
@@ -201,8 +332,6 @@ def test_the_round_trip_check_fails_when_the_worker_answers_wrongly(real_worker)
 
 @pytest.mark.native
 def test_the_recovery_check_fails_when_the_worker_keeps_the_same_process():
-    from tolerance_arena.kernel_types import NativeMeasurement
-
     sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
 
     class Stubborn:
@@ -213,7 +342,7 @@ def test_the_recovery_check_fails_when_the_worker_keeps_the_same_process():
         stats = SimpleNamespace(startup_s=1.0, last_query_s=0.01, peak_rss_kib=1000)
 
         def measure(self, _scenario):
-            return NativeMeasurement(0.8, (0.0,) * 3, (0.8, 0.0, 0.0), False, 1)
+            return measurement(0.8)
 
     try:
         outcome = _capability(Stubborn(), "worker_recovery").check()
@@ -225,15 +354,13 @@ def test_the_recovery_check_fails_when_the_worker_keeps_the_same_process():
 
 @pytest.mark.native
 def test_the_recovery_check_fails_when_there_is_no_process_to_stop():
-    from tolerance_arena.kernel_types import NativeMeasurement
-
     class Idle:
         pid = None
         generation = 0
         stats = SimpleNamespace(startup_s=None, last_query_s=None, peak_rss_kib=0)
 
         def measure(self, _scenario):
-            return NativeMeasurement(0.8, (0.0,) * 3, (0.8, 0.0, 0.0), False, 1)
+            return measurement(0.8)
 
     outcome = _capability(Idle(), "worker_recovery").check()
     assert outcome.ok is False and "no worker process to stop" in outcome.detail
@@ -241,8 +368,6 @@ def test_the_recovery_check_fails_when_there_is_no_process_to_stop():
 
 @pytest.mark.native
 def test_the_recovery_check_fails_when_the_fresh_process_answers_wrongly():
-    from tolerance_arena.kernel_types import NativeMeasurement
-
     sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
 
     class Reborn:
@@ -261,7 +386,7 @@ def test_the_recovery_check_fails_when_the_fresh_process_answers_wrongly():
 
         def measure(self, _scenario):
             self.calls += 1
-            return NativeMeasurement(3.0, (0.0,) * 3, (3.0, 0.0, 0.0), False, 1)
+            return measurement(3.0)
 
     try:
         outcome = _capability(Reborn(), "worker_recovery").check()
@@ -273,11 +398,26 @@ def test_the_recovery_check_fails_when_the_fresh_process_answers_wrongly():
 
 @pytest.mark.native
 def test_arena_doctor_in_a_fresh_process_exits_zero():
+    tree = str(Path(tolerance_arena.__file__).resolve().parents[1])
+    env = {**os.environ, "PYTHONPATH": tree, "PYTHONDONTWRITEBYTECODE": "1"}
+    imported = subprocess.run(
+        [sys.executable, "-c", "import tolerance_arena; print(tolerance_arena.__file__)"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+        check=False,
+    )
+    assert Path(imported.stdout.strip()).resolve() == Path(tolerance_arena.__file__).resolve(), (
+        "the child must import the tree under test"
+    )
     done = subprocess.run(
         [sys.executable, "-m", "tolerance_arena.cli", "doctor"],
         capture_output=True,
         text=True,
         timeout=120,
+        env=env,
+        check=False,
     )
     assert done.returncode == 0, done.stdout + done.stderr
     assert "capability.worker_recovery: ok" in done.stdout

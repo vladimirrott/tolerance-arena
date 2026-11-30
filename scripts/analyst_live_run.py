@@ -5,14 +5,24 @@
         .venv/bin/python scripts/analyst_live_run.py --out runs/analyst-live.json
 
 Needs the agents dependency group (`uv sync --group agents`). The key is read from the process
-environment only, never printed, never written. Groq answers some VPN exit addresses with HTTP
-403 that looks like a bad key: disconnect the VPN for the run if that happens.
+environment only, never printed, never written. The script removes it from its own environment
+before the CAD worker starts, so the worker process never inherits it. Groq answers some VPN exit
+addresses with HTTP 403 that looks like a bad key: disconnect the VPN for the run if that happens.
 
 The run spends real provider quota: one agent invocation, at most four model requests. The file it
 writes is a recording, labelled as one, with the library versions, admitted tools, measured result
-ids, usage, stop reason, a comparison with the declared grid baseline and a sanitised trace.
-Exit status: 0 when the run completed, 1 when it ended in any other status, 2 when it could not
-start (missing credentials or runtime).
+ids, usage, stop reason, a comparison with the declared grid baseline and a sanitised trace. The
+last line printed states the sampled scope of the outcome.
+
+The output file is created exclusively, and its folder is created and written to, before the paid
+call: a path that cannot be written stops the script with nothing spent.
+
+Exit status:
+  0  the run completed and the agent requested at least one evaluation
+  1  the run ended in any other typed status, or completed without requesting an evaluation
+  2  nothing was started: missing or unusable credentials, missing runtime, or an output path
+     that exists or cannot be written
+  3  an unexpected exception after the start (only its class name is printed)
 """
 
 from __future__ import annotations
@@ -22,11 +32,44 @@ import asyncio
 import json
 import os
 import sys
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
+
+_KEY_VARIABLE = "GROQ_API_KEY"
 
 
-def main(argv: list[str] | None = None) -> int:
+def _reserve_output(path: Path) -> Any:
+    """Create ``path`` exclusively and prove it is writable. Raises OSError when it is not."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = path.open("x", encoding="utf-8")  # fails if the file exists: no check-then-write race
+    try:
+        handle.write("{}\n")
+        handle.flush()
+    except BaseException:
+        handle.close()
+        path.unlink(missing_ok=True)
+        raise
+    return handle
+
+
+def _write_record(handle: Any, record: Mapping[str, Any]) -> None:
+    text = json.dumps(record, indent=2, allow_nan=False) + "\n"
+    handle.seek(0)
+    handle.truncate()
+    handle.write(text)
+    handle.flush()
+
+
+def main(
+    argv: list[str] | None = None,
+    *,
+    environ: Mapping[str, str] | None = None,
+    worker_factory: Any = None,
+    transport: Any = None,
+) -> int:
+    """Run once. ``environ``, ``worker_factory`` and ``transport`` exist for tests."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     parser.add_argument("--out", type=Path, default=Path(f"runs/analyst-{stamp}.json"))
@@ -39,19 +82,35 @@ def main(argv: list[str] | None = None) -> int:
     except ImportError as exc:
         print(f"!! the agent runtime is not installed: run 'uv sync --group agents' ({exc})")
         return 2
+    env = dict(os.environ if environ is None else environ)
     try:
-        read_groq_settings(os.environ)
+        read_groq_settings(env)
     except MissingCredentials as exc:
         print(f"!! {exc}")
         return 2
 
-    if args.out.exists():
+    try:
+        handle = _reserve_output(args.out)
+    except FileExistsError:
         print(f"!! {args.out} exists: refusing to overwrite a recording")
         return 2
-    with CadWorker() as worker:
-        record = asyncio.run(execute(env=os.environ, measure=worker.measure))
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(record, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    except OSError as exc:
+        print(f"!! cannot write {args.out}: {type(exc).__name__}")
+        return 2
+
+    # The settings were read from the copy above. Nothing the worker starts may inherit the key.
+    os.environ.pop(_KEY_VARIABLE, None)
+    try:
+        with (worker_factory or CadWorker)() as worker:
+            record = asyncio.run(execute(env=env, measure=worker.measure, transport=transport))
+        _write_record(handle, record)
+    except Exception as exc:
+        handle.close()
+        args.out.unlink(missing_ok=True)
+        print(f"!! the run failed with {type(exc).__name__}; nothing was recorded")
+        return 3
+    handle.close()
+
     comparison = record["comparison"]
     print(
         f"status={record['status']} stop_reason={record['stop_reason']} "
@@ -60,7 +119,11 @@ def main(argv: list[str] | None = None) -> int:
         f"agent_evaluations={comparison['agent_evaluations_requested']} "
         f"baseline_evaluations={comparison['baseline_evaluations']} wrote={args.out}"
     )
-    return 0 if record["status"] == "completed" else 1
+    evaluations = comparison["agent_evaluations_requested"]
+    if record["status"] == "completed" and evaluations < 1:
+        print("!! the run completed but requested no evaluation: it measured nothing")
+    print(record["outcome_scope"])
+    return 0 if record["status"] == "completed" and evaluations >= 1 else 1
 
 
 if __name__ == "__main__":

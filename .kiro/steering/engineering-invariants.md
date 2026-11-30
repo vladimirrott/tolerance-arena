@@ -42,11 +42,14 @@ A confirmed violation is a finding even if other cases are indeterminate. Report
 
 ## Decision rule (frozen for B0)
 
+The code checks agreement first, so every bullet below except the last assumes kernel and oracle agree.
+
 With distance d, requirement c = 1.5 mm and band ε = 1e-5 mm:
 
-- d < c − ε: `violated`.
-- d > c + ε and kernel and oracle agree and relation is `separated`: `satisfied`.
+- d < c − ε: `violated`, with `relation_unclassified` added when the relation is not `separated`.
+- d > c + ε and the relation is `separated`: `satisfied`.
 - c − ε ≤ d ≤ c + ε: `indeterminate`.
-- Any failed query, mismatch or implausible value: `indeterminate`.
+- d > c + ε and the relation is not `separated`: `indeterminate` (`relation_unclassified`).
+- Any failed query, kernel and oracle mismatch, or implausible (non-finite) value: `indeterminate`.
 
 Settings are named constants: `MINIMUM_CLEARANCE_MM`, `ORACLE_TOLERANCE_MM`, `AMBIGUITY_BAND_MM`.

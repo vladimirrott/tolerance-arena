@@ -10,6 +10,7 @@ error as an indeterminate engineering result, never as a pass and never as a cue
 from __future__ import annotations
 
 import math
+from typing import Any
 
 from build123d import Shape
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
@@ -27,7 +28,7 @@ def _xyz(point: object) -> Point:
     return xyz
 
 
-def _is_valid(label: str, shape: Shape) -> bool:
+def _is_valid(label: str, shape: Shape[Any]) -> bool:
     try:
         return bool(shape.is_valid)
     except Exception as exc:  # the validity check runs native code too
@@ -35,11 +36,13 @@ def _is_valid(label: str, shape: Shape) -> bool:
         raise NativeQueryError("kernel_exception", detail) from exc
 
 
-def measure_distance(first: Shape, second: Shape) -> NativeMeasurement:
+def measure_distance(first: Shape[Any], second: Shape[Any]) -> NativeMeasurement:
     """Minimum B-rep distance between ``first`` and ``second``, or ``NativeQueryError``.
 
-    OCCT answers with a confident number for shapes it calls invalid (an open shell and a
-    zero-radius cylinder gave 2 mm and 4 mm in the M0 probe), so an invalid shape is refused here.
+    OCCT answers with a confident number for shapes it calls invalid. An open shell and a
+    zero-radius cylinder gave 2 mm and 4 mm against a radius-2 cylinder centred 6 mm from the
+    origin (tests/test_relations.py), and 42 mm and 44 mm against ``build_obstacle(0.0)``. An
+    invalid shape is refused here.
     """
     for label, shape in (("first", first), ("second", second)):
         if shape is None or not shape:

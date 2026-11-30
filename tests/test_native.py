@@ -81,6 +81,34 @@ def test_check_cylinder_rejects_a_solid_that_does_not_match_the_fixture():
     fixture.check_cylinder(fixture.build_pin(0.0), name="pin", center_xy=(40.0, 0.0))
 
 
+# --- the fixture refuses input outside its domain ---------------------------------------------
+
+
+@pytest.mark.parametrize("bad", ["x", None, True, math.nan, math.inf, -0.5, 90.5, 500.0, [45.0]])
+def test_build_pin_refuses_an_angle_outside_the_domain(bad):
+    with pytest.raises(fixture.FixtureError, match="angle"):
+        fixture.build_pin(bad)
+
+
+@pytest.mark.parametrize("bad", ["x", None, False, math.nan, -math.inf, -1.3, 1.3, 500.0])
+def test_build_obstacle_refuses_an_offset_outside_the_domain(bad):
+    with pytest.raises(fixture.FixtureError, match="offset"):
+        fixture.build_obstacle(bad)
+
+
+@pytest.mark.parametrize("bad", ["46", None, True, math.nan, 45.9, 47.1, 500.0])
+def test_build_obstacle_refuses_a_nominal_radius_outside_the_reviewed_range(bad):
+    with pytest.raises(fixture.FixtureError, match="nominal radius"):
+        fixture.build_obstacle(0.0, nominal_radius_mm=bad)
+
+
+def test_the_corners_of_the_fixture_domain_still_build():
+    for q_deg in (0.0, 90.0, 45):
+        assert fixture.build_pin(q_deg).is_valid
+    for delta_mm, radius_mm in [(-1.2, 46.0), (1.2, 47.0), (0, 46.5)]:
+        assert fixture.build_obstacle(delta_mm, nominal_radius_mm=radius_mm).is_valid
+
+
 # --- CV-02 distance ---------------------------------------------------------------------------
 
 
@@ -141,7 +169,11 @@ def _zero_radius_cylinder() -> Solid:
     "make_invalid", [_open_shell_solid, _zero_radius_cylinder], ids=["open_shell", "zero_radius"]
 )
 def test_an_invalid_shape_is_a_failed_query_not_a_distance(make_invalid, position):
-    """OCCT answers with a confident number for these shapes (2 mm and 4 mm in the M0 probe)."""
+    """OCCT answers with a confident number for these shapes.
+
+    Against a radius-2 cylinder centred 6 mm from the origin the raw kernel gives 2 mm and 4 mm
+    (tests/test_relations.py). Against ``build_obstacle(0.0)``, used here, it gives 42 mm and 44 mm.
+    """
     invalid = make_invalid()
     assert invalid.is_valid is False, "positive control: the kernel itself calls this shape invalid"
     good = fixture.build_obstacle(0.0)
@@ -167,7 +199,18 @@ def test_a_validity_check_that_raises_is_a_kernel_exception_not_a_crash():
     assert "first" in raised.value.detail and "boom" in raised.value.detail
 
 
-def make_fake_kernel(*, done=True, solutions=1, value=2.0, inner=False, perform_error=None):
+def make_fake_kernel(
+    *,
+    done=True,
+    solutions=1,
+    value=2.0,
+    inner=False,
+    perform_error=None,
+    performed=None,
+    first_point=None,
+    second_point=None,
+):
+    """A stand-in for ``BRepExtrema_DistShapeShape``. ``performed`` defaults to ``done``."""
     flags: list = []
 
     class FakeKernel:
@@ -185,7 +228,7 @@ def make_fake_kernel(*, done=True, solutions=1, value=2.0, inner=False, perform_
         def Perform(self, *args):  # noqa: N802
             if perform_error is not None:
                 raise perform_error
-            return done
+            return done if performed is None else performed
 
         def IsDone(self):  # noqa: N802
             return done
@@ -200,10 +243,10 @@ def make_fake_kernel(*, done=True, solutions=1, value=2.0, inner=False, perform_
             return inner
 
         def PointOnShape1(self, index):  # noqa: N802
-            return _Point(0.0, 0.0, 0.0)
+            return first_point or _Point(0.0, 0.0, 0.0)
 
         def PointOnShape2(self, index):  # noqa: N802
-            return _Point(value if math.isfinite(value) else 0.0, 0.0, 0.0)
+            return second_point or _Point(value if math.isfinite(value) else 0.0, 0.0, 0.0)
 
     return FakeKernel
 
@@ -238,6 +281,40 @@ def test_every_kernel_failure_mode_raises_with_a_reason_code(monkeypatch, fake_k
     with pytest.raises(native.NativeQueryError) as raised:
         measure(45.0, 0.0)
     assert raised.value.reason_code == reason
+
+
+@pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf])
+@pytest.mark.parametrize("which", ["first_point", "second_point"])
+@pytest.mark.parametrize("axis", [0, 1, 2])
+def test_a_non_finite_witness_point_is_a_failed_query(monkeypatch, which, bad, axis):
+    xyz = [0.0, 0.0, 0.0]
+    xyz[axis] = bad
+    fake = make_fake_kernel(**{which: _Point(*xyz)})
+    monkeypatch.setattr(native, "BRepExtrema_DistShapeShape", fake)
+    with pytest.raises(native.NativeQueryError) as raised:
+        measure(45.0, 0.0)
+    assert raised.value.reason_code == "kernel_non_finite"
+    assert "witness point" in raised.value.detail
+
+
+@pytest.mark.parametrize("performed, done", [(False, True), (True, False)])
+def test_perform_and_is_done_must_both_say_yes(monkeypatch, performed, done):
+    fake = make_fake_kernel(performed=performed, done=done)
+    monkeypatch.setattr(native, "BRepExtrema_DistShapeShape", fake)
+    with pytest.raises(native.NativeQueryError) as raised:
+        measure(45.0, 0.0)
+    assert raised.value.reason_code == "kernel_not_done"
+
+
+def test_the_solution_count_of_the_kernel_reaches_the_measurement(monkeypatch):
+    monkeypatch.setattr(native, "BRepExtrema_DistShapeShape", make_fake_kernel(solutions=3))
+    assert measure(45.0, 0.0).solution_count == 3
+
+
+def test_an_empty_second_shape_is_a_failed_query_that_names_the_shape():
+    with pytest.raises(native.NativeQueryError) as raised:
+        native.measure_distance(fixture.build_obstacle(0.0), Shape())
+    assert raised.value.reason_code == "empty_shape" and "second" in raised.value.detail
 
 
 def test_the_fake_kernel_returns_a_measurement_when_nothing_fails(monkeypatch):

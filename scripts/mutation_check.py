@@ -66,15 +66,15 @@ MUTANTS = [
     Mutant(
         "V03",
         "src/tolerance_arena/verify.py",
-        "if distance_mm <= MINIMUM_CLEARANCE_MM + AMBIGUITY_BAND_MM:",
-        "if distance_mm < MINIMUM_CLEARANCE_MM + AMBIGUITY_BAND_MM:",
+        "if distance_mm <= settings.minimum_clearance_mm + settings.ambiguity_band_mm:",
+        "if distance_mm < settings.minimum_clearance_mm + settings.ambiguity_band_mm:",
         "upper band edge open",
     ),
     Mutant(
         "V04",
         "src/tolerance_arena/verify.py",
-        "if distance_mm < MINIMUM_CLEARANCE_MM - AMBIGUITY_BAND_MM:",
-        "if distance_mm <= MINIMUM_CLEARANCE_MM - AMBIGUITY_BAND_MM:",
+        "if distance_mm < settings.minimum_clearance_mm - settings.ambiguity_band_mm:",
+        "if distance_mm <= settings.minimum_clearance_mm - settings.ambiguity_band_mm:",
         "lower band edge closed",
     ),
     Mutant(
@@ -87,7 +87,7 @@ MUTANTS = [
     Mutant(
         "V06",
         "src/tolerance_arena/verify.py",
-        "agrees = difference <= ORACLE_TOLERANCE_MM",
+        "agrees = difference <= settings.oracle_tolerance_mm",
         "agrees = True",
         "evaluate never compares with the oracle",
     ),
@@ -115,16 +115,9 @@ MUTANTS = [
     Mutant(
         "V10",
         "src/tolerance_arena/verify.py",
-        "Field(strict=True, ge=ANGLE_RANGE_DEG[0]",
-        "Field(ge=ANGLE_RANGE_DEG[0]",
-        "angle coerced, booleans and strings pass",
-    ),
-    Mutant(
-        "V11",
-        "src/tolerance_arena/verify.py",
-        "Field(strict=True, ge=OFFSET_RANGE_MM[0]",
-        "Field(ge=OFFSET_RANGE_MM[0]",
-        "offset coerced, booleans and strings pass",
+        'frozen=True, extra="forbid", revalidate_instances="always", strict=True',
+        'frozen=True, extra="forbid", revalidate_instances="always"',
+        "scenario coerced, booleans and strings pass",
     ),
     Mutant(
         "V12",
@@ -157,8 +150,8 @@ MUTANTS = [
     Mutant(
         "V16",
         "src/tolerance_arena/verify.py",
-        "min(distances) if distances else None",
-        "max(distances) if distances else None",
+        "minimum_measured_distance_mm=min(distances) if distances else None,",
+        "minimum_measured_distance_mm=max(distances) if distances else None,",
         "sweep reports the largest gap",
     ),
     Mutant(
@@ -319,8 +312,8 @@ MUTANTS = [
     Mutant(
         "W01",
         "src/tolerance_arena/worker.py",
-        "child_end.close()",
-        "pass",
+        "child_end.close()  # the parent must not hold",
+        "pass  # the parent must not hold",
         "parent keeps the child's pipe end, so a dead child never reads as EOF",
     ),
     Mutant(
@@ -354,8 +347,8 @@ MUTANTS = [
     Mutant(
         "W06",
         "src/tolerance_arena/worker.py",
-        "process.kill()",
-        "pass",
+        "if process.is_alive():\n        process.kill()",
+        "if process.is_alive():\n        pass",
         "reap never sends SIGKILL",
     ),
     Mutant(
@@ -434,13 +427,6 @@ MUTANTS = [
         'return "oversized", b""',
         'return "closed", b""',
         "an oversized reply reads as a crash",
-    ),
-    Mutant(
-        "W18",
-        "src/tolerance_arena/worker.py",
-        "except (EOFError, ConnectionError):",
-        "except EOFError:",
-        "a connection reset reads as an oversized reply",
     ),
     Mutant(
         "W19",
@@ -648,8 +634,8 @@ MUTANTS = [
     Mutant(
         "C09",
         "src/tolerance_arena/cli.py",
-        "with CadWorker() as worker:\n        return _check(args, worker.measure)",
-        "return _check(args, v.measure_scenario)",
+        "code = _check(args, worker.measure)",
+        "code = _check(args, v.measure_scenario)",
         "verify and sweep skip the worker by default",
     ),
     Mutant(
@@ -877,7 +863,7 @@ MUTANTS = [
     Mutant(
         "AGG18",
         "src/tolerance_arena/agents/gateway.py",
-        "or not 1 <= len(ids) <= 8:",
+        "or not 1 <= len(ids) <= MAX_EVIDENCE_IDS:",
         "or not 1 <= len(ids) <= 80:",
         "evidence id cap raised",
         AGENT_FAST,
@@ -901,8 +887,8 @@ MUTANTS = [
     Mutant(
         "AGS01",
         "src/tolerance_arena/agents/schemas.py",
-        "Field(min_length=1, max_length=1000)",
-        "Field(min_length=1, max_length=10000)",
+        "min_length=1, max_length=1000)",
+        "min_length=1, max_length=10000)",
         "summary cap raised",
         AGENT_FAST,
     ),
@@ -952,22 +938,6 @@ MUTANTS = [
         "    if match:\n",
         "    if False:\n",
         "claim screen switched off",
-        AGENT_FAST,
-    ),
-    Mutant(
-        "AGS08",
-        "src/tolerance_arena/agents/schemas.py",
-        '    r"\\b(?:continuous(?:ly)?|globally|universally)\\s+safe\\b",\n',
-        "",
-        "claim screen lets 'continuously safe' through",
-        AGENT_FAST,
-    ),
-    Mutant(
-        "AGS09",
-        "src/tolerance_arena/agents/schemas.py",
-        '    r"\\bsafe\\s+(?:for|over|across|in)\\s+(?:all|every|any|the\\s+(?:whole|entire|full))\\b",\n',
-        "",
-        "claim screen lets 'safe for every ...' through",
         AGENT_FAST,
     ),
     Mutant(
@@ -1325,8 +1295,8 @@ MUTANTS = [
     Mutant(
         "AGA06",
         "src/tolerance_arena/agents/analyst.py",
-        "            timeout=remaining,\n",
-        "            timeout=3600,\n",
+        "    deadline = asyncio.timeout(remaining)\n",
+        "    deadline = asyncio.timeout(3600)\n",
         "the phase deadline is not enforced",
         AGENT_ALL,
     ),
@@ -1365,7 +1335,7 @@ MUTANTS = [
     Mutant(
         "AGA11",
         "src/tolerance_arena/agents/analyst.py",
-        '            exhausted = link.code.endswith("_exhausted")\n',
+        "            exhausted = link.budget_resource is not None\n",
         "            exhausted = True\n",
         "every denial reads as budget exhaustion",
         AGENT_ALL,
@@ -1418,6 +1388,474 @@ MUTANTS = [
         "a plain module names the provider key",
         AGENT_ISOLATION,
     ),
+    Mutant(
+        "X01",
+        "src/tolerance_arena/worker.py",
+        "        timer.start()\n",
+        "        pass\n",
+        "no watchdog around recv_bytes: a half-sent reply hangs the parent "
+        "(test_worker.py::test_a_reply_that_stops_halfway_hits_the_deadline_not_a_hang)",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X02",
+        "src/tolerance_arena/worker.py",
+        'if "bad message length" in str(exc):',
+        "if True:",
+        "a reply cut off by a crash reads as oversized "
+        "(test_worker.py::test_a_reply_cut_off_by_a_crash_is_a_crash_not_a_protocol_error)",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X03",
+        "src/tolerance_arena/worker.py",
+        "            except Exception as exc:\n                # OverflowError",
+        "            except ZeroDivisionError as exc:\n                # OverflowError",
+        "an unparseable reply escapes measure and the worker is reused "
+        "(test_worker.py::test_an_unparseable_reply_is_a_protocol_error_and_the_worker_is_not_reused"
+        "[deep_nest])",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X04",
+        "src/tolerance_arena/worker.py",
+        "    return type(value) is int and abs(value) < _MAX_EXACT_INT",
+        "    return isinstance(value, int) and not isinstance(value, bool)",
+        "a huge integer counts as a finite number "
+        "(test_worker.py::test_finite_number_check_refuses_huge_ints_and_booleans)",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X05",
+        "src/tolerance_arena/worker.py",
+        "            saved = {name: os.environ.pop(name) for name in _PROVIDER_ENV if name in os.environ}",
+        "            saved = {}",
+        "the CAD child inherits the provider key "
+        "(test_worker.py::test_the_cad_child_does_not_inherit_provider_keys)",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X06",
+        "src/tolerance_arena/worker.py",
+        "                os.environ.update(saved)",
+        "                pass",
+        "the parent loses its provider key after a start "
+        "(test_worker.py::test_the_cad_child_does_not_inherit_provider_keys)",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X07",
+        "src/tolerance_arena/worker.py",
+        'return FixtureError("fixture check failed in the worker")',
+        "return FixtureError(detail)",
+        "the child's fixture text reaches the verifier "
+        "(test_worker_protocol.py::test_a_fixture_error_reply_becomes_the_fixture_error_the_verifier_handles)",
+        ("tests/test_worker_protocol.py", "tests/test_worker.py"),
+    ),
+    Mutant(
+        "X08",
+        "src/tolerance_arena/worker.py",
+        "        except OSError as exc:\n            parent_end.close()",
+        "        except ZeroDivisionError as exc:\n            parent_end.close()",
+        "a failed process start escapes as an OSError "
+        "(test_worker.py::test_a_failed_process_start_is_a_start_failure_and_leaks_no_pipe)",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X09",
+        "src/tolerance_arena/worker.py",
+        'class SupervisorError(NativeQueryError):\n    """A worker process could not be reaped. Its slot is quarantined and never reused."""\n\n    def __init__(self, detail: str) -> None:\n        super().__init__("worker_unreapable", detail)',
+        'class SupervisorError(Exception):\n    """A worker process could not be reaped. Its slot is quarantined and never reused."""\n\n    def __init__(self, detail: str) -> None:\n        super().__init__(detail)\n        self.reason_code = "worker_unreapable"',
+        "a failed reap aborts a sweep "
+        "(test_verify_invariants.py::test_a_failed_reap_on_the_last_point_is_indeterminate_and_the_earlier_violation_stands)",
+        ("tests/test_verify_invariants.py", "tests/test_worker.py"),
+    ),
+    Mutant(
+        "X10",
+        "src/tolerance_arena/worker.py",
+        '        angle = _request_number("angle_deg", scenario.angle_deg, ANGLE_RANGE_DEG)',
+        "        angle = float(scenario.angle_deg)",
+        "an unvalidated angle reaches json encoding "
+        "(test_worker.py::test_measure_refuses_an_invalid_scenario_before_starting_a_process)",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X11",
+        "src/tolerance_arena/worker.py",
+        "            # OSError for both)\n            return\n",
+        "            # OSError for both)\n            continue\n",
+        "an orphaned worker spins instead of exiting "
+        "(test_worker.py::test_a_child_whose_parent_closes_the_pipe_exits_cleanly)",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X12",
+        "src/tolerance_arena/worker.py",
+        "        inner_solution=inner,\n",
+        "        inner_solution=False,\n",
+        "the parent drops the inclusion flag "
+        "(test_worker.py::test_the_inclusion_flag_crosses_the_pipe)",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X13",
+        "src/tolerance_arena/worker.py",
+        '        "inner_solution": measurement.inner_solution,',
+        '        "inner_solution": False,',
+        "the child drops the inclusion flag "
+        "(test_worker.py::test_the_child_handler_forwards_every_measurement_field)",
+        ("tests/test_worker.py",),
+    ),
+    Mutant(
+        "X14",
+        "src/tolerance_arena/verify.py",
+        "    if not math.isfinite(distance_mm):",
+        "    if False:",
+        "a NaN or infinite distance is classified "
+        "(test_verify_invariants.py::test_a_non_finite_distance_is_indeterminate_whatever_else_is_claimed)",
+        ("tests/test_verify_invariants.py",),
+    ),
+    Mutant(
+        "X15",
+        "src/tolerance_arena/verify.py",
+        "agrees = difference <= settings.oracle_tolerance_mm",
+        "agrees = difference <= 1e-3",
+        "the oracle tolerance is a hundred times too wide "
+        "(test_verify_invariants.py::test_a_kernel_off_by_delta_agrees_only_inside_the_oracle_tolerance)",
+        ("tests/test_verify_invariants.py",),
+    ),
+    Mutant(
+        "X16",
+        "src/tolerance_arena/verify.py",
+        "if (self.requirement_verdict, self.reason_codes) != expected:",
+        "if False:",
+        "an edited verdict validates "
+        "(test_verify_invariants.py::test_an_indeterminate_mismatch_edited_to_satisfied_fails_validation)",
+        ("tests/test_verify_invariants.py",),
+    ),
+    Mutant(
+        "X17",
+        "src/tolerance_arena/verify.py",
+        "        if self.campaign_conclusion != aggregate_conclusion(verdicts):  # raises when empty",
+        "        if False:",
+        "a sweep's conclusion can contradict its results "
+        "(test_verify_invariants.py::test_a_sweep_whose_summary_contradicts_its_results_is_refused)",
+        ("tests/test_verify_invariants.py",),
+    ),
+    Mutant(
+        "X18",
+        "src/tolerance_arena/verify.py",
+        "    if not isinstance(scenario, Scenario):",
+        "    if False:",
+        "evaluate accepts a dict as a scenario "
+        "(test_verify_invariants.py::test_evaluate_refuses_a_non_scenario)",
+        ("tests/test_verify_invariants.py",),
+    ),
+    Mutant(
+        "X19",
+        "src/tolerance_arena/verify.py",
+        'frozen=True, extra="forbid", revalidate_instances="always", strict=True',
+        'frozen=True, extra="forbid", strict=True',
+        "a model_construct scenario is not revalidated "
+        "(test_verify_invariants.py::test_a_scenario_built_around_validation_is_refused_by_evaluate)",
+        ("tests/test_verify_invariants.py",),
+    ),
+    Mutant(
+        "X20",
+        "src/tolerance_arena/verify.py",
+        "        if not self.scope_statement.startswith(SCOPE_PREFIX):",
+        "        if False:",
+        "a sweep may drop its sampled-grid scope statement "
+        "(test_verify_invariants.py::test_a_sweep_whose_summary_contradicts_its_results_is_refused)",
+        ("tests/test_verify_invariants.py",),
+    ),
+    Mutant(
+        "X21",
+        "src/tolerance_arena/kernel_types.py",
+        "        if type(count) is not int or count < 1:",
+        "        if False:",
+        "a measurement with no solution can be built "
+        "(test_kernel_types.py::test_an_illegal_measurement_cannot_be_constructed)",
+        ("tests/test_kernel_types.py",),
+    ),
+    Mutant(
+        "X22",
+        "src/tolerance_arena/cli.py",
+        "    except Exception as exc:  # noqa: BLE001 - reported, and the caller's outcome stays as it is",
+        "    except ZeroDivisionError as exc:  # noqa: BLE001 - reported, and the caller's outcome stays as it is",
+        "a failed close discards the verdict "
+        "(test_cli_worker.py::test_a_failed_close_keeps_the_printed_verdict_and_its_exit_code)",
+        ("tests/test_cli_worker.py",),
+    ),
+    Mutant(
+        "X23",
+        "src/tolerance_arena/cli.py",
+        "f\"native_error: {safe_text(result.native_error or 'none')}\",",
+        "f\"native_error: {result.native_error or 'none'}\",",
+        "an escape sequence in an error code reaches the terminal "
+        "(test_cli.py::test_text_output_replaces_escape_sequences_from_error_text)",
+        ("tests/test_cli.py",),
+    ),
+    Mutant(
+        "X24",
+        "src/tolerance_arena/doctor.py",
+        "        if not isinstance(outcome, Outcome):",
+        "        if False:",
+        "a check returning None escapes build_report "
+        "(test_doctor.py::test_a_check_that_returns_something_else_than_an_outcome_is_a_missing_capability)",
+        ("tests/test_doctor.py",),
+    ),
+    Mutant(
+        "X25",
+        "src/tolerance_arena/doctor.py",
+        "        if repeated:",
+        "        if False:",
+        "two checks may overwrite one measurement "
+        "(test_doctor.py::test_two_checks_measuring_the_same_key_are_refused)",
+        ("tests/test_doctor.py",),
+    ),
+    Mutant(
+        "X26",
+        "src/tolerance_arena/doctor.py",
+        "    if stats.peak_rss_kib is not None:",
+        "    if True:",
+        "a missing memory figure becomes a TypeError "
+        "(test_doctor.py::test_a_worker_that_has_not_reported_memory_adds_no_memory_measurement)",
+        ("tests/test_doctor.py",),
+    ),
+    Mutant(
+        "X27",
+        "src/tolerance_arena/fixture.py",
+        "        or not low <= value <= high\n",
+        "",
+        "the fixture builds solids outside its domain "
+        "(test_native.py::test_build_obstacle_refuses_an_offset_outside_the_domain)",
+        ("tests/test_native.py",),
+    ),
+    Mutant(
+        "AGX01",
+        "src/tolerance_arena/agents/gateway.py",
+        "                self._budget.check_time()\n",
+        "                pass\n",
+        "no deadline check between scenarios (test_agent_gateway::test_the_deadline_is_checked_before_each_scenario_and_measured_results_are_kept)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX02",
+        "src/tolerance_arena/agents/gateway.py",
+        '        return self._bounded(\n            {\n                "fixture"',
+        '        return dict(\n            {\n                "fixture"',
+        "describe_problem skips the size cap (test_every_tool_applies_the_size_cap)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX03",
+        "src/tolerance_arena/agents/gateway.py",
+        "            output = self._bounded(\n",
+        "            output = dict(\n",
+        "evaluate_scenarios skips the size cap (test_every_tool_applies_the_size_cap, test_a_batch_of_long_failures_is_refused_as_too_large)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX04",
+        "src/tolerance_arena/agents/gateway.py",
+        'return self._bounded({"evidence": evidence})',
+        'return dict({"evidence": evidence})',
+        "read_evidence skips the size cap (test_every_tool_applies_the_size_cap)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX05",
+        "src/tolerance_arena/agents/gateway.py",
+        "key for key, r in self._results.items() if r.minimum_distance_mm is not None",
+        "key for key, r in self._results.items()",
+        "a failed query is citable (test_a_failed_query_is_stored_and_readable_but_not_citable)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX06",
+        "src/tolerance_arena/agents/gateway.py",
+        '        if error is not None and error.startswith("fixture"):',
+        "        if False:",
+        "fixture text reaches the model (test_a_native_error_that_starts_with_fixture_is_replaced_by_its_code)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX07",
+        "src/tolerance_arena/agents/gateway.py",
+        "        with self._lock:\n            verdicts",
+        "        with self._work:\n            verdicts",
+        "outcome waits for a running batch (test_the_controller_reads_the_outcome_while_a_batch_is_in_flight)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX08",
+        "src/tolerance_arena/agents/budget.py",
+        "        for name, ceiling in _CEILING.items():\n            if getattr(self, name) > ceiling:",
+        "        for name, ceiling in _CEILING.items():\n            if False:",
+        "limits above the spec ceiling accepted (test_a_limit_may_be_lowered_to_the_ceiling_but_never_raised_above_it)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX09",
+        "src/tolerance_arena/agents/budget.py",
+        "    def _spend(self, resource: str, amount: int) -> None:\n        with self._lock:",
+        "    def _spend(self, resource: str, amount: int) -> None:\n        if True:",
+        "spend without the lock (test_a_read_that_is_slow_cannot_let_two_callers_take_the_last_credit)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX10",
+        "src/tolerance_arena/agents/analyst.py",
+        '    remaining = max(clock["limit"] - clock["used"], 0.001)',
+        '    remaining = clock["limit"]',
+        "deadline ignores time already used (test_the_deadline_counts_the_time_the_phase_already_used)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX11",
+        "src/tolerance_arena/agents/analyst.py",
+        "        if deadline.expired():",
+        "        if True:",
+        "a model TimeoutError reads as spent budget (test_a_timeout_raised_inside_the_model_is_a_provider_error_not_a_spent_budget)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX12",
+        "src/tolerance_arena/agents/analyst.py",
+        "        if _own_task_is_cancelling():",
+        "        if False:",
+        "outer cancel swallowed (test_cancelling_the_surrounding_task_sets_the_signal_and_propagates)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX13",
+        "src/tolerance_arena/agents/analyst.py",
+        "    if budget is not None and budget is not gateway.budget:",
+        "    if False:",
+        "foreign budget accepted (test_a_budget_that_is_not_the_gateways_is_refused)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX14",
+        "src/tolerance_arena/agents/analyst.py",
+        "    return None if asked else dict(_ZERO_USAGE)",
+        "    return dict(_ZERO_USAGE)",
+        "unreported usage recorded as zero (test_a_request_that_failed_without_usage_leaves_usage_unknown)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX15",
+        "src/tolerance_arena/agents/analyst.py",
+        '    if usage.get("totalTokens", 0) <= 0:\n        # The',
+        "    if False:\n        # The",
+        "completed without usage (test_an_answer_that_reported_no_usage_is_not_completed)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX16",
+        "src/tolerance_arena/agents/analyst.py",
+        "    except Exception as exc:  # the invocation is spent: say so instead of raising",
+        "    except ZeroDivisionError as exc:",
+        "agent build error escapes (test_a_failure_to_build_the_agent_is_a_provider_error_after_the_invocation_was_spent)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX17",
+        "src/tolerance_arena/agents/provider.py",
+        "request.content) > MAX_INPUT_BYTES",
+        "request.content) >= MAX_INPUT_BYTES",
+        "64 KiB boundary (test_a_body_of_exactly_64_kib_is_admitted_and_one_byte_more_is_refused)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX18",
+        "src/tolerance_arena/agents/provider.py",
+        "            request.headers.pop(name, None)",
+        "            pass",
+        "OpenAI org/project headers sent (test_the_openai_organisation_and_project_headers_never_reach_groq)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX19",
+        "src/tolerance_arena/agents/provider.py",
+        "MAX_OUTPUT_TOKENS = 2000",
+        "MAX_OUTPUT_TOKENS = 2_000_000",
+        "output cap 1000x (test_every_request_on_the_wire_carries_the_output_cap_and_the_low_temperature)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX20",
+        "src/tolerance_arena/agents/provider.py",
+        "        trust_env=False,",
+        "        trust_env=True,",
+        "client reads proxy env (test_the_http_client_ignores_the_environment_and_follows_no_redirects)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX21",
+        "src/tolerance_arena/agents/provider.py",
+        "    return bool(value) and value.isprintable() and value == value.strip()",
+        "    return bool(value)",
+        "header-injecting key accepted (test_settings_refuse_a_key_that_could_inject_a_header)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX22",
+        "src/tolerance_arena/agents/schemas.py",
+        "(?<!not )",
+        "",
+        "negation lookbehind removed (test_a_statement_that_a_pose_is_not_safe_stays_allowed)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX23",
+        "src/tolerance_arena/agents/schemas.py",
+        '    r"\\bquicker\\b",\n',
+        "",
+        "quicker unscreened (REQ_04_ROWS[quicker])",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX24",
+        "src/tolerance_arena/agents/schemas.py",
+        "    evidence_ids: Annotated[tuple[EvidenceId, ...], Field(max_length=8)]",
+        "    evidence_ids: Annotated[list[EvidenceId], Field(max_length=8)]",
+        "mutable cited ids (test_the_cited_ids_are_an_immutable_tuple_that_cannot_grow_after_validation)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AGX25",
+        "src/tolerance_arena/agents/record.py",
+        "    if isinstance(value, float) and not math.isfinite(value):\n        return repr(value)\n",
+        "",
+        "NaN kept in record (test_a_nan_in_a_model_tool_input_still_yields_a_json_record)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX26",
+        "src/tolerance_arena/agents/record.py",
+        "except Exception as exc:  # the paid run",
+        "except ZeroDivisionError as exc:  # the paid run",
+        "baseline failure loses the record (test_a_failing_baseline_leaves_the_recorded_run_intact)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "AGX27",
+        "scripts/analyst_live_run.py",
+        'handle = path.open("x", encoding="utf-8")',
+        'handle = path.open("w", encoding="utf-8")',
+        "the recording overwrites an existing file (tests/test_analyst_live_run.py)",
+        ("tests/test_analyst_live_run.py",),
+    ),
+    Mutant(
+        "AGX28",
+        "scripts/analyst_live_run.py",
+        "    os.environ.pop(_KEY_VARIABLE, None)\n",
+        "    pass\n",
+        "the CAD child inherits the provider key (tests/test_analyst_live_run.py)",
+        ("tests/test_analyst_live_run.py",),
+    ),
 ]
 
 
@@ -1430,9 +1868,9 @@ def cap_resources() -> None:
 
 
 def run_suite(
-    tree: Path, scope: tuple[str, ...] = ("tests",), python: Path | None = None
+    tree: Path, scope: tuple[str, ...], python: Path | None
 ) -> tuple[str, str, list[str], int | None]:
-    """Run ``scope`` (default: the whole suite) in ``tree``.
+    """Run the tests named by ``scope`` in ``tree``.
 
     Returns (outcome, summary, failing tests, passed count).
     """

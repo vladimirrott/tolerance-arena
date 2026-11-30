@@ -8,6 +8,7 @@ and every limit is checked here without a model, a network or the CAD kernel.
 from __future__ import annotations
 
 import threading
+import time
 
 import pytest
 
@@ -171,3 +172,61 @@ def test_concurrent_callers_cannot_overspend_a_limit():
         t.join(timeout=10)
     assert len(granted) == 10
     assert budget.snapshot()["evaluation_credits"]["used"] == 10
+
+
+_CEILING = {
+    "evaluation_credits": 500,
+    "model_requests": 4,
+    "tool_dispatches": 8,
+    "active_seconds": 120.0,
+    "agent_invocations": 1,
+    "max_batch": 8,
+}
+
+
+@pytest.mark.parametrize("field", sorted(_CEILING))
+def test_a_limit_may_be_lowered_to_the_ceiling_but_never_raised_above_it(field):
+    at_ceiling = BudgetLimits(**{field: _CEILING[field]})
+    assert getattr(at_ceiling, field) == _CEILING[field]
+    with pytest.raises(ValueError, match=field):
+        BudgetLimits(**{field: _CEILING[field] + 1})
+
+
+def test_the_limits_of_a_running_budget_cannot_be_replaced():
+    clock = FakeClock()
+    budget = Budget(clock=clock)
+    clock.now += 500.0
+    with pytest.raises(AttributeError):
+        budget.limits = BudgetLimits(evaluation_credits=10)  # type: ignore[misc]
+    with pytest.raises(BudgetExhausted):
+        budget.check_time()
+    assert budget.limits.evaluation_credits == 500
+
+
+def test_a_read_that_is_slow_cannot_let_two_callers_take_the_last_credit():
+    # A read that yields the CPU inside the critical section makes a missing lock overspend.
+    class SlowRead(dict):
+        def __getitem__(self, key):
+            value = super().__getitem__(key)
+            time.sleep(0.002)
+            return value
+
+    budget = Budget(BudgetLimits(evaluation_credits=10))
+    budget._used = SlowRead(budget._used)
+    granted: list[int] = []
+    gate = threading.Barrier(16)
+
+    def take() -> None:
+        gate.wait()
+        try:
+            budget.reserve_credits(1)
+        except BudgetExhausted:
+            return
+        granted.append(1)
+
+    threads = [threading.Thread(target=take) for _ in range(16)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=10)
+    assert len(granted) == 10
