@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "prompt-facts",
+      "description": "Add the current commit, branch, uncommitted-file count and gate floors to the prompt",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "bash scripts/hook-prompt-facts.sh"
+      },
+      "timeout": 1,
+      "enabled": true
+    }
+  ]
+}

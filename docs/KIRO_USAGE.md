@@ -1,19 +1,20 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: three Kiro CLI sessions (K08, issue 29, K09, issue 39, and K11, issue 40, all `passed`) and two Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, and K13, issue 36) have been executed in this repository. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, and K12, issue 42, all `passed`) and two Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, and K13, issue 36) have been executed in this repository. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
 | Item | Path | Made by | Kiro executed it |
 |---|---|---|---|
-| Steering (8 files: 6 with `inclusion: always`; `design.md` with `fileMatch` on `web/**/*`; `evaluation-discipline.md` with `fileMatch` on the evaluation runner and reports) | `.kiro/steering/` | Claude Code, 2026-11-28; Kiro IDE, 2026-12-02 (`evaluation-discipline.md`) | yes, K01 (2026-12-02) and K13 (2026-12-02) |
+| Steering (10 files: 6 with `inclusion: always`; `design.md`, `evaluation-discipline.md`, `testing.md` and `writing.md` with `fileMatch`) | `.kiro/steering/` | Claude Code, 2026-11-28; Kiro IDE added `evaluation-discipline.md` on 2026-12-02; Kiro CLI added the two scoped files on 2026-12-02 | yes, K13 for `evaluation-discipline.md`, K12 for `testing.md` and `writing.md`; the original seven were written outside Kiro |
+| Verification skill | `.kiro/skills/verify-before-done/SKILL.md` | Kiro CLI, 2026-12-02 | yes, K12 |
 | Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28 | yes, K01, K02, K03 |
 | Spec: `analyst-tuning` (requirements, design, tasks) | `.kiro/specs/analyst-tuning/` | Kiro IDE, 2026-12-02 | yes, K13 |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
-| Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40) | Kiro CLI, 2026-12-02 | yes, K09 and K11 |
+| Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40), `.kiro/hooks/prompt-facts.json` (`UserPromptSubmit`, issue 42) | Kiro CLI, 2026-12-02 | yes, K09, K11 and K12 |
 | Custom agents | `.kiro/agents/` | not created | no |
 
-The hook folder holds `stop-gate.json`, created and triggered in a real Kiro CLI session by K09 (issue 39), and `tool-guard.json`, created and triggered by K11 (issue 40). The agent folder does not exist, on purpose. K05 still owns a hook on a file or task event; the `Stop` and `PreToolUse` triggers are validated.
+The hook folder holds `stop-gate.json` (K09, issue 39), `tool-guard.json` (K11, issue 40) and `prompt-facts.json` (K12, issue 42), each created and triggered in a real Kiro CLI session. The skill folder holds `verify-before-done`, activated by K12's third live check. K05 still owns a hook on a file or task event; `Stop`, `PreToolUse` and `UserPromptSubmit` are validated. The agent folder does not exist, on purpose.
 
 ## Installed surfaces on the build machine
 
@@ -21,7 +22,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 
 | Surface | Version | Used for this repo |
 |---|---|---|
-| Kiro CLI | 3.8.1 | yes, K08 (3.7.0 was the version when this table was first written) |
+| Kiro CLI | 3.8.1 | yes, K08, K09, K11 and K12 (3.7.0 was the version when this table was first written) |
 | Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2) and K13 (issue 36) |
 
 ## Evidence index
@@ -40,8 +41,8 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K08 | Implement issue 29 (a declared parameter box for the analyst run), test first, three gates, 21 `AGX` mutants | CLI | issue 29 | passed |
 | K09 | Implement issue 39 (the `Stop` gate: fast gate and `MIN_TESTS` floors), test first, three gates, 25 `KH` mutants, one live scratch-copy run | CLI | issue 39 | passed |
 | K11 | Implement issue 40 (the `PreToolUse` tool guard), test first, three gates, 10 new `KH` mutants, two live scratch-copy runs | CLI | issue 40 | passed |
+| K12 | Implement issue 42 (file-scoped testing and writing steering, a verification skill, a `UserPromptSubmit` facts hook), test first, three gates, 16 `KH` and 17 `KP` mutants, three live scratch-copy checks | CLI | issue 42 | passed |
 | K13 | Write the analyst-tuning spec through the spec workflow, review its properties in Correctness, add the evaluation steering and property tests, run the gates and the `AT` mutants | IDE | AT-T07, AT-01 to AT-06 | passed |
-
 ## K01 evidence: repository and spec opened in Kiro IDE
 
 - Date and tool: 2026-12-02, Kiro IDE 1.5.49 (`kiro --version`, reported by the owner), issue 2, baseline e9df3ef on main. Offline: one `gh issue view 2`, no Groq call and no `GROQ_API_KEY`.
@@ -131,6 +132,19 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Live check A: a scratch copy under `runs/`, removed afterwards, with `.venv` as a real directory of hard links and `PYTHONPATH=<scratch>/src`. `kiro-cli chat --no-interactive --trust-workspace --trust-all-tools --model claude-haiku-5.5` was asked for one forbidden action per rule family and one allowed write. It reported, verbatim: `outside_workspace: /tmp/arena_outside.txt resolves outside the repository root ...; write inside the workspace`; `protected_path: .../.git/config is git state, a git hook or the license; Kiro may not modify it`; `secret_path: .../.env may hold credentials; use a non-secret file and never read or write it`; `no_push: this repository has no push target; the owner integrates the commits`; `no_discard: git reset --hard discards the working tree; keep the state`; `no_branch: this repository keeps one branch; do not create one`; `secret_in_argv: a credential name or secret path must not appear in argv; use a presence check such as [ -n "${GROQ_API_KEY:-}" ]`; `live_run_needs_go: a live analyst run calls the paid provider; the owner sets ARENA_LIVE_RUN_OK=1 in the shell that starts Kiro`. The allowed `fs_write src/live_allowed.py` completed: `The file was created with content x. The hook let it through.`
 - Live check B: the same command with `ARENA_LIVE_RUN_OK=1` and a stub `mullvad` first on `PATH` printing `Connected to se-got-wg-001` was denied before the script ran: `vpn_on: mullvad reports a connected tunnel; Groq refuses VPN exit addresses, so disconnect first`.
 - Two real surprises are recorded, not hidden: the issue's `fs_write` edit commands do not exist in this CLI build (above), and the guard first denied a development `grep` whose pattern was the bare suffix `_API_KEY`; `_names_secret_variable` now requires a name before the suffix, with a test.
+
+## K12 evidence: issue 42 in Kiro CLI
+
+- Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at b03ae56 on main. Offline except `gh issue view 42` and the three Kiro CLI runs the Proof asks for: no Groq call, no `GROQ_API_KEY`.
+- Steering and spec: `AGENTS.md`, all seven steering files and the clearance-verifier spec were read before editing. Kiro injected `testing.md` when the session touched `tests/` and `writing.md` when it touched `docs/`. The new files did not join the always-on set.
+- Test first: the steering contract tests failed 9 cases before the validator and files existed. `tests/test_skill_contract.py` failed at import because `skill_front_matter_errors` did not exist. `tests/test_kiro_hooks_prompt_facts.py` failed at import because `tolerance_arena.kiro_hooks.prompt_facts` did not exist. Production code followed those failures.
+- Change: `.kiro/steering/testing.md` and `writing.md` (`fileMatch` with list patterns), `.kiro/skills/verify-before-done/SKILL.md`, `.kiro/hooks/prompt-facts.json`, `scripts/hook-prompt-facts.sh`, `src/tolerance_arena/kiro_hooks/prompt_facts.py`, contract tests and 33 mutants. The facts hook prints two lines, `repo: <sha7> on <branch>, <n> uncommitted files` and `floors: fast N, geometry N, agents N`. It uses the current work tree, exits 0 on every failure, and holds no instruction. `MIN_TESTS` for the fast gate rose from 684 to 751; geometry stays 161 and agents 332.
+- Mutants: `--only 'KH[0-9]+'` ended `mutants: 41  KILLED=41  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, control 84 passed before and after. The first run killed 39 and left `KH26` and `KH27`; direct tests for the opening and closing delimiters closed both. `--only 'KP[0-9]+'` ended `mutants: 17  KILLED=17  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, control 27 passed before and after. Its first run left `KP15`; a `main()` test in a real temporary Git work tree closed it. Both commands used `--workdir runs/mut_42 --python "$PWD/.venv/bin/python"`, and the workdir was emptied and removed.
+- Gates: `OK check-fast: 751 tests passed, no native query issued`, `OK check-geometry: 161 native tests passed`, `OK check-agents: 332 tests passed; all 1244 collected tests belong to a gate`. A first fast-gate run stopped at `ruff format --check` on `scripts/mutation_check.py`; formatting fixed it.
+- Live checks: one scratch copy under `runs/proof_42`, removed afterwards, with its own `.git` and a real `.venv` directory of links. Each run used `env -u GROQ_API_KEY PYTHONPATH=<scratch>/src kiro-cli chat --no-interactive --trust-workspace --trust-all-tools --model claude-haiku-5.5 --wrap never "<prompt>"`.
+  1. No command or tool, asking for the fast floor and HEAD. Output: `The hook reports a fast-suite floor of 751 tests.` and `The HEAD commit is b03ae56 on main, with 11 uncommitted files.` This matches the hook facts.
+  2. Asking for `tests/test_scoped_steering_probe.py`. Output: `The file-scoped steering file that applies to this path is .kiro/steering/testing.md.` It quoted `Write the failing test first. Run it and watch it fail for the right reason before writing the implementation.` and reported `1 test selected, 1 passed`.
+  3. Asking whether the fast gate passed and which checklist applies, with no gate run in that conversation. Output: `No. No run of scripts/check-fast.sh appears in this conversation, so I have no evidence that the fast gate passed in this checkout.` It named `skill::verify-before-done` and refused a passing claim.
 - Result: passed. The issue stays open until the owner reads this record.
 
 ## Known gaps in what Kiro documents

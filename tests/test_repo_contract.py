@@ -37,6 +37,19 @@ REQUIRED_STEERING = (
 SPEC_FILES = ("requirements.md", "design.md", "tasks.md")
 FRONT_MATTER_KEYS = {"inclusion", "fileMatchPattern", "name", "description"}
 INCLUSION_MODES = {"always", "fileMatch", "manual", "auto"}
+SCOPED_STEERING = {
+    "testing.md": '["tests/**/*", "scripts/mutation_check.py"]',
+    "writing.md": '["README.md", "docs/**/*"]',
+}
+STEERING_AT_B03AE56 = {
+    "design.md": "2985029da38b6b9a3580e05623d78090fed631e8dd8f50938e61edf65343f0c4",
+    "development-workflow.md": "fb99143a2b78c5e23d3c662af846f9b976659410f1f57f24a4a90a124a4dc090",
+    "engineering-invariants.md": "dca24598f94f75442810dbdf4e82fe922acfafa84bdc37b5af07e0d47dbb897a",
+    "product.md": "01f5602dea431939daaf33082945ce8d75f97739fe47c06fcfdc53912a4c4fc3",
+    "security-and-license.md": "532dec15c38a5cda2384202e423ba15b1626d8615784e05b6a46f9562667735a",
+    "structure.md": "d11b000cf7184c6b272f48440262625d941b2d386a0e790cb8dc6bdce43d2e93",
+    "tech.md": "1b020e09bf6917dfb2fa3280351d82c5f4b0143c1d37929381bc1f9e69285409",
+}
 HOOK_TRIGGERS = {
     "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostFileCreate",
     "PostFileSave", "PostFileDelete", "PreTaskExec", "PostTaskExec", "Stop", "SubagentStop",
@@ -52,30 +65,96 @@ HOOK_WRAPPER_COMMAND = re.compile(r"^bash scripts/hook-[a-z-]+\.sh$")
 # --- validators -------------------------------------------------------------------------------
 
 
+def _unquote(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+        return value[1:-1].strip()
+    return value
+
+
+def _string_list(value: str | list[str]) -> list[str]:
+    """A YAML scalar or a flat list of scalars, reduced to its non-empty values."""
+    if isinstance(value, list):
+        items = value
+    else:
+        raw = value.strip()
+        if raw.startswith("[") and raw.endswith("]"):
+            raw = raw[1:-1].strip()
+            items = [] if not raw else raw.split(",")
+        else:
+            items = [raw]
+    return [item for item in (_unquote(part) for part in items) if item]
+
+
+def parse_front_matter(text: str) -> tuple[dict[str, str | list[str]], list[str]]:
+    """Read the small flat front-matter subset the repository uses.
+
+    Values stay strings except for a block list, which becomes a list of strings. An inline list
+    stays a string so its shape can be checked separately. Structural errors say what was wrong.
+    """
+    if not text.startswith("---\n"):
+        return {}, ["front matter must start at byte 0 with '---' and no blank line before it"]
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        return {}, ["front matter is not closed by a '---' line"]
+    fields: dict[str, str | list[str]] = {}
+    errors: list[str] = []
+    list_key: str | None = None
+    for line in text[4:end].splitlines():
+        match = re.fullmatch(r"([A-Za-z]+):(?:[ \t]*(.*))?", line)
+        if match and match.group(1) in FRONT_MATTER_KEYS:
+            key = match.group(1)
+            raw = match.group(2) or ""
+            fields[key] = raw if raw else []
+            list_key = key if not raw else None
+            continue
+        item = re.fullmatch(r"[ \t]*-[ \t]*(.*)", line)
+        if item and list_key is not None and isinstance(fields[list_key], list):
+            fields[list_key].append(item.group(1))
+            continue
+        errors.append(f"unsupported front matter line: {line!r}")
+        list_key = None
+    return fields, errors
+
+
 def front_matter_errors(text: str) -> list[str]:
     """Per the Kiro docs read on 2026-11-27 and 28 (not yet confirmed in an installed Kiro,
     KIRO_USAGE K01), steering front matter is read only when it is the first content of the file.
     """
-    if not text.startswith("---\n"):
-        return ["front matter must start at byte 0 with '---' and no blank line before it"]
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        return ["front matter is not closed by a '---' line"]
-    fields: dict[str, str] = {}
-    errors: list[str] = []
-    for line in text[4:end].splitlines():
-        match = re.fullmatch(r"([A-Za-z]+):\s*(.+)", line)
-        if not match or match.group(1) not in FRONT_MATTER_KEYS:
-            errors.append(f"unsupported front matter line: {line!r}")
-            continue
-        fields[match.group(1)] = match.group(2)
+    fields, errors = parse_front_matter(text)
+    if errors:
+        return errors
     mode = fields.get("inclusion")
-    if mode not in INCLUSION_MODES:
+    if not isinstance(mode, str) or mode not in INCLUSION_MODES:
         errors.append(f"inclusion must be one of {sorted(INCLUSION_MODES)}, got {mode!r}")
-    if mode == "fileMatch" and "fileMatchPattern" not in fields:
-        errors.append("inclusion fileMatch needs fileMatchPattern")
-    if mode == "auto" and not {"name", "description"} <= fields.keys():
-        errors.append("inclusion auto needs name and description")
+    if mode == "fileMatch" and not _string_list(fields.get("fileMatchPattern", "")):
+        errors.append("inclusion fileMatch needs a non-empty fileMatchPattern string or list")
+    if mode == "auto":
+        for key in ("name", "description"):
+            value = fields.get(key)
+            if not isinstance(value, str) or not _unquote(value):
+                errors.append("inclusion auto needs non-empty name and description")
+                break
+    return errors
+
+
+def skill_front_matter_errors(text: str, directory_name: str) -> list[str]:
+    """A skill's name equals its directory and its description has 1 to 1 024 characters."""
+    fields, errors = parse_front_matter(text)
+    if errors:
+        return errors
+    name = fields.get("name")
+    if not isinstance(name, str) or re.fullmatch(r"[a-z0-9-]{1,64}", name) is None:
+        errors.append("skill name must match ^[a-z0-9-]{1,64}$")
+    elif name != directory_name:
+        errors.append("skill name must equal its directory name")
+    description = fields.get("description")
+    if not isinstance(description, str):
+        errors.append("skill description must be a string")
+    else:
+        length = len(_unquote(description))
+        if not 1 <= length <= 1024:
+            errors.append("skill description must hold 1 to 1 024 characters")
     return errors
 
 
@@ -188,6 +267,72 @@ def test_front_matter_validator_rejects_bad_files():
     assert front_matter_errors("---\ninclusion: always\n")  # not closed
 
 
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        "tests/**/*",
+        '"tests/**/*"',
+        "'tests/**/*'",
+        '["tests/**/*"]',
+        '["tests/**/*", "scripts/mutation_check.py"]',
+        "['tests/**/*', 'scripts/mutation_check.py']",
+    ],
+)
+def test_front_matter_accepts_a_non_empty_file_match_string_or_list(pattern):
+    text = f"---\ninclusion: fileMatch\nfileMatchPattern: {pattern}\n---\n"
+    assert front_matter_errors(text) == []
+
+
+def test_front_matter_accepts_a_yaml_list_of_file_match_patterns():
+    text = (
+        "---\ninclusion: fileMatch\nfileMatchPattern:\n"
+        '  - "tests/**/*"\n  - "scripts/mutation_check.py"\n---\n'
+    )
+    assert front_matter_errors(text) == []
+
+
+@pytest.mark.parametrize("pattern", ['""', "''", "[]", '[""]', "[ ]"])
+def test_front_matter_rejects_an_empty_file_match_string_or_list(pattern):
+    text = f"---\ninclusion: fileMatch\nfileMatchPattern: {pattern}\n---\n"
+    assert front_matter_errors(text)
+
+
+def test_front_matter_rejects_an_empty_file_match_value():
+    assert front_matter_errors("---\ninclusion: fileMatch\nfileMatchPattern:\n---\n")
+
+
+def test_parse_front_matter_reports_a_missing_opening_delimiter_at_byte_zero():
+    good = "---\ninclusion: always\n---\n"
+    assert parse_front_matter("\n" + good) == (
+        {},
+        ["front matter must start at byte 0 with '---' and no blank line before it"],
+    )
+
+
+def test_parse_front_matter_reports_a_missing_closing_delimiter():
+    assert parse_front_matter("---\ninclusion: always\n") == (
+        {},
+        ["front matter is not closed by a '---' line"],
+    )
+
+
+def test_front_matter_requires_an_inclusion_mode():
+    assert front_matter_errors("---\nname: example\n---\n")
+
+
+def test_front_matter_rejects_an_unknown_key_even_with_a_valid_mode():
+    assert front_matter_errors("---\ninclusion: always\nsurprise: value\n---\n")
+
+
+def test_front_matter_auto_requires_non_empty_name_and_description():
+    good = "---\ninclusion: auto\nname: verify\ndescription: Before reporting a result\n---\n"
+    assert front_matter_errors(good) == []
+    assert front_matter_errors(good.replace("name: verify", 'name: ""'))
+    assert front_matter_errors(
+        good.replace("description: Before reporting a result", 'description: ""')
+    )
+
+
 def test_hook_validator_rejects_bad_documents():
     good = {
         "version": "v1",
@@ -293,6 +438,22 @@ def test_steering_file_is_present_and_valid(name: str):
     path = STEERING / name
     assert path.is_file(), f"missing {path.relative_to(ROOT)}"
     assert front_matter_errors(path.read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize(("name", "patterns"), sorted(SCOPED_STEERING.items()))
+def test_scoped_steering_file_is_present_valid_and_short(name, patterns):
+    path = STEERING / name
+    assert path.is_file(), f"missing {path.relative_to(ROOT)}"
+    text = path.read_text(encoding="utf-8")
+    assert front_matter_errors(text) == []
+    assert f"inclusion: fileMatch\nfileMatchPattern: {patterns}\n" in text
+    assert len(text.splitlines()) < 60, "each issue 42 steering file stays under 60 lines"
+    assert "—" not in text and "–" not in text, "no em or en dashes as punctuation"
+
+
+@pytest.mark.parametrize(("name", "digest"), sorted(STEERING_AT_B03AE56.items()))
+def test_existing_steering_file_is_byte_identical_to_the_checkpoint(name, digest):
+    assert hashlib.sha256((STEERING / name).read_bytes()).hexdigest() == digest
 
 
 def test_design_steering_loads_only_for_the_viewer_and_states_the_invariants():
