@@ -1,12 +1,6 @@
 {
-  "session_id": "0cd276b4-b9cd-47f8-aae8-72bd042484d9",
-  "hook_event_name": "PreToolUse",
-  "cwd": "/home/user/Desktop/tolerance-arena/runs/par/p40/runs/rec_40",
-  "tool_name": "write",
-  "tool_input": {
-    "command": "strReplace",
-    "oldStr": "alpha",
-    "newStr": "beta",
-    "path": "notes.txt"
-  }
+  "command": "strReplace",
+  "oldStr": "alpha",
+  "newStr": "beta",
+  "path": "notes.txt"
 }

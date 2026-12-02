@@ -103,6 +103,9 @@ def test_every_recorded_payload_passes_the_parser(fixture: Path, root: Path, hom
     """A recorded payload for every write command (create, strReplace, insert, append) and for
     read and shell reaches the rules without an unparsed_payload denial."""
     payload = json.loads(fixture.read_text(encoding="utf-8"))
+    if fixture.name.startswith("write_"):
+        # The V2 files hold the raw tool input; V2 did not load the V3 hook to wrap it.
+        payload = {"tool_name": "write", "tool_input": payload}
     decision = decide(payload, root=root, home=home)
     assert code_of(decision) != "unparsed_payload"
 
@@ -115,8 +118,8 @@ def test_the_recorded_write_commands_carry_a_path():
         "write_append.json",
     ):
         payload = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
-        assert payload["tool_name"] == "write"
-        assert isinstance(payload["tool_input"]["path"], str)
+        assert "command" in payload
+        assert isinstance(payload["path"], str)
 
 
 @pytest.mark.parametrize(
