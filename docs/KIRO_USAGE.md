@@ -45,7 +45,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K12 | Implement issue 42 (file-scoped testing and writing steering, a verification skill, a `UserPromptSubmit` facts hook), test first, three gates, 16 `KF` and 17 `KP` mutants, three live scratch-copy checks | CLI | issue 42 | passed |
 | K13 | Write the analyst-tuning spec through the spec workflow, review its properties in Correctness, add the evaluation steering and property tests, run the gates and the `AT` mutants | IDE | AT-T07, AT-01 to AT-06 | passed |
 | K14 | Implement issue 7 in the IDE: the `typed-verifier` spec, versioned models, canonical hashes, unit normalization, `fixture`, `validate-spec`, `verify --spec`, three gates, 97 `TV` mutants | IDE | issue 7, TV-01 to TV-08 | passed |
-| K15 | Extend the clearance-verifier spec to the worker, doctor and analyst: CV-11 to CV-13, properties 9 to 14, their property tests, the gates and 11 `SP` mutants | IDE | CV-T13 to CV-T15, CV-11 to CV-13 | passed |
+| K15 | Extend the clearance-verifier spec to the worker, doctor and analyst: CV-11 to CV-13, properties 9 to 14, their property tests, the gates and 11 `SP` mutants | IDE | CV-T12 to CV-T15, CV-11 to CV-13 | passed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
 
@@ -180,7 +180,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 ## K15 evidence: clearance-verifier extended to the worker, doctor and analyst
 
 - Date and tool: 2026-12-02, Kiro IDE 1.5.49, model amazon-ergo, issue 27, baseline ba60ad5 on main. Offline except one `gh issue view 27`; no Groq call and no `GROQ_API_KEY`.
-- Steering and spec: read `AGENTS.md`, all eight `.kiro/steering/*.md` files and the three files of `.kiro/specs/clearance-verifier/`. Wrote requirements CV-11 to CV-13, design properties 9 to 14, and tasks CV-T13 to CV-T15 through the IDE spec workflow. No feature code changed.
+- Steering and spec: read `AGENTS.md`, all eight `.kiro/steering/*.md` files and the three files of `.kiro/specs/clearance-verifier/`. Wrote requirements CV-11 to CV-13, design properties 9 to 14, and tasks CV-T12 to CV-T15 through the IDE spec workflow. No feature code changed.
 - Correctness review: `kept 1, 5; rewrote 2 (supervisor-detected failures, not honest error replies), 3 (stored but not citable, not absent), 4 (used counts unchanged after BudgetExhausted, elapsed time is not a charge); dropped none; added 11 (doctor fails closed)`. The literal probes that failed were:
   - worker: `call 1 NativeQueryError kernel_not_done pid 1940091 generation 1`; `call 2 NativeQueryError kernel_not_done pid 1940091 generation 1`. An honest error reply keeps the worker, so "any worker failure" was too wide.
   - gateway: `failed row {'index': 0, 'status': 'evaluated', 'result_id': 'res-92f81ab7499b7c0b', 'angle_deg': 45.0, 'offset_mm': 0.0, 'verdict': 'indeterminate', 'reason_codes': ['kernel_query_failed'], 'gap_mm': None, 'minimum_clearance_mm': 1.5, 'native_error': 'worker_crashed', 'cache_hit': False}`; `evidence_ids []`. The gateway returns the failed row, but it is not citable.
@@ -202,3 +202,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - No secrets and no raw private transcripts.
 - A failure that really happened gets logged here like a success.
 - The chronological record, including work by other tools, is `docs/development-log.md`.
+
+## Integration note: issues 6 and 27 on main
+
+Issues 7 and 27 both numbered a task `CV-T11` in `.kiro/specs/clearance-verifier/tasks.md`. The typed-verifier task keeps `CV-T11`; the issue 27 tasks are `CV-T12` to `CV-T15` on main. The 6 `IH` and 11 `SP` mutants ran together on the merged tree: `mutants: 17  KILLED=17  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`.

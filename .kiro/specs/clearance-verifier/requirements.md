@@ -153,4 +153,4 @@ Non-goals of the B0 checkpoint: generic assembly import, STEP or GLB export, gen
 
 ## Worker, doctor and analyst in this spec
 
-The supervised CAD worker, `arena doctor` and the failure analyst were built after checkpoint B0. Issue #27 brought them into this spec as CV-11 to CV-13, with design properties 9 to 14 and tasks CV-T13 to CV-T15. The implementation did not change. `docs/progress.md` records their behaviour and measurements.
+The supervised CAD worker, `arena doctor` and the failure analyst were built after checkpoint B0. Issue #27 brought them into this spec as CV-11 to CV-13, with design properties 9 to 14 and tasks CV-T12 to CV-T15. The implementation did not change. `docs/progress.md` records their behaviour and measurements.

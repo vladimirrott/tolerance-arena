@@ -128,4 +128,4 @@ Reviewed in Kiro IDE 1.5.49 on 2026-12-02 (issue 27); see `docs/KIRO_USAGE.md` r
 
 ## Worker, doctor and analyst
 
-The supervised CAD worker (`worker.py`), `arena doctor` (`doctor.py`) and the failure analyst (`agents/`) are implemented and tested. Issue #27 brought them into this design as CV-11 to CV-13 and properties 9 to 14, with tasks CV-T13 to CV-T15. No feature code changed.
+The supervised CAD worker (`worker.py`), `arena doctor` (`doctor.py`) and the failure analyst (`agents/`) are implemented and tested. Issue #27 brought them into this design as CV-11 to CV-13 and properties 9 to 14, with tasks CV-T12 to CV-T15. No feature code changed.
