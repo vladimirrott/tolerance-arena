@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import re
 import threading
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from types import MappingProxyType
@@ -26,7 +26,7 @@ from strands.types.exceptions import StructuredOutputException
 
 from tolerance_arena.agents.budget import Budget, BudgetExhausted
 from tolerance_arena.agents.factory import build_role_agent
-from tolerance_arena.agents.gateway import Gateway
+from tolerance_arena.agents.gateway import Gateway, ParameterBox
 from tolerance_arena.agents.provider import (
     MAX_OUTPUT_TOKENS,
     AdmissionDenied,
@@ -35,7 +35,14 @@ from tolerance_arena.agents.provider import (
     groq_model,
     read_groq_settings,
 )
-from tolerance_arena.agents.schemas import FailureAnalysis, UnsupportedClaim, validate_analysis
+from tolerance_arena.agents.schemas import (
+    FailureAnalysis,
+    GapAtPose,
+    HarnessSummary,
+    TerminalAnalysis,
+    UnsupportedClaim,
+    validate_analysis,
+)
 from tolerance_arena.agents.tools import build_domain_tools
 from tolerance_arena.verify import Conclusion
 
@@ -269,6 +276,52 @@ def _known_usage(usage: Mapping[str, int] | None, *, asked: bool) -> dict[str, i
     if usage is not None and usage.get("totalTokens", 0) > 0:
         return dict(usage)
     return None if asked else dict(_ZERO_USAGE)
+
+
+def harness_summary(measured: Sequence[Mapping[str, Any]], box: ParameterBox) -> HarnessSummary:
+    """The terminal analysis written by code from stored results (AT-03).
+
+    Only rows with a measured gap count. A repeated pose counts once, and no model text enters.
+    ``smallest_gap`` is ``None`` when no query completed.
+    """
+    completed = [row for row in measured if row.get("gap_mm") is not None]
+    smallest = (
+        min(completed, key=lambda row: (row["gap_mm"], row["result_id"])) if completed else None
+    )
+    return HarnessSummary(
+        poses_measured=len({(row["angle_deg"], row["offset_mm"]) for row in completed}),
+        smallest_gap=(
+            None
+            if smallest is None
+            else GapAtPose(
+                result_id=smallest["result_id"],
+                angle_deg=smallest["angle_deg"],
+                offset_mm=smallest["offset_mm"],
+                gap_mm=smallest["gap_mm"],
+            )
+        ),
+        violated_result_ids=tuple(
+            sorted(row["result_id"] for row in completed if row["verdict"] == "violated")
+        ),
+        parameter_box=box.as_json(),
+    )
+
+
+def terminal_analysis(
+    run: AnalysisRun, measured: Sequence[Mapping[str, Any]], box: ParameterBox
+) -> TerminalAnalysis:
+    """Who wrote the run's terminal analysis, and the summary when code wrote it (AT-03).
+
+    A model answer is the model's. Otherwise a run with at least one completed evaluation gets a
+    summary computed from the stored results. A run that measured nothing gets neither, and its
+    status stays whatever it was: nothing measured is never a pass.
+    """
+    if run.analysis is not None:
+        return TerminalAnalysis(analysis_source="model")
+    summary = harness_summary(measured, box)
+    if summary.poses_measured == 0:
+        return TerminalAnalysis()
+    return TerminalAnalysis(analysis_source="harness", harness_summary=summary)
 
 
 _PROVIDER_MESSAGE_LIMIT = 300

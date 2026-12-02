@@ -32,6 +32,10 @@ from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
 
 MAX_RESULT_BYTES = 16 * 1024
 MAX_EVIDENCE_IDS = 8
+LAST_REQUEST_INSTRUCTION = (
+    "One model request remains after this tool result. Make your next reply the final answer "
+    "through the structured output tool, and do not call another tool."
+)
 
 
 def compact_json(payload: object) -> str:
@@ -210,6 +214,21 @@ class Gateway:
         return payload
 
     @staticmethod
+    def _with_last_request_notice(
+        payload: dict[str, Any], budget: Mapping[str, Mapping[str, float]]
+    ) -> dict[str, Any]:
+        """Add the notice only to the tool result built with one model request left.
+
+        The current request is already charged when a tool runs, so one request left means the
+        next reply is the last one the run can send. Earlier results carry neither key.
+        """
+        remaining = budget["model_requests"]["limit"] - budget["model_requests"]["used"]
+        if remaining == 1:
+            payload["requests_remaining"] = 1
+            payload["instruction"] = LAST_REQUEST_INSTRUCTION
+        return payload
+
+    @staticmethod
     def _exact_keys(raw: object, keys: frozenset[str], tool: str) -> dict[str, Any]:
         if type(raw) is not dict:
             raise ToolRejected("invalid_request", f"{tool} takes a JSON object")
@@ -227,28 +246,32 @@ class Gateway:
     def describe_problem(self, raw: object) -> dict[str, Any]:
         self._charge_dispatch()
         self._exact_keys(raw, frozenset(), "describe_problem")
+        snapshot = self._budget.snapshot()
         return self._bounded(
-            {
-                "fixture": "rotating_pin_v1",
-                "units": {"angle": "degrees", "length": "millimetres"},
-                "parameters": {
-                    "angle_deg": {
-                        "range": list(self._box.angle_deg),
-                        "meaning": "arm angle of the pin",
+            self._with_last_request_notice(
+                {
+                    "fixture": "rotating_pin_v1",
+                    "units": {"angle": "degrees", "length": "millimetres"},
+                    "parameters": {
+                        "angle_deg": {
+                            "range": list(self._box.angle_deg),
+                            "meaning": "arm angle of the pin",
+                        },
+                        "offset_mm": {
+                            "range": list(self._box.offset_mm),
+                            "meaning": "radial shift of the obstacle from its nominal position",
+                        },
                     },
-                    "offset_mm": {
-                        "range": list(self._box.offset_mm),
-                        "meaning": "radial shift of the obstacle from its nominal position",
+                    "requirement": {
+                        "minimum_clearance_mm": v.MINIMUM_CLEARANCE_MM,
+                        "checked_pair": list(v.CHECKED_PAIR),
+                        "meaning": "surface-to-surface gap, in millimetres, at least this large",
                     },
+                    "supported_search_methods": [],
+                    "budget": snapshot,
                 },
-                "requirement": {
-                    "minimum_clearance_mm": v.MINIMUM_CLEARANCE_MM,
-                    "checked_pair": list(v.CHECKED_PAIR),
-                    "meaning": "surface-to-surface gap, in millimetres, at least this large",
-                },
-                "supported_search_methods": [],
-                "budget": self._budget.snapshot(),
-            }
+                snapshot,
+            )
         )
 
     # --- evaluate_scenarios -------------------------------------------------------------------
@@ -276,12 +299,16 @@ class Gateway:
             except BudgetExhausted as exc:
                 raise ToolRejected("budget_exhausted", f"{exc.resource} exhausted") from exc
             results = self._measure_batch(batch)
+            snapshot = self._budget.snapshot()
             output = self._bounded(
-                {
-                    "results": results,
-                    "coverage": coverage_summary(self.measured(), self._box),
-                    "budget": self._budget.snapshot(),
-                }
+                self._with_last_request_notice(
+                    {
+                        "results": results,
+                        "coverage": coverage_summary(self.measured(), self._box),
+                        "budget": snapshot,
+                    },
+                    snapshot,
+                )
             )
             if request_id is not None:
                 self._deliveries[request_id] = (digest, copy.deepcopy(output))
@@ -379,7 +406,8 @@ class Gateway:
         if any(type(i) is not str for i in ids):
             raise ToolRejected("invalid_request", "every id must be a string")
         evidence = [self._evidence(i) for i in ids]
-        return self._bounded({"evidence": evidence})
+        snapshot = self._budget.snapshot()
+        return self._bounded(self._with_last_request_notice({"evidence": evidence}, snapshot))
 
     def _evidence(self, key: str) -> dict[str, Any]:
         with self._lock:

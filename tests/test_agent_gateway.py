@@ -1067,3 +1067,36 @@ def test_property_a_failed_query_is_stored_but_never_citable(angle, offset, fail
     with pytest.raises(UnsupportedClaim) as caught:
         validate_analysis(analysis, gateway.evidence_ids())
     assert caught.value.code == "unknown_evidence_id"
+
+
+# --- the last-request notice (issue 31) --------------------------------------------------------
+
+
+def test_the_tool_result_with_one_model_request_left_carries_the_final_answer_notice():
+    gateway, budget, _ = make()
+    for _ in range(3):
+        budget.reserve_model_request()
+    out = evaluate(gateway, ADVERSE)
+    assert out["budget"]["model_requests"] == {"used": 3, "limit": 4}
+    assert out["requests_remaining"] == 1
+    assert "final answer" in out["instruction"]
+
+
+@pytest.mark.parametrize("used", [0, 1, 2, 4])
+def test_a_tool_result_with_no_single_request_left_carries_no_notice(used):
+    gateway, budget, _ = make()
+    for _ in range(used):
+        budget.reserve_model_request()
+    out = evaluate(gateway, ADVERSE)
+    assert "requests_remaining" not in out
+    assert "instruction" not in out
+
+
+def test_the_notice_also_reaches_a_read_evidence_result_before_the_last_request():
+    gateway, budget, _ = make()
+    measured = evaluate(gateway, ADVERSE)["results"][0]
+    for _ in range(3):
+        budget.reserve_model_request()
+    out = gateway.read_evidence({"ids": [measured["result_id"]]})
+    assert out["requests_remaining"] == 1
+    assert "final answer" in out["instruction"]

@@ -25,7 +25,9 @@ clearance and your budget limits.
 - `read_evidence`: up to 8 result ids from this run. Returns what the verifier stored.
 
 You have at most 8 tool calls and 4 model requests in total. Plan the calls before you make them.
-When you have enough measurements, stop calling tools and give your final answer.
+When you have enough measurements, stop calling tools and give your final answer. A tool result
+that carries `requests_remaining: 1` is the last one before your final request: make your next
+reply the final answer through the structured output tool, and do not call another tool.
 
 ## Rules
 

@@ -13,10 +13,18 @@ import re
 from collections.abc import Collection
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 EvidenceId = Annotated[str, StringConstraints(strict=True, pattern=r"^res-[0-9a-f]{16}$")]
 NextAction = Literal["inspect_finding", "request_repair", "run_baseline", "stop"]
+AnalysisSource = Literal["model", "harness"]
 
 
 class FailureAnalysis(BaseModel):
@@ -37,6 +45,47 @@ class FailureAnalysis(BaseModel):
         if len(set(ids)) != len(ids):
             raise ValueError("evidence ids must be distinct")
         return ids
+
+
+class GapAtPose(BaseModel):
+    """The smallest measured gap of a run and the pose and result id it came from."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    result_id: EvidenceId
+    angle_deg: float
+    offset_mm: float
+    gap_mm: float
+
+
+class HarnessSummary(BaseModel):
+    """The terminal analysis code writes from stored results when the model gives none (AT-03).
+
+    It holds no model text. Only completed queries appear: a failed query has no gap and no id
+    here. ``poses_measured`` counts distinct poses, so a repeated pose counts once.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    poses_measured: Annotated[int, Field(ge=0)]
+    smallest_gap: GapAtPose | None
+    violated_result_ids: tuple[EvidenceId, ...]
+    parameter_box: dict[str, list[float]]
+
+
+class TerminalAnalysis(BaseModel):
+    """Who wrote the terminal analysis of a run, and the summary when code wrote it (AT-03)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    analysis_source: AnalysisSource | None = None
+    harness_summary: HarnessSummary | None = None
+
+    @model_validator(mode="after")
+    def _summary_matches_source(self) -> TerminalAnalysis:
+        if (self.analysis_source == "harness") != (self.harness_summary is not None):
+            raise ValueError("a harness summary exists exactly when analysis_source is harness")
+        return self
 
 
 class UnsupportedClaim(Exception):

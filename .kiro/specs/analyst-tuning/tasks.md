@@ -13,10 +13,11 @@ One task per requirement. The feature code belongs to the CLI issues; this spec,
   - Linked property: `tests/agents/test_analyst.py::test_property_the_first_user_message_carries_only_declared_numbers`.
   - _Requirements: AT-02_
 
-- [ ] 3. AT-T03 Labelled terminal analysis (Kiro CLI, issue #31)
+- [x] 3. AT-T03 Labelled terminal analysis (Kiro CLI, issue #31)
   - Add `analysis_source`, the harness summary, the zero-completed case and the last-request notice. Remove the `xfail` marker from the linked property test.
   - Linked property: `tests/agents/test_record.py::test_property_a_run_with_a_completed_evaluation_ends_with_a_labelled_analysis`.
   - _Requirements: AT-03_
+  Evidence: Kiro CLI, issue 31, recorded as K22 in `docs/KIRO_USAGE.md`: the linked property test passed, `OK check-fast: 1197 tests passed, no native query issued`, `OK check-geometry: 165 native tests passed`, `OK check-agents: 353 tests passed; all 1719 collected tests belong to a gate`, and `mutants: 3  KILLED=3  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` for `EA01` to `EA03` with clean controls.
 
 - [ ] 4. AT-T04 Boundary-value sampling guidance (Kiro CLI, issue #32)
   - Add the corners, edge midpoints, both-ends and both-sides procedure to the prompt, with no pose or gap. Remove the `xfail` marker from the linked property test.

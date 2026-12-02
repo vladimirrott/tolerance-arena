@@ -428,7 +428,6 @@ def test_the_gateway_of_a_run_enforces_the_declared_box():
     assert all(s.angle_deg <= 60 for s in measure.calls)  # only the baseline measured
 
 
-@pytest.mark.xfail(strict=True, reason="the labelled analysis lands with issue #31")
 def test_property_a_run_with_a_completed_evaluation_ends_with_a_labelled_analysis():
     model_words = "Let me do one final confirmation"
     wire = Wire(
@@ -544,3 +543,141 @@ def test_property_a_recorded_run_contains_no_credential_and_no_non_finite_number
     text = json.dumps(record, allow_nan=False)
     assert secret not in text
     _assert_finite(record)
+
+
+# --- issue 31: a measured run ends with a labelled analysis -----------------------------------
+
+
+def test_a_run_that_never_answers_gets_a_harness_summary_from_the_stored_results():
+    wire = Wire(
+        [tool_call_response("evaluate_scenarios", ADVERSE)]
+        + [text_response("Let me do one final confirmation") for _ in range(3)]
+    )
+    record = record_for(wire)
+    assert record["status"] == "budget_exhausted"
+    assert record["analysis"] is None
+    assert record["analysis_source"] == "harness"
+    completed = [row for row in record["measured"] if row["gap_mm"] is not None]
+    smallest = min(completed, key=lambda row: (row["gap_mm"], row["result_id"]))
+    assert record["harness_summary"] == {
+        "poses_measured": len({(row["angle_deg"], row["offset_mm"]) for row in completed}),
+        "smallest_gap": {
+            key: smallest[key] for key in ("result_id", "angle_deg", "offset_mm", "gap_mm")
+        },
+        "violated_result_ids": sorted(
+            row["result_id"] for row in completed if row["verdict"] == "violated"
+        ),
+        "parameter_box": record["parameter_box"],
+    }
+
+
+def test_an_answer_on_the_last_request_is_labelled_model_and_has_no_harness_summary():
+    wire = Wire(
+        [
+            tool_call_response("evaluate_scenarios", ADVERSE),
+            text_response("thinking"),
+            text_response("still thinking"),
+            tool_call_response("FailureAnalysis", ANALYSIS),
+        ]
+    )
+    record = record_for(wire)
+    assert record["status"] == "completed"
+    assert record["budget"]["model_requests"]["used"] == 4
+    assert record["analysis_source"] == "model"
+    assert record["harness_summary"] is None
+
+
+def test_no_completed_evaluation_means_no_summary_and_an_unchanged_status():
+    record = record_for(Wire([text_response("nothing was measured") for _ in range(4)]))
+    assert record["status"] == "no_structured_output"
+    assert record["analysis_source"] is None
+    assert record["harness_summary"] is None
+
+
+def test_the_harness_summary_cites_only_completed_queries():
+    run = AnalysisRun(
+        status="budget_exhausted",
+        analysis=None,
+        outcome="failure_found",
+        evidence_ids=(ADVERSE_ID,),
+        stop_reason="limit_turns",
+        usage={"inputTokens": 1, "outputTokens": 1, "totalTokens": 2},
+        budget={"model_requests": {"used": 4, "limit": 4}},
+        counters={"requested_evaluations": 2, "native_cad_calls": 2},
+        error_code="limit_turns",
+    )
+    measured = [
+        {
+            "result_id": "res-0000000000000000",
+            "angle_deg": 10.0,
+            "offset_mm": 0.0,
+            "verdict": "indeterminate",
+            "gap_mm": None,
+        },
+        {
+            "result_id": ADVERSE_ID,
+            "angle_deg": 45.0,
+            "offset_mm": -1.2,
+            "verdict": "violated",
+            "gap_mm": 0.8,
+        },
+    ]
+    record = run_record(
+        run,
+        settings=None,
+        measured=measured,
+        baseline={"error": "RuntimeError"},
+        started_at="2026-12-02T00:00:00Z",
+        elapsed_s=0.001,
+    )
+    assert record["analysis_source"] == "harness"
+    summary = record["harness_summary"]
+    assert summary["poses_measured"] == 1
+    assert summary["smallest_gap"] == {
+        "result_id": ADVERSE_ID,
+        "angle_deg": 45.0,
+        "offset_mm": -1.2,
+        "gap_mm": 0.8,
+    }
+    assert summary["violated_result_ids"] == [ADVERSE_ID]
+
+
+def test_the_harness_summary_counts_a_repeated_pose_once():
+    run = AnalysisRun(
+        status="budget_exhausted",
+        analysis=None,
+        outcome="failure_found",
+        evidence_ids=(ADVERSE_ID,),
+        stop_reason="limit_turns",
+        usage={"inputTokens": 1, "outputTokens": 1, "totalTokens": 2},
+        budget={"model_requests": {"used": 4, "limit": 4}},
+        counters={"requested_evaluations": 2, "native_cad_calls": 2},
+        error_code="limit_turns",
+    )
+    measured = [
+        {
+            "result_id": ADVERSE_ID,
+            "angle_deg": 45.0,
+            "offset_mm": -1.2,
+            "verdict": "violated",
+            "gap_mm": 0.8,
+        },
+        {
+            "result_id": "res-1111111111111111",
+            "angle_deg": 45.0,
+            "offset_mm": -1.2,
+            "verdict": "violated",
+            "gap_mm": 0.8,
+        },
+    ]
+    record = run_record(
+        run,
+        settings=None,
+        measured=measured,
+        baseline={"error": "RuntimeError"},
+        started_at="2026-12-02T00:00:00Z",
+        elapsed_s=0.001,
+    )
+    summary = record["harness_summary"]
+    assert summary["poses_measured"] == 1
+    assert summary["violated_result_ids"] == sorted([ADVERSE_ID, "res-1111111111111111"])

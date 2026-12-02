@@ -2874,6 +2874,31 @@ MUTANTS = [
         "the not-scored rule is inverted (issue 36)",
         ("tests/test_repo_contract.py",),
     ),
+    # Issue 31: the labelled terminal analysis and the last-request notice.
+    Mutant(
+        "EA01",
+        "src/tolerance_arena/agents/record.py",
+        '        "analysis_source": terminal.analysis_source,\n',
+        '        "analysis_source": None,\n',
+        "the record drops the author label (issue 31)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "EA02",
+        "src/tolerance_arena/agents/analyst.py",
+        "    if summary.poses_measured == 0:\n        return TerminalAnalysis()\n",
+        "    if False:\n        return TerminalAnalysis()\n",
+        "a run that measured nothing still gets a harness summary (issue 31)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "EA03",
+        "src/tolerance_arena/agents/gateway.py",
+        '            payload["instruction"] = LAST_REQUEST_INSTRUCTION\n',
+        '            payload["instruction"] = "keep measuring"\n',
+        "the last-request notice no longer asks for the final answer (issue 31)",
+        AGENT_FAST,
+    ),
     # Issue 40: the PreToolUse guard. Each mutant is killed by
     # tests/test_kiro_hooks_tool_guard.py.
     Mutant(

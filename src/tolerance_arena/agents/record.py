@@ -19,7 +19,7 @@ from typing import Any
 import httpx2
 
 from tolerance_arena import verify as v
-from tolerance_arena.agents.analyst import AnalysisRun, analyse_with_groq
+from tolerance_arena.agents.analyst import AnalysisRun, analyse_with_groq, terminal_analysis
 from tolerance_arena.agents.budget import Budget
 from tolerance_arena.agents.gateway import Gateway, ParameterBox
 from tolerance_arena.agents.provider import (
@@ -157,6 +157,7 @@ def run_record(
     elapsed_s: float,
     secrets: Sequence[str] = (),
 ) -> dict[str, Any]:
+    terminal = terminal_analysis(run, measured, box or ParameterBox())
     record: dict[str, Any] = {
         "label": LABEL,
         "driver": "groq",
@@ -175,6 +176,12 @@ def run_record(
         "outcome": run.outcome,
         "outcome_scope": outcome_scope(measured),
         "analysis": run.analysis.model_dump() if run.analysis else None,
+        "analysis_source": terminal.analysis_source,
+        "harness_summary": (
+            terminal.harness_summary.model_dump(mode="json")
+            if terminal.harness_summary is not None
+            else None
+        ),
         "measured": [dict(m) for m in measured],
         "sampling": sampling_for(settings),
         "usage": run.usage,  # read-only mappings in the run: scrub below turns them into dicts
