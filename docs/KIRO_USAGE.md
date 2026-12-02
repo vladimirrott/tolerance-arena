@@ -232,3 +232,5 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 ## Integration note: issues 6 and 27 on main
 
 Issues 7 and 27 both numbered a task `CV-T11` in `.kiro/specs/clearance-verifier/tasks.md`. The typed-verifier task keeps `CV-T11`; the issue 27 tasks are `CV-T12` to `CV-T15` on main. The 6 `IH` and 11 `SP` mutants ran together on the merged tree: `mutants: 17  KILLED=17  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`.
+
+Integration of issues 43 and 44: the `KG`, `PW` and `KH` mutants ran together on the merged tree: `mutants: 58  KILLED=58  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`.
