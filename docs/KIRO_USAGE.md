@@ -387,6 +387,8 @@ Integration of issue 8: the 39 `MV` mutants ran again on the merged tree: `mutan
 
 Integration of issue 9: the 52 `BS` mutants ran again on the merged tree: `mutants: 52  KILLED=52  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`. The merge exposed one collision with issue 45: the escaped Markdown report now renders `measured distance \(mm\)`, so `test_the_report_is_rendered_from_the_bundle_values` asserted the unescaped text and failed on the first fast gate run (`1 failed, 1563 passed`); the assertion now expects the escaped label and the gate passed (`1564 passed`).
 
+Integration of issue 37: the 17 `CM` mutants ran again on the merged tree: `mutants: 17  KILLED=17  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`; gates on the merged tree: 1633 fast, 198 geometry, 411 agents tests.
+
 ## K24 evidence: issue 33 in Kiro CLI
 
 - Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at 94fa5bc on main. Offline except `gh issue view 33`: no Groq call, and the presence check `[ -n "${GROQ_API_KEY:-}" ]` printed `absent`.
