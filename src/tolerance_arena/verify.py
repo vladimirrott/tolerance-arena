@@ -19,7 +19,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from tolerance_arena.fixture import build_obstacle, build_pin
+from tolerance_arena.bindings import Variation, realize
+from tolerance_arena.fixture import build_realized
 from tolerance_arena.kernel_types import FixtureError, NativeMeasurement, NativeQueryError, Point
 from tolerance_arena.native import measure_distance
 from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM, reference_clearance_mm
@@ -31,6 +32,19 @@ FIXTURE_NAME: Literal["rotating_pin_v1"] = "rotating_pin_v1"
 SCOPE_PREFIX = "Sampled grid only"
 MAX_DETAIL_CHARS = 200
 _CONSISTENCY_ABS_TOL = 1e-12
+
+
+def adjacent_spacing(values: Sequence[float]) -> tuple[float, ...]:
+    """The differences between neighbouring grid values, in order."""
+    return tuple(later - earlier for earlier, later in zip(values, values[1:], strict=False))
+
+
+def spacing_text(values: Sequence[float], singular: str, unit: str) -> str:
+    """``30, 30 deg`` for a grid, or ``single angle`` when there is no adjacent pair."""
+    if len(values) < 2:
+        return f"single {singular}"
+    return f"{', '.join(format(step, '.12g') for step in adjacent_spacing(values))} {unit}"
+
 
 Verdict = Literal["satisfied", "violated", "indeterminate"]
 Relation = Literal["separated", "unknown"]
@@ -141,6 +155,7 @@ class ClearanceResult(BaseModel):
     native_error: str | None
     native_detail: str | None = None
     settings: Settings
+    variation: Variation = Field(default_factory=Variation)
 
     @model_validator(mode="after")
     def _fields_agree_with_each_other(self) -> ClearanceResult:
@@ -149,7 +164,13 @@ class ClearanceResult(BaseModel):
             raise ValueError("minimum_clearance_mm differs from settings.minimum_clearance_mm")
         if self.requirement != requirement_text(settings.minimum_clearance_mm):
             raise ValueError("requirement does not describe minimum_clearance_mm")
-        reference = reference_clearance_mm(self.scenario.angle_deg, self.scenario.offset_mm)
+        reference = reference_clearance_mm(
+            self.scenario.angle_deg,
+            self.scenario.offset_mm,
+            coating_mm=self.variation.coating_mm,
+            orbit_growth_mm=self.variation.orbit_growth_mm,
+            angular_play_deg=self.variation.angular_play_deg,
+        )
         if not math.isclose(self.reference_distance_mm, reference, abs_tol=_CONSISTENCY_ABS_TOL):
             raise ValueError("reference_distance_mm is not the oracle value for this scenario")
         if self.native_error is not None:
@@ -211,6 +232,8 @@ class SweepResult(BaseModel):
     sampled: Literal[True]
     angles_deg: tuple[float, ...]
     offsets_mm: tuple[float, ...]
+    angle_spacing_deg: tuple[float, ...]
+    offset_spacing_mm: tuple[float, ...]
     points_evaluated: int
     violated: int
     indeterminate: int
@@ -220,6 +243,7 @@ class SweepResult(BaseModel):
     scope_statement: str
     results: tuple[ClearanceResult, ...]
     settings: Settings
+    variation: Variation = Field(default_factory=Variation)
 
     @model_validator(mode="after")
     def _summary_matches_the_results(self) -> SweepResult:
@@ -236,6 +260,12 @@ class SweepResult(BaseModel):
         grid = [(a, o) for a in self.angles_deg for o in self.offsets_mm]
         if grid != [(r.scenario.angle_deg, r.scenario.offset_mm) for r in self.results]:
             raise ValueError("the results are not the angles x offsets grid, in order")
+        if self.angle_spacing_deg != adjacent_spacing(self.angles_deg):
+            raise ValueError("angle_spacing_deg is not the adjacent spacing of angles_deg")
+        if self.offset_spacing_mm != adjacent_spacing(self.offsets_mm):
+            raise ValueError("offset_spacing_mm is not the adjacent spacing of offsets_mm")
+        if any(result.variation != self.variation for result in self.results):
+            raise ValueError("the results do not share the sweep variation")
         distances = [
             r.minimum_distance_mm for r in self.results if r.minimum_distance_mm is not None
         ]
@@ -243,6 +273,8 @@ class SweepResult(BaseModel):
             raise ValueError("minimum_measured_distance_mm is not the minimum of the results")
         if not self.scope_statement.startswith(SCOPE_PREFIX):
             raise ValueError(f"scope_statement must start with {SCOPE_PREFIX!r}")
+        if "spacing" not in self.scope_statement:
+            raise ValueError("scope_statement must state the sample spacing")
         return self
 
 
@@ -287,9 +319,11 @@ def classify_clearance(
     return "indeterminate", ("relation_unclassified",)
 
 
-def measure_scenario(scenario: Scenario) -> NativeMeasurement:
-    """Build the two solids for ``scenario`` and measure them with the real kernel."""
-    return measure_distance(build_pin(scenario.angle_deg), build_obstacle(scenario.offset_mm))
+def measure_scenario(scenario: Scenario, variation: Variation | None = None) -> NativeMeasurement:
+    """Build the two realized solids for ``scenario`` and measure them with the real kernel."""
+    realized = realize(scenario.angle_deg, scenario.offset_mm, variation)
+    pin, obstacle = build_realized(realized)
+    return measure_distance(pin, obstacle)
 
 
 def _revalidated(scenario: object) -> Scenario:
@@ -305,18 +339,30 @@ def _revalidated(scenario: object) -> Scenario:
 
 def evaluate(
     scenario: Scenario,
-    measure: MeasureFn = measure_scenario,
+    measure: MeasureFn | None = None,
     settings: Settings | None = None,
+    variation: Variation | None = None,
 ) -> ClearanceResult:
     """Measure ``scenario`` and judge it. ``measure`` is the injection seam for failure tests.
 
     A ``Scenario`` that was built around validation is refused with ``InvalidScenario``. A failed
     query (``NativeQueryError``, which includes a failed reap, or ``FixtureError``) is an
-    ``indeterminate`` result, never an exception and never a value taken from the oracle.
+    ``indeterminate`` result, never an exception and never a value taken from the oracle. The
+    optional ``variation`` is part of the scenario inputs: it reaches the reference and, for the
+    default measure, the realized geometry.
     """
     scenario = _revalidated(scenario)
     settings = settings or Settings()
-    reference = reference_clearance_mm(scenario.angle_deg, scenario.offset_mm)
+    variation = variation if variation is not None else Variation()
+    if not isinstance(variation, Variation):
+        raise InvalidScenario(f"variation must be a Variation, got {type(variation).__name__}")
+    reference = reference_clearance_mm(
+        scenario.angle_deg,
+        scenario.offset_mm,
+        coating_mm=variation.coating_mm,
+        orbit_growth_mm=variation.orbit_growth_mm,
+        angular_play_deg=variation.angular_play_deg,
+    )
     common: dict[str, Any] = {
         "scenario": scenario,
         "requirement": requirement_text(settings.minimum_clearance_mm),
@@ -324,6 +370,7 @@ def evaluate(
         "minimum_clearance_mm": settings.minimum_clearance_mm,
         "reference_distance_mm": reference,
         "settings": settings,
+        "variation": variation,
     }
     failed: dict[str, Any] = {
         "minimum_distance_mm": None,
@@ -343,7 +390,9 @@ def evaluate(
         )
 
     try:
-        measurement = measure(scenario)
+        measurement = (
+            measure_scenario(scenario, variation) if measure is None else measure(scenario)
+        )
     except NativeQueryError as exc:
         return failure("kernel_query_failed", exc.reason_code, exc.detail)
     except FixtureError as exc:
@@ -388,30 +437,39 @@ def aggregate_conclusion(verdicts: Iterable[Verdict]) -> Conclusion:
 def sweep(
     angles_deg: Sequence[object],
     offsets_mm: Sequence[object],
-    measure: MeasureFn = measure_scenario,
+    measure: MeasureFn | None = None,
     settings: Settings | None = None,
+    variation: Variation | None = None,
 ) -> SweepResult:
     """Evaluate every angle and offset combination. The grid is validated before any CAD work."""
     settings = settings or Settings()
+    variation = variation if variation is not None else Variation()
+    if not isinstance(variation, Variation):
+        raise InvalidScenario(f"variation must be a Variation, got {type(variation).__name__}")
     angles, offsets = tuple(angles_deg), tuple(offsets_mm)
     if not angles or not offsets:
         raise InvalidScenario("the grid is empty: give at least one angle and one offset")
     scenarios = [validate_scenario(a, o) for a in angles for o in offsets]
-    results = tuple(evaluate(s, measure, settings) for s in scenarios)
+    results = tuple(evaluate(s, measure, settings, variation) for s in scenarios)
     verdicts = [r.requirement_verdict for r in results]
     distances = [r.minimum_distance_mm for r in results if r.minimum_distance_mm is not None]
     angle_values = tuple(s.angle_deg for s in scenarios[:: len(offsets)])
     offset_values = tuple(s.offset_mm for s in scenarios[: len(offsets)])
     statement = (
         f"{SCOPE_PREFIX}: {len(results)} points ({len(angle_values)} angles x "
-        f"{len(offset_values)} offsets) for the pair pin/obstacle. This says nothing about "
-        "angles or offsets between grid points, other occurrence pairs, or any assembly."
+        f"{len(offset_values)} offsets), angle spacing "
+        f"{spacing_text(angle_values, 'angle', 'deg')}, offset spacing "
+        f"{spacing_text(offset_values, 'offset', 'mm')} for the pair pin/obstacle. This says "
+        "nothing about angles or offsets between grid points, other occurrence pairs, or any "
+        "assembly."
     )
     return SweepResult(
         checked_pair=CHECKED_PAIR,
         sampled=True,
         angles_deg=angle_values,
         offsets_mm=offset_values,
+        angle_spacing_deg=adjacent_spacing(angle_values),
+        offset_spacing_mm=adjacent_spacing(offset_values),
         points_evaluated=len(results),
         violated=verdicts.count("violated"),
         indeterminate=verdicts.count("indeterminate"),
@@ -421,6 +479,7 @@ def sweep(
         scope_statement=statement,
         results=results,
         settings=settings,
+        variation=variation,
     )
 
 

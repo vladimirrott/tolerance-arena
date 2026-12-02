@@ -188,8 +188,13 @@ def _sweep_text(result: v.SweepResult) -> str:
     lines = [
         f"ToleranceArena clearance sweep: {v.CHECKED_PAIR[0]} vs {v.CHECKED_PAIR[1]}",
         f"points_evaluated: {result.points_evaluated}",
-        f"angles_deg: {', '.join(_num(a) for a in result.angles_deg)}",
-        f"offsets_mm: {', '.join(_num(o) for o in result.offsets_mm)}",
+        f"angles_deg: {', '.join(_num(a) for a in result.angles_deg)}"
+        f" (spacing: {', '.join(_num(s) for s in result.angle_spacing_deg) or 'none'})",
+        f"offsets_mm: {', '.join(_num(o) for o in result.offsets_mm)}"
+        f" (spacing: {', '.join(_num(s) for s in result.offset_spacing_mm) or 'none'})",
+        f"variation: coating_mm={_num(result.variation.coating_mm)}"
+        f" orbit_growth_mm={_num(result.variation.orbit_growth_mm)}"
+        f" angular_play_deg={_num(result.variation.angular_play_deg)}",
         f"violated: {result.violated}",
         f"indeterminate: {result.indeterminate}",
         f"satisfied: {result.satisfied}",

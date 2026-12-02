@@ -44,6 +44,12 @@ TV_SCOPE = (
 )
 MCP_TESTS = ("tests/agents/test_mcp_server.py",)
 RP_SCOPE = ("tests/test_report.py",)
+MV_FAST = (
+    "tests/test_motion.py",
+    "tests/test_bindings.py",
+    "tests/test_sweep_spacing.py",
+)
+MV_NATIVE = ("tests/test_variation_native.py",)
 
 
 @dataclass(frozen=True)
@@ -4530,6 +4536,335 @@ MUTANTS = [
         '        f"<h1>{_escaped(title)}</h1>",\n',
         "the HTML requests an external script",
         RP_SCOPE,
+    ),
+    # motion.py: transform, joint and kinematic-tree guards (issue 8)
+    Mutant(
+        "MV01",
+        "src/tolerance_arena/motion.py",
+        '            if joint.id in by_id:\n                raise MotionError(f"duplicate joint id {joint.id!r}")',
+        "            if False:\n"
+        '                raise MotionError(f"duplicate joint id {joint.id!r}")',
+        "duplicate joint ids accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV02",
+        "src/tolerance_arena/motion.py",
+        '            if joint.kind not in {"fixed", "revolute"}:\n'
+        '                raise MotionError(f"unsupported joint kind {joint.kind!r} on {joint.id!r}")',
+        "            if False:\n"
+        '                raise MotionError(f"unsupported joint kind {joint.kind!r} on {joint.id!r}")',
+        "unsupported joint kind accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV03",
+        "src/tolerance_arena/motion.py",
+        "            if joint.parent == joint.child:\n"
+        '                raise MotionError(f"joint {joint.id!r} connects {joint.parent!r} to itself")',
+        "            if False:\n"
+        '                raise MotionError(f"joint {joint.id!r} connects {joint.parent!r} to itself")',
+        "self-parent accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV04",
+        "src/tolerance_arena/motion.py",
+        "                if name not in nodes:\n",
+        "                if False:\n",
+        "unknown parent or child accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV05",
+        "src/tolerance_arena/motion.py",
+        "            if joint.child in parent_of:\n",
+        "            if False:\n",
+        "a second parent is not named",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV06",
+        "src/tolerance_arena/motion.py",
+        "        if set(joint_positions) != set(revolute):\n",
+        "        if False:\n",
+        "missing and extra joint positions accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV07",
+        "src/tolerance_arena/motion.py",
+        "            if not low <= angle <= high:\n",
+        "            if False:\n",
+        "out-of-limit joint angle accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV08",
+        "src/tolerance_arena/motion.py",
+        "                if joint_id not in fixed:\n",
+        "                if False:\n",
+        "an override for an unknown or revolute joint accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV09",
+        "src/tolerance_arena/motion.py",
+        '            raise MotionError(f"rotation_xyzw must be a unit quaternion, norm {norm}")',
+        "            pass",
+        "non-unit quaternion accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV10",
+        "src/tolerance_arena/motion.py",
+        '        raise MotionError(f"{label} must be a unit vector, norm {norm}")',
+        "        pass",
+        "non-unit joint axis accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV11",
+        "src/tolerance_arena/motion.py",
+        "        if limits[0] > limits[1]:\n",
+        "        if False:\n",
+        "reversed joint limits accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV12",
+        "src/tolerance_arena/motion.py",
+        "    if isinstance(value, bool) or not isinstance(value, int | float) "
+        "or not math.isfinite(value):\n",
+        "    if False:\n",
+        "boolean and non-finite transform numbers accepted",
+        MV_FAST,
+    ),
+    # bindings.py: caps, units and realized values (issue 8)
+    Mutant(
+        "MV13",
+        "src/tolerance_arena/bindings.py",
+        "            if not low <= value <= high:\n",
+        "            if False:\n",
+        "contributor cap not enforced",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV14",
+        "src/tolerance_arena/bindings.py",
+        "        if unknown:\n            raise BindingError(",
+        "        if False:\n            raise BindingError(",
+        "unknown contributor reaches the model",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV15",
+        "src/tolerance_arena/bindings.py",
+        "        except UnitError as exc:\n"
+        "            raise BindingError(\n"
+        '                f"binding {self.id!r} unit {self.unit!r} is inconsistent with "',
+        "        except UnitError:\n"
+        "            pass\n"
+        "        if False:\n"
+        "            raise BindingError(\n"
+        '                f"binding {self.id!r} unit {self.unit!r} is inconsistent with "',
+        "inconsistent binding unit accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV16",
+        "src/tolerance_arena/bindings.py",
+        "        if dimension is None:\n",
+        "        if False:\n",
+        "unknown binding parameter accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV17",
+        "src/tolerance_arena/bindings.py",
+        "        if low > high:\n",
+        "        if False:\n",
+        "reversed binding bounds accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV18",
+        "src/tolerance_arena/bindings.py",
+        "        low, high = self.bounds\n        if not low <= value <= high:\n",
+        "        low, high = self.bounds\n        if False:\n",
+        "out-of-bounds binding value accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV19",
+        "src/tolerance_arena/bindings.py",
+        "    if not low <= result <= high:\n",
+        "    if False:\n",
+        "out-of-range scenario and angular sample values accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV20",
+        "src/tolerance_arena/bindings.py",
+        "    if not ANGLE_RANGE_DEG[0] <= pin_angle <= ANGLE_RANGE_DEG[1]:\n",
+        "    if False:\n",
+        "realized pin angle outside the fixture accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV21",
+        "src/tolerance_arena/bindings.py",
+        '    if not angles:\n        raise BindingError("angular samples need at least one angle")',
+        '    if False:\n        raise BindingError("angular samples need at least one angle")',
+        "empty angular sample list accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV22",
+        "src/tolerance_arena/bindings.py",
+        "            if not ANGLE_RANGE_DEG[0] <= candidate <= ANGLE_RANGE_DEG[1]:\n",
+        "            if False:\n",
+        "angular sample outside the fixture accepted",
+        MV_FAST,
+    ),
+    # oracle.py: contributor caps and the independent formula (issue 8)
+    Mutant(
+        "MV23",
+        "src/tolerance_arena/oracle.py",
+        "    if not COATING_RANGE_MM[0] <= coating_mm <= COATING_RANGE_MM[1]:\n",
+        "    if False:\n",
+        "oracle accepts a coating outside its cap",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV24",
+        "src/tolerance_arena/oracle.py",
+        "    if not ORBIT_GROWTH_RANGE_MM[0] <= orbit_growth_mm <= ORBIT_GROWTH_RANGE_MM[1]:\n",
+        "    if False:\n",
+        "oracle accepts orbit growth outside its cap",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV25",
+        "src/tolerance_arena/oracle.py",
+        "    if not ANGULAR_PLAY_RANGE_DEG[0] <= angular_play_deg <= ANGULAR_PLAY_RANGE_DEG[1]:\n",
+        "    if False:\n",
+        "oracle accepts angular play outside its cap",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV26",
+        "src/tolerance_arena/oracle.py",
+        "    if not ANGLE_RANGE_DEG[0] <= realized_angle <= ANGLE_RANGE_DEG[1]:\n",
+        "    if False:\n",
+        "oracle accepts a realized angle outside the fixture",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV27",
+        "src/tolerance_arena/oracle.py",
+        "    radii_sum = CYLINDER_RADII_SUM_MM + 2.0 * coating_mm\n",
+        "    radii_sum = CYLINDER_RADII_SUM_MM + coating_mm\n",
+        "coating lowers the gap by t, not 2t",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV28",
+        "src/tolerance_arena/oracle.py",
+        "    orbit = PIN_ORBIT_RADIUS_MM + orbit_growth_mm\n",
+        "    orbit = PIN_ORBIT_RADIUS_MM - orbit_growth_mm\n",
+        "orbit growth has the wrong sign",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV29",
+        "src/tolerance_arena/oracle.py",
+        "    realized_angle = q_deg + angular_play_deg\n",
+        "    realized_angle = q_deg - angular_play_deg\n",
+        "angular play has the wrong sign",
+        MV_FAST,
+    ),
+    # fixture.py: realized geometry (issue 8)
+    Mutant(
+        "MV30",
+        "src/tolerance_arena/fixture.py",
+        '    radius_mm = _in_domain("pin radius", radius_mm, PIN_RADIUS_RANGE_MM)\n',
+        '    radius_mm = _in_domain("pin radius", radius_mm, (0.0, 10.0))\n',
+        "pin radius cap not enforced before the check",
+        MV_NATIVE,
+    ),
+    Mutant(
+        "MV31",
+        "src/tolerance_arena/fixture.py",
+        '    orbit_radius_mm = _in_domain("pin orbit radius", orbit_radius_mm, ORBIT_RADIUS_RANGE_MM)\n',
+        '    orbit_radius_mm = _in_domain("pin orbit radius", orbit_radius_mm, (0.0, 100.0))\n',
+        "pin orbit growth cap not enforced before the check",
+        MV_NATIVE,
+    ),
+    Mutant(
+        "MV32",
+        "src/tolerance_arena/fixture.py",
+        '    radius_mm = _in_domain("obstacle radius", radius_mm, PIN_RADIUS_RANGE_MM)\n',
+        '    radius_mm = _in_domain("obstacle radius", radius_mm, (0.0, 10.0))\n',
+        "obstacle radius cap not enforced before the check",
+        MV_NATIVE,
+    ),
+    Mutant(
+        "MV33",
+        "src/tolerance_arena/fixture.py",
+        "    if not isinstance(realized, bindings.RealizedFixture):\n",
+        "    if False:\n",
+        "a non-realized value reaches attribute access",
+        MV_NATIVE,
+    ),
+    Mutant(
+        "MV34",
+        "src/tolerance_arena/fixture.py",
+        "    if not isinstance(transform, motion.Transform):\n",
+        "    if False:\n",
+        "a non-transform reaches attribute access",
+        MV_NATIVE,
+    ),
+    # verify.py: spacing, variation and scope guards (issue 8)
+    Mutant(
+        "MV35",
+        "src/tolerance_arena/verify.py",
+        "        if self.angle_spacing_deg != adjacent_spacing(self.angles_deg):\n",
+        "        if False:\n",
+        "wrong angle spacing accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV36",
+        "src/tolerance_arena/verify.py",
+        "        if self.offset_spacing_mm != adjacent_spacing(self.offsets_mm):\n",
+        "        if False:\n",
+        "wrong offset spacing accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV37",
+        "src/tolerance_arena/verify.py",
+        "        if any(result.variation != self.variation for result in self.results):\n",
+        "        if False:\n",
+        "a result with a different variation accepted",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV38",
+        "src/tolerance_arena/verify.py",
+        '        if "spacing" not in self.scope_statement:\n',
+        "        if False:\n",
+        "scope statement may omit the sample spacing",
+        MV_FAST,
+    ),
+    Mutant(
+        "MV39",
+        "src/tolerance_arena/verify.py",
+        "            coating_mm=self.variation.coating_mm,\n",
+        "            coating_mm=0.0,\n",
+        "result validator ignores the recorded coating",
+        MV_FAST,
     ),
 ]
 
