@@ -1,0 +1,46 @@
+/* The only colour literals under web/src live in this file. */
+:root {
+  color-scheme: dark;
+  --font-family-base: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-family-mono: "IBM Plex Mono", "Courier New", monospace;
+
+  --color-background: #101418;
+  --color-surface: #171c22;
+  --color-text: #e6eaef;
+  --color-text-muted: #a7b0ba;
+  --color-border: #2b333d;
+  --color-gap: #4cc2ff;
+  --color-violation: #ff7a70;
+
+  --scene-background: #101418;
+  --scene-pin: #8fa8bd;
+  --scene-obstacle: #b8a58c;
+  --scene-piece-other: #9aa4ae;
+  --scene-sky: #dfe8f2;
+  --scene-ground: #3a4149;
+  --scene-key: #f4f7fb;
+  --focus-ring: #7cc4ff;
+
+  --motion-duration: 200ms;
+  --motion-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-background: #f4f6f8;
+  --color-surface: #fbfcfd;
+  --color-text: #1b2128;
+  --color-text-muted: #4c5764;
+  --color-border: #d3d9df;
+  --color-gap: #006a9e;
+  --color-violation: #b3261e;
+
+  --scene-background: #eef1f4;
+  --scene-pin: #5c7a92;
+  --scene-obstacle: #8f7a5e;
+  --scene-piece-other: #6d7680;
+  --scene-sky: #f4f7fb;
+  --scene-ground: #8b959f;
+  --scene-key: #f4f7fb;
+  --focus-ring: #005f99;
+}

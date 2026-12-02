@@ -492,6 +492,7 @@ def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
         "motion-variation",
         "search-replay",
         "typed-verifier",
+        "web-viewer",
     ]
     for spec in specs:
         texts = {}

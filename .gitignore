@@ -9,6 +9,10 @@ dist/
 build/
 *.egg-info/
 
+# Web viewer
+web/node_modules/
+web/dist/
+
 # Local run output. Evidence bundles are written to a path the user names.
 runs/
 

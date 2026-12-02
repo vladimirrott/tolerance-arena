@@ -1,0 +1,186 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { Manifest, Piece } from "../manifest/parseManifest";
+import type { ThemeMode } from "../theme/useTheme";
+import { placePiece } from "./placePiece";
+
+export interface SceneApi {
+  resetCamera: () => void;
+  setTheme: (mode: ThemeMode) => void;
+  dispose: () => void;
+}
+
+export interface SceneOptions {
+  canvas: HTMLCanvasElement;
+  manifest: Manifest;
+  pieceUrl: (fileName: string) => string;
+  theme: ThemeMode;
+}
+
+export class SceneError extends Error {
+  readonly code: string;
+  readonly detail: string;
+
+  constructor(code: string, detail: string) {
+    super(`${code}: ${detail}`);
+    this.name = "SceneError";
+    this.code = code;
+    this.detail = detail;
+  }
+}
+
+function token(name: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  if (!value) throw new SceneError("missing_token", name);
+  return value;
+}
+
+function materialFor(piece: Piece, materials: Map<string, THREE.MeshStandardMaterial>) {
+  const key = piece.name === "pin" || piece.name === "obstacle" ? piece.name : "other";
+  let material = materials.get(key);
+  if (!material) {
+    material = new THREE.MeshStandardMaterial({
+      color: token(`--scene-${key === "other" ? "piece-other" : key}`),
+      roughness: 0.72,
+      metalness: 0.08,
+    });
+    materials.set(key, material);
+  }
+  return material;
+}
+
+function applySceneColors(
+  scene: THREE.Scene,
+  sky: THREE.HemisphereLight,
+  key: THREE.DirectionalLight,
+  materials: Map<string, THREE.MeshStandardMaterial>,
+) {
+  scene.background = new THREE.Color(token("--scene-background"));
+  sky.color.set(token("--scene-sky"));
+  sky.groundColor.set(token("--scene-ground"));
+  key.color.set(token("--scene-key"));
+  for (const [name, material] of materials) {
+    const tokenName =
+      name === "pin" || name === "obstacle" ? `--scene-${name}` : "--scene-piece-other";
+    material.color.set(token(tokenName));
+  }
+}
+
+/** Build the Three.js scene. The only piece transform is the manifest matrix. */
+export async function createScene(options: SceneOptions): Promise<SceneApi> {
+  const { canvas, manifest, pieceUrl } = options;
+
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  } catch (error) {
+    throw new SceneError(
+      "scene_unavailable",
+      error instanceof Error ? error.message : "WebGL is not available",
+    );
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.0001, 1000);
+  const controls = new OrbitControls(camera, canvas);
+  const reducedMotion =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  controls.enableDamping = !reducedMotion;
+  controls.dampingFactor = 0.12;
+
+  const sky = new THREE.HemisphereLight();
+  const key = new THREE.DirectionalLight();
+  key.position.set(1, 2, 1.5);
+  scene.add(sky, key);
+
+  const materials = new Map<string, THREE.MeshStandardMaterial>();
+  applySceneColors(scene, sky, key, materials);
+
+  const root = new THREE.Group();
+  root.name = "exported-pose";
+  scene.add(root);
+
+  const loader = new GLTFLoader();
+  for (const piece of manifest.pieces) {
+    let object: THREE.Object3D;
+    try {
+      const gltf = await loader.loadAsync(pieceUrl(piece.fileName));
+      object = gltf.scene;
+    } catch (error) {
+      renderer.dispose();
+      throw new SceneError(
+        "piece_load_failed",
+        `${piece.name}: ${piece.fileName}: ${
+          error instanceof Error ? error.message : "request failed"
+        }`,
+      );
+    }
+    const material = materialFor(piece, materials);
+    object.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        (child as THREE.Mesh).material = material;
+      }
+    });
+    root.add(placePiece(object, manifest.cadToView));
+  }
+
+  root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(root);
+  const centre = bounds.getCenter(new THREE.Vector3());
+  const size = Math.max(bounds.getSize(new THREE.Vector3()).length(), 1e-4);
+  const distance = size / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  const direction = new THREE.Vector3(1, 0.75, 1).normalize();
+  const homePosition = centre.clone().addScaledVector(direction, distance * 1.5);
+
+  camera.near = size / 1000;
+  camera.far = size * 1000;
+  camera.position.copy(homePosition);
+  camera.updateProjectionMatrix();
+  controls.target.copy(centre);
+  controls.minDistance = size * 0.05;
+  controls.maxDistance = size * 30;
+  controls.update();
+
+  const resize = () => {
+    const parent = canvas.parentElement;
+    const width = Math.max(parent?.clientWidth ?? canvas.clientWidth, 1);
+    const height = Math.max(parent?.clientHeight ?? canvas.clientHeight, 1);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  };
+  resize();
+  const observer =
+    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+  observer?.observe(canvas.parentElement ?? canvas);
+
+  renderer.setAnimationLoop(() => {
+    controls.update();
+    renderer.render(scene, camera);
+  });
+
+  return {
+    resetCamera: () => {
+      camera.position.copy(homePosition);
+      controls.target.copy(centre);
+      controls.update();
+    },
+    setTheme: () => {
+      applySceneColors(scene, sky, key, materials);
+    },
+    dispose: () => {
+      renderer.setAnimationLoop(null);
+      observer?.disconnect();
+      controls.dispose();
+      root.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (mesh.isMesh) mesh.geometry.dispose();
+      });
+      for (const material of materials.values()) material.dispose();
+      renderer.dispose();
+    },
+  };
+}
