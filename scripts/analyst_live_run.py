@@ -13,6 +13,11 @@ environment only, never printed, never written. The script removes it from its o
 before the CAD worker starts, so the worker process never inherits it. Groq answers some VPN exit
 addresses with HTTP 403 that looks like a bad key: disconnect the VPN for the run if that happens.
 
+--angle-range LOW HIGH and --offset-range LOW HIGH declare a narrower box the analyst may search.
+The box must lie inside the fixture bounds; the gateway refuses scenarios outside it, and the
+baseline grid in the record is seven angles by three offsets of that box. A box that is empty,
+non-finite or outside the bounds stops the script before anything starts (exit 2).
+
 The run spends real provider quota: one agent invocation, at most four model requests. The file it
 writes is a recording, labelled as one, with the library versions, admitted tools, measured result
 ids, usage, stop reason, a comparison with the declared grid baseline and a sanitised trace. The
@@ -24,8 +29,8 @@ call: a path that cannot be written stops the script with nothing spent.
 Exit status:
   0  the run completed and the agent requested at least one evaluation
   1  the run ended in any other typed status, or completed without requesting an evaluation
-  2  nothing was started: missing or unusable credentials, missing runtime, or an output path
-     that exists or cannot be written
+  2  nothing was started: missing or unusable credentials, missing runtime, an unusable box, or
+     an output path that exists or cannot be written
   3  an unexpected exception after the start (only its class name is printed)
 """
 
@@ -77,14 +82,43 @@ def main(
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     parser.add_argument("--out", type=Path, default=Path(f"runs/analyst-{stamp}.json"))
+    parser.add_argument(
+        "--angle-range",
+        nargs=2,
+        type=float,
+        metavar=("LOW", "HIGH"),
+        help="angle range in degrees the analyst may search (default: the fixture bounds)",
+    )
+    parser.add_argument(
+        "--offset-range",
+        nargs=2,
+        type=float,
+        metavar=("LOW", "HIGH"),
+        help="offset range in millimetres the analyst may search (default: the fixture bounds)",
+    )
     args = parser.parse_args(argv)
 
     try:
+        from tolerance_arena.agents.gateway import InvalidBox, ParameterBox
         from tolerance_arena.agents.provider import MissingCredentials, read_groq_settings
         from tolerance_arena.agents.record import execute
         from tolerance_arena.worker import CadWorker
     except ImportError as exc:
         print(f"!! the agent runtime is not installed: run 'uv sync --group agents' ({exc})")
+        return 2
+    try:
+        box = ParameterBox(
+            **{
+                name: tuple(value)
+                for name, value in (
+                    ("angle_deg", args.angle_range),
+                    ("offset_mm", args.offset_range),
+                )
+                if value is not None
+            }
+        )
+    except InvalidBox as exc:
+        print(f"!! unusable box: {exc}")
         return 2
     env = dict(os.environ if environ is None else environ)
     try:
@@ -106,7 +140,9 @@ def main(
     os.environ.pop(_KEY_VARIABLE, None)
     try:
         with (worker_factory or CadWorker)() as worker:
-            record = asyncio.run(execute(env=env, measure=worker.measure, transport=transport))
+            record = asyncio.run(
+                execute(env=env, measure=worker.measure, transport=transport, box=box)
+            )
         _write_record(handle, record)
     except Exception as exc:
         handle.close()

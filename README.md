@@ -154,7 +154,7 @@ campaign_conclusion: failure_found
   The tool never fills a missing kernel measurement with the formula. A disagreement between the two is a finding in its own right and shows up as a reason code.
 - **A kernel crash cannot produce a verdict.** Each kernel query runs in a separate worker process under a 10 s deadline. A crash, a hang, a half-sent reply or an unparseable reply discards the worker and reports `indeterminate` with the reason code `kernel_query_failed` and a `worker_*` native error, exit 2. The next query starts a fresh worker. The supervisor strips provider credentials from the worker's environment, and text from the worker loses its control characters before the terminal shows it and never reaches a model.
 - **The model never decides.** It proposes poses. Every measured number comes from the verifier, and the campaign outcome comes from stored verdicts.
-- **Guards are mutation-tested.** The harness removes one guard at a time and requires a test to fail for each. It holds 285 mutants, and 1109 tests back them.
+- **Guards are mutation-tested.** The harness removes one guard at a time and requires a test to fail for each. It holds 306 mutants, and 1150 tests back them.
 - **Every verdict names its scope.** Each run prints what it checked and what it did not.
 
 `arena doctor` checks each capability this build advertises by doing it once: a kernel query, a failed-query report, a worker round trip, and a worker restart after `SIGKILL`. `--in-process` skips the worker for debugging.
@@ -200,7 +200,7 @@ bash scripts/check-agents.sh     # the analyst layer; needs the agents group
 .venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>
 ```
 
-The three gates run 633, 161 and 315 tests, 1109 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
+The three gates run 657, 161 and 332 tests, 1150 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
 
 <details>
 <summary><b>Layout</b></summary>

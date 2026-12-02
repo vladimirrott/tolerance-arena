@@ -20,7 +20,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 
 | Surface | Version | Used for this repo |
 |---|---|---|
-| Kiro CLI | 3.7.0 | no |
+| Kiro CLI | 3.8.1 | yes, K08 (3.7.0 was the version when this table was first written) |
 | Kiro IDE | 1.5.49 | no |
 
 ## Evidence index
@@ -36,6 +36,18 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K05 | Create hooks that call `bash scripts/check-fast.sh`, trigger one on a real event, and inspect the command output | IDE or CLI | CV-T10 | planned |
 | K06 | Execute the linked property tests and examine any failing input; open a bugfix spec only for a real defect | IDE | CV-T09, CV-02 to CV-08 | planned |
 | K07 | Compare how IDE property extraction and CLI implementation fit together, using one real example | IDE and CLI | write-up | planned |
+| K08 | Implement issue 29 (a declared parameter box for the analyst run), test first, three gates, 21 `AGX` mutants | CLI | issue 29 | passed |
+
+## K08 evidence: issue 29 in Kiro CLI
+
+- Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model claude-sonnet-5.5, starting at b698c0e on main. Offline only: no Groq call, no `GROQ_API_KEY`, one `gh issue view 29`.
+- Steering and spec: the seven steering rules in `AGENTS.md`'s index (`AGENTS.md`, `development-workflow`, `engineering-invariants`, `product`, `security-and-license`, `structure`, `tech`) were injected into the session as workspace rules. `/context` is an interactive slash command and this session could not run it, so the list of loaded files comes from the injected rules, not from `/context`. I did not open `design.md` or the clearance-verifier spec: the issue touches only the agent layer and states that the verifier contract stays unchanged. No hook, custom agent or MCP server was used, and no Kiro-only feature was exercised.
+- Test first: the new gateway tests failed at import (`ImportError: cannot import name 'InvalidBox'`) and the script test failed with `unrecognized arguments: --angle-range 0 60 --offset-range -1.2 0.6`, before any production code changed.
+- Change: `ParameterBox` and `InvalidBox` in `gateway.py` (validated at construction), `Gateway(box=...)`, `baseline_grid` and `execute(box=...)` in `record.py`, `--angle-range` and `--offset-range` in `scripts/analyst_live_run.py`.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_29 --only '^AGX(29|3[0-9]|4[0-9])$' --python "$PWD/.venv/bin/python"` ended `mutants: 21  KILLED=21` with the control at 507 passed before and after (the final tree needed a second run of `AGX34` alone because the mutant's pattern moved with a refactor: `mutants: 1  KILLED=1`). The first run also marked `AGX30` and `AGX31` invalid for a wrong indent in the mutant pattern; they were fixed and killed.
+- One real obstacle: `mypy --strict` rejected the first `_checked_range` (14 errors, `Cannot determine type of "low"`), so the first `check-fast.sh` run failed. The function was rewritten with typed locals and the gate passed.
+- Gate output (final tree): `OK check-fast: 657 tests passed, no native query issued`, `OK check-geometry: 161 native tests passed`, `OK check-agents: 332 tests passed; all 1150 collected tests belong to a gate`. The `MIN_TESTS` floors are now 657 and 332 (geometry stays 161).
+- Result: passed. The issue stays open until the owner reads this record.
 
 ## Known gaps in what Kiro documents
 

@@ -112,3 +112,9 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 - Gate results: `check-fast.sh` 633 passed, `check-geometry.sh` 161 passed, `check-agents.sh` 313 passed, 1107 tests in all.
 - The README was rewritten for the submission: a headline, badges, a diagram, a status table, the adversarial-search section and a Kiro table with links. A new figure, drawn from the analytic oracle by `scripts/make_gap_plot.py`, shows the grid missing the 0.8 mm failure; `tests/test_gap_plot.py` fails when a committed figure differs from the generated one.
 - Issues #4, #11, #16 to #18, #22 to #24, #26 and #28 moved to Kiro IDE or Kiro CLI on 2026-12-01.
+
+## 2026-12-02: issue 29, a declared parameter box (Kiro CLI)
+
+- Tool: Kiro CLI 3.8.1, offline, starting at b698c0e. Record: K08 in `docs/KIRO_USAGE.md`.
+- Code changes, each test first: `ParameterBox` and `InvalidBox` refuse an empty, non-finite, non-real or out-of-fixture box. `Gateway` takes a box, describes it in `describe_problem` and answers a scenario outside it as `invalid` with a credit charged and no kernel call. The run record stores `parameter_box`, and the baseline grid is seven angles by three offsets of the box. `scripts/analyst_live_run.py` takes `--angle-range` and `--offset-range` and exits 2 on an unusable box before anything starts. With no box the output equals the earlier output.
+- Gate results: `check-fast.sh` 657 passed, `check-geometry.sh` 161 passed, `check-agents.sh` 332 passed, 1150 tests in all. 21 new mutants `AGX29` to `AGX49`, all killed.

@@ -202,3 +202,55 @@ def test_an_uncaught_exception_exits_3_prints_only_the_class_and_leaves_no_empty
     assert code == 3 and not out.exists()
     assert "RuntimeError" in printed
     assert "secret" not in printed and KEY not in printed and "/home" not in printed
+
+
+# --- a declared parameter box (issue 29) -------------------------------------------------------
+
+
+def test_the_box_arguments_reach_the_record(tmp_path):
+    wire = Wire([tool_call_response("FailureAnalysis", NOTHING_CITED)])
+    extra = ["--angle-range", "0", "60", "--offset-range", "-1.2", "0.6"]
+    code, out = run_script(tmp_path, wire, extra=extra)
+    record = json.loads(out.read_text())
+    assert code == 1 and record["status"] == "completed"
+    assert record["parameter_box"] == {"angle_deg": [0.0, 60.0], "offset_mm": [-1.2, 0.6]}
+    assert record["baseline"]["angles_deg"][-1] == 60
+    assert record["baseline"]["offsets_mm"][-1] == pytest.approx(0.6)
+
+
+def test_one_box_argument_leaves_the_other_range_at_the_fixture_bounds(tmp_path):
+    wire = Wire([tool_call_response("FailureAnalysis", NOTHING_CITED)])
+    _, out = run_script(tmp_path, wire, extra=["--angle-range", "0", "60"])
+    assert json.loads(out.read_text())["parameter_box"] == {
+        "angle_deg": [0.0, 60.0],
+        "offset_mm": [-1.2, 1.2],
+    }
+
+
+def test_without_box_arguments_the_record_declares_the_whole_fixture(tmp_path):
+    _, out = run_script(tmp_path, completed_wire())
+    assert json.loads(out.read_text())["parameter_box"] == {
+        "angle_deg": [0.0, 90.0],
+        "offset_mm": [-1.2, 1.2],
+    }
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--angle-range", "60", "0"],
+        ["--angle-range", "30", "30"],
+        ["--angle-range", "0", "95"],
+        ["--angle-range", "nan", "60"],
+        ["--angle-range", "0", "inf"],
+        ["--offset-range", "-2", "0"],
+        ["--offset-range", "0", "1.3"],
+        ["--offset-range", "1", "-1"],
+    ],
+)
+def test_an_unusable_box_exits_2_before_any_request_worker_or_file(tmp_path, extra, capsys):
+    wire = completed_wire()
+    code, out = run_script(tmp_path, wire, extra=extra)
+    assert code == 2 and wire.requests == [] and FakeWorker.created == 0
+    assert not out.exists() and not out.parent.exists()
+    assert "!!" in capsys.readouterr().out

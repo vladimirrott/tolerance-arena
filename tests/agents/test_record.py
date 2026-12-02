@@ -18,10 +18,11 @@ from agent_helpers import OracleMeasure
 from wire import Wire, text_response, tool_call_response
 
 from tolerance_arena import verify as v
-from tolerance_arena.agents.gateway import result_id
+from tolerance_arena.agents.gateway import ParameterBox, result_id
 from tolerance_arena.agents.record import (
     BASELINE_ANGLES_DEG,
     BASELINE_OFFSETS_MM,
+    baseline_grid,
     execute,
     library_versions,
     numerical_baseline,
@@ -40,6 +41,7 @@ ANALYSIS = {
     "evidence_ids": [ADVERSE_ID],
     "suggested_next_action": "inspect_finding",
 }
+NOTHING_CITED = {**ANALYSIS, "evidence_ids": [], "suggested_next_action": "stop"}
 
 
 def record_for(wire, measure=None, env=ENV):
@@ -357,3 +359,65 @@ def test_library_versions_come_from_the_verifier_helper(monkeypatch):
     monkeypatch.setattr(v, "distribution_version", lambda name: f"v-{name}")
     versions = library_versions()
     assert versions["openai"] == "v-openai" and versions["tolerance-arena"] == "v-tolerance-arena"
+
+
+# --- a declared parameter box (issue 29) -------------------------------------------------------
+
+NARROW = ParameterBox(angle_deg=(0, 60), offset_mm=(-1.2, 0.6))
+OUTSIDE_NARROW = {"scenarios": [{"angle_deg": 75, "offset_mm": 0}]}
+
+
+def test_the_grid_of_the_full_box_equals_the_grid_recorded_before_boxes_existed():
+    angles, offsets = baseline_grid(ParameterBox())
+    assert list(angles) == [0, 15, 30, 45, 60, 75, 90]
+    assert list(offsets) == [-1.2, 0.0, 1.2]
+    assert (tuple(angles), tuple(offsets)) == (BASELINE_ANGLES_DEG, BASELINE_OFFSETS_MM)
+
+
+def test_the_grid_of_a_declared_box_is_seven_angles_by_three_offsets_of_that_box():
+    angles, offsets = baseline_grid(NARROW)
+    assert list(angles) == pytest.approx([0, 10, 20, 30, 40, 50, 60], abs=1e-12)
+    assert list(offsets) == pytest.approx([-1.2, -0.3, 0.6], abs=1e-12)
+    assert (angles[0], angles[-1], offsets[0], offsets[-1]) == (0, 60, -1.2, 0.6)
+
+
+def test_the_baseline_of_the_zero_to_sixty_box_misses_the_violating_region():
+    angles, offsets = baseline_grid(ParameterBox(angle_deg=(0, 60)))
+    baseline = numerical_baseline(OracleMeasure(), angles, offsets)
+    assert baseline["evaluations"] == 21
+    assert baseline["smallest_gap_mm"] == pytest.approx(2.06, abs=0.01)
+    assert baseline["conclusion"] == "no_failure_found" and baseline["violated"] == 0
+
+
+def test_a_record_without_a_box_declares_the_fixture_bounds_and_todays_baseline_grid():
+    record = record_for(completed_wire())
+    assert record["parameter_box"] == {"angle_deg": [0.0, 90.0], "offset_mm": [-1.2, 1.2]}
+    assert record["baseline"]["angles_deg"] == [0, 15, 30, 45, 60, 75, 90]
+    assert record["baseline"]["offsets_mm"] == [-1.2, 0.0, 1.2]
+
+
+def test_a_record_stores_the_declared_box_and_the_baseline_grid_computed_from_it():
+    measure = OracleMeasure()
+    wire = Wire([tool_call_response("FailureAnalysis", NOTHING_CITED)])
+    record = asyncio.run(execute(env=ENV, measure=measure, transport=wire.transport(), box=NARROW))
+    assert record["parameter_box"] == {"angle_deg": [0.0, 60.0], "offset_mm": [-1.2, 0.6]}
+    assert record["baseline"]["angles_deg"] == pytest.approx([0, 10, 20, 30, 40, 50, 60])
+    assert record["baseline"]["offsets_mm"] == pytest.approx([-1.2, -0.3, 0.6])
+    assert all(
+        0 <= s.angle_deg <= 60 and -1.2 <= s.offset_mm <= 0.6 for s in measure.calls
+    )  # the baseline never leaves the box
+    assert len(measure.calls) == 21
+
+
+def test_the_gateway_of_a_run_enforces_the_declared_box():
+    measure = OracleMeasure()
+    wire = Wire(
+        [
+            tool_call_response("evaluate_scenarios", OUTSIDE_NARROW),
+            tool_call_response("FailureAnalysis", NOTHING_CITED),
+        ]
+    )
+    record = asyncio.run(execute(env=ENV, measure=measure, transport=wire.transport(), box=NARROW))
+    assert record["measured"] == []  # the pose at 75 degrees was refused, not measured
+    assert record["counters"]["invalid_proposals"] == 1
+    assert all(s.angle_deg <= 60 for s in measure.calls)  # only the baseline measured

@@ -21,7 +21,7 @@ import httpx2
 from tolerance_arena import verify as v
 from tolerance_arena.agents.analyst import AnalysisRun, analyse_with_groq
 from tolerance_arena.agents.budget import Budget
-from tolerance_arena.agents.gateway import Gateway
+from tolerance_arena.agents.gateway import Gateway, ParameterBox
 from tolerance_arena.agents.provider import (
     GROQ_BASE_URL,
     GroqSettings,
@@ -57,6 +57,14 @@ def library_versions() -> dict[str, str]:
     for name in _DISTRIBUTIONS:
         versions[name] = v.distribution_version(name)
     return versions
+
+
+def baseline_grid(box: ParameterBox) -> tuple[tuple[float, ...], tuple[float, ...]]:
+    """Seven evenly spaced angles by the minimum, middle and maximum offset of ``box``."""
+    low, high = box.angle_deg
+    angles = tuple(low + (high - low) * i / 6 for i in range(7))
+    low_mm, high_mm = box.offset_mm
+    return angles, (low_mm, low_mm + (high_mm - low_mm) / 2, high_mm)
 
 
 def numerical_baseline(
@@ -144,6 +152,7 @@ def run_record(
     settings: GroqSettings | None,
     measured: Sequence[Mapping[str, Any]],
     baseline: Mapping[str, Any],
+    box: ParameterBox | None = None,
     started_at: str,
     elapsed_s: float,
     secrets: Sequence[str] = (),
@@ -171,6 +180,7 @@ def run_record(
         "usage_known": run.usage is not None,
         "budget": run.budget,
         "counters": run.counters,
+        "parameter_box": (box or ParameterBox()).as_json(),
         "baseline": dict(baseline),
         "comparison": _comparison(run, measured, baseline),
         "trace": list(run.trace),
@@ -184,12 +194,14 @@ async def execute(
     env: Mapping[str, str],
     measure: v.MeasureFn,
     transport: httpx2.AsyncBaseTransport | None = None,
+    box: ParameterBox | None = None,
 ) -> dict[str, Any]:
     """One recorded run: the analyst on Groq, then the baseline, then the record."""
+    box = box or ParameterBox()
     started_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     clock = time.monotonic()
     budget = Budget()
-    gateway = Gateway(budget=budget, measure=measure)
+    gateway = Gateway(budget=budget, measure=measure, box=box)
     run = await analyse_with_groq(env=env, gateway=gateway, budget=budget, transport=transport)
     settings: GroqSettings | None
     try:
@@ -198,7 +210,7 @@ async def execute(
     except MissingCredentials:
         settings, secrets = None, []
     try:
-        baseline = numerical_baseline(measure)
+        baseline = numerical_baseline(measure, *baseline_grid(box))
     except Exception as exc:  # the paid run must survive a baseline that cannot be measured
         baseline = {"error": type(exc).__name__}
     return run_record(
@@ -206,6 +218,7 @@ async def execute(
         settings=settings,
         measured=gateway.measured(),
         baseline=baseline,
+        box=box,
         started_at=started_at,
         elapsed_s=time.monotonic() - clock,
         secrets=secrets,

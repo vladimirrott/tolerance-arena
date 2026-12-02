@@ -24,6 +24,8 @@ from tolerance_arena.agents.gateway import (
     MAX_EVIDENCE_IDS,
     MAX_RESULT_BYTES,
     Gateway,
+    InvalidBox,
+    ParameterBox,
     ToolRejected,
     compact_json,
     result_id,
@@ -632,3 +634,116 @@ def test_the_native_detail_of_a_failed_query_never_reaches_the_model():
     row = evaluate(gateway, NOMINAL)["results"][0]
     evidence = gateway.read_evidence({"ids": [row["result_id"]]})
     assert "IGNORE" not in json.dumps([row, evidence]) and "detail" not in json.dumps(row)
+
+
+# --- a declared parameter box (issue 29) -------------------------------------------------------
+
+TODAYS_DESCRIPTION = {
+    "fixture": "rotating_pin_v1",
+    "units": {"angle": "degrees", "length": "millimetres"},
+    "parameters": {
+        "angle_deg": {"range": [0.0, 90.0], "meaning": "arm angle of the pin"},
+        "offset_mm": {
+            "range": [-1.2, 1.2],
+            "meaning": "radial shift of the obstacle from its nominal position",
+        },
+    },
+    "requirement": {
+        "minimum_clearance_mm": 1.5,
+        "checked_pair": ["pin", "obstacle"],
+        "meaning": "surface-to-surface gap, in millimetres, at least this large",
+    },
+    "supported_search_methods": [],
+    "budget": {
+        "evaluation_credits": {"used": 0, "limit": 500},
+        "model_requests": {"used": 0, "limit": 4},
+        "tool_dispatches": {"used": 1, "limit": 8},
+        "agent_invocations": {"used": 0, "limit": 1},
+        "active_seconds": {"used": 0.0, "limit": 120.0},
+    },
+}
+NARROW = ParameterBox(angle_deg=(0, 60), offset_mm=(-1.2, 0.6))
+
+
+def never_measure(_scenario):
+    raise AssertionError("the kernel must not be called")
+
+
+def test_without_a_box_describe_problem_equals_the_output_before_the_box_existed():
+    gateway, _, _ = make()
+    assert gateway.describe_problem({}) == TODAYS_DESCRIPTION
+    assert gateway.box == ParameterBox()
+
+
+def test_a_declared_box_is_what_describe_problem_tells_the_model():
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure(), box=NARROW)
+    parameters = gateway.describe_problem({})["parameters"]
+    assert parameters["angle_deg"]["range"] == [0.0, 60.0]
+    assert parameters["offset_mm"]["range"] == [-1.2, 0.6]
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "reason"),
+    [
+        ({"angle_deg": (60, 0)}, "empty"),
+        ({"angle_deg": (30, 30)}, "empty"),
+        ({"offset_mm": (0.5, -0.5)}, "empty"),
+        ({"offset_mm": (0.0, 0.0)}, "empty"),
+        ({"angle_deg": (math.nan, 60)}, "finite"),
+        ({"angle_deg": (0, math.inf)}, "finite"),
+        ({"offset_mm": (-math.inf, 0)}, "finite"),
+        ({"offset_mm": (-1.2, math.nan)}, "finite"),
+        ({"angle_deg": (-1, 60)}, "outside"),
+        ({"angle_deg": (0, 90.5)}, "outside"),
+        ({"offset_mm": (-1.3, 0)}, "outside"),
+        ({"offset_mm": (0, 1.3)}, "outside"),
+        ({"angle_deg": (True, 60)}, "real numbers"),
+        ({"angle_deg": (0, "60")}, "real numbers"),
+        ({"offset_mm": (None, 1.0)}, "real numbers"),
+        ({"angle_deg": (0, 30, 60)}, "pair"),
+        ({"angle_deg": 60}, "pair"),
+    ],
+)
+def test_a_box_that_is_empty_non_finite_or_outside_the_fixture_is_refused(kwargs, reason):
+    with pytest.raises(InvalidBox, match=reason):
+        ParameterBox(**kwargs)
+
+
+def test_a_box_equal_to_the_fixture_bounds_is_accepted():
+    assert ParameterBox(angle_deg=(0, 90), offset_mm=(-1.2, 1.2)) == ParameterBox()
+
+
+def test_a_scenario_inside_the_fixture_and_outside_the_box_is_invalid_charged_and_never_measured():
+    gateway = Gateway(budget=Budget(), measure=never_measure, box=NARROW)
+    outside = [
+        {"angle_deg": 75, "offset_mm": 0},  # angle above the box
+        {"angle_deg": 30, "offset_mm": 0.9},  # offset above the box
+    ]
+    out = evaluate(gateway, *outside)
+    for row in out["results"]:
+        assert row["status"] == "invalid" and "box" in row["problem"]
+        assert "result_id" not in row
+    budget = gateway.budget
+    assert budget.counters()["invalid_proposals"] == 2
+    assert out["budget"]["evaluation_credits"]["used"] == 2  # a credit each, like any invalid one
+
+
+def test_the_edges_of_the_box_are_inside_it():
+    measure = OracleMeasure()
+    gateway = Gateway(budget=Budget(), measure=measure, box=NARROW)
+    corners = [{"angle_deg": a, "offset_mm": o} for a in (0, 60) for o in (-1.2, 0.6)]
+    rows = evaluate(gateway, *corners)["results"]
+    assert [r["status"] for r in rows] == ["evaluated"] * 4
+    assert len(measure.calls) == 4
+
+
+def test_a_scenario_inside_the_box_is_measured_as_before():
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure(), box=NARROW)
+    row = evaluate(gateway, {"angle_deg": 45, "offset_mm": -1.2})["results"][0]
+    assert row["status"] == "evaluated" and row["verdict"] == "violated"
+
+
+def test_without_a_box_the_whole_fixture_is_still_accepted():
+    gateway, _, measure = make()
+    rows = evaluate(gateway, {"angle_deg": 90, "offset_mm": 1.2}, ADVERSE)["results"]
+    assert [r["status"] for r in rows] == ["evaluated", "evaluated"]

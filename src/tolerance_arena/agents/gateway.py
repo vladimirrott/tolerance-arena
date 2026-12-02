@@ -20,7 +20,9 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 import threading
+from dataclasses import dataclass
 from typing import Any
 
 from tolerance_arena import verify as v
@@ -37,6 +39,56 @@ def compact_json(payload: object) -> str:
 
 
 _SCENARIO_KEYS = frozenset({"angle_deg", "offset_mm"})
+
+
+class InvalidBox(ValueError):
+    """A declared parameter box the run refuses to start with."""
+
+
+def _checked_range(name: str, raw: object, fixture: tuple[float, float]) -> tuple[float, float]:
+    """A (low, high) pair of finite real numbers, low < high, inside the fixture bounds."""
+    if not isinstance(raw, tuple | list) or len(raw) != 2:
+        raise InvalidBox(f"{name} range must be a pair (low, high)")
+    bounds: list[object] = list(raw)
+    if any(type(x) not in (int, float) for x in bounds):
+        raise InvalidBox(f"{name} range must hold real numbers")
+    low, high = float(bounds[0]), float(bounds[1])  # type: ignore[arg-type]
+    if not (math.isfinite(low) and math.isfinite(high)):
+        raise InvalidBox(f"{name} range must be finite")
+    if not low < high:
+        raise InvalidBox(f"{name} range is empty: low {low} is not below high {high}")
+    if low < fixture[0] or high > fixture[1]:
+        raise InvalidBox(f"{name} range {low} to {high} is outside the fixture {fixture}")
+    return low, high
+
+
+@dataclass(frozen=True)
+class ParameterBox:
+    """The angle and offset ranges one analyst run may search: a subset of the fixture bounds.
+
+    The default is the whole fixture. The verifier keeps the full bounds (``validate_scenario``);
+    the box only narrows what the gateway accepts and what the baseline grid samples.
+    """
+
+    angle_deg: tuple[float, float] = ANGLE_RANGE_DEG
+    offset_mm: tuple[float, float] = OFFSET_RANGE_MM
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "angle_deg", _checked_range("angle", self.angle_deg, ANGLE_RANGE_DEG)
+        )
+        object.__setattr__(
+            self, "offset_mm", _checked_range("offset", self.offset_mm, OFFSET_RANGE_MM)
+        )
+
+    def contains(self, scenario: v.Scenario) -> bool:
+        return (
+            self.angle_deg[0] <= scenario.angle_deg <= self.angle_deg[1]
+            and self.offset_mm[0] <= scenario.offset_mm <= self.offset_mm[1]
+        )
+
+    def as_json(self) -> dict[str, list[float]]:
+        return {"angle_deg": list(self.angle_deg), "offset_mm": list(self.offset_mm)}
 
 
 class ToolRejected(Exception):
@@ -68,8 +120,11 @@ def _payload_hash(raw: object) -> str:
 class Gateway:
     """The only path from a model to the verifier. One instance serves one phase."""
 
-    def __init__(self, *, budget: Budget, measure: v.MeasureFn) -> None:
+    def __init__(
+        self, *, budget: Budget, measure: v.MeasureFn, box: ParameterBox | None = None
+    ) -> None:
         self._budget = budget
+        self._box = box or ParameterBox()
         self._measure = measure
         # ``_work`` serialises whole tool calls that measure. ``_lock`` guards the stored results
         # and is held only to copy or insert one, so the controller can read the outcome while a
@@ -82,6 +137,10 @@ class Gateway:
     @property
     def budget(self) -> Budget:
         return self._budget
+
+    @property
+    def box(self) -> ParameterBox:
+        return self._box
 
     # --- shared helpers -----------------------------------------------------------------------
 
@@ -124,11 +183,11 @@ class Gateway:
                 "units": {"angle": "degrees", "length": "millimetres"},
                 "parameters": {
                     "angle_deg": {
-                        "range": list(ANGLE_RANGE_DEG),
+                        "range": list(self._box.angle_deg),
                         "meaning": "arm angle of the pin",
                     },
                     "offset_mm": {
-                        "range": list(OFFSET_RANGE_MM),
+                        "range": list(self._box.offset_mm),
                         "meaning": "radial shift of the obstacle from its nominal position",
                     },
                 },
@@ -201,6 +260,12 @@ class Gateway:
     def _one(self, index: int, item: object) -> dict[str, Any]:
         try:
             scenario = self._scenario(item)
+            if not self._box.contains(scenario):
+                raise v.InvalidScenario(
+                    "the scenario is outside the declared box: angle_deg "
+                    f"{self._box.angle_deg[0]} to {self._box.angle_deg[1]}, offset_mm "
+                    f"{self._box.offset_mm[0]} to {self._box.offset_mm[1]}"
+                )
         except v.InvalidScenario as exc:
             self._budget.note_invalid_proposal()
             return {"index": index, "status": "invalid", "problem": str(exc)}
