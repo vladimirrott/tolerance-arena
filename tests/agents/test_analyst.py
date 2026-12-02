@@ -9,7 +9,9 @@ Needs the optional agent runtime.
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
+import re
 import threading
 import time
 
@@ -30,11 +32,12 @@ from tolerance_arena.agents.analyst import (
     _trace,
     _trace_block,
     analyse_with_groq,
+    load_prompt,
     rate_limit_metadata,
     run_failure_analysis,
 )
 from tolerance_arena.agents.budget import Budget, BudgetLimits
-from tolerance_arena.agents.gateway import Gateway, result_id
+from tolerance_arena.agents.gateway import Gateway, ParameterBox, result_id
 from tolerance_arena.agents.schemas import FailureAnalysis
 from tolerance_arena.verify import Scenario
 
@@ -312,14 +315,14 @@ def test_a_full_run_over_the_wire_counts_real_sends_and_keeps_the_key_out():
 
 
 def test_a_model_that_keeps_calling_tools_hits_the_sdk_turn_cap_after_four_requests():
-    wire = Wire([tool_call_response("describe_problem", {}, f"call_{i}") for i in range(6)])
+    wire = Wire([tool_call_response("evaluate_scenarios", {}, f"call_{i}") for i in range(6)])
     run, _ = analyse_on_wire(wire)
     assert len(wire.requests) == 4
     assert run.status == "budget_exhausted" and run.error_code == "limit_turns"
 
 
 def test_the_admission_cap_denies_a_request_the_sdk_would_still_send():
-    wire = Wire([tool_call_response("describe_problem", {}, f"call_{i}") for i in range(6)])
+    wire = Wire([tool_call_response("evaluate_scenarios", {}, f"call_{i}") for i in range(6)])
     gateway, budget = setup(BudgetLimits(model_requests=2))
     run = asyncio.run(
         analyse_with_groq(env=ENV, gateway=gateway, budget=budget, transport=wire.transport())
@@ -511,7 +514,8 @@ class DelayedModel(ScriptedModel):
 def test_two_slow_turns_stop_at_the_allowance_not_after_both():
     gateway, _ = setup(BudgetLimits(active_seconds=0.5))
     model = DelayedModel(
-        [tool_call("describe_problem", {}), tool_call("FailureAnalysis", {**GOOD})], delay=0.3
+        [tool_call("evaluate_scenarios", ADVERSE), tool_call("FailureAnalysis", {**GOOD})],
+        delay=0.3,
     )
     started = time.monotonic()
     run = analyse(model, gateway)
@@ -850,3 +854,130 @@ def test_a_long_provider_message_is_cut_before_it_reaches_the_record():
     body = {"error": {"message": "x" * 5000}}
     run, _ = analyse_on_wire(Wire([httpx2.Response(400, json=body)]))
     assert run.detail is not None and len(run.detail) < 600
+
+
+def _message_text(content):
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return " ".join(part.get("text", "") for part in content if isinstance(part, dict))
+    return ""
+
+
+def first_user_text(gateway, wire):
+    asyncio.run(
+        analyse_with_groq(
+            env=ENV, gateway=gateway, budget=gateway.budget, transport=wire.transport()
+        )
+    )
+    body = wire.bodies()[0]
+    first_user = next(message for message in body["messages"] if message["role"] == "user")
+    return _message_text(first_user["content"])
+
+
+def test_the_first_request_states_the_declared_ranges_requirement_and_budget_limits():
+    box = ParameterBox(angle_deg=(10, 50), offset_mm=(-1, 0.5))
+    limits = BudgetLimits(
+        evaluation_credits=17,
+        model_requests=3,
+        tool_dispatches=5,
+        active_seconds=42,
+        agent_invocations=1,
+        max_batch=6,
+    )
+    gateway = Gateway(budget=Budget(limits), measure=OracleMeasure(), box=box)
+    text = first_user_text(gateway, Wire([text_response("done")]))
+    for expected in (
+        "angle_deg: 10.0 to 50.0 degrees",
+        "offset_mm: -1.0 to 0.5 mm",
+        "minimum_clearance_mm: 1.5 mm",
+        "evaluation_credits: 17",
+        "model_requests: 3",
+        "tool_dispatches: 5",
+        "active_seconds: 42",
+        "agent_invocations: 1",
+    ):
+        assert expected in text
+
+
+def test_the_first_message_is_rendered_from_gateway_describe_output(monkeypatch):
+    calls = []
+    original = Gateway.describe_problem
+
+    def spy(self, raw):
+        calls.append(raw)
+        return original(self, raw)
+
+    monkeypatch.setattr(Gateway, "describe_problem", spy)
+    box = ParameterBox(angle_deg=(0, 60), offset_mm=(-1.2, 0.6))
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure(), box=box)
+    text = first_user_text(gateway, Wire([text_response("done")]))
+    assert calls == [{}]
+    assert "angle_deg: 0.0 to 60.0 degrees" in text
+
+
+def test_the_prompt_drops_describe_problem_and_names_the_first_message_number_sources():
+    prompt = load_prompt().lower()
+    assert "describe_problem" not in prompt
+    for phrase in (
+        "first message",
+        "declared ranges",
+        "minimum clearance",
+        "budget limits",
+        "tool result",
+    ):
+        assert phrase in prompt
+
+
+class DescribeFirstWhenPrompted(ScriptedModel):
+    """The old prompt's extra turn, taken only when the system prompt still asks for it."""
+
+    def __init__(self, measurements):
+        super().__init__([])
+        self.measurements = list(measurements)
+        self.index = 0
+        self.described = False
+
+    async def stream(self, messages, tool_specs=None, system_prompt=None, **kwargs):
+        self.requests.append(
+            {
+                "messages": copy.deepcopy(messages),
+                "tool_specs": copy.deepcopy(tool_specs),
+                "system_prompt": system_prompt,
+            }
+        )
+        if "call `describe_problem` first" in (system_prompt or "").lower() and not self.described:
+            self.described = True
+            turn = tool_call("describe_problem", {})
+        elif self.index < len(self.measurements):
+            turn = tool_call(
+                "evaluate_scenarios", self.measurements[self.index], f"measure-{self.index}"
+            )
+            self.index += 1
+        else:
+            turn = tool_call("FailureAnalysis", GOOD)
+        for event in turn:
+            yield event
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_n_measurement_turns_then_an_answer_use_n_plus_one_requests(n):
+    model = DescribeFirstWhenPrompted([ADVERSE] * n)
+    run = analyse(model)
+    assert len(model.requests) == n + 1
+    assert run.status == "completed"
+
+
+def test_property_the_first_user_message_carries_only_declared_numbers():
+    box = ParameterBox(angle_deg=(0, 60), offset_mm=(-1.2, 0.6))
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure(), box=box)
+    text = first_user_text(gateway, Wire([text_response("done")]))
+    found = {float(value) for value in re.findall(r"-?\d+(?:\.\d+)?", text)}
+    allowed = {0.0, 60.0, -1.2, 0.6, 1.5, 500.0, 4.0, 8.0, 120.0, 1.0}
+    assert allowed <= found
+
+
+def test_the_prompt_tells_the_model_to_answer_when_one_request_remains():
+    prompt = load_prompt()
+    assert "requests_remaining" in prompt
+    assert "final answer" in prompt

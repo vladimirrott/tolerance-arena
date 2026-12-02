@@ -128,6 +128,12 @@ def test_the_allowlists_are_exactly_the_one_model_and_the_five_efforts():
     assert provider.ALLOWED_EFFORTS == frozenset(EFFORTS)
 
 
+def test_the_tool_allowlist_holds_the_two_measurement_tools_and_the_output_tool():
+    assert provider.ALLOWED_TOOL_NAMES == frozenset(
+        {"evaluate_scenarios", "read_evidence", "FailureAnalysis"}
+    )
+
+
 @pytest.mark.parametrize(
     "model",
     [*FORMER_SPEC_MODELS, "gpt-4o", "QWEN/QWEN3.8-27B", "qwen/qwen3-32b", "test-model"],
@@ -173,7 +179,7 @@ def test_the_request_is_one_https_post_to_groq_with_the_approved_parameters_only
     assert not FORBIDDEN_BY_GROQ & set(body)
     assert body["messages"][0] == {"role": "system", "content": PROMPT}
     names = {t["function"]["name"] for t in body["tools"]}
-    assert names == {"describe_problem", "evaluate_scenarios", "read_evidence"}
+    assert names == {"evaluate_scenarios", "read_evidence"}
 
 
 @pytest.mark.parametrize("effort", EFFORTS)
@@ -187,7 +193,7 @@ def test_the_chosen_effort_is_what_the_wire_carries_and_the_format_stays_hidden(
 
 
 def test_every_request_of_a_run_carries_the_same_approved_parameters():
-    wire = Wire([tool_call_response("describe_problem", {}), text_response("done")])
+    wire = Wire([tool_call_response("evaluate_scenarios", {}), text_response("done")])
     run_agent(wire)
     assert len(wire.bodies()) == 2
     for body in wire.bodies():
@@ -196,7 +202,7 @@ def test_every_request_of_a_run_carries_the_same_approved_parameters():
 
 def test_a_reasoning_field_the_model_sends_anyway_is_not_echoed_in_the_next_request():
     thought = "PRIVATE-CHAIN-OF-THOUGHT-91c2"
-    first = tool_call_response("describe_problem", {}, reasoning=thought)
+    first = tool_call_response("evaluate_scenarios", {}, reasoning=thought)
     wire = Wire([first, text_response("done", reasoning=thought)])
     run_agent(wire)
     second = wire.bodies()[1]
@@ -206,7 +212,7 @@ def test_a_reasoning_field_the_model_sends_anyway_is_not_echoed_in_the_next_requ
 
 
 def test_replayed_history_carries_no_name_or_reasoning_fields():
-    wire = Wire([tool_call_response("describe_problem", {}), text_response("done")])
+    wire = Wire([tool_call_response("evaluate_scenarios", {}), text_response("done")])
     run_agent(wire)
     second = wire.bodies()[1]
     roles = [m["role"] for m in second["messages"]]
@@ -228,7 +234,7 @@ def test_the_key_never_appears_in_a_body_or_an_error():
 
 
 def test_the_fifth_generation_request_is_denied_before_it_reaches_the_transport():
-    turns = [tool_call_response("describe_problem", {}, f"call_{i}") for i in range(6)]
+    turns = [tool_call_response("evaluate_scenarios", {}, f"call_{i}") for i in range(6)]
     wire = Wire(turns)
     with pytest.raises(EventLoopException) as caught:
         run_agent(wire)
@@ -294,7 +300,7 @@ def request(body, url=URL, method="POST"):
 GOOD = {**APPROVED_BODY, "messages": [{"role": "user", "content": "hi"}]}
 FUNCTION = {
     "type": "function",
-    "function": {"name": "describe_problem", "description": "d", "parameters": {}},
+    "function": {"name": "evaluate_scenarios", "description": "d", "parameters": {}},
 }
 
 
@@ -441,7 +447,7 @@ def test_tools_other_than_local_function_declarations_are_denied(tools):
     assert denied({**GOOD, "tools": tools}) == "unsupported_parameter"
 
 
-def test_a_function_that_is_not_one_of_the_four_reviewed_tools_is_denied():
+def test_a_function_that_is_not_one_of_the_three_reviewed_tools_is_denied():
     other = {"type": "function", "function": {"name": "bash", "parameters": {}}}
     assert denied({**GOOD, "tools": [FUNCTION, other]}) == "unsupported_parameter"
     forced = {"type": "function", "function": {"name": "bash"}}
@@ -627,7 +633,7 @@ async def run_with_prompt(wire, prompt):
 
 
 def test_every_request_on_the_wire_carries_the_output_cap_and_the_low_temperature():
-    wire = Wire([tool_call_response("describe_problem", {}), text_response("done")])
+    wire = Wire([tool_call_response("evaluate_scenarios", {}), text_response("done")])
     run_agent(wire)
     assert len(wire.bodies()) == 2
     for body in wire.bodies():
