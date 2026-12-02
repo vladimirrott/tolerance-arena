@@ -1343,6 +1343,14 @@ MUTANTS = [
         "a forced tool_choice may name any function",
         AGENT_ALL,
     ),
+    Mutant(
+        "AGP20",
+        "src/tolerance_arena/agents/analyst.py",
+        "[:_PROVIDER_MESSAGE_LIMIT]",
+        "",
+        "a provider message of any length reaches the run record",
+        AGENT_ALL,
+    ),
     # Issue 28: the v1.4 provider rules, with the owner's single-model decision of 2026-11-30.
     Mutant(
         "AGM01",

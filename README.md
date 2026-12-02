@@ -76,7 +76,7 @@ ToleranceArena has two core parts.
 | Kernel measurement, independent formula, verdict rule | ✅ built, measured |
 | Supervised CAD worker and `arena doctor` | ✅ built, measured |
 | Grid sweep that states what it sampled | ✅ built, measured |
-| AI analyst: [Strands Agents SDK](https://strandsagents.com/docs/) on [Groq](https://console.groq.com/docs), model `qwen/qwen3.8-27b` | 🧪 built, tested offline, no live run yet |
+| AI analyst: [Strands Agents SDK](https://strandsagents.com/docs/) on [Groq](https://console.groq.com/docs), model `qwen/qwen3.8-27b` | 🧪 built, tested offline, one live run (no failure found) |
 | Seeded random, Sobol and differential-evolution search | ⬜ planned (#9) |
 | Stored counterexample that replays offline | ⬜ planned (#9) |
 | AI repair proposal with a paired before and after comparison | ⬜ planned (#16) |
@@ -154,7 +154,7 @@ campaign_conclusion: failure_found
   The tool never fills a missing kernel measurement with the formula. A disagreement between the two is a finding in its own right and shows up as a reason code.
 - **A kernel crash cannot produce a verdict.** Each kernel query runs in a separate worker process under a 10 s deadline. A crash, a hang, a half-sent reply or an unparseable reply discards the worker and reports `indeterminate` with the reason code `kernel_query_failed` and a `worker_*` native error, exit 2. The next query starts a fresh worker. The supervisor strips provider credentials from the worker's environment, and text from the worker loses its control characters before the terminal shows it and never reaches a model.
 - **The model never decides.** It proposes poses. Every measured number comes from the verifier, and the campaign outcome comes from stored verdicts.
-- **Guards are mutation-tested.** The harness removes one guard at a time and requires a test to fail for each. It holds 284 mutants, and 1107 tests back them.
+- **Guards are mutation-tested.** The harness removes one guard at a time and requires a test to fail for each. It holds 285 mutants, and 1109 tests back them.
 - **Every verdict names its scope.** Each run prints what it checked and what it did not.
 
 `arena doctor` checks each capability this build advertises by doing it once: a kernel query, a failed-query report, a worker round trip, and a worker restart after `SIGKILL`. `--in-process` skips the worker for debugging.
@@ -172,7 +172,7 @@ bash scripts/check-agents.sh
 GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --out runs/analyst-live.json
 ```
 
-Status: built and tested against a scripted model and a faked HTTP wire. No live run has been recorded yet, so this README makes no claim about how often a model finds a failure, and none that it beats numerical search. The live-run command above writes a labelled record of one run next to a fixed grid-sweep baseline (`TOLERANCE_ARENA_REASONING_EFFORT` is optional).
+Status: built and tested against a scripted model and a faked HTTP wire. One live run has been recorded (2026-12-02): the model spent its four turns near the nominal pose and found no violation, while the 21-point grid baseline found the 0.8 mm gap. This README makes no claim about how often a model finds a failure, and none that it beats numerical search. The live-run command above writes a labelled record of one run next to a fixed grid-sweep baseline (`TOLERANCE_ARENA_REASONING_EFFORT` is optional).
 
 <details>
 <summary><b>All the commands</b></summary>
@@ -200,7 +200,7 @@ bash scripts/check-agents.sh     # the analyst layer; needs the agents group
 .venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>
 ```
 
-The three gates run 633, 161 and 313 tests, 1107 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
+The three gates run 633, 161 and 315 tests, 1109 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
 
 <details>
 <summary><b>Layout</b></summary>

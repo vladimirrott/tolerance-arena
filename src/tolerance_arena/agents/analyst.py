@@ -238,6 +238,20 @@ def _known_usage(usage: Mapping[str, int] | None, *, asked: bool) -> dict[str, i
     return None if asked else dict(_ZERO_USAGE)
 
 
+_PROVIDER_MESSAGE_LIMIT = 300
+
+
+def _http_detail(exc: BaseException) -> str | None:
+    """The provider's HTTP status, error code and a bounded message, so a 4xx is diagnosable."""
+    for link in _cause_chain(exc):
+        if isinstance(link, openai.APIStatusError):
+            body = link.body if isinstance(link.body, Mapping) else {}
+            code = body.get("code")
+            message = str(body.get("message") or "")[:_PROVIDER_MESSAGE_LIMIT]
+            return _detail(f"http_{link.status_code}", f"code={code}" if code else None, message)
+    return None
+
+
 def _failed(
     gateway: Gateway,
     exc: BaseException,
@@ -278,7 +292,11 @@ def _failed(
             trace=trace,
         )
     return _run(
-        gateway, "provider_error", error_code=type(exc).__name__, detail=detail, trace=trace
+        gateway,
+        "provider_error",
+        error_code=type(exc).__name__,
+        detail=_detail(_http_detail(exc), detail),
+        trace=trace,
     )
 
 

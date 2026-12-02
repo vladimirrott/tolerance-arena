@@ -835,3 +835,18 @@ def test_the_sdk_caps_are_the_spec_numbers_and_cannot_be_changed():
     with pytest.raises(TypeError):
         SDK_LIMITS["turns"] = 400  # type: ignore[index]
     assert isinstance(_BLOCKED, frozenset) and isinstance(_SDK_CAPS, frozenset)
+
+
+def test_an_http_400_records_the_providers_status_code_and_message():
+    body = {"error": {"message": "reasoning_content is not supported", "code": "bad_field"}}
+    run, _ = analyse_on_wire(Wire([httpx2.Response(400, json=body)]))
+    assert run.status == "provider_error"
+    assert run.detail is not None
+    for part in ("http_400", "bad_field", "reasoning_content is not supported"):
+        assert part in run.detail
+
+
+def test_a_long_provider_message_is_cut_before_it_reaches_the_record():
+    body = {"error": {"message": "x" * 5000}}
+    run, _ = analyse_on_wire(Wire([httpx2.Response(400, json=body)]))
+    assert run.detail is not None and len(run.detail) < 600
