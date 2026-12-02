@@ -905,3 +905,36 @@ def test_property_coverage_equals_recomputation_and_counts_never_decrease(data, 
                     )
                 )
         previous = coverage
+
+
+# --- issue 27 property: a failed query is stored, but it is never citable evidence -------------
+
+
+@settings(max_examples=50, deadline=None)
+@given(
+    angle=st.floats(0.0, 90.0, allow_nan=False, allow_infinity=False),
+    offset=st.floats(-1.2, 1.2, allow_nan=False, allow_infinity=False),
+    failure=st.sampled_from(["native", "fixture"]),
+)
+def test_property_a_failed_query_is_stored_but_never_citable(angle, offset, failure):
+    def failing(_scenario):
+        if failure == "native":
+            raise NativeQueryError("worker_crashed", "the worker died")
+        raise FixtureError("pin does not match the fixture")
+
+    gateway = Gateway(budget=Budget(), measure=failing)
+    row = evaluate(gateway, {"angle_deg": angle, "offset_mm": offset})["results"][0]
+    assert row["status"] == "evaluated"
+    assert row["verdict"] == "indeterminate"
+    assert row["gap_mm"] is None
+    assert gateway.evidence_ids() == frozenset()
+    evidence = gateway.read_evidence({"ids": [row["result_id"]]})["evidence"][0]
+    assert evidence["status"] == "found" and evidence["gap_mm"] is None
+    analysis = FailureAnalysis(
+        summary="A kernel query failed at this pose.",
+        evidence_ids=[row["result_id"]],
+        suggested_next_action="inspect_finding",
+    )
+    with pytest.raises(UnsupportedClaim) as caught:
+        validate_analysis(analysis, gateway.evidence_ids())
+    assert caught.value.code == "unknown_evidence_id"

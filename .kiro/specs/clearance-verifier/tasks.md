@@ -56,6 +56,26 @@ Checkpoint B0. A task turns `[x]` only with an `Evidence:` line. Tool that does 
   - _Requirements: CV-10_
   Evidence: 2026-12-02, Kiro IDE 1.5.49, model amazon-ergo (issue 7): the linked property run printed `9 passed in 1.48s`; `bash scripts/check-fast.sh` printed `OK check-fast: 888 tests passed, no native query issued`; `bash scripts/check-geometry.sh` printed `OK check-geometry: 165 native tests passed`; `bash scripts/check-agents.sh` printed `OK check-agents: 332 tests passed; all 1385 collected tests belong to a gate`. `scripts/mutation_check.py --only 'TV[0-9]+'`: `mutants: 97  KILLED=97  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean. Details in `.kiro/specs/typed-verifier/tasks.md` and `docs/KIRO_USAGE.md` row K14.
 
-## Implemented, not yet in the Kiro spec workflow
+- [x] 12. CV-T12 Supervised worker properties (owner: Kiro IDE, issue 27)
+  - Add properties 9 and 10 and their tests in `tests/test_worker.py`: a supervisor failure never gives `satisfied` or `violated`, and the next query after a supervisor failure starts a fresh process. No feature code change.
+  - _Requirements: CV-11_
+  Evidence: 2026-12-02, Kiro IDE 1.5.49: `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_worker.py -k "property_a_supervisor or property_after"` printed `20 passed, 73 deselected in 9.55s`. Mutants SP01 and SP02 are killed by those tests; the run is quoted in `docs/KIRO_USAGE.md` row K15. Tool: Kiro IDE.
 
-The supervised CAD worker, `arena doctor` and the failure analyst were built after B0, and this plan has no task for them. Issue #27 (owner: Kiro IDE) writes their requirements (CV-11 to CV-13), properties and tasks through the Kiro spec workflow. Issue #28 tracks the move of the analyst to the core Strands SDK. The evidence for these parts is in `docs/progress.md`.
+- [x] 13. CV-T13 Doctor property (owner: Kiro IDE, issue 27)
+  - Add property 11 and its test in `tests/test_doctor.py`: a report is `ok` only when at least one capability was checked and every check returned `Outcome(ok=True)`; a check that raises or returns another type is `missing`. No feature code change.
+  - _Requirements: CV-12_
+  Evidence: 2026-12-02, Kiro IDE 1.5.49: `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_doctor.py -k property_a_doctor` printed `1 passed, 46 deselected in 3.43s`. Mutants SP03 and SP04 are killed; quoted in row K15. Tool: Kiro IDE.
+
+- [x] 14. CV-T14 Analyst properties (owner: Kiro IDE, issue 27)
+  - Add properties 12 to 14 and their tests: a failed query is stored but not citable (`tests/test_agent_gateway.py`), budget counts are monotone and a refusal charges nothing (`tests/test_agent_budget.py`), and a record holds no credential and no non-finite number (`tests/agents/test_record.py`). No feature code change.
+  - _Requirements: CV-13_
+  Evidence: 2026-12-02, Kiro IDE 1.5.49: `tests/test_agent_gateway.py -k property_a_failed_query` printed `1 passed, 95 deselected in 2.39s`; `tests/test_agent_budget.py -k property_budget` printed `1 passed, 29 deselected in 0.30s`; `tests/agents/test_record.py -k property_a_recorded` printed `1 passed, 37 deselected in 3.17s`. Mutants SP05 to SP11 are killed; quoted in row K15. Tool: Kiro IDE.
+
+- [x] 15. CV-T15 Kiro IDE: extend the spec to the worker, doctor and analyst (owner: Kiro IDE, issue 27)
+  - Write CV-11 to CV-13, design properties 9 to 14, and tasks CV-T13 to CV-T15 through the spec workflow; review the properties in Correctness; run the three gates and the `SP` mutants; log row K15.
+  - _Requirements: CV-11, CV-12, CV-13_
+  Evidence: 2026-12-02, Kiro IDE 1.5.49: the Correctness review kept candidate 1 and 5, rewrote 2, 3 and 4, dropped none, and added property 11; the literal failing probes are quoted in row K15. Gates: `bash scripts/check-fast.sh` printed `OK check-fast: 711 tests passed, no native query issued`; `bash scripts/check-geometry.sh` printed `OK check-geometry: 162 native tests passed`; `bash scripts/check-agents.sh` printed `OK check-agents: 333 tests passed; all 1211 collected tests belong to a gate`. The `SP` mutant run is quoted in row K15.
+
+## Worker, doctor and analyst
+
+Issue #27 brought the supervised CAD worker, `arena doctor` and the failure analyst into this plan as CV-T13 to CV-T15 and requirements CV-11 to CV-13. The implementation did not change.

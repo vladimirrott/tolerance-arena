@@ -3888,6 +3888,139 @@ MUTANTS = [
         "the geometry hook runs a valid but wrong gate",
         ("tests/test_repo_contract.py",),
     ),
+    # Issue 27: the worker, doctor and analyst properties. Each mutant removes one guard a
+    # property test exercises, and its scope is that property's test.
+    Mutant(
+        "SP01",
+        "src/tolerance_arena/worker.py",
+        '                detail = f"no reply within {self.limits.deadline_s} s; worker stopped ({code})"\n'
+        '                raise NativeQueryError("worker_timeout", detail)',
+        '                detail = f"no reply within {self.limits.deadline_s} s; worker stopped ({code})"\n'
+        "                return NativeMeasurement(2.0, (0.0, 0.0, 0.0), (2.0, 0.0, 0.0), False, 1)",
+        "a hung worker answers with a measurement instead of failing",
+        (
+            "tests/test_worker.py::test_property_a_supervisor_failure_is_never_satisfied_or_violated",
+        ),
+    ),
+    Mutant(
+        "SP02",
+        "src/tolerance_arena/worker.py",
+        "        if self._process is None:\n            self._start()",
+        "        if self._process is None:\n            pass",
+        "the next query after a failure does not start a fresh process",
+        (
+            "tests/test_worker.py::test_property_after_a_supervisor_failure_the_next_query_starts_a_fresh_process",
+        ),
+    ),
+    Mutant(
+        "SP03",
+        "src/tolerance_arena/doctor.py",
+        '        status: Literal["ok", "missing"] = "ok" if outcome.ok else "missing"',
+        '        status: Literal["ok", "missing"] = "ok"',
+        "a failing capability reads as ok",
+        (
+            "tests/test_doctor.py::test_property_a_doctor_report_is_ok_only_when_every_check_ran_and_passed",
+        ),
+    ),
+    Mutant(
+        "SP04",
+        "src/tolerance_arena/doctor.py",
+        '            results.append(CapabilityResult(capability.name, "missing", detail))\n'
+        "            continue\n"
+        "        repeated = sorted(set(measurements) & set(outcome.measurements))",
+        '            results.append(CapabilityResult(capability.name, "ok", detail))\n'
+        "            continue\n"
+        "        repeated = sorted(set(measurements) & set(outcome.measurements))",
+        "a check that returns a non-Outcome reads as ok",
+        (
+            "tests/test_doctor.py::test_property_a_doctor_report_is_ok_only_when_every_check_ran_and_passed",
+        ),
+    ),
+    Mutant(
+        "SP05",
+        "src/tolerance_arena/agents/gateway.py",
+        "            return frozenset(\n"
+        "                key for key, r in self._results.items() if r.minimum_distance_mm is not None\n"
+        "            )",
+        "            return frozenset(self._results)",
+        "a failed query is citable evidence",
+        ("tests/test_agent_gateway.py::test_property_a_failed_query_is_stored_but_never_citable",),
+    ),
+    Mutant(
+        "SP06",
+        "src/tolerance_arena/agents/gateway.py",
+        '            "verdict": result.requirement_verdict,\n'
+        '            "reason_codes": list(result.reason_codes),\n'
+        '            "gap_mm": result.minimum_distance_mm,\n'
+        '            "minimum_clearance_mm": result.minimum_clearance_mm,',
+        '            "verdict": result.requirement_verdict,\n'
+        '            "reason_codes": list(result.reason_codes),\n'
+        '            "gap_mm": (\n'
+        "                0.0 if result.minimum_distance_mm is None else result.minimum_distance_mm\n"
+        "            ),\n"
+        '            "minimum_clearance_mm": result.minimum_clearance_mm,',
+        "a failed query reports a zero gap",
+        ("tests/test_agent_gateway.py::test_property_a_failed_query_is_stored_but_never_citable",),
+    ),
+    Mutant(
+        "SP07",
+        "src/tolerance_arena/agents/budget.py",
+        "            if self._used[resource] + amount > limit:\n"
+        "                raise BudgetExhausted(resource)\n"
+        "            self._used[resource] += amount",
+        "            if self._used[resource] + amount > limit:\n"
+        "                self._used[resource] += amount\n"
+        "                raise BudgetExhausted(resource)\n"
+        "            self._used[resource] += amount",
+        "a refused budget operation charges the resource",
+        (
+            "tests/test_agent_budget.py::test_property_budget_counters_never_decrease_and_a_refusal_charges_nothing",
+        ),
+    ),
+    Mutant(
+        "SP08",
+        "src/tolerance_arena/agents/budget.py",
+        "    def _note(self, counter: str) -> None:\n"
+        "        with self._lock:\n"
+        "            self._counters[counter] += 1",
+        "    def _note(self, counter: str) -> None:\n"
+        "        with self._lock:\n"
+        "            self._counters[counter] -= 1",
+        "a work counter decreases",
+        (
+            "tests/test_agent_budget.py::test_property_budget_counters_never_decrease_and_a_refusal_charges_nothing",
+        ),
+    ),
+    Mutant(
+        "SP09",
+        "src/tolerance_arena/agents/record.py",
+        "    if isinstance(value, float) and not math.isfinite(value):\n        return repr(value)",
+        "    if isinstance(value, float) and not math.isfinite(value):\n        return value",
+        "a non-finite number survives into the record",
+        (
+            "tests/agents/test_record.py::test_property_a_recorded_run_contains_no_credential_and_no_non_finite_number",
+        ),
+    ),
+    Mutant(
+        "SP10",
+        "src/tolerance_arena/agents/record.py",
+        "    live = [s for s in secrets if s]",
+        "    live = []",
+        "no credential is scrubbed",
+        (
+            "tests/agents/test_record.py::test_property_a_recorded_run_contains_no_credential_and_no_non_finite_number",
+        ),
+    ),
+    Mutant(
+        "SP11",
+        "src/tolerance_arena/agents/record.py",
+        "        name = scrub(key, live)",
+        "        name = key",
+        "a credential used as a mapping key is not scrubbed",
+        (
+            "tests/agents/test_record.py::test_property_a_recorded_run_contains_no_credential_and_no_non_finite_number",
+        ),
+    ),
 ]
 
 

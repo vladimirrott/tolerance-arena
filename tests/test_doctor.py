@@ -16,6 +16,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from kernel_stubs import measurement
 
 import tolerance_arena
@@ -431,3 +433,45 @@ def test_the_command_checks_the_real_capabilities_by_default(capsys):
     for name in ("kernel_distance_query", "worker_round_trip", "worker_recovery"):
         assert f"capability.{name}: ok" in text, name
     assert text.splitlines()[-1] == "doctor: ok"
+
+
+# --- issue 27 property: the report fails closed -------------------------------------------------
+
+
+def _check_returning(outcome):
+    if outcome == "raise":
+
+        def check():
+            raise RuntimeError("boom")
+
+    elif outcome == "wrong type":
+
+        def check():
+            return "ok"
+
+    else:
+
+        def check():
+            return doctor.Outcome(outcome, "detail")
+
+    return check
+
+
+@settings(max_examples=100, deadline=None)
+@given(
+    outcomes=st.lists(
+        st.one_of(st.just(True), st.just(False), st.just("raise"), st.just("wrong type")),
+        max_size=6,
+    )
+)
+def test_property_a_doctor_report_is_ok_only_when_every_check_ran_and_passed(outcomes):
+    capabilities = [
+        doctor.Capability(f"c{index}", _check_returning(outcome))
+        for index, outcome in enumerate(outcomes)
+    ]
+    report = doctor.build_report(capabilities)
+    expected = bool(outcomes) and all(outcome is True for outcome in outcomes)
+    assert report.ok is expected
+    assert [c.status for c in report.capabilities] == [
+        "ok" if outcome is True else "missing" for outcome in outcomes
+    ]

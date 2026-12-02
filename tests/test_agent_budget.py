@@ -11,6 +11,8 @@ import threading
 import time
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from tolerance_arena.agents.budget import Budget, BudgetExhausted, BudgetLimits
 
@@ -230,3 +232,100 @@ def test_a_read_that_is_slow_cannot_let_two_callers_take_the_last_credit():
     for t in threads:
         t.join(timeout=10)
     assert len(granted) == 10
+
+
+# --- issue 27 property: counters never decrease, and a refusal charges nothing -----------------
+
+_COUNT_RESOURCES = (
+    "evaluation_credits",
+    "model_requests",
+    "tool_dispatches",
+    "agent_invocations",
+)
+_SPEND_OPS = ("credits", "dispatch", "model", "invocation")
+_NOTE_OPS = {"cache": "cache_hits", "invalid": "invalid_proposals", "native": "native_cad_calls"}
+
+
+def _counts(budget):
+    snapshot = budget.snapshot()
+    counts = {name: snapshot[name]["used"] for name in _COUNT_RESOURCES}
+    counts.update(budget.counters())
+    return counts
+
+
+@st.composite
+def budget_runs(draw):
+    limits = BudgetLimits(
+        evaluation_credits=draw(st.integers(1, 30)),
+        model_requests=draw(st.integers(1, 4)),
+        tool_dispatches=draw(st.integers(1, 8)),
+        active_seconds=draw(st.integers(1, 120)),
+        agent_invocations=1,
+        max_batch=draw(st.integers(1, 8)),
+    )
+    steps = draw(
+        st.lists(
+            st.tuples(
+                st.sampled_from([*_SPEND_OPS, *_NOTE_OPS, "tick"]),
+                st.integers(1, 4),
+                st.floats(0.0, 30.0, allow_nan=False, allow_infinity=False),
+            ),
+            max_size=30,
+        )
+    )
+    return limits, steps
+
+
+@settings(max_examples=100, deadline=None)
+@given(run=budget_runs())
+def test_property_budget_counters_never_decrease_and_a_refusal_charges_nothing(run):
+    limits, steps = run
+    clock = FakeClock()
+    budget = Budget(limits, clock=clock)
+    previous = _counts(budget)
+    for op, amount, advance in steps:
+        clock.now += advance
+        before = _counts(budget)
+        assert all(before[key] >= previous[key] for key in before)
+        if op in _SPEND_OPS:
+            resource = {
+                "credits": "evaluation_credits",
+                "dispatch": "tool_dispatches",
+                "model": "model_requests",
+                "invocation": "agent_invocations",
+            }[op]
+            spend = amount if op == "credits" else 1
+            should_refuse = clock.now - 1000.0 > limits.active_seconds or before[
+                resource
+            ] + spend > getattr(limits, resource)
+            try:
+                if op == "credits":
+                    budget.reserve_credits(amount)
+                elif op == "dispatch":
+                    budget.charge_tool_dispatch()
+                elif op == "model":
+                    budget.reserve_model_request()
+                else:
+                    budget.begin_invocation()
+            except BudgetExhausted:
+                assert should_refuse
+            else:
+                assert not should_refuse
+            after = _counts(budget)
+            if should_refuse:
+                assert after == before
+            else:
+                assert after[resource] == before[resource] + spend
+        elif op in _NOTE_OPS:
+            {
+                "cache": budget.note_cache_hit,
+                "invalid": budget.note_invalid_proposal,
+                "native": budget.note_native_call,
+            }[op]()
+            after = _counts(budget)
+            assert after[_NOTE_OPS[op]] == before[_NOTE_OPS[op]] + 1
+        else:
+            after = _counts(budget)
+            assert after == before
+        assert all(after[key] >= before[key] for key in before)
+        previous = after

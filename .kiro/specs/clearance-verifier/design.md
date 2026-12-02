@@ -19,7 +19,7 @@ flowchart LR
     V --> CLI
 ```
 
-Module jobs are listed in `.kiro/steering/structure.md`. Covers CV-01 to CV-10.
+Module jobs are listed in `.kiro/steering/structure.md`. Covers CV-01 to CV-13.
 
 ## Components and interfaces
 
@@ -30,6 +30,9 @@ Module jobs are listed in `.kiro/steering/structure.md`. Covers CV-01 to CV-10.
 - `verify.classify_clearance(distance_mm, *, agrees, relation, settings=None)`: the decision rule that returns the verdict and the reason codes. Covers CV-04.
 - `verify.sweep(angles, offsets, measure=...)`: evaluates the full grid and aggregates the campaign conclusion into a `SweepResult`. Covers CV-08.
 - `cli.main(argv)`: `verify`, `sweep` and `doctor`, each with `--json`; `verify` and `sweep` also take `--in-process`. Covers CV-09.
+- `worker.WorkerLimits`, `worker.CadWorker`, `worker.measurement_from_reply`, `worker.reap` and `worker.serve_loop`: the supervisor. `spawn` only, JSON with a size limit and `allow_nan=False` on the wire, a 30 s start-up limit, a 10 s query deadline, terminate, kill and reap, a fresh process after any supervisor-detected failure, and an honest error reply that keeps the worker. `CadWorker.measure` has the signature the verifier injects. `worker.py` imports no CAD library. Covers CV-11.
+- `doctor.Outcome`, `doctor.Capability`, `doctor.DoctorReport`, `doctor.build_report`, `doctor.default_capabilities`, `doctor.render_text` and `doctor.report_document`: each advertised capability is performed once. A check that raises, returns a non-`Outcome`, or returns a non-finite measurement is `missing`; an empty or partly failing report is never `ok`. `worker_recovery` kills the worker and requires a fresh process with the right gap. Covers CV-12.
+- `agents.budget.Budget`: the in-memory ledger. `reserve_credits`, `charge_tool_dispatch`, `reserve_model_request` and `begin_invocation` check the limit and the clock before they increment, so a refusal changes no used count. `agents.gateway.Gateway`: the only path from a model to the verifier, with raw-JSON validation, a charge before work, stored results and an `evidence_ids()` allowlist of completed queries only. `agents.schemas.validate_analysis`: cited ids and the claim screen. `agents.record.scrub` and `run_record`: credentials and non-finite numbers never reach the record. Covers CV-13.
 
 ## Data models
 
@@ -84,6 +87,29 @@ Written for the Kiro IDE Correctness workflow. Reviewed in Kiro IDE 1.5.49 on 20
 
 **Property 8: Failure survives a larger grid.** For any non-empty grids G and G' with G a subset of G', `failure_found` on G implies `failure_found` on G'. **Validates: Requirement CV-08**
 
+**Property 9: A supervisor failure never passes.** For any valid scenario and any worker failure the supervisor detects (a crash, a hang, a failed start, a partial reply, an oversized reply, a reply that is not JSON or not an object, or a reply with a wrong id or field type), `evaluate` returns `indeterminate` with reason code `kernel_query_failed`, no measured distance, and never `satisfied` or `violated`. **Validates: Requirement CV-11**
+
+**Property 10: A failed worker is replaced.** For any supervisor-detected failure, the old process is reaped and the next query starts a fresh process. An honest error reply is not a supervisor failure and keeps the same process. **Validates: Requirement CV-11**
+
+**Property 11: The doctor fails closed.** For any list of capability checks, `build_report` is `ok` exactly when the list is non-empty and every check returns `Outcome(ok=True)`. A check that raises, returns a non-`Outcome`, or returns a non-finite measurement is `missing`. **Validates: Requirement CV-12**
+
+**Property 12: A failed query is stored but never citable.** For any valid scenario and any measurement that raises `NativeQueryError` or `FixtureError`, the gateway returns an `indeterminate` row with no measured gap, `evidence_ids()` excludes its id, and `validate_analysis` rejects an analysis that cites it. **Validates: Requirement CV-13**
+
+**Property 13: Budget counts are monotone and a refusal is free.** For any sequence of budget operations on a non-decreasing clock, every used count is non-decreasing, and any operation that raises `BudgetExhausted` leaves every used count unchanged. Elapsed time is not a charge. **Validates: Requirement CV-13**
+
+**Property 14: A record holds no credential and no non-finite number.** For any credential of the provider's shape and any nested value containing non-finite floats, `run_record` produces a document that serializes with `allow_nan=False`, contains no credential, and contains no non-finite float. **Validates: Requirement CV-13**
+
+### Correctness review for CV-11 to CV-13
+
+Reviewed in Kiro IDE 1.5.49 on 2026-12-02 (issue 27); see `docs/KIRO_USAGE.md` row K15.
+
+- Kept candidate 1 as property 9 and candidate 5 as property 14.
+- Rewrote candidate 2 as property 10. The literal "after any worker failure the next query runs in a fresh process" is false for an honest error reply: the probe kept pid 1940091 and generation 1 across two `kernel_not_done` replies. The property now names supervisor-detected failures.
+- Rewrote candidate 3 as property 12. The literal "the gateway never returns a result whose kernel query did not complete" is false: the gateway returns an `evaluated` row with `indeterminate`, `gap_mm: None` and a result id. The property now says the row is stored but is not citable evidence, which is what `evidence_ids()` and `validate_analysis` enforce.
+- Rewrote candidate 4 as property 13. A gateway call refused for credits had already charged its dispatch (`tool_dispatches` 0 to 1, `evaluation_credits` 0 to 0), so "a call refused for budget charges nothing further" holds for the budget operation that raises, not for work already charged before it. The property now states that the used counts are unchanged once `BudgetExhausted` is raised, and that elapsed time is not a charge.
+- Dropped none.
+- Added property 11 because the candidate list had no doctor property.
+
 ## Testing strategy
 
 - Oracle tests need no kernel: known values 2.0 and 0.8 mm, bounds, type rejection.
@@ -92,6 +118,7 @@ Written for the Kiro IDE Correctness workflow. Reviewed in Kiro IDE 1.5.49 on 20
 - CLI tests run `python -m tolerance_arena.cli` in a subprocess and check exit codes and JSON.
 - Mutation check before the checkpoint: remove each guard once and confirm a named test fails. `scripts/mutation_check.py` holds the mutants; `docs/progress.md` records the latest run.
 - `tests/test_repo_contract.py` guards the `.kiro` tree, the license hash and traceability. Covers CV-10.
+- Worker properties 9 and 10 run in `tests/test_worker.py` with stand-in child processes in the fast gate; the real-kernel worker tests keep the `native` marker. Doctor property 11 runs in `tests/test_doctor.py`. Analyst properties 12 to 14 run in `tests/test_agent_gateway.py`, `tests/test_agent_budget.py` and `tests/agents/test_record.py`. The `SP` mutants remove the guards these properties exercise.
 
 ## Decisions
 
@@ -99,6 +126,6 @@ Written for the Kiro IDE Correctness workflow. Reviewed in Kiro IDE 1.5.49 on 20
 - Pydantic strict types reject booleans and strings without coercion.
 - The CLI uses `argparse`. Typer waits for a command set that needs it.
 
-## Implemented, not yet in the Kiro spec workflow
+## Worker, doctor and analyst
 
-The supervised CAD worker (`worker.py`), `arena doctor` (`doctor.py`) and the failure analyst (`agents/`) are implemented and tested, and this design has no component text or correctness property for them yet. Issue #27 assigns that work to the Kiro IDE, which writes the new requirements (CV-11 to CV-13) and properties through its spec workflow. Until then `docs/progress.md` records what these parts do and what was measured.
+The supervised CAD worker (`worker.py`), `arena doctor` (`doctor.py`) and the failure analyst (`agents/`) are implemented and tested. Issue #27 brought them into this design as CV-11 to CV-13 and properties 9 to 14, with tasks CV-T13 to CV-T15. No feature code changed.

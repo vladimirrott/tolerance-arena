@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, and K12, issue 42, all `passed`) and three Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, and K14, issue 7) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, and K12, issue 42, all `passed`) and four Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, and K15, issue 27) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
@@ -8,7 +8,7 @@ State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, 
 |---|---|---|---|
 | Steering (10 files: 6 with `inclusion: always`; `design.md`, `evaluation-discipline.md`, `testing.md` and `writing.md` with `fileMatch`) | `.kiro/steering/` | Claude Code, 2026-11-28; Kiro IDE added `evaluation-discipline.md` on 2026-12-02; Kiro CLI added the two scoped files on 2026-12-02 | yes, K13 for `evaluation-discipline.md`, K12 for `testing.md` and `writing.md`; the original seven were written outside Kiro |
 | Verification skill | `.kiro/skills/verify-before-done/SKILL.md` | Kiro CLI, 2026-12-02 | yes, K12 |
-| Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28 | yes, K01, K02, K03 |
+| Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28; Kiro IDE, 2026-12-02 (CV-11 to CV-13) | yes, K01, K02, K03, K15 |
 | Spec: `analyst-tuning` (requirements, design, tasks) | `.kiro/specs/analyst-tuning/` | Kiro IDE, 2026-12-02 | yes, K13 |
 | Spec: `typed-verifier` (requirements, design, tasks) | `.kiro/specs/typed-verifier/` | Kiro IDE, 2026-12-02 | yes, K14 |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
@@ -24,7 +24,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 | Surface | Version | Used for this repo |
 |---|---|---|
 | Kiro CLI | 3.8.1 | yes, K08, K09, K11 and K12 (3.7.0 was the version when this table was first written) |
-| Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2), K13 (issue 36) and K14 (issue 7) |
+| Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2), K13 (issue 36), K14 (issue 7) and K15 (issue 27) |
 
 ## Evidence index
 
@@ -45,6 +45,8 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K12 | Implement issue 42 (file-scoped testing and writing steering, a verification skill, a `UserPromptSubmit` facts hook), test first, three gates, 16 `KF` and 17 `KP` mutants, three live scratch-copy checks | CLI | issue 42 | passed |
 | K13 | Write the analyst-tuning spec through the spec workflow, review its properties in Correctness, add the evaluation steering and property tests, run the gates and the `AT` mutants | IDE | AT-T07, AT-01 to AT-06 | passed |
 | K14 | Implement issue 7 in the IDE: the `typed-verifier` spec, versioned models, canonical hashes, unit normalization, `fixture`, `validate-spec`, `verify --spec`, three gates, 97 `TV` mutants | IDE | issue 7, TV-01 to TV-08 | passed |
+| K15 | Extend the clearance-verifier spec to the worker, doctor and analyst: CV-11 to CV-13, properties 9 to 14, their property tests, the gates and 11 `SP` mutants | IDE | CV-T13 to CV-T15, CV-11 to CV-13 | passed |
+
 ## K01 evidence: repository and spec opened in Kiro IDE
 
 - Date and tool: 2026-12-02, Kiro IDE 1.5.49 (`kiro --version`, reported by the owner), issue 2, baseline e9df3ef on main. Offline: one `gh issue view 2`, no Groq call and no `GROQ_API_KEY`.
@@ -174,6 +176,20 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Gates: `OK check-fast: 689 tests passed, no native query issued`; `OK check-geometry: 162 native tests passed`; `OK check-agents: 332 tests passed; all 1188 collected tests belong to a gate`.
 - Result: blocked. The hook files and their guards are in place. The live IDE firing, the failing-case proof and the K05 `passed` status wait for a new Kiro session that loads the files.
 - Limit: this IDE session cannot restart or reload hooks. That is the only unmet acceptance criterion of issue 6, and it is recorded rather than filled with output from a manual gate run.
+
+## K15 evidence: clearance-verifier extended to the worker, doctor and analyst
+
+- Date and tool: 2026-12-02, Kiro IDE 1.5.49, model amazon-ergo, issue 27, baseline ba60ad5 on main. Offline except one `gh issue view 27`; no Groq call and no `GROQ_API_KEY`.
+- Steering and spec: read `AGENTS.md`, all eight `.kiro/steering/*.md` files and the three files of `.kiro/specs/clearance-verifier/`. Wrote requirements CV-11 to CV-13, design properties 9 to 14, and tasks CV-T13 to CV-T15 through the IDE spec workflow. No feature code changed.
+- Correctness review: `kept 1, 5; rewrote 2 (supervisor-detected failures, not honest error replies), 3 (stored but not citable, not absent), 4 (used counts unchanged after BudgetExhausted, elapsed time is not a charge); dropped none; added 11 (doctor fails closed)`. The literal probes that failed were:
+  - worker: `call 1 NativeQueryError kernel_not_done pid 1940091 generation 1`; `call 2 NativeQueryError kernel_not_done pid 1940091 generation 1`. An honest error reply keeps the worker, so "any worker failure" was too wide.
+  - gateway: `failed row {'index': 0, 'status': 'evaluated', 'result_id': 'res-92f81ab7499b7c0b', 'angle_deg': 45.0, 'offset_mm': 0.0, 'verdict': 'indeterminate', 'reason_codes': ['kernel_query_failed'], 'gap_mm': None, 'minimum_clearance_mm': 1.5, 'native_error': 'worker_crashed', 'cache_hit': False}`; `evidence_ids []`. The gateway returns the failed row, but it is not citable.
+  - budget: `refusal ToolRejected budget_exhausted`; `dispatch {'used': 0, 'limit': 8} -> {'used': 1, 'limit': 8} credits {'used': 0, 'limit': 3} -> {'used': 0, 'limit': 3}`. The dispatch was charged before the credit refusal, so the property is about the operation that raises.
+- Test first: the final property tests were written and run before the spec text. The worker command printed `20 passed, 73 deselected in 9.55s`; doctor `1 passed, 46 deselected in 3.43s`; gateway `1 passed, 95 deselected in 2.39s`; budget `1 passed, 29 deselected in 0.30s`; record `1 passed, 37 deselected in 3.17s`. The red runs were the literal candidate properties above, rewritten against the requirement rather than the code. No further failure was manufactured: the final tests pass on the existing implementation.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_27 --only 'SP[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 11  KILLED=11  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean` (control 24 passed before and after). The workdir was removed afterwards.
+- Gates: `OK check-fast: 711 tests passed, no native query issued` (25.84 s); `OK check-geometry: 162 native tests passed` (67.43 s); `OK check-agents: 333 tests passed; all 1211 collected tests belong to a gate` (12.35 s). The `MIN_TESTS` floors are now 711, 162 and 333.
+- Result: passed. The spec, the properties, the tests and the mutants are in place. The issue stays open until the owner reads this record.
+- Limit: Kiro exposes no task-parser API, Correctness transcript or steering-sidebar capture to the agent. The task parse is the repository's `spec_errors` validator, the Correctness review is this record, and steering recognition is the agent's file access in this IDE session. The worker properties use stand-in child processes in the fast gate; the real-kernel worker tests stay in the geometry gate. The runs are sampled tests, not a proof over every process schedule.
 
 ## Known gaps in what Kiro documents
 

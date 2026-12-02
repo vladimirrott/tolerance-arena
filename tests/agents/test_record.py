@@ -15,9 +15,12 @@ import math
 import httpx2
 import pytest
 from agent_helpers import OracleMeasure
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from wire import Wire, text_response, tool_call_response
 
 from tolerance_arena import verify as v
+from tolerance_arena.agents.analyst import AnalysisRun
 from tolerance_arena.agents.gateway import ParameterBox, result_id
 from tolerance_arena.agents.record import (
     BASELINE_ANGLES_DEG,
@@ -26,8 +29,10 @@ from tolerance_arena.agents.record import (
     execute,
     library_versions,
     numerical_baseline,
+    run_record,
     scrub,
 )
+from tolerance_arena.agents.schemas import FailureAnalysis
 from tolerance_arena.verify import Scenario
 
 pytestmark = pytest.mark.agents
@@ -460,3 +465,82 @@ def test_property_a_run_with_a_completed_evaluation_ends_with_a_labelled_analysi
     unmeasured = record_for(Wire([text_response("nothing was measured")]))
     assert unmeasured["analysis_source"] is None
     assert unmeasured["harness_summary"] is None
+
+
+# --- issue 27 property: a record holds no credential and no non-finite number -------------------
+
+_CREDENTIAL = st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789", min_size=8, max_size=24).map(
+    lambda suffix: f"gsk_{suffix}"
+)
+_JSON_LEAF = st.one_of(
+    st.none(),
+    st.booleans(),
+    st.integers(min_value=-(10**6), max_value=10**6),
+    st.floats(allow_nan=False, allow_infinity=False),
+    st.floats(allow_nan=True, allow_infinity=True).filter(lambda value: not math.isfinite(value)),
+    st.text(max_size=20),
+)
+_JSON_VALUE = st.recursive(
+    _JSON_LEAF,
+    lambda children: st.one_of(
+        st.lists(children, max_size=4),
+        st.dictionaries(st.text(max_size=10), children, max_size=4),
+    ),
+    max_leaves=8,
+)
+
+
+def _assert_finite(value):
+    if isinstance(value, float):
+        assert math.isfinite(value)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _assert_finite(key)
+            _assert_finite(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            _assert_finite(item)
+
+
+@settings(max_examples=50, deadline=None)
+@given(secret=_CREDENTIAL, payload=_JSON_VALUE)
+def test_property_a_recorded_run_contains_no_credential_and_no_non_finite_number(secret, payload):
+    analysis = FailureAnalysis(
+        summary=f"The key {secret} must not be recorded.",
+        evidence_ids=[],
+        suggested_next_action="stop",
+    )
+    run = AnalysisRun(
+        status="completed",
+        analysis=analysis,
+        outcome="inconclusive",
+        evidence_ids=(),
+        stop_reason="tool_use",
+        usage={"inputTokens": 1, "outputTokens": 1, "totalTokens": 2},
+        budget={},
+        counters={"requested_evaluations": 0, "native_cad_calls": 0},
+        trace=({"role": "user", "content": [{"kind": "text", "text": f"{secret} in trace"}]},),
+    )
+    measured = [
+        {
+            "result_id": "res-0000000000000000",
+            "angle_deg": 0.0,
+            "offset_mm": 0.0,
+            "verdict": "indeterminate",
+            "gap_mm": float("nan"),
+            "payload": payload,
+            secret: f"key {secret}",
+        }
+    ]
+    record = run_record(
+        run,
+        settings=None,
+        measured=measured,
+        baseline={"error": "RuntimeError"},
+        started_at="2026-12-02T00:00:00Z",
+        elapsed_s=0.001,
+        secrets=[secret],
+    )
+    text = json.dumps(record, allow_nan=False)
+    assert secret not in text
+    _assert_finite(record)

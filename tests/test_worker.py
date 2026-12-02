@@ -711,3 +711,100 @@ def test_the_child_handler_answers_a_valid_request_with_the_kernel_measurement()
     reply = worker._measure_handler({"id": 1, "angle_deg": 45.0, "offset_mm": -1.2})
     assert reply["ok"] is True and reply["distance_mm"] == pytest.approx(0.8, abs=1e-9)
     assert reply["inner_solution"] is False and len(reply["point_on_first_mm"]) == 3
+
+
+# --- issue 27 properties: a supervisor failure never passes, and never poisons the next query ---
+
+# target, extra limits, whether one successful query comes first, expected native_error
+SUPERVISOR_FAILURES = [
+    (targets.garbage_reply, {}, False, "worker_protocol_error"),
+    (targets.wrong_id, {}, False, "worker_protocol_error"),
+    (targets.oversized, {"max_message_bytes": 1024}, False, "worker_protocol_error"),
+    (targets.huge_int_reply, {}, False, "worker_protocol_error"),
+    (targets.partial_then_exit, {}, False, "worker_crashed"),
+    (targets.never_ready, {"startup_timeout_s": 0.5}, False, "worker_start_failed"),
+    (targets.garbage_ready, {"max_message_bytes": 1024}, False, "worker_start_failed"),
+    (targets.exit_before_ready, {}, False, "worker_start_failed"),
+    (targets.partial_ready_then_sleep, {"startup_timeout_s": 0.5}, False, "worker_start_failed"),
+    (targets.crash_on_second, {}, True, "worker_crashed"),
+    (targets.hang_on_second, {"deadline_s": 0.5}, True, "worker_timeout"),
+    (targets.partial_then_sleep, {"deadline_s": 0.5}, False, "worker_timeout"),
+]
+
+
+@pytest.mark.parametrize(
+    ("target", "limits", "prime", "expected"),
+    SUPERVISOR_FAILURES,
+    ids=[
+        "garbage",
+        "wrong-id",
+        "oversized",
+        "huge-int",
+        "partial-exit",
+        "never-ready",
+        "garbage-ready",
+        "exit-before-ready",
+        "partial-ready",
+        "crash",
+        "hang",
+        "partial-hang",
+    ],
+)
+def test_property_a_supervisor_failure_is_never_satisfied_or_violated(
+    make_worker, target, limits, prime, expected
+):
+    from tolerance_arena import verify as v
+
+    instance = make_worker(target, **limits)
+    if prime:
+        instance.measure(SCN)
+    result = v.evaluate(v.validate_scenario(45.0, 0.0), instance.measure)
+    assert result.requirement_verdict == "indeterminate"
+    assert result.reason_codes == ("kernel_query_failed",)
+    assert result.minimum_distance_mm is None
+    assert result.native_error == expected
+
+
+FRESH_AFTER_FAILURE = [
+    (targets.garbage_reply, {}, False),
+    (targets.oversized, {"max_message_bytes": 1024}, False),
+    (targets.never_ready, {"startup_timeout_s": 0.5}, False),
+    (targets.exit_before_ready, {}, False),
+    (targets.crash_on_second, {}, True),
+    (targets.hang_on_second, {"deadline_s": 0.5}, True),
+    (targets.partial_then_sleep, {"deadline_s": 0.5}, False),
+    (targets.partial_ready_then_sleep, {"startup_timeout_s": 0.5}, False),
+]
+
+
+@pytest.mark.parametrize(
+    ("target", "limits", "prime"),
+    FRESH_AFTER_FAILURE,
+    ids=[
+        "garbage",
+        "oversized",
+        "never-ready",
+        "exit-before-ready",
+        "crash",
+        "hang",
+        "partial-hang",
+        "partial-ready",
+    ],
+)
+def test_property_after_a_supervisor_failure_the_next_query_starts_a_fresh_process(
+    make_worker, target, limits, prime
+):
+    instance = make_worker(target, **limits)
+    if prime:
+        instance.measure(SCN)
+    before_pid = instance.pid
+    with pytest.raises(NativeQueryError):
+        instance.measure(SCN)
+    assert instance.pid is None, "the failed worker was not discarded"
+    assert before_pid is None or gone(before_pid), "the failed worker was not reaped"
+    failed_generation = instance.generation
+    try:
+        instance.measure(SCN)
+    except NativeQueryError:
+        pass  # a target that always fails still had to run in a new process
+    assert instance.generation == failed_generation + 1

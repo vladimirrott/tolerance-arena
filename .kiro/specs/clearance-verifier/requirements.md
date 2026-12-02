@@ -113,12 +113,44 @@ Non-goals of the B0 checkpoint: generic assembly import, STEP or GLB export, gen
 2. WHEN a task is marked complete THE SYSTEM SHALL carry an `Evidence:` line with the command and the observed result.
 3. WHEN a Kiro-native activity has not run THE SYSTEM SHALL list it as pending in `docs/KIRO_USAGE.md`.
 
-## Implemented, not yet in the Kiro spec workflow
+### Requirement CV-11: Supervised CAD worker
 
-Three parts were built after checkpoint B0 and have no requirement in this file yet:
+**User Story:** As a reviewer, I want each kernel query to run in a supervised process, so that a crash, a hang or a malformed reply cannot become a passing result and cannot poison the next query.
 
-- the supervised CAD worker (`worker.py`): `verify` and `sweep` send each kernel query to a spawned worker process unless `--in-process` is given, and a crash, a hang or a malformed reply ends as an indeterminate result;
-- `arena doctor` (`doctor.py`): it checks each advertised capability by doing it once and prints an environment report, as text or JSON;
-- the failure analyst (`agents/`): a core feature on the core Strands SDK against Groq, installed through the separate `agents` group, which calls typed tools over the verifier and has no live run yet.
+#### Acceptance Criteria
 
-Issue #27 assigns the requirements, the design properties and the tasks for these parts to the Kiro IDE spec workflow. The IDE writes requirements CV-11 to CV-13 there, so this file does not. `docs/progress.md` records the behaviour and the measurements in the meantime.
+1. WHEN `verify` or `sweep` measures a scenario through the worker THE SYSTEM SHALL start the child with the `spawn` start method, exchange one JSON request and one JSON reply over a pipe, and enforce a start-up timeout and a per-query deadline.
+2. IF the worker crashes, hangs, fails to start, sends only part of a reply, or sends a reply that is oversized, not JSON, not an object, or has a wrong id or field type THEN THE SYSTEM SHALL raise `NativeQueryError` with a `worker_*` reason code, and the verifier SHALL return `indeterminate` with reason code `kernel_query_failed` and no measured distance.
+3. WHEN the supervisor detects a failure THE SYSTEM SHALL terminate, kill and reap the old process and start the next query in a fresh process.
+4. WHEN the worker returns an honest error reply THE SYSTEM SHALL keep that worker for the next query.
+5. WHEN the child is started THE SYSTEM SHALL remove provider credentials from its environment for the start call and restore them afterwards.
+6. WHEN a reply carries a non-finite or negative distance, a non-finite point, or a missing or wrongly typed field THE SYSTEM SHALL treat it as a protocol error and discard the worker.
+
+### Requirement CV-12: Capability doctor
+
+**User Story:** As a user, I want `arena doctor` to check each advertised capability by doing it, so that a missing capability cannot read as a working build.
+
+#### Acceptance Criteria
+
+1. WHEN `doctor` runs THE SYSTEM SHALL perform each advertised capability once and report `ok` only when the capability list is non-empty and every check returns `Outcome(ok=True)`.
+2. IF a check raises, returns a value that is not an `Outcome`, or returns a measurement that is not a finite number THEN THE SYSTEM SHALL report that capability as `missing`.
+3. WHEN every capability is `ok` THE SYSTEM SHALL exit with status 0, and WHEN the report is not `ok` THE SYSTEM SHALL exit with status 2.
+4. WHEN the worker recovery check runs THE SYSTEM SHALL kill the current worker, require a fresh process and generation, and require the new answer to agree with the oracle within 1e-5 mm.
+5. WHEN the report is printed as text or JSON THE SYSTEM SHALL name the environment, each capability, the finite measurements, the relation policy, the capabilities not advertised, and the worker start method and limits.
+
+### Requirement CV-13: Failure analyst
+
+**User Story:** As a reviewer, I want the analyst to reach the verifier only through a typed, budgeted gateway and to cite only completed measurements, so that model text never becomes a result.
+
+#### Acceptance Criteria
+
+1. WHEN the model calls a domain tool THE SYSTEM SHALL validate the raw JSON, charge the budget before any work, and return only values measured by `verify.evaluate`.
+2. WHEN a kernel query fails THE SYSTEM SHALL store the result as `indeterminate` with no measured gap, exclude its result id from `evidence_ids()`, and reject an analysis that cites it.
+3. WHEN a budget operation would exceed a limit or the phase deadline THE SYSTEM SHALL raise `BudgetExhausted` and leave every used counter unchanged.
+4. WHILE a phase runs THE SYSTEM SHALL keep every used count non-decreasing.
+5. WHEN a run record is written THE SYSTEM SHALL replace every configured credential at any depth and convert every non-finite float to a string, so that the record serializes with `allow_nan=False` and contains no credential.
+6. WHEN an analysis is accepted THE SYSTEM SHALL require every cited id to be a completed verifier result and the summary to pass the claim screen, and the campaign outcome SHALL come from stored verdicts and not from model text.
+
+## Worker, doctor and analyst in this spec
+
+The supervised CAD worker, `arena doctor` and the failure analyst were built after checkpoint B0. Issue #27 brought them into this spec as CV-11 to CV-13, with design properties 9 to 14 and tasks CV-T13 to CV-T15. The implementation did not change. `docs/progress.md` records their behaviour and measurements.
