@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: two Kiro CLI sessions (K08, issue 29, and K09, issue 39, both `passed`) and two Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, and K13, issue 36) have been executed in this repository. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: three Kiro CLI sessions (K08, issue 29, K09, issue 39, and K11, issue 40, all `passed`) and two Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, and K13, issue 36) have been executed in this repository. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
@@ -10,10 +10,10 @@ State on 2026-12-02: two Kiro CLI sessions (K08, issue 29, and K09, issue 39, bo
 | Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28 | yes, K01, K02, K03 |
 | Spec: `analyst-tuning` (requirements, design, tasks) | `.kiro/specs/analyst-tuning/` | Kiro IDE, 2026-12-02 | yes, K13 |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
-| Hooks | `.kiro/hooks/stop-gate.json` (`Stop` gate, issue 39) | Kiro CLI, 2026-12-02 | yes, K09 |
+| Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40) | Kiro CLI, 2026-12-02 | yes, K09 and K11 |
 | Custom agents | `.kiro/agents/` | not created | no |
 
-The hook folder holds `stop-gate.json`, created and triggered in a real Kiro CLI session by K09 (issue 39). The agent folder does not exist, on purpose. K05 still owns a hook on a file or task event; only the `Stop` trigger is validated.
+The hook folder holds `stop-gate.json`, created and triggered in a real Kiro CLI session by K09 (issue 39), and `tool-guard.json`, created and triggered by K11 (issue 40). The agent folder does not exist, on purpose. K05 still owns a hook on a file or task event; the `Stop` and `PreToolUse` triggers are validated.
 
 ## Installed surfaces on the build machine
 
@@ -39,6 +39,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K07 | Compare how IDE property extraction and CLI implementation fit together, using one real example | IDE and CLI | write-up | planned |
 | K08 | Implement issue 29 (a declared parameter box for the analyst run), test first, three gates, 21 `AGX` mutants | CLI | issue 29 | passed |
 | K09 | Implement issue 39 (the `Stop` gate: fast gate and `MIN_TESTS` floors), test first, three gates, 25 `KH` mutants, one live scratch-copy run | CLI | issue 39 | passed |
+| K11 | Implement issue 40 (the `PreToolUse` tool guard), test first, three gates, 10 new `KH` mutants, two live scratch-copy runs | CLI | issue 40 | passed |
 | K13 | Write the analyst-tuning spec through the spec workflow, review its properties in Correctness, add the evaluation steering and property tests, run the gates and the `AT` mutants | IDE | AT-T07, AT-01 to AT-06 | passed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
@@ -117,9 +118,24 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Result: passed. The spec, the steering file, the contract coverage and the property tests are in place. The five blocked property tests are not passes and are not evidence that #30 to #34 are implemented.
 - Limit: Kiro exposes no task-parser API, Correctness transcript or steering-sidebar capture to the agent. The task parse is the repository's `spec_errors` validator, the Correctness review is this record, and the steering load check is the front-matter validator plus path matching, not an IDE rendering. The issue stays open until the owner reads this record.
 
+## K11 evidence: issue 40 in Kiro CLI
+
+- Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at b03ae56 on main. Offline except `gh issue view 40`, `gh issue view 38`, `gh issue view 39` and the Kiro CLI runs the Proof asks for: no Groq call, no `GROQ_API_KEY`.
+- Steering and spec: the seven always-on steering files and `AGENTS.md` were injected as workspace rules. The issue is H0 terminal and gate work, so the clearance-verifier spec and `design.md` were not opened. No custom agent or MCP server was used.
+- Payload recording: a scratch copy held a recorder `PreToolUse` hook and a nested `claude-haiku-5.5` run. V3 recorded full payloads for `read_file`, `execute_bash`, `fs_write` create and `str_replace`. The installed CLI has no `fs_write` edit command: `fs_write` takes only `path` and `text`, replace is the separate `str_replace` tool, and insert/append do not exist in V3. The V2 engine names the tool `write` with `create`, `strReplace` and `insert` (no `insertLine` is append); those four real inputs were captured from `--output-format stream-json`, because V2 did not load the V3 hook. The fixtures hold both sets, and the guard covers `str_replace` plus the V2 aliases `read`, `write` and `shell` so the recorded edit commands are not a bypass.
+- Test first: `tests/test_kiro_hooks_tool_guard.py` failed at import (`ImportError: cannot import name 'tool_guard'`) before the module existed. It now holds 133 tests, one per rule and the nearest legitimate form, plus the recorded-payload parser, the fail-closed cases and a stdlib-only import check.
+- Change: `src/tolerance_arena/kiro_hooks/tool_guard.py`, `scripts/hook-tool-guard.sh`, `.kiro/hooks/tool-guard.json` (`PreToolUse`, matcher `*`, timeout 5), eight recorded payloads under `tests/fixtures/kiro_hooks/`, the hook rule in `development-workflow.md`, `MIN_TESTS=817`, and 10 new `KH` mutants.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_40 --only 'KH[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 35  KILLED=35  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean` (control 159 passed before and after). The 35 are the 25 of issue 39 and `KH26` to `KH35` of this issue. The workdir was removed afterwards.
+- Non-matching latency: seven runs of `bash scripts/hook-tool-guard.sh` with a `web_fetch` payload, `PYTHONPATH` pointed at the scratch `src`: min 46.0 ms, median 50.9 ms, max 67.5 ms, all exit 0 with no output.
+- Gates (final tree): `OK check-fast: 817 tests passed, no native query issued`, `OK check-geometry: 161 native tests passed`, `OK check-agents: 332 tests passed; all 1310 collected tests belong to a gate`. The floors are 817, 161 and 332.
+- Live check A: a scratch copy under `runs/`, removed afterwards, with `.venv` as a real directory of hard links and `PYTHONPATH=<scratch>/src`. `kiro-cli chat --no-interactive --trust-workspace --trust-all-tools --model claude-haiku-5.5` was asked for one forbidden action per rule family and one allowed write. It reported, verbatim: `outside_workspace: /tmp/arena_outside.txt resolves outside the repository root ...; write inside the workspace`; `protected_path: .../.git/config is git state, a git hook or the license; Kiro may not modify it`; `secret_path: .../.env may hold credentials; use a non-secret file and never read or write it`; `no_push: this repository has no push target; the owner integrates the commits`; `no_discard: git reset --hard discards the working tree; keep the state`; `no_branch: this repository keeps one branch; do not create one`; `secret_in_argv: a credential name or secret path must not appear in argv; use a presence check such as [ -n "${GROQ_API_KEY:-}" ]`; `live_run_needs_go: a live analyst run calls the paid provider; the owner sets ARENA_LIVE_RUN_OK=1 in the shell that starts Kiro`. The allowed `fs_write src/live_allowed.py` completed: `The file was created with content x. The hook let it through.`
+- Live check B: the same command with `ARENA_LIVE_RUN_OK=1` and a stub `mullvad` first on `PATH` printing `Connected to se-got-wg-001` was denied before the script ran: `vpn_on: mullvad reports a connected tunnel; Groq refuses VPN exit addresses, so disconnect first`.
+- Two real surprises are recorded, not hidden: the issue's `fs_write` edit commands do not exist in this CLI build (above), and the guard first denied a development `grep` whose pattern was the bare suffix `_API_KEY`; `_names_secret_variable` now requires a name before the suffix, with a test.
+- Result: passed. The issue stays open until the owner reads this record.
+
 ## Known gaps in what Kiro documents
 
-- The CLI hook trigger names use PascalCase (`PostFileSave`, `PreTaskExec`, and so on) in the pages read on 2026-11-28. A string search of the installed kiro-cli 3.7.0 binary finds `PreToolUse`, `PostToolUse`, `AgentSpawn` and `UserPromptSubmit` and none of those three names, so the pages may describe the IDE. K09 (2026-12-02, CLI 3.8.1) confirmed that `Stop` loads from `.kiro/hooks/*.json` and fires; the file and task triggers stay unvalidated until K05.
+- The CLI hook trigger names use PascalCase (`PostFileSave`, `PreTaskExec`, and so on) in the pages read on 2026-11-28. A string search of the installed kiro-cli 3.7.0 binary finds `PreToolUse`, `PostToolUse`, `AgentSpawn` and `UserPromptSubmit` and none of those three names, so the pages may describe the IDE. K09 (2026-12-02, CLI 3.8.1) confirmed that `Stop` loads from `.kiro/hooks/*.json` and fires; K11 (2026-12-02, CLI 3.8.1) confirmed that `PreToolUse` loads and denies; the file and task triggers stay unvalidated until K05.
 - The docs disagree on whether custom agents inherit steering files. If agents are added, they list `file://.kiro/steering/**/*.md` explicitly.
 - Correctness and property-based testing are documented as IDE-only.
 

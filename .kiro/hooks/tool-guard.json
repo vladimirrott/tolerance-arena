@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "tool-guard",
+      "description": "Deny writes outside the workspace, secret reads, git push/discard/branch, secrets in argv and an unapproved live model run",
+      "trigger": "PreToolUse",
+      "matcher": "*",
+      "action": {"type": "command", "command": "bash scripts/hook-tool-guard.sh"},
+      "timeout": 5,
+      "enabled": true
+    }
+  ]
+}

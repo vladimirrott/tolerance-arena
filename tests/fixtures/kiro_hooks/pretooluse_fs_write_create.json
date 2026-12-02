@@ -1,0 +1,10 @@
+{
+  "session_id": "sess_a980fc85-79bd-488d-8d05-facec731876c",
+  "hook_event_name": "PreToolUse",
+  "cwd": "/home/user/Desktop/tolerance-arena/runs/par/p40/runs/rec_40",
+  "tool_name": "fs_write",
+  "tool_input": {
+    "path": "notes2.txt",
+    "text": "gamma"
+  }
+}
