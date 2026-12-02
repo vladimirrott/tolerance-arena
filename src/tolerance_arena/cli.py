@@ -32,6 +32,7 @@ _EXIT_CODES = {
     "inconclusive": 2,
 }
 FAIL_CLOSED = 2
+INTERRUPTED = 130  # spec 5.4: user cancellation
 
 PAIR_TEXT = ", ".join(v.CHECKED_PAIR)
 IN_PROCESS_HELP = "run the kernel in this process: no isolation and no deadline (for debugging)"
@@ -262,6 +263,9 @@ def main(
     except v.InvalidScenario as exc:
         print(f"invalid input: {exc}", file=sys.stderr)
         return FAIL_CLOSED
+    except KeyboardInterrupt:
+        print("interrupted: no verdict was produced", file=sys.stderr)
+        return INTERRUPTED
     except Exception as exc:  # noqa: BLE001 - an unexpected failure must read as "no verdict"
         print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
         return FAIL_CLOSED

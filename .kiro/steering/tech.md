@@ -36,5 +36,6 @@ Spec v1.4 (28 November 2026) adopts Groq as the only provider and the core Stran
 
 ## Commands
 
-- `bash scripts/check-fast.sh`: ruff and every test that needs neither the native kernel nor the agent runtime.
+- `bash scripts/check-fast.sh`: ruff, `mypy --strict` on `src` and every test that needs neither the native kernel nor the agent runtime.
+- `bash scripts/check-agents.sh`: the analyst layer; needs `uv sync --locked --group agents` and fails, never skips, without it.
 - `bash scripts/check-geometry.sh`: the native-kernel tests under a hard timeout.

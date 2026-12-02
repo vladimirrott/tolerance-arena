@@ -21,10 +21,10 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 
 | Command | Result |
 |---|---|
-| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (68 files), `mypy --strict` clean (18 source files), 624 passed, 175 deselected (17.82 s, one run) |
-| `bash scripts/check-geometry.sh` | exit 0: 160 native tests passed (56.23 s, one run) |
-| `bash scripts/check-agents.sh` | exit 0: 309 passed (8.99 s, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 1093 collected tests belong to one gate |
-| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 273 mutants (114 outside the agent layer, 159 `AG` mutants): no full run recorded yet; the 2026-11-28 run of 235 mutants is described below |
+| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (68 files), `mypy --strict` clean (18 source files), 627 passed, 176 deselected (15.61 s, one run) |
+| `bash scripts/check-geometry.sh` | exit 0: 161 native tests passed (49.44 s, one run) |
+| `bash scripts/check-agents.sh` | exit 0: 313 passed (7.52 s, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 1101 collected tests belong to one gate |
+| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 284 mutants (120 outside the agent layer, 164 `AG` mutants). Full run of 2026-12-01 at 3bb0a44 over the first 273: 272 killed, 0 survived, 1 capped (`W10`), 0 invalid, 0 broken; control 1093 passed before and after. `W10` was then rescoped to one test and killed on its own in 3.5 s, and the 11 mutants added on 2026-12-02 (`F04`, `F05`, `C13` to `C16`, `AGP15` to `AGP19`) were killed in a separate run, controls clean. No single run covers all 284 |
 | `.venv/bin/python scripts/kernel_error_survey.py` | 37 angles x 25 offsets = 925 queries; largest kernel/oracle difference 8.882e-15 mm (at 70 deg, offset 0.3 mm); 8.12 s in all, about 8.8 ms per query including solid construction (one run) |
 | `.venv/bin/arena verify --angle-deg 45 --offset-mm 0` | gap 2 mm, relation `separated`, `satisfied`, exit 0 |
 | `.venv/bin/arena verify --angle-deg 45 --offset-mm=-1.2` | gap 0.8 mm, relation `separated`, `violated` (`clearance_below_minimum`), exit 1 |
@@ -32,7 +32,7 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 | `.venv/bin/arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2` | `no_failure_found`, smallest gap 8.04831268601 mm, grid-only statement, exit 0 |
 | `.venv/bin/arena sweep --angles-deg 0,30,45,60,90 --offsets-mm=-1.2` | `failure_found`, 1 violated point, smallest gap 0.8 mm, exit 1 |
 
-Test count: 1093 = 624 (fast gate, which also runs `mypy --strict` on `src`) + 160 (tests that issue a native kernel query) + 309 (tests that need the agent runtime). Each gate prints its own count and fails below a floor (622, 160 and 309), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (114 mutants) and `--only '^AG'` (159 mutants). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
+Test count: 1101 = 627 (fast gate, which also runs `mypy --strict` on `src`) + 161 (tests that issue a native kernel query) + 313 (tests that need the agent runtime). Each gate prints its own count and fails below a floor (627, 161 and 313), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (120 mutants) and `--only '^AG'` (164 mutants). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
 
 ### The mutation check found real gaps
 
@@ -43,7 +43,7 @@ The harness copies the tree, applies one mutant at a time, reads the edit back a
 - **First agent batch (2026-11-28).** 77 mutants: 75 killed, 2 survived (`AGT05` and `AGF12`). `AGT05` only echoed the model's own call back, which leaks nothing, so a mutant that sends `str(exc)` to the model replaced it. That is the leak the adapter exists to prevent. `AGF12` (prompt caching switched on) proved equivalent and was removed.
 - **Next batch (2026-11-28).** 33 mutants: 3 survived (`C12`, `AGA01`, `AGA12`). Each got a test, and the rerun killed all three (see the defects below).
 - **Full run (2026-11-28).** 235 mutants: 4 survived (`V10`, `V11`, `W18`, `AGP13`) and 1 was capped (`W10`, the query deadline replaced by an hour). The run log is the source for these counts; the run was not repeated for this file.
-- **Current harness (2026-11-30).** 273 mutants. A full run of it has not finished yet, so no kill count is claimed for it. The count of 273 is the length of `MUTANTS` in `scripts/mutation_check.py`. This section gets the result when a run ends.
+- **Current harness (2026-11-30).** 284 mutants, the length of `MUTANTS` in `scripts/mutation_check.py`. 273 of them existed for the full run on 2026-12-01, and 11 came with the drift audit of 2026-12-02. The full run (tree 3bb0a44, about 2 h 10 min) killed 272, left no survivor and capped one: `W10` (the query deadline replaced by an hour) hit the 300 s cap, as it had on 2026-11-28. The cause was the harness, not the test: `W10` ran the whole suite with `--maxfail=4`, and every hang test waits out its 25 s alarm first. `W10` now runs only `test_a_query_waits_for_its_own_deadline_not_a_longer_one`, which records the timeout passed to `_receive` and fails on 3600. Run alone with `--only '^W10$'` it is killed, control passed before and after. No full run has been repeated on the rescoped harness, so the kills of those 273 rest on two runs, and the 11 later mutants on a third.
 
 ## Supervised worker and `arena doctor` (issue 3, closed)
 
@@ -142,10 +142,19 @@ Not done: the live run on the public fixture and the recorded trace. They need `
 - No CI workflow. `.githooks/pre-push` runs the three gates (`check-fast.sh`, `check-geometry.sh`, `check-agents.sh`); enable with `git config core.hooksPath .githooks`.
 - `tasks.md` uses Kiro-style checkboxes and requirement links, but Kiro does not document that syntax. CV-T09 confirms how the IDE reads it.
 - The spec files describe checkpoint B0. They carry a note that the worker, `arena doctor` and the analyst are implemented and have no requirements in the Kiro spec workflow yet (issue #27).
+- Departures from spec v1.4 in the built scope, found by the drift audit of 2026-12-02 and confirmed against the code:
+  - Exit code 130 is built (an interrupt prints one stderr line, writes no JSON and keeps no partial finding). Exit code 124 is not: a worker timeout exits 2 (CV-09.2), where spec 5.4 names 124 for a hard timeout.
+  - GLB export scale and orientation, an M0 item, was never validated; `arena doctor` lists `glb_export` as not advertised.
+  - The kernel runs with the OCP default deflection and algorithm, and neither is recorded. The fixture's own check tolerances (1e-6 mm and 1e-9) live in `fixture.py`.
+  - `arena doctor` runs two of its four checks, the kernel query and the failed-query report, in its own process with no deadline.
+  - The JSON has no separate execution field. A worker timeout reads as `indeterminate`, `kernel_query_failed` and the native error `worker_timeout`. Spec M1 schedules the execution state.
+  - The sweep text omits the per-point reference gap and relation (the JSON has them), and the sweep takes any angle list without stating an angular resolution.
+  - Analyst: Stop is checked between tool calls, so a batch of up to 8 scenarios already running is not cut short. No admission policy reads token headroom or rate-limit headers, no attempt ID is issued per send, `evaluate_scenarios` takes no request ID, and nothing guards against OTLP telemetry (`opentelemetry-sdk` is in the lock). The record omits the provider request ID, cached and reasoning tokens and cost. No progress events exist.
+  - Analyst details the spec does not list: `structured_output_attempts` is a fourth SDK cap (2), and an answer that reports no usage ends as `provider_error` with `usage_not_reported` and the analysis is dropped, where spec 8.8 says to mark usage unknown.
 
 ## Kiro credits (issue 1)
 
-Credit request submitted by the owner about 8 hours before 2026-11-28 07:09 UTC. Review takes up to 48 business hours. Status: pending approval. The rules require redeeming credit codes by 2026-12-04, and unredeemed codes expire. Check the Kiro usage dashboard for the credit amount once approved.
+Credit request submitted by the owner about 8 hours before 2026-11-28 07:09 UTC. Review takes up to 48 business hours. Status: the owner reported on 2026-12-01 that the credits arrived; the amount is not recorded here. The rules require redeeming credit codes by 2026-12-04, and unredeemed codes expire. Check the Kiro usage dashboard for the credit amount once approved.
 
 ## Open work
 

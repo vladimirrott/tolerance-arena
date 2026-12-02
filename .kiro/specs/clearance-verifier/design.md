@@ -74,7 +74,7 @@ Written for the Kiro IDE Correctness workflow. Native Kiro review of these is pe
 
 **Property 3: Failure never passes.** For any scenario and any measurement function that raises `NativeQueryError` or `FixtureError`, the verdict is `indeterminate` and never `satisfied`. **Validates: Requirements CV-05, CV-06**
 
-**Property 4: Verdict follows the gap.** For any finite distance d and tolerance settings, `classify_clearance` returns `violated` below 1.5 - ε, `satisfied` above 1.5 + ε with agreement and a `separated` relation, and `indeterminate` otherwise. **Validates: Requirement CV-04**
+**Property 4: Verdict follows the gap.** For any finite distance d and tolerance settings, `classify_clearance` returns `indeterminate` when kernel and oracle disagree. With agreement it returns `violated` below 1.5 - ε, `satisfied` above 1.5 + ε with a `separated` relation, and `indeterminate` otherwise. **Validates: Requirement CV-04**
 
 **Property 5: Sweep aggregation.** For any non-empty list of scenario verdicts, the conclusion is `failure_found` if any is `violated`, else `inconclusive` if any is `indeterminate`, else `no_failure_found`. **Validates: Requirement CV-08**
 

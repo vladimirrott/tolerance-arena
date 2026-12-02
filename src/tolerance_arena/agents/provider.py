@@ -42,6 +42,10 @@ _EFFORT_VARIABLE = "TOLERANCE_ARENA_REASONING_EFFORT"
 DEFAULT_MODEL_ID = "qwen/qwen3.8-27b"
 ALLOWED_MODELS = frozenset({DEFAULT_MODEL_ID})
 ALLOWED_EFFORTS = frozenset({"none", "default", "low", "medium", "high"})
+# The three domain tools and the SDK's output tool: a test pins this to the real manifest.
+ALLOWED_TOOL_NAMES = frozenset(
+    {"describe_problem", "evaluate_scenarios", "read_evidence", "FailureAnalysis"}
+)
 # An untested starting choice: a live smoke test tunes it.
 DEFAULT_REASONING_EFFORT = "low"
 # ``include_reasoning`` belongs to other Groq models, and Groq documents it as mutually exclusive
@@ -185,7 +189,14 @@ def sampling_for(settings: GroqSettings | None) -> dict[str, Any]:
 
 def _check_endpoint(request: httpx2.Request) -> None:
     url = request.url
-    if request.method != "POST" or url.scheme != "https" or url.host != _HOST or url.path != _PATH:
+    plain = url.port in (None, 443) and not url.userinfo and not url.query
+    if (
+        request.method != "POST"
+        or url.scheme != "https"
+        or url.host != _HOST
+        or url.path != _PATH
+        or not plain
+    ):
         raise AdmissionDenied(
             "endpoint_not_allowed", f"only POST https://{_HOST}{_PATH} may be called"
         )
@@ -248,7 +259,7 @@ def _is_function_declaration(tool: Any) -> bool:
         and set(tool) == {"type", "function"}
         and tool["type"] == "function"
         and isinstance(function, dict)
-        and isinstance(function.get("name"), str)
+        and function.get("name") in ALLOWED_TOOL_NAMES
     )
 
 
@@ -261,7 +272,7 @@ def _is_tool_choice(choice: Any) -> bool:
         and choice["type"] == "function"
         and isinstance(choice["function"], dict)
         and set(choice["function"]) == {"name"}
-        and isinstance(choice["function"]["name"], str)
+        and choice["function"]["name"] in ALLOWED_TOOL_NAMES
     )
 
 

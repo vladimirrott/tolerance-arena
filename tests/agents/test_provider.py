@@ -292,7 +292,10 @@ def request(body, url=URL, method="POST"):
 
 
 GOOD = {**APPROVED_BODY, "messages": [{"role": "user", "content": "hi"}]}
-FUNCTION = {"type": "function", "function": {"name": "f", "description": "d", "parameters": {}}}
+FUNCTION = {
+    "type": "function",
+    "function": {"name": "describe_problem", "description": "d", "parameters": {}},
+}
 
 
 def hook(settings=None):
@@ -438,6 +441,13 @@ def test_tools_other_than_local_function_declarations_are_denied(tools):
     assert denied({**GOOD, "tools": tools}) == "unsupported_parameter"
 
 
+def test_a_function_that_is_not_one_of_the_four_reviewed_tools_is_denied():
+    other = {"type": "function", "function": {"name": "bash", "parameters": {}}}
+    assert denied({**GOOD, "tools": [FUNCTION, other]}) == "unsupported_parameter"
+    forced = {"type": "function", "function": {"name": "bash"}}
+    assert denied({**GOOD, "tools": [FUNCTION], "tool_choice": forced}) == "unsupported_parameter"
+
+
 @pytest.mark.parametrize(
     "choice", ["none", "web_search", 1, {"type": "browser_search"}, {"type": "function"}]
 )
@@ -452,6 +462,9 @@ def test_a_tool_choice_other_than_auto_required_or_one_function_is_denied(choice
         "http://api.groq.com/openai/v1/chat/completions",
         "https://api.groq.com/openai/v1/models",
         "https://api.groq.com.evil.example/openai/v1/chat/completions",
+        "https://api.groq.com:8443/openai/v1/chat/completions",
+        "https://user:secret@api.groq.com/openai/v1/chat/completions",
+        "https://api.groq.com/openai/v1/chat/completions?x=1",
     ],
 )
 def test_an_unexpected_endpoint_is_denied(url):

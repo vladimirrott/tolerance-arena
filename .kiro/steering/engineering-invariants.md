@@ -27,7 +27,7 @@ These hold for every change. A task that breaks one stops and records the confli
 
 ## Units and frames
 
-- Millimetres for length. Degrees only at the input boundary, radians inside. Convert once.
+- Millimetres for length. Degrees at the input boundary and in `Scenario`. The oracle and the fixture each convert to radians for themselves, on purpose, so neither depends on the other.
 - Right-handed frame, +Z up. Joint motion is relative to an explicit joint frame.
 - Keep four numbers apart: the engineering clearance (1.5 mm), the kernel-versus-oracle tolerance, the decision ambiguity band, and mesh deflection.
 - Reject NaN, infinity, booleans, strings and reversed bounds. Never clip or coerce.

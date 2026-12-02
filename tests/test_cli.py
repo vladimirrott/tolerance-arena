@@ -206,10 +206,20 @@ def test_text_and_json_name_the_fixture_and_the_requirement(capsys):
     assert doc["requirement"] == "pin-obstacle gap >= 1.5 mm"
 
 
+def test_the_text_report_carries_the_relation_and_the_oracle_difference(capsys):
+    assert run(["verify", "--angle-deg", "45", "--offset-mm", "0"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "relation: separated" in lines
+    assert "native_error: none" in lines
+    assert any(line.startswith("abs_difference_mm: ") for line in lines)
+
+
 def test_a_failed_query_shows_its_detail_as_plain_text_and_in_json(capsys):
     argv = ["verify", "--angle-deg", "45", "--offset-mm", "0"]
     assert run(argv, failing_kernel) == 2
-    assert "native_detail: injected" in capsys.readouterr().out
+    text = capsys.readouterr().out
+    assert "native_detail: injected" in text
+    assert "native_error: kernel_not_done" in text
     _, doc = run_json([*argv, "--json"], failing_kernel, capsys)
     assert doc["native_error"] == "kernel_not_done" and doc["native_detail"] == "injected"
 
@@ -334,6 +344,16 @@ def test_an_unexpected_exception_exits_two_and_is_reported_on_stderr(capsys):
     captured = capsys.readouterr()
     assert "RuntimeError" in captured.err and "boom" in captured.err
     assert "satisfied" not in captured.out
+
+
+def test_an_interrupt_exits_130_with_one_stderr_line_and_no_verdict(capsys):
+    def interrupted(scenario):
+        raise KeyboardInterrupt
+
+    assert run(["sweep", "--angles-deg", "0,45", "--offsets-mm=-1.2"], interrupted) == 130
+    captured = capsys.readouterr()
+    assert captured.err.strip() == "interrupted: no verdict was produced"
+    assert captured.out == ""
 
 
 # --- native: a real process, a real kernel ----------------------------------------------------

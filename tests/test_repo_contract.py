@@ -157,6 +157,14 @@ def git_check_ignore(path: str) -> int:
     return done.returncode
 
 
+def test_env_example_is_tracked_and_holds_no_key_while_real_env_files_stay_ignored():
+    assert git_check_ignore(".env") == 0, "positive control: a real .env file must be ignored"
+    assert git_check_ignore(".env.example") == 1, "the example must not be hidden by .env.*"
+    lines = (ROOT / ".env.example").read_text().splitlines()
+    assert "GROQ_API_KEY=" in lines, "the key line must exist and stay empty"
+    assert not any(re.match(r"GROQ_API_KEY=\S", line) for line in lines)
+
+
 # --- the validators must bite -----------------------------------------------------------------
 
 

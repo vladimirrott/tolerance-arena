@@ -14,7 +14,7 @@
 
 ToleranceArena asks one question about a moving mechanism: does a pin keep its required distance from an obstacle while manufacturing variation shifts the parts? A CAD kernel measures the gap at each pose you name. A second, independent formula computes the same gap. The tool reports a verdict only when the two numbers agree, and it prints what it checked and what it did not.
 
-The repository is at checkpoint B0: one synthetic fixture, one measurement, one command-line tool, and an optional language-model analyst that is tested offline. Nothing here certifies a design.
+The repository holds checkpoint B0 and what followed it: one synthetic fixture, one measurement, one command-line tool, a supervised CAD worker, `arena doctor`, and an optional language-model analyst that is tested offline. Nothing here certifies a design.
 
 ## The demo: a gap that vanishes at one pose
 
@@ -87,21 +87,21 @@ Two numbers must agree before a pose counts as safe. The OCCT kernel measures th
 
 | Condition | Verdict |
 |---|---|
-| \|d_k − d_o\| ≤ 1e-5 mm and d_k > c + 1e-5 mm | `satisfied` |
+| \|d_k − d_o\| ≤ 1e-5 mm, d_k > c + 1e-5 mm and the solids are `separated` | `satisfied` |
 | \|d_k − d_o\| ≤ 1e-5 mm and d_k < c − 1e-5 mm | `violated` |
-| the kernel query failed, the numbers disagree, or d_k lies within 1e-5 mm of c | `indeterminate` |
+| the kernel query failed, the numbers disagree, d_k is not a finite number, d_k lies within 1e-5 mm of c, or d_k is above that band and the solids are not `separated` | `indeterminate` |
 
 The tool never fills a missing kernel measurement with the formula. A disagreement between the two is a finding in its own right and shows up as a reason code.
 
 ## A kernel crash cannot produce a verdict
 
-Each kernel query runs in a separate worker process under a 10 s deadline. A crash, a hang, a half-sent reply or an unparseable reply discards the worker and reports `indeterminate` with a `worker_*` reason code, exit 2. The next query starts a fresh worker. The supervisor strips provider credentials from the worker's environment, and text from the worker never reaches the terminal or a model.
+Each kernel query runs in a separate worker process under a 10 s deadline. A crash, a hang, a half-sent reply or an unparseable reply discards the worker and reports `indeterminate` with the reason code `kernel_query_failed` and a `worker_*` native error, exit 2. The next query starts a fresh worker. The supervisor strips provider credentials from the worker's environment, and text from the worker loses its control characters before the terminal shows it and never reaches a model.
 
 `arena doctor` checks each capability this build advertises by doing it once: a kernel query, a failed-query report, a worker round trip, and a worker restart after `SIGKILL`. `--in-process` skips the worker for debugging.
 
 ## The optional analyst
 
-An optional agent layer lets a language model propose poses to measure through three typed tools: describe the problem, evaluate up to eight scenarios, read stored evidence. The model never produces a number. Each number comes from the same verifier, and the campaign outcome comes from stored verdicts, not from the model's text. A budget caps tool calls, kernel queries, tokens and time. An analysis may cite only results whose kernel query completed.
+An optional agent layer lets a language model propose poses to measure through three typed tools: describe the problem, evaluate up to eight scenarios, read stored evidence. The model proposes poses and writes a summary. Each measured number comes from the same verifier, and the campaign outcome comes from stored verdicts, not from the model's text, which is advisory and passes only a minimal screen. A budget caps tool calls, scenario evaluations, model requests and active time, and each model request has its own output-token cap. An analysis may cite only results whose kernel query completed.
 
 The layer uses the core Strands Agents SDK against Groq with one model, `qwen/qwen3.8-27b`, which Groq lists as a preview and may retire. It installs on request:
 
@@ -121,14 +121,14 @@ bash scripts/check-agents.sh     # the analyst layer; needs the agents group
 .venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>
 ```
 
-The three gates run 624, 160 and 309 tests, 1093 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). The mutation harness removes one guard at a time and requires a test to fail for each. `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
+The three gates run 627, 161 and 313 tests, 1101 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). The mutation harness removes one guard at a time and requires a test to fail for each. `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
 
 ## Layout
 
-- `src/tolerance_arena/`: `oracle.py` (formula), `fixture.py` (solids), `native.py` (kernel query), `worker.py` (supervised CAD process), `verify.py` (verdict rules and sweep), `doctor.py` (capability check), `cli.py`, and `agents/` (the optional analyst).
+- `src/tolerance_arena/`: `oracle.py` (formula), `fixture.py` (solids), `native.py` (kernel query), `worker.py` (supervised CAD process), `verify.py` (verdict rules and sweep), `doctor.py` (capability check), `kernel_types.py` (types shared without the kernel), `cli.py`, and `agents/` (the optional analyst).
 - `.kiro/`: steering files and the `clearance-verifier` spec (requirements, design, tasks). `AGENTS.md` indexes them.
 - `assets/`: logo and hackathon images, with the script that draws them.
-- `docs/`: the specification this work follows, plus the progress log, the development log and `KIRO_USAGE.md`.
+- `docs/`: the specification this work follows, plus the progress log, the development log, `KIRO_USAGE.md` and `use-cases.md` (notes from a web search).
 
 ## What is built, and what is not
 

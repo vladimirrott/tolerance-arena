@@ -97,8 +97,17 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 - Spec v1.4 replaced v1.3 in `docs/community-spec.md` (sha256 `be637eba...39ff`, byte-identical to the owner's Downloads file; the v1.3 sha was `2923ed73...1e9a`). v1.4 is dated 28 November 2026. It fixes Groq as the only provider and replaces the assembled `strands-harness` with the core Strands SDK, instantiated directly with `strands.Agent`. It lists `openai/gpt-oss-120b` and `openai/gpt-oss-20b`.
 - The owner then chose the single model `qwen/qwen3.8-27b`, which supersedes the v1.4 list for this repository. Groq lists it as a preview model and may retire it.
 - `strands-harness` left `pyproject.toml` and `uv.lock`. `factory.py` builds `strands.Agent` directly. `provider.py` allows one model, takes `reasoning_effort` from `none`, `default`, `low`, `medium` or `high` (default `low`, untested), sends `reasoning_format` `hidden` and refuses `include_reasoning` in addition to the parameters it already refused. A 429 ends a run as `provider_rate_limited` with sanitised retry and reset metadata, and the run record carries it. `httpx2` stays, because `openai` 3.60.0 requires it while v1.4 names `httpx`.
-- The mutation harness holds 273 mutants (114 outside the agent layer and 159 `AG` mutants). Its result is in `docs/progress.md`.
+- The mutation harness held 273 mutants at this point (114 outside the agent layer and 159 `AG` mutants). Its result is in `docs/progress.md`.
 - Gate results on 2026-11-30: `check-fast.sh` 624 passed, `check-geometry.sh` 160 passed, `check-agents.sh` 309 passed, 1093 tests in all, and every collected test belongs to a gate. The numbers in older entries came from smaller suites.
 - Issues #27 (extend the spec to the worker, doctor and analyst in Kiro IDE) and #28 (the SDK migration) were opened, and #3 was closed.
 
 **Honest status on 2026-11-30.** #3 is closed. #4 stays open: the live run and the recorded trace need the owner's `GROQ_API_KEY`, and no live run exists, so there is no accuracy or speed claim. The two-model comparison in the #4 text cannot run while the allowlist holds one model, and that needs an owner decision.
+
+### 2026-12-02: mutation result, `W10` and a drift audit
+
+- The full mutation run finished on 2026-12-01 (273 mutants: 272 killed, 0 survived, 1 capped). `W10` hit the 300 s cap because it ran the whole suite with `--maxfail=4` and every hang test waits out its 25 s alarm. It now runs one test and is killed in 3.5 s.
+- Three read-only agents compared `docs/community-spec.md`, the `.kiro` files, the README and `docs/progress.md` with the code. Their findings were checked against the code before anything changed.
+- Code changes, each with a test written first: the admission hook refuses a non-default port, user info, a query string and any function that is not one of the four reviewed tool names; an interrupt exits 130 with one stderr line; two tests now cover the fixture's validity check and the text report; `.env.example` exists and is not hidden by `.gitignore`; `httpx2` is declared in the agents group. Eleven mutants (`F04`, `F05`, `C13` to `C16`, `AGP15` to `AGP19`) cover the new guards and were killed.
+- Doc changes: README overclaims about the model, tokens and worker text, the verdict table, stale `AGENTS.md` and steering lines, a design property and a role row. The departures that stay open are listed under Known limits in `docs/progress.md`.
+- Gate results: `check-fast.sh` 627 passed, `check-geometry.sh` 161 passed, `check-agents.sh` 313 passed, 1101 tests in all.
+- Issues #4, #11, #16 to #18, #22 to #24, #26 and #28 moved to Kiro IDE or Kiro CLI on 2026-12-01.

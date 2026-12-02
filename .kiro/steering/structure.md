@@ -8,7 +8,7 @@ inclusion: always
 
 - One verifier. The CLI, the API, the viewer and the AI tools call the same functions and receive the same result objects.
 - Native CAD runs in its own supervised worker process (`worker.py`). Never pickle OCCT shapes or share them between processes. Only JSON crosses the pipe.
-- Evidence files belong to the evidence module. Nothing else writes run directories.
+- Evidence files belong to the evidence module once it exists. Until then the only file this project writes is the live-run record from `scripts/analyst_live_run.py`.
 - Create a directory only when real work starts in it. No empty packages.
 
 ## B0 package (`src/tolerance_arena/`, flat)
@@ -42,7 +42,7 @@ Only the modules marked "runtime" import the Strands SDK, the OpenAI client or h
 | `record.py` (runtime) | The live-run record and the grid baseline it is compared with. |
 | `prompts/` | Reviewed domain prompts. No planted answer in any prompt. |
 
-Runtime tests live in `tests/agents/` and run through `scripts/check-agents.sh` (needs `uv sync --group agents`). Everything else under `tests/` runs without the runtime.
+Runtime tests live in `tests/agents/` and `tests/test_analyst_live_run.py` and run through `scripts/check-agents.sh` (needs `uv sync --group agents`). Everything else under `tests/` runs without the runtime.
 
 ## Tests (`tests/`)
 

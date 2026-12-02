@@ -71,6 +71,17 @@ def test_obstacle_honours_a_reviewed_nominal_radius():
     assert (obstacle.center().X, obstacle.center().Y) == pytest.approx((cx, cy), abs=1e-6)
 
 
+def test_both_builders_run_the_validity_check_on_the_solid_they_return(monkeypatch):
+    def refuse(solid, **kwargs):
+        raise fixture.FixtureError("refused by the test")
+
+    monkeypatch.setattr(fixture, "check_cylinder", refuse)
+    with pytest.raises(fixture.FixtureError):
+        fixture.build_pin(0.0)
+    with pytest.raises(fixture.FixtureError):
+        fixture.build_obstacle(0.0)
+
+
 def test_check_cylinder_rejects_a_solid_that_does_not_match_the_fixture():
     wrong_radius = Cylinder(3.0, 8.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
     wrong_height = Cylinder(2.0, 9.0, align=(Align.CENTER, Align.CENTER, Align.MIN))

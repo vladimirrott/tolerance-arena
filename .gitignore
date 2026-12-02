@@ -15,6 +15,7 @@ runs/
 # Local secrets
 .env
 .env.*
+!.env.example
 *.key
 
 # The contest requires the root .kiro/ directory to be tracked.
