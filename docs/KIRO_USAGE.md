@@ -259,3 +259,5 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 Issues 7 and 27 both numbered a task `CV-T11` in `.kiro/specs/clearance-verifier/tasks.md`. The typed-verifier task keeps `CV-T11`; the issue 27 tasks are `CV-T12` to `CV-T15` on main. The 6 `IH` and 11 `SP` mutants ran together on the merged tree: `mutants: 17  KILLED=17  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`.
 
 Integration of issues 43 and 44: the `KG`, `PW` and `KH` mutants ran together on the merged tree: `mutants: 58  KILLED=58  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`.
+
+Integration of issue 41: the 46 `AGM` mutants ran again on the merged tree: `mutants: 46  KILLED=46  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. The merge briefly left a stray `),` in `scripts/mutation_check.py`; `ruff check` caught it before the push and it was removed.

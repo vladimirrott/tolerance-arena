@@ -42,7 +42,6 @@ TV_SCOPE = (
     "tests/test_model_guards.py",
     "tests/test_typed_cli.py",
 )
-    ),
 MCP_TESTS = ("tests/agents/test_mcp_server.py",)
 
 
