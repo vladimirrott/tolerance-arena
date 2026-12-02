@@ -236,11 +236,11 @@ Kiro has run nothing on this repository yet. [`docs/KIRO_USAGE.md`](docs/KIRO_US
 | Kiro feature | Planned use here | State |
 |---|---|---|
 | [Steering](https://kiro.dev/docs/steering/) | Seven files in `.kiro/steering/` carry the product, stack, structure, invariants, workflow and security rules. | ⬜ written, not yet read by Kiro |
-| [Specs](https://kiro.dev/docs/specs/) | The `clearance-verifier` spec (requirements, design, tasks) in `.kiro/specs/`, reviewed and extended in the IDE (#2, #27). | ⬜ planned |
+| [Specs](https://kiro.dev/docs/specs/) | The `clearance-verifier` spec (requirements, design, tasks) in `.kiro/specs/`, reviewed and extended in the IDE (#2, #27), plus an `analyst-tuning` spec (#36). | ⬜ planned |
 | [Correctness](https://kiro.dev/docs/specs/correctness/) | Property extraction from the requirements, with linked property tests (#2). | ⬜ planned |
 | [Hooks](https://kiro.dev/docs/hooks/) | The check scripts on a real event (#6). | ⬜ planned |
 | Custom agent and MCP server | A reviewer agent, and an MCP server that exposes the verifier (#5). | ⬜ planned |
-| Kiro CLI | Terminal implementation: the live analyst run, deploy and release (#4, #16 to #18, #22). | ⬜ planned |
+| Kiro CLI | Terminal implementation: the live analyst runs and their evaluation, deploy and release (#4, #16 to #18, #22, #29 to #35). | ⬜ planned |
 
 ## License
 
