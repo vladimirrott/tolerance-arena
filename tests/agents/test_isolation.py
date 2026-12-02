@@ -48,6 +48,8 @@ def test_the_cli_the_doctor_and_the_plain_agent_layers_load_none_of_it():
         "tolerance_arena.cli",
         "tolerance_arena.doctor",
         "tolerance_arena.worker",
+        "tolerance_arena.omissions",
+        "tolerance_arena.omissions_api",
         "tolerance_arena.agents.budget",
         "tolerance_arena.agents.gateway",
         "tolerance_arena.agents.schemas",

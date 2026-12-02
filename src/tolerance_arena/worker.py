@@ -34,6 +34,7 @@ from dataclasses import dataclass, replace
 from multiprocessing.connection import Connection
 from typing import Any, Protocol
 
+from tolerance_arena.bindings import Variation
 from tolerance_arena.kernel_types import FixtureError, NativeMeasurement, NativeQueryError, Point
 from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
 
@@ -292,18 +293,28 @@ def serve_loop(conn: Connection, handler: Callable[[dict[str, Any]], dict[str, A
 
 
 def _measure_handler(request: dict[str, Any]) -> dict[str, Any]:
-    """Build the two solids for one request and measure them with the real kernel."""
+    """Build the two solids for one request and measure them with the real kernel.
+
+    ``variation`` is optional. It carries the closed contributor values of an omission search;
+    a request without it is the nominal fixture, exactly as before.
+    """
     from tolerance_arena import verify
 
     try:
         scenario = verify.validate_scenario(request.get("angle_deg"), request.get("offset_mm"))
-        measurement = verify.measure_scenario(scenario)
+        variation = Variation.from_mapping(request.get("variation", {}))
+        if variation == Variation():
+            measurement = verify.measure_scenario(scenario)
+        else:
+            measurement = verify.measure_scenario(scenario, variation)
     except verify.InvalidScenario as exc:
         return {"ok": False, "kind": "invalid_request", "detail": str(exc)}
     except FixtureError as exc:
         return {"ok": False, "kind": "fixture", "detail": str(exc)}
     except NativeQueryError as exc:
         return {"ok": False, "kind": "native", "reason_code": exc.reason_code, "detail": exc.detail}
+    except ValueError as exc:
+        return {"ok": False, "kind": "invalid_request", "detail": str(exc)}
     return {
         "ok": True,
         "distance_mm": measurement.distance_mm,
@@ -536,15 +547,22 @@ class CadWorker:
 
     # -- public --
 
-    def measure(self, scenario: ScenarioLike) -> NativeMeasurement:
-        """Measure ``scenario`` in the worker.
+    def measure(
+        self, scenario: ScenarioLike, variation: Variation | None = None
+    ) -> NativeMeasurement:
+        """Measure ``scenario`` in the worker, optionally with declared contributors.
 
         Raises ``NativeQueryError`` (also ``SupervisorError``) or ``FixtureError``: what the
-        verifier already handles. A scenario outside the fixture domain is refused with
-        ``worker_invalid_request`` before any process starts.
+        verifier already handles. A scenario outside the fixture domain, or a variation that is
+        not a ``Variation``, is refused with ``worker_invalid_request`` before any process starts.
         """
         angle = _request_number("angle_deg", scenario.angle_deg, ANGLE_RANGE_DEG)
         offset = _request_number("offset_mm", scenario.offset_mm, OFFSET_RANGE_MM)
+        if variation is not None and not isinstance(variation, Variation):
+            raise NativeQueryError(
+                "worker_invalid_request",
+                f"variation must be a Variation, got {type(variation).__name__}",
+            )
         with self._lock:
             if self._closed:
                 raise NativeQueryError("worker_closed", "the worker was closed")
@@ -555,7 +573,13 @@ class CadWorker:
             assert conn is not None
             self._next_id += 1
             request_id = self._next_id
-            request = {"id": request_id, "angle_deg": angle, "offset_mm": offset}
+            request: dict[str, object] = {"id": request_id, "angle_deg": angle, "offset_mm": offset}
+            if variation is not None:
+                request["variation"] = {
+                    "coating_mm": variation.coating_mm,
+                    "orbit_growth_mm": variation.orbit_growth_mm,
+                    "angular_play_deg": variation.angular_play_deg,
+                }
             started = time.monotonic()
             try:
                 conn.send_bytes(encode_message(request))

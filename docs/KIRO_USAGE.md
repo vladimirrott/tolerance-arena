@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: sixteen Kiro CLI sessions (K08, issue 29, K09, issue 39, K10, issue 41 (twice), K11, issue 40, K12, issue 42, K16, issue 43, K17, issue 44, K18, issue 14, K21, issue 30, K22, issue 31, K23, issue 32, K24, issue 33, and K25, issue 45, K20, issue 5, twice, and K26, issue 12, all `passed`, K30, issue 46, and K28, issue 34, `executed` with its smoke run still to run) and Kiro IDE 1.5.49 sessions on issues 2, 36, 7, 27, 8, 9 and 37 (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, K15, issue 27, K19, issue 8, K27, issue 9, and K31, issue 37, which a CLI session finished) have been executed in this repository. K05 (issue 6) created its hook files in the IDE; a fresh session on 2026-12-02 still showed no hook output, so its live firing stays `blocked`. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is. K10's first analyst record was produced with the steering files visible and is not evidence of analysis; the isolated rerun is.
+State on 2026-12-02: seventeen Kiro CLI sessions (K08, issue 29, K09, issue 39, K10, issue 41 (twice), K11, issue 40, K12, issue 42, K16, issue 43, K17, issue 44, K18, issue 14, K21, issue 30, K22, issue 31, K23, issue 32, K24, issue 33, and K25, issue 45, K20, issue 5, twice, K26, issue 12, and K29, issue 22, all `passed`, K30, issue 46, and K28, issue 34, `executed` with its smoke run still to run) and Kiro IDE 1.5.49 sessions on issues 2, 36, 7, 27, 8, 9 and 37 (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, K15, issue 27, K19, issue 8, K27, issue 9, and K31, issue 37, which a CLI session finished) have been executed in this repository. K05 (issue 6) created its hook files in the IDE; a fresh session on 2026-12-02 still showed no hook output, so its live firing stays `blocked`. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is. K10's first analyst record was produced with the steering files visible and is not evidence of analysis; the isolated rerun is.
 
 ## What exists, and who made it
 
@@ -35,6 +35,7 @@ The hook folder holds `stop-gate.json` (K09, issue 39), `tool-guard.json` (K11, 
 K28 (issue 34) added `docs/analyst-evaluation-protocol.md` and `scripts/analyst_eval.py`; the runner exports a rung with `git archive`, tallies recorded runs with Wilson intervals beside the declared grid and seeded random baselines, and refuses a record that predates the protocol commit. It has no live run: the smoke run waits for the owner's authorization.
 
 K30 (issue 46) added `src/tolerance_arena/meshes.py` and the `arena export-meshes` subcommand. The exporter takes any list of named solids, writes one binary glTF per piece plus `manifest.json`, and records the single CAD-to-view matrix `p_view = 0.001 * (x, z, -y)` in each piece entry. `tests/test_meshes.py` and `tests/test_meshes_native.py` pin the conversion, the guards and the real GLB bytes.
+| Omission analyst (`arena omissions`) | `src/tolerance_arena/omissions.py`, `omissions_api.py`, `agents/omission.py`, `agents/prompts/omission_analyst.md`, `cli.py`, `worker.py`, `tests/test_omissions.py`, `tests/test_omissions_native.py`, `tests/agents/test_omission_role.py` | Kiro CLI, 2026-12-02 (K29) | yes, K29: three gates, 34 `OM` mutants, a scratch-copy offline replay and a fake-wire recorded run; no live provider run |
 
 ## Installed surfaces on the build machine
 
@@ -46,6 +47,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18 and K26 (3.7.0 was the version when this table was first written) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18, K21, K22, K23, K24 and K28 (3.7.0 was the version when this table was first written) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18, K21, K22, K23, K24 and K30 (3.7.0 was the version when this table was first written) |
+| Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18, K21, K22, K23, K24 and K29 (3.7.0 was the version when this table was first written) |
 | Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2), K13 (issue 36), K14 (issue 7), K15 (issue 27) and K19 (issue 8) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18 and K25 (3.7.0 was the version when this table was first written) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17 and K20 (3.7.0 was the version when this table was first written) |
@@ -109,6 +111,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K30 | Implement issue 46 (one binary glTF per piece of a measured pose plus a JSON manifest with one CAD-to-view conversion), test first, three gates, 18 `MX` mutants | CLI | issue 46 | passed |
 
 | K31 | Implement issue 37 (the coverage map): spec, figure generator, eight SVGs and recorded inputs in the IDE; README figure and caption, assets README, three gates, 17 `CM` mutants and the commit in the CLI | IDE and CLI | issue 37, CM-01 to CM-05 | passed |
+| K29 | Implement issue 22 (the omission analyst: closed-vocabulary proposal validator, bounded contributor runner, ranked `arena omissions` report, minimal API route, offline replay and adoption), test first, three gates, 34 `OM` mutants | CLI | issue 22 | passed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
 
@@ -388,6 +391,8 @@ Integration of issue 8: the 39 `MV` mutants ran again on the merged tree: `mutan
 Integration of issue 9: the 52 `BS` mutants ran again on the merged tree: `mutants: 52  KILLED=52  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`. The merge exposed one collision with issue 45: the escaped Markdown report now renders `measured distance \(mm\)`, so `test_the_report_is_rendered_from_the_bundle_values` asserted the unescaped text and failed on the first fast gate run (`1 failed, 1563 passed`); the assertion now expects the escaped label and the gate passed (`1564 passed`).
 
 Integration of issue 37: the 17 `CM` mutants ran again on the merged tree: `mutants: 17  KILLED=17  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`; gates on the merged tree: 1633 fast, 198 geometry, 411 agents tests.
+
+Integration of issue 22: K29 hit its 3 h limit with the work written and uncommitted; the tree was committed unchanged and merged onto main. The 34 `OM` mutants ran again on the merged tree: `mutants: 34  KILLED=34  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean` (control 234 passed before and after); gates on the merged tree: 1740 fast, 202 geometry, 422 agents tests. `arena omissions` reuses the shared `_dispatch_measure` helper instead of a second copy of the worker start-up code.
 
 ## K24 evidence: issue 33 in Kiro CLI
 

@@ -151,9 +151,11 @@ def test_the_tool_specs_sent_to_the_model_are_the_domain_tools_and_the_output_to
     agent, _ = make_agent(model)
     names = first_request_tool_names(agent, model, structured_output_model=FailureAnalysis)
     assert names == DOMAIN | {OUTPUT_TOOL}
-    from tolerance_arena.agents.provider import ALLOWED_TOOL_NAMES
+    from tolerance_arena.agents.provider import FAILURE_ANALYST_TOOL_NAMES
 
-    assert names == ALLOWED_TOOL_NAMES, "the admission allowlist and the real manifest must agree"
+    assert names == FAILURE_ANALYST_TOOL_NAMES, (
+        "the admission allowlist and the real manifest must agree"
+    )
 
 
 def test_without_a_structured_answer_the_model_is_sent_the_domain_tools_alone():

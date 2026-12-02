@@ -128,10 +128,20 @@ def test_the_allowlists_are_exactly_the_one_model_and_the_five_efforts():
     assert provider.ALLOWED_EFFORTS == frozenset(EFFORTS)
 
 
-def test_the_tool_allowlist_holds_the_two_measurement_tools_and_the_output_tool():
+def test_the_tool_allowlist_holds_the_role_tools_and_the_output_tools():
     assert provider.ALLOWED_TOOL_NAMES == frozenset(
+        {
+            "evaluate_scenarios",
+            "read_evidence",
+            "FailureAnalysis",
+            "propose_contributors",
+            "OmissionSubmission",
+        }
+    )
+    assert provider.FAILURE_ANALYST_TOOL_NAMES == frozenset(
         {"evaluate_scenarios", "read_evidence", "FailureAnalysis"}
     )
+    assert provider.OMISSION_TOOL_NAMES == frozenset({"propose_contributors", "OmissionSubmission"})
 
 
 @pytest.mark.parametrize(

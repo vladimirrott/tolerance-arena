@@ -27,6 +27,20 @@ NextAction = Literal["inspect_finding", "request_repair", "run_baseline", "stop"
 AnalysisSource = Literal["model", "harness"]
 
 
+class OmissionSubmission(BaseModel):
+    """The omission role's terminal answer. It carries no measurement and no verdict.
+
+    Proposals arrive through the ``propose_contributors`` tool, where the gateway validates the
+    raw JSON. This summary is advisory text and is never rendered as an engineering number.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    summary: Annotated[
+        str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+
+
 class FailureAnalysis(BaseModel):
     """What the analyst may say. It carries no verdict and no measurement field on purpose."""
 

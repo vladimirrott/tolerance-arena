@@ -27,6 +27,7 @@ from tolerance_arena import (
     evidence,
     fixture,
     meshes,
+    omissions,
     report,
     yield_estimate,
 )
@@ -105,7 +106,7 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(
         dest="command",
         required=True,
-        metavar="{verify,sweep,yield,doctor,fixture,validate-spec,report,export-meshes,search,replay}",
+        metavar="{verify,sweep,yield,doctor,fixture,validate-spec,report,export-meshes,search,replay,omissions}",
     )
 
     one = commands.add_parser("verify", help="check one pose")
@@ -266,6 +267,18 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     exported.add_argument("--json", action="store_true", help="print the manifest as JSON")
+
+    omitted = commands.add_parser(
+        "omissions", help="render or replay a stored omission report (no model)"
+    )
+    omitted.add_argument("bundle", help="bundle directory with omission.json")
+    omitted.add_argument(
+        "--replay",
+        action="store_true",
+        help="re-measure the stored proposals offline and compare every reported number",
+    )
+    omitted.add_argument("--json", action="store_true", help="print one JSON document")
+    omitted.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
     return parser
 
 
@@ -765,6 +778,33 @@ def _dispatch_measure(
     return code
 
 
+def _omissions_replay(
+    args: argparse.Namespace, record: dict[str, object], measure: v.MeasureFn
+) -> int:
+    replay = omissions.replay_record(record, measure)
+    if args.json:
+        _emit(replay)
+    else:
+        print(omissions.render_replay_text(replay), end="")
+    return 0 if replay["reproduced"] else 1
+
+
+def _omissions(args: argparse.Namespace, measure: v.MeasureFn | None) -> int:
+    try:
+        record = omissions.load_bundle(args.bundle)
+    except omissions.OmissionError as exc:
+        print(f"invalid bundle: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    if not args.replay:
+        report_document = omissions.report_from_record(record)
+        if args.json:
+            _emit(dict(report_document))
+        else:
+            print(omissions.render_text(report_document), end="")
+        return 0
+    return _dispatch_measure(args, measure, lambda fn: _omissions_replay(args, record, fn))
+
+
 def _yield_run(args: argparse.Namespace, measure: v.MeasureFn | None) -> int:
     request = _yield_request(args)
     return _dispatch_measure(args, measure, lambda fn: _yield(request, fn, args.json))
@@ -828,6 +868,8 @@ def _run(
         return _dispatch_measure(args, measure, lambda fn: _search(args, fn))
     if args.command == "replay":
         return _dispatch_measure(args, measure, lambda fn: _replay(args, fn))
+    if args.command == "omissions":
+        return _omissions(args, measure)
     if measure is not None:
         return _check(args, measure)
     if args.in_process:

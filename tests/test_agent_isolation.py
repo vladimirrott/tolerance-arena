@@ -24,6 +24,7 @@ RUNTIME_MODULES = {
     "agents/provider.py",
     "agents/analyst.py",
     "agents/record.py",
+    "agents/omission.py",
 }
 
 # worker.py names the key only to remove it: the CAD child must never inherit it.
