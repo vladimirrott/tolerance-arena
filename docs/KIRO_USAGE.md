@@ -347,6 +347,8 @@ Integration of issue 41: the 46 `AGM` mutants ran again on the merged tree: `mut
 
 Integration of issues 30 to 33: the `FM`, `EA`, `BV`, `CS`, `AGM` and `AT` mutants ran together on the merged tree: `mutants: 75  KILLED=75  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. The four branches all edited `agents/gateway.py`, `agents/prompts/failure_analyst.md` and `tests/agents/test_analyst.py`, so those three files were merged by hand, not by a text union. The strict xfail on the boundary-value procedure test came off in the same merge, because the procedure it waited for landed with it.
 
+Integration of issue 34: the 12 `TL` mutants ran again on the merged tree: `mutants: 12  KILLED=12  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. The strict xfail that waited for the runner is gone. Gates on the merged tree: `OK check-fast: 1414`, `OK check-geometry: 185`, `OK check-agents: 411; all 2010 collected tests belong to a gate`.
+
 Integration of issues 12 and 5: the 21 `YE` and 14 `RV` mutants ran together on the merged tree: `mutants: 35  KILLED=35  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. The `RV09` pattern in the first issue 5 commit did not match the reviewer model line (`INVALID`, pattern matched 0 times); a follow-up commit fixed it and the mutant is killed. Gates on the merged tree: `OK check-fast: 1414`, `OK check-geometry: 185`, `OK check-agents: 395; all 1995 collected tests belong to a gate`.
 
 Integration of issue 45: the 8 `RQ` mutants ran again on the merged tree: `mutants: 8  KILLED=8  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. Gates on the merged tree: `OK check-fast: 1367`, `OK check-geometry: 183`, `OK check-agents: 365; all 1916 collected tests belong to a gate`.
