@@ -51,6 +51,11 @@ Checkpoint B0. A task turns `[x]` only with an `Evidence:` line. Tool that does 
   - Create `.kiro/hooks/*.json` for `scripts/check-fast.sh` and `scripts/check-geometry.sh` in a real session, trigger on a real event, log the run. The git pre-push hook (`.githooks/pre-push`) runs three gates: those two and `scripts/check-agents.sh`.
   - _Requirements: CV-10_
 
+- [x] 11. CV-T11 Kiro IDE: typed verifier and evidence contract (owner: Kiro IDE, issue 7)
+  - New `.kiro/specs/typed-verifier/`, `units.py`, `hashing.py`, `models.py`, `arena fixture`, `arena validate-spec`, and `arena verify --spec/--scenario`. The B0 verdict rule stays in `verify.classify_clearance`.
+  - _Requirements: CV-10_
+  Evidence: 2026-12-02, Kiro IDE 1.5.49, model amazon-ergo (issue 7): the linked property run printed `9 passed in 1.48s`; `bash scripts/check-fast.sh` printed `OK check-fast: 888 tests passed, no native query issued`; `bash scripts/check-geometry.sh` printed `OK check-geometry: 165 native tests passed`; `bash scripts/check-agents.sh` printed `OK check-agents: 332 tests passed; all 1385 collected tests belong to a gate`. `scripts/mutation_check.py --only 'TV[0-9]+'`: `mutants: 97  KILLED=97  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean. Details in `.kiro/specs/typed-verifier/tasks.md` and `docs/KIRO_USAGE.md` row K14.
+
 ## Implemented, not yet in the Kiro spec workflow
 
 The supervised CAD worker, `arena doctor` and the failure analyst were built after B0, and this plan has no task for them. Issue #27 (owner: Kiro IDE) writes their requirements (CV-11 to CV-13), properties and tasks through the Kiro spec workflow. Issue #28 tracks the move of the analyst to the core Strands SDK. The evidence for these parts is in `docs/progress.md`.

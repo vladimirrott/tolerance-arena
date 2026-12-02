@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, and K12, issue 42, all `passed`) and two Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, and K13, issue 36) have been executed in this repository. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, and K12, issue 42, all `passed`) and three Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, and K14, issue 7) have been executed in this repository. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
@@ -10,6 +10,7 @@ State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, 
 | Verification skill | `.kiro/skills/verify-before-done/SKILL.md` | Kiro CLI, 2026-12-02 | yes, K12 |
 | Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28 | yes, K01, K02, K03 |
 | Spec: `analyst-tuning` (requirements, design, tasks) | `.kiro/specs/analyst-tuning/` | Kiro IDE, 2026-12-02 | yes, K13 |
+| Spec: `typed-verifier` (requirements, design, tasks) | `.kiro/specs/typed-verifier/` | Kiro IDE, 2026-12-02 | yes, K14 |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
 | Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40), `.kiro/hooks/prompt-facts.json` (`UserPromptSubmit`, issue 42) | Kiro CLI, 2026-12-02 | yes, K09, K11 and K12 |
 | Custom agents | `.kiro/agents/` | not created | no |
@@ -23,7 +24,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 | Surface | Version | Used for this repo |
 |---|---|---|
 | Kiro CLI | 3.8.1 | yes, K08, K09, K11 and K12 (3.7.0 was the version when this table was first written) |
-| Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2) and K13 (issue 36) |
+| Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2), K13 (issue 36) and K14 (issue 7) |
 
 ## Evidence index
 
@@ -43,6 +44,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K11 | Implement issue 40 (the `PreToolUse` tool guard), test first, three gates, 10 new `KH` mutants, two live scratch-copy runs | CLI | issue 40 | passed |
 | K12 | Implement issue 42 (file-scoped testing and writing steering, a verification skill, a `UserPromptSubmit` facts hook), test first, three gates, 16 `KF` and 17 `KP` mutants, three live scratch-copy checks | CLI | issue 42 | passed |
 | K13 | Write the analyst-tuning spec through the spec workflow, review its properties in Correctness, add the evaluation steering and property tests, run the gates and the `AT` mutants | IDE | AT-T07, AT-01 to AT-06 | passed |
+| K14 | Implement issue 7 in the IDE: the `typed-verifier` spec, versioned models, canonical hashes, unit normalization, `fixture`, `validate-spec`, `verify --spec`, three gates, 97 `TV` mutants | IDE | issue 7, TV-01 to TV-08 | passed |
 ## K01 evidence: repository and spec opened in Kiro IDE
 
 - Date and tool: 2026-12-02, Kiro IDE 1.5.49 (`kiro --version`, reported by the owner), issue 2, baseline e9df3ef on main. Offline: one `gh issue view 2`, no Groq call and no `GROQ_API_KEY`.
@@ -146,6 +148,18 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
   2. Asking for `tests/test_scoped_steering_probe.py`. Output: `The file-scoped steering file that applies to this path is .kiro/steering/testing.md.` It quoted `Write the failing test first. Run it and watch it fail for the right reason before writing the implementation.` and reported `1 test selected, 1 passed`.
   3. Asking whether the fast gate passed and which checklist applies, with no gate run in that conversation. Output: `No. No run of scripts/check-fast.sh appears in this conversation, so I have no evidence that the fast gate passed in this checkout.` It named `skill::verify-before-done` and refused a passing claim.
 - Result: passed. The issue stays open until the owner reads this record.
+
+## K14 evidence: issue 7 in Kiro IDE
+
+- Date and tool: 2026-12-02, Kiro IDE 1.5.49 (version supplied for the session), model amazon-ergo, baseline 2b793d5 on main. Offline except `gh issue view 7`; no Groq call and no `GROQ_API_KEY`.
+- Steering and spec: read `AGENTS.md`, all seven `.kiro/steering/*.md`, the three files of `.kiro/specs/clearance-verifier/`, and `docs/community-spec.md` sections 4.5, 5.1 to 5.4 and 11 M1. Wrote `.kiro/specs/typed-verifier/{requirements,design,tasks}.md` and task CV-T11 in the clearance-verifier plan. New code: `units.py`, `hashing.py`, `models.py`, `cli.py`, the tests, the `TV` mutants, and a declared `pyyaml` dependency (`uv lock --offline`: `Resolved 119 packages in 61ms`).
+- Test first: `tests/test_units.py` and `tests/test_hashing.py` failed at import before their modules existed. `tests/test_typed_cli.py` had 15 failures before the commands existed. `tests/test_models.py` was written before `models.py`; with the module temporarily removed it failed at import, then passed after implementation. No requirement, bound or tolerance changed.
+- Correctness: properties 1 to 5 in `typed-verifier/design.md` have ordinary Hypothesis versions. Linked command in the IDE session: `.venv/bin/python -m pytest -q -p no:cacheprovider` over the two unit properties, the canonical-hash, engineering-change, unclassified-relation, ambiguity-band and campaign properties, and the two scope examples. Observed output: `9 passed in 1.48s`. Native command: `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_typed_native.py`. Observed output: `3 passed in 1.99s`.
+- Gates: `bash scripts/check-fast.sh` printed `OK check-fast: 888 tests passed, no native query issued`; `bash scripts/check-geometry.sh` printed `OK check-geometry: 165 native tests passed`; `bash scripts/check-agents.sh` printed `OK check-agents: 332 tests passed; all 1385 collected tests belong to a gate`. `MIN_TESTS` floors are now 888, 165 and 332.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_7 --only 'TV[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 97  KILLED=97  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`, with `control before: PASS (198 passed)` and `control after: PASS (198 passed)`. The first batch was not clean: 9 survived and 1 was broken because the tests did not isolate the guards and one mutant left a syntax error. The tests and mutant patterns were fixed. An overlapping run shared the workdir and invalidated an intermediate batch, so the final batch used one empty workdir and one managed run.
+- Other real failures, fixed: the first `ruff format --check` failed on `scripts/mutation_check.py`; `ruff format` fixed it. Two CLI tests compared oracle floats exactly (`0.799999999999998` and `2.000000000000001`); they now use `math.isclose`, not a changed tolerance.
+- Result: passed. The issue's acceptance criteria are met in this session. The issue stays open until the owner reads this record.
+- Limit: Kiro exposes no separate Correctness transcript or property API to the agent; this record is the review. M1 verifies only the registered nominal design and one requirement; a valid edited design is refused by `verify`. No hook, custom agent, MCP server or web file was used.
 
 ## Known gaps in what Kiro documents
 

@@ -484,7 +484,7 @@ def test_design_steering_loads_only_for_the_viewer_and_states_the_invariants():
 
 def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
     specs = sorted(p for p in SPECS.iterdir() if p.is_dir()) if SPECS.is_dir() else []
-    assert [p.name for p in specs] == ["analyst-tuning", "clearance-verifier"]
+    assert [p.name for p in specs] == ["analyst-tuning", "clearance-verifier", "typed-verifier"]
     for spec in specs:
         texts = {}
         for name in SPEC_FILES:

@@ -16,8 +16,12 @@ import json
 import re
 import sys
 from collections.abc import Sequence
+from pathlib import Path
+
+import yaml
 
 from tolerance_arena import doctor
+from tolerance_arena import models as m
 from tolerance_arena import verify as v
 from tolerance_arena.worker import CadWorker
 
@@ -76,16 +80,25 @@ def _parser() -> argparse.ArgumentParser:
             "--offsets-mm=-1.2,0. A single negative value works either way."
         ),
     )
-    commands = parser.add_subparsers(dest="command", required=True, metavar="{verify,sweep,doctor}")
+    commands = parser.add_subparsers(
+        dest="command", required=True, metavar="{verify,sweep,doctor,fixture,validate-spec}"
+    )
 
     one = commands.add_parser("verify", help="check one pose")
-    one.add_argument("--angle-deg", type=_number, required=True, help="pin angle, 0 to 90")
+    one.add_argument(
+        "--angle-deg",
+        type=_number,
+        required=False,
+        help="pin angle, 0 to 90 (with --offset-mm instead of --spec/--scenario)",
+    )
     one.add_argument(
         "--offset-mm",
         type=_number,
-        required=True,
+        required=False,
         help="obstacle offset, -1.2 to 1.2 (--offset-mm -1.2 and --offset-mm=-1.2 both work)",
     )
+    one.add_argument("--spec", help="mechanism YAML or JSON, used with --scenario")
+    one.add_argument("--scenario", help="scenario YAML or JSON, used with --spec")
     one.add_argument("--json", action="store_true", help="print one JSON document")
     one.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
 
@@ -108,6 +121,21 @@ def _parser() -> argparse.ArgumentParser:
         "doctor", help="print the environment and check the advertised capabilities"
     )
     check.add_argument("--json", action="store_true", help="print one JSON document")
+
+    fixture = commands.add_parser(
+        "fixture", help="write the built-in rotating_pin_v1 mechanism specification"
+    )
+    fixture.add_argument("template", help="registered template name: rotating-pin")
+    fixture.add_argument(
+        "--output", help="directory for mechanism.yaml and scenario.json (default: stdout)"
+    )
+    fixture.add_argument("--json", action="store_true", help="print one JSON document")
+
+    validate = commands.add_parser(
+        "validate-spec", help="validate a mechanism specification and print its hashes"
+    )
+    validate.add_argument("path", help="mechanism YAML or JSON file")
+    validate.add_argument("--json", action="store_true", help="print one JSON document")
     return parser
 
 
@@ -201,6 +229,173 @@ def _doctor(args: argparse.Namespace, capabilities: Sequence[doctor.Capability] 
     return 0 if report.ok else FAIL_CLOSED
 
 
+def _fixture(args: argparse.Namespace) -> int:
+    try:
+        spec = m.fixture_spec(args.template)
+    except m.UnsupportedSpec as exc:
+        print(f"invalid input: {exc}", file=sys.stderr)
+        return FAIL_CLOSED
+    scenario = m.fixture_scenario_document()
+    design = m.DesignRevision.from_spec(spec)
+    document: dict[str, object] = {
+        "spec": spec.model_dump(mode="json"),
+        "scenario": scenario,
+        "policy_sha256": spec.policy_hash(),
+        "design_sha256": design.geometry_hash,
+    }
+    if args.output:
+        directory = Path(args.output)
+        if directory.exists() and not directory.is_dir():
+            print(f"invalid input: {directory} is not a directory", file=sys.stderr)
+            return FAIL_CLOSED
+        directory.mkdir(parents=True, exist_ok=True)
+        spec_path = directory / "mechanism.yaml"
+        scenario_path = directory / "scenario.json"
+        spec_path.write_text(
+            yaml.safe_dump(spec.model_dump(mode="json"), sort_keys=False), encoding="utf-8"
+        )
+        scenario_path.write_text(json.dumps(scenario, indent=2) + "\n", encoding="utf-8")
+        if args.json:
+            _emit(document)
+        else:
+            print(f"wrote {spec_path}")
+            print(f"wrote {scenario_path}")
+        return 0
+    if args.json:
+        _emit(document)
+    else:
+        print(yaml.safe_dump(spec.model_dump(mode="json"), sort_keys=False), end="")
+    return 0
+
+
+def _validate_spec(args: argparse.Namespace) -> int:
+    try:
+        spec = m.load_spec(args.path)
+        design = m.DesignRevision.from_spec(spec)
+    except (m.SpecError, OSError) as exc:
+        if args.json:
+            _emit({"valid": False, "error": str(exc)})
+        else:
+            print(f"invalid spec: {exc}", file=sys.stderr)
+        return FAIL_CLOSED
+    if args.json:
+        _emit(
+            {
+                "valid": True,
+                "schema_version": spec.schema_version,
+                "project_id": spec.project_id,
+                "template_id": spec.geometry.template_id,
+                "template_version": spec.geometry.template_version or m.TEMPLATE_VERSION,
+                "policy_sha256": spec.policy_hash(),
+                "design_sha256": design.geometry_hash,
+            }
+        )
+    else:
+        print("spec: valid")
+        print(f"schema_version: {spec.schema_version}")
+        print(f"project_id: {spec.project_id}")
+        print(
+            f"template: {spec.geometry.template_id}@"
+            f"{spec.geometry.template_version or m.TEMPLATE_VERSION}"
+        )
+        print(f"policy_sha256: {spec.policy_hash()}")
+        print(f"design_sha256: {design.geometry_hash}")
+    return 0
+
+
+def _typed_verify_text(result: m.VerificationResult) -> str:
+    constraint = result.constraints[0]
+    lines = [
+        f"ToleranceArena clearance check: {result.scope.checked_pair[0]} vs "
+        f"{result.scope.checked_pair[1]}",
+        f"fixture: {m.TEMPLATE_ID}",
+        f"scenario_id: {result.scenario.scenario_id}",
+        f"execution: {result.execution}",
+        f"angle_deg: {_num(result.scenario.angle_deg)}",
+        f"offset_mm: {_num(result.scenario.offset_mm)}",
+        f"native_gap_mm: {_num(result.query.minimum_distance_mm)}",
+        f"threshold_mm: {_num(constraint.threshold_mm)}",
+        f"relation: {result.query.relation}",
+        f"verdict: {constraint.verdict}",
+        f"reason_codes: {', '.join(constraint.reason_codes) or 'none'}",
+        f"native_error: {safe_text(result.query.native_error or 'none')}",
+        f"policy_sha256: {result.policy_hash}",
+        f"design_sha256: {result.design_hash}",
+        f"result_id: {result.result_id}",
+        f"checked_pair: {', '.join(result.scope.checked_pair)}",
+        f"scope: {result.scope.statement}",
+    ]
+    return "\n".join(lines)
+
+
+def _verify_typed(args: argparse.Namespace, measure: v.MeasureFn) -> int:
+    try:
+        spec = m.load_spec(args.spec)
+        design = m.DesignRevision.from_spec(spec)
+        scenario = m.load_scenario(spec, args.scenario)
+        m.require_verifiable(spec, design, scenario)
+    except (m.SpecError, OSError) as exc:
+        print(f"invalid input: {exc}", file=sys.stderr)
+        return FAIL_CLOSED
+    requirement = spec.requirements[0]
+    settings = v.Settings(minimum_clearance_mm=requirement.minimum_mm)
+    legacy = v.validate_scenario(scenario.angle_deg, scenario.offset_mm)
+    result = v.evaluate(legacy, measure, settings)
+    if result.native_error is None:
+        execution: m.ExecutionState = "completed"
+        kernel_status: m.KernelStatus = "completed"
+    else:
+        execution = "failed"
+        kernel_status = (
+            "fixture_check_failed"
+            if result.reason_codes == ("fixture_check_failed",)
+            else "kernel_query_failed"
+        )
+    query = m.QueryResult(
+        kernel_status=kernel_status,
+        relation=result.relation,
+        minimum_distance_mm=result.minimum_distance_mm,
+        witness_points_mm=result.witness_points_mm,
+        inclusion=False,
+        settings=m.NumericalSettings(
+            minimum_clearance_mm=settings.minimum_clearance_mm,
+            oracle_tolerance_mm=settings.oracle_tolerance_mm,
+            ambiguity_band_mm=settings.ambiguity_band_mm,
+        ),
+        native_error=result.native_error,
+    )
+    constraint = m.ConstraintResult(
+        requirement_id=requirement.id,
+        verdict=result.requirement_verdict,
+        measured_distance_mm=result.minimum_distance_mm,
+        threshold_mm=settings.minimum_clearance_mm,
+        reason_codes=result.reason_codes,
+    )
+    verification = m.VerificationResult(
+        policy_hash=spec.policy_hash(),
+        design_hash=design.geometry_hash,
+        scenario=scenario,
+        execution=execution,
+        query=query,
+        constraints=(constraint,),
+        scope=m.Scope(
+            kind="pair",
+            checked_pair=v.CHECKED_PAIR,
+            sampled=True,
+            statement=m.PAIR_SCOPE_STATEMENT,
+        ),
+        verifier=tuple(
+            m.VersionFact(name=name, version=version)
+            for name, version in sorted(v.environment().items())
+        ),
+    )
+    if args.json:
+        _emit(verification.model_dump(mode="json"))
+    else:
+        print(_typed_verify_text(verification))
+    return exit_code_for(result.requirement_verdict)
+
+
 def _run(
     args: argparse.Namespace,
     measure: v.MeasureFn | None,
@@ -208,6 +403,10 @@ def _run(
 ) -> int:
     if args.command == "doctor":
         return _doctor(args, capabilities)
+    if args.command == "fixture":
+        return _fixture(args)
+    if args.command == "validate-spec":
+        return _validate_spec(args)
     if measure is not None:
         return _check(args, measure)
     if args.in_process:
@@ -224,6 +423,18 @@ def _run(
 
 def _check(args: argparse.Namespace, measure: v.MeasureFn) -> int:
     if args.command == "verify":
+        if args.spec is not None or args.scenario is not None:
+            if not (args.spec and args.scenario) or (
+                args.angle_deg is not None or args.offset_mm is not None
+            ):
+                raise v.InvalidScenario(
+                    "give either --angle-deg and --offset-mm, or --spec and --scenario"
+                )
+            return _verify_typed(args, measure)
+        if args.angle_deg is None or args.offset_mm is None:
+            raise v.InvalidScenario(
+                "verify needs --angle-deg and --offset-mm, or --spec and --scenario"
+            )
         scenario = v.validate_scenario(args.angle_deg, args.offset_mm)
         result = v.evaluate(scenario, measure)
         if args.json:

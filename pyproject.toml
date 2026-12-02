@@ -12,6 +12,7 @@ dependencies = [
     "build123d==0.13.0",
     "cadquery-ocp-novtk==8.0.1.1.0",
     "pydantic>=2.14,<3",
+    "pyyaml>=6.0,<7",
 ]
 
 [project.scripts]
@@ -66,4 +67,8 @@ files = ["src"]
 # OCP ships no stubs or py.typed marker; every use sits behind native.py and doctor.py.
 [[tool.mypy.overrides]]
 module = ["OCP", "OCP.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["yaml"]
 ignore_missing_imports = true
