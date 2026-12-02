@@ -174,6 +174,21 @@ GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --out runs/analyst
 
 Status: built and tested against a scripted model and a faked HTTP wire. One live run has been recorded (2026-12-02): the model spent its four turns near the nominal pose and found no violation, while the 21-point grid baseline found the 0.8 mm gap. This README makes no claim about how often a model finds a failure, and none that it beats numerical search. The live-run command above writes a labelled record of one run next to a fixed grid-sweep baseline (`TOLERANCE_ARENA_REASONING_EFFORT` is optional).
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/coverage-2026-12-02-low-budget-exhausted-19-poses-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/coverage-2026-12-02-low-budget-exhausted-19-poses-light.svg">
+    <img alt="Coverage of one recorded run of 2026-12-02: 19 measured poses, no violation found. The box is 0 to 90 degrees by -1.2 to 1.2 mm. The shaded region below the 1.5 mm requirement lies at negative offsets around 45 degrees, where this run measured nothing." src="assets/coverage-2026-12-02-low-budget-exhausted-19-poses-light.svg" width="440">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/coverage-2026-12-02-none-failure-found-14-poses-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/coverage-2026-12-02-none-failure-found-14-poses-light.svg">
+    <img alt="Coverage of one recorded run of 2026-12-02: 14 measured poses, a violation found at 45 degrees and -1.2 mm. The box is 0 to 90 degrees by -1.2 to 1.2 mm, with the shaded region below the 1.5 mm requirement." src="assets/coverage-2026-12-02-none-failure-found-14-poses-light.svg" width="440">
+  </picture>
+</p>
+
+<p align="center"><sub>Where two recorded analyst runs of 2026-12-02 measured, from <code>scripts/make_coverage_plot.py</code>. Left: one recorded run, 19 poses, no violation found. Right: one recorded run, 14 poses, the violation found. Each box is 0 to 90 degrees by -1.2 to 1.2 mm. The shaded region is where the analytic gap is below the 1.5 mm requirement, down to 0.80 mm at 45 degrees and -1.2 mm. Numbered points are the poses each run measured in request order; the 21 crosses are the baseline grid. One recorded run per figure: it claims no rate and no speed comparison with numerical search.</sub></p>
+
 <details>
 <summary><b>All the commands</b></summary>
 

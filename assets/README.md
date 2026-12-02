@@ -22,3 +22,13 @@ cp /tmp/brand/icon.svg /tmp/brand/logo-dark.svg /tmp/brand/logo-light.svg assets
 ```
 
 The generator reads Inter Display from `/usr/share/fonts/opentype/inter/`. Change `FONT` in `scripts/make_brand.py` for another path.
+
+## Coverage maps
+
+`coverage-<record>-light.svg` and `coverage-<record>-dark.svg` draw one recorded analyst run each: the angle-by-offset box, the region where the analytic oracle gap is below the 1.5 mm requirement, the measured poses numbered in request order, and the 21 baseline grid points.
+
+```sh
+.venv/bin/python scripts/make_coverage_plot.py
+```
+
+The command reads every sanitised record in `assets/recorded/analyst-*.json` and writes both themes for each record into `assets/`. The records hold the provider, model, date, measured rows and baseline grid of the four runs of 2026-12-02. `tests/test_coverage_plot.py` refuses a key or a credentialed URL in a record and fails when a committed SVG differs from a fresh render.

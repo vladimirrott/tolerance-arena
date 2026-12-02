@@ -488,6 +488,7 @@ def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
     assert [p.name for p in specs] == [
         "analyst-tuning",
         "clearance-verifier",
+        "coverage-map",
         "motion-variation",
         "search-replay",
         "typed-verifier",

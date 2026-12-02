@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" width="900" height="640" role="img" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="14" fill="#e8edf0">
+<title>Coverage of one recorded analyst run: 6 measured poses, no violation found</title>
+<desc>Coverage of one recorded run of 2026-12-02 (qwen/qwen3.8-27b on groq). The box is 0 to 90 degrees by -1.2 to 1.2 mm. The shaded region is where the analytic gap is below the 1.5 mm requirement, down to 0.80 mm at 45 degrees and -1.2 mm. The 6 numbered points are the poses measured in this run in request order, and the 21 crosses are the baseline grid. This run found no violation; its smallest measured gap is 2.00 mm at 45 degrees and 0 mm. One recorded run: it claims no rate and no speed comparison with numerical search.</desc>
+<line x1="94" x2="856" y1="546.0" y2="546.0" stroke="#30363d" stroke-width="1"/>
+<text x="70.0" y="550.0" text-anchor="end" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">-1.2</text>
+<line x1="94" x2="856" y1="429.0" y2="429.0" stroke="#30363d" stroke-width="1"/>
+<text x="70.0" y="433.0" text-anchor="end" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">-0.6</text>
+<line x1="94" x2="856" y1="312.0" y2="312.0" stroke="#30363d" stroke-width="1"/>
+<text x="70.0" y="316.0" text-anchor="end" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">0</text>
+<line x1="94" x2="856" y1="195.0" y2="195.0" stroke="#30363d" stroke-width="1"/>
+<text x="70.0" y="199.0" text-anchor="end" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">0.6</text>
+<line x1="94" x2="856" y1="78.0" y2="78.0" stroke="#30363d" stroke-width="1"/>
+<text x="70.0" y="82.0" text-anchor="end" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">1.2</text>
+<line x1="94.0" x2="94.0" y1="78" y2="546" stroke="#30363d" stroke-width="1"/>
+<text x="94.0" y="570.0" text-anchor="middle" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">0°</text>
+<line x1="221.0" x2="221.0" y1="78" y2="546" stroke="#30363d" stroke-width="1"/>
+<text x="221.0" y="570.0" text-anchor="middle" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">15°</text>
+<line x1="348.0" x2="348.0" y1="78" y2="546" stroke="#30363d" stroke-width="1"/>
+<text x="348.0" y="570.0" text-anchor="middle" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">30°</text>
+<line x1="475.0" x2="475.0" y1="78" y2="546" stroke="#30363d" stroke-width="1"/>
+<text x="475.0" y="570.0" text-anchor="middle" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">45°</text>
+<line x1="602.0" x2="602.0" y1="78" y2="546" stroke="#30363d" stroke-width="1"/>
+<text x="602.0" y="570.0" text-anchor="middle" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">60°</text>
+<line x1="729.0" x2="729.0" y1="78" y2="546" stroke="#30363d" stroke-width="1"/>
+<text x="729.0" y="570.0" text-anchor="middle" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">75°</text>
+<line x1="856.0" x2="856.0" y1="78" y2="546" stroke="#30363d" stroke-width="1"/>
+<text x="856.0" y="570.0" text-anchor="middle" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12">90°</text>
+<text x="18.0" y="312.0" text-anchor="middle" font-weight="400" transform="rotate(-90 18 312.0)">obstacle offset (mm)</text>
+<text x="475.0" y="600.0" text-anchor="middle" font-weight="400">arm angle (degrees)</text>
+<text x="475.0" y="628.0" text-anchor="middle" font-weight="400" font-size="12" fill="#8a98a3">one recorded run, 2026-12-02</text>
+<polygon class="violation-region" points="444.2,546.0 445.4,535.6 449.6,500.9 453.8,472.3 458.1,449.4 462.3,431.8 466.5,419.4 470.8,412.0 475.0,409.5 479.2,412.0 483.5,419.4 487.7,431.8 491.9,449.4 496.2,472.3 500.4,500.9 504.6,535.6 505.8,546.0" fill="#ff8a3d" fill-opacity="0.30" stroke="none"/>
+<polyline class="violation-outline" points="444.2,546.0 445.4,535.6 449.6,500.9 453.8,472.3 458.1,449.4 462.3,431.8 466.5,419.4 470.8,412.0 475.0,409.5 479.2,412.0 483.5,419.4 487.7,431.8 491.9,449.4 496.2,472.3 500.4,500.9 504.6,535.6 505.8,546.0" fill="none" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/>
+<g class="baseline" data-angle="0.0" data-offset="-1.2"><path d="M90.0,546.0h8 M94.0,542.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="0.0" data-offset="0.0"><path d="M90.0,312.0h8 M94.0,308.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="0.0" data-offset="1.2"><path d="M90.0,78.0h8 M94.0,74.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="15.0" data-offset="-1.2"><path d="M217.0,546.0h8 M221.0,542.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="15.0" data-offset="0.0"><path d="M217.0,312.0h8 M221.0,308.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="15.0" data-offset="1.2"><path d="M217.0,78.0h8 M221.0,74.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="30.0" data-offset="-1.2"><path d="M344.0,546.0h8 M348.0,542.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="30.0" data-offset="0.0"><path d="M344.0,312.0h8 M348.0,308.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="30.0" data-offset="1.2"><path d="M344.0,78.0h8 M348.0,74.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="45.0" data-offset="-1.2"><path d="M471.0,546.0h8 M475.0,542.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="45.0" data-offset="0.0"><path d="M471.0,312.0h8 M475.0,308.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="45.0" data-offset="1.2"><path d="M471.0,78.0h8 M475.0,74.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="60.0" data-offset="-1.2"><path d="M598.0,546.0h8 M602.0,542.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="60.0" data-offset="0.0"><path d="M598.0,312.0h8 M602.0,308.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="60.0" data-offset="1.2"><path d="M598.0,78.0h8 M602.0,74.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="75.0" data-offset="-1.2"><path d="M725.0,546.0h8 M729.0,542.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="75.0" data-offset="0.0"><path d="M725.0,312.0h8 M729.0,308.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="75.0" data-offset="1.2"><path d="M725.0,78.0h8 M729.0,74.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="90.0" data-offset="-1.2"><path d="M852.0,546.0h8 M856.0,542.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="90.0" data-offset="0.0"><path d="M852.0,312.0h8 M856.0,308.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="baseline" data-angle="90.0" data-offset="1.2"><path d="M852.0,78.0h8 M856.0,74.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/></g>
+<g class="measured" data-index="1" data-angle="0.0" data-offset="0.0" data-verdict="satisfied" data-gap="29.374347113217137" data-label-x="106.0" data-label-y="298.0">
+<line class="leader" x1="94.0" y1="312.0" x2="106.0" y2="294.0" stroke="#8a98a3" stroke-width="0.8"/>
+<circle class="measured-dot" cx="94.0" cy="312.0" r="4.5" fill="#3ed0b4" stroke="#0d1117" stroke-width="1.5"/>
+<text class="measured-number" x="106.0" y="298.0" text-anchor="start" font-weight="600" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12" fill="#e8edf0" stroke="#0d1117" stroke-width="3" paint-order="stroke">1</text>
+</g>
+<g class="measured" data-index="2" data-angle="45.0" data-offset="1.2" data-verdict="satisfied" data-gap="3.200000000000001" data-label-x="487.0" data-label-y="98.0">
+<line class="leader" x1="475.0" y1="78.0" x2="487.0" y2="94.0" stroke="#8a98a3" stroke-width="0.8"/>
+<circle class="measured-dot" cx="475.0" cy="78.0" r="4.5" fill="#3ed0b4" stroke="#0d1117" stroke-width="1.5"/>
+<text class="measured-number" x="487.0" y="98.0" text-anchor="start" font-weight="600" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12" fill="#e8edf0" stroke="#0d1117" stroke-width="3" paint-order="stroke">2</text>
+</g>
+<g class="measured" data-index="3" data-angle="45.0" data-offset="0.0" data-verdict="satisfied" data-gap="2.000000000000001" data-label-x="487.0" data-label-y="298.0">
+<line class="leader" x1="475.0" y1="312.0" x2="487.0" y2="294.0" stroke="#8a98a3" stroke-width="0.8"/>
+<circle class="measured-dot" cx="475.0" cy="312.0" r="4.5" fill="#3ed0b4" stroke="#0d1117" stroke-width="1.5"/>
+<text class="measured-number" x="487.0" y="298.0" text-anchor="start" font-weight="600" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12" fill="#e8edf0" stroke="#0d1117" stroke-width="3" paint-order="stroke">3</text>
+</g>
+<g class="measured" data-index="4" data-angle="90.0" data-offset="0.0" data-verdict="satisfied" data-gap="29.374347113217127" data-label-x="822.0" data-label-y="298.0">
+<line class="leader" x1="856.0" y1="312.0" x2="822.0" y2="294.0" stroke="#8a98a3" stroke-width="0.8"/>
+<circle class="measured-dot" cx="856.0" cy="312.0" r="4.5" fill="#3ed0b4" stroke="#0d1117" stroke-width="1.5"/>
+<text class="measured-number" x="822.0" y="298.0" text-anchor="start" font-weight="600" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12" fill="#e8edf0" stroke="#0d1117" stroke-width="3" paint-order="stroke">4</text>
+</g>
+<g class="measured" data-index="5" data-angle="0.0" data-offset="1.2" data-verdict="satisfied" data-gap="30.02653074057942" data-label-x="106.0" data-label-y="98.0">
+<line class="leader" x1="94.0" y1="78.0" x2="106.0" y2="94.0" stroke="#8a98a3" stroke-width="0.8"/>
+<circle class="measured-dot" cx="94.0" cy="78.0" r="4.5" fill="#3ed0b4" stroke="#0d1117" stroke-width="1.5"/>
+<text class="measured-number" x="106.0" y="98.0" text-anchor="start" font-weight="600" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12" fill="#e8edf0" stroke="#0d1117" stroke-width="3" paint-order="stroke">5</text>
+</g>
+<g class="measured" data-index="6" data-angle="90.0" data-offset="1.2" data-verdict="satisfied" data-gap="30.026530740579418" data-label-x="822.0" data-label-y="98.0">
+<line class="leader" x1="856.0" y1="78.0" x2="822.0" y2="94.0" stroke="#8a98a3" stroke-width="0.8"/>
+<circle class="measured-dot" cx="856.0" cy="78.0" r="4.5" fill="#3ed0b4" stroke="#0d1117" stroke-width="1.5"/>
+<text class="measured-number" x="822.0" y="98.0" text-anchor="start" font-weight="600" font-family="'IBM Plex Mono', ui-monospace, monospace" font-size="12" fill="#e8edf0" stroke="#0d1117" stroke-width="3" paint-order="stroke">6</text>
+</g>
+<rect x="94" y="14" width="26" height="14" fill="#ff8a3d" fill-opacity="0.30" stroke="#ff8a3d" stroke-width="1"/>
+<text x="128.0" y="26.0" text-anchor="start" font-weight="400">oracle gap below 1.5 mm</text>
+<circle cx="364" cy="21" r="4.5" fill="#3ed0b4" stroke="#0d1117" stroke-width="1.5"/>
+<text x="376.0" y="26.0" text-anchor="start" font-weight="400">measured pose, request order</text>
+<path d="M620.0,21.0h8 M624.0,17.0v8" fill="none" stroke="#8a98a3" stroke-width="1.6"/>
+<text x="636.0" y="26.0" text-anchor="start" font-weight="400">baseline grid (21 points)</text>
+</svg>
