@@ -33,6 +33,7 @@ One task per requirement. The feature code belongs to the CLI issues; this spec,
   - Commit `docs/analyst-evaluation-protocol.md` before any recorded run, implement `scripts/analyst_eval.py` with `wilson_95`, `not_scored_cause` and `tally`, then publish the raw tallies in `docs/analyst-evaluation.md`. Remove the `xfail` marker from the linked property test.
   - Linked property: `tests/test_analyst_eval.py::test_property_a_not_scored_run_never_tallies_as_no_failure_found`.
   - _Requirements: AT-06_
+  - Progress (Kiro CLI, issue 34, K28, 2026-12-02): protocol committed at `9037733abef416b767889770ff9af4a1f2710e2c`, `scripts/analyst_eval.py` and 16 offline tests implemented, `TL01` to `TL12` killed, gates `OK check-fast: 1328 tests passed`, `OK check-geometry: 183 native tests passed`, `OK check-agents: 381 tests passed; all 1892 collected tests belong to a gate`. The smoke run is pending the owner's authorization. Issue #35 publishes `docs/analyst-evaluation.md`.
 
 - [x] 7. AT-T07 Kiro IDE: analyst-tuning spec, Correctness review and evaluation steering (issue #36)
   - Write requirements AT-01 to AT-06, review the candidate properties in the Correctness workflow, add the property tests, add `.kiro/steering/evaluation-discipline.md`, extend the contract test, and log row K13.
