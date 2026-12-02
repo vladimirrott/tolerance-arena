@@ -315,6 +315,10 @@ Integration of issues 43 and 44: the `KG`, `PW` and `KH` mutants ran together on
 
 Integration of issue 41: the 46 `AGM` mutants ran again on the merged tree: `mutants: 46  KILLED=46  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. The merge briefly left a stray `),` in `scripts/mutation_check.py`; `ruff check` caught it before the push and it was removed.
 
+Integration of issues 30 to 33: the `FM`, `EA`, `BV`, `CS`, `AGM` and `AT` mutants ran together on the merged tree: `mutants: 75  KILLED=75  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. The four branches all edited `agents/gateway.py`, `agents/prompts/failure_analyst.md` and `tests/agents/test_analyst.py`, so those three files were merged by hand, not by a text union. The strict xfail on the boundary-value procedure test came off in the same merge, because the procedure it waited for landed with it.
+
+Integration of issue 45: the 8 `RQ` mutants ran again on the merged tree: `mutants: 8  KILLED=8  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. Gates on the merged tree: `OK check-fast: 1367`, `OK check-geometry: 183`, `OK check-agents: 365; all 1916 collected tests belong to a gate`.
+
 ## K18 evidence: issue 14 in Kiro CLI
 
 - Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at 500cd30 on main. Offline except one `gh issue view 14`; no Groq call and no `GROQ_API_KEY`.
