@@ -22,7 +22,7 @@ import hashlib
 import json
 import math
 import threading
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -112,6 +112,55 @@ def result_id(scenario: v.Scenario) -> str:
         separators=(",", ":"),
     )
     return "res-" + hashlib.sha256(canonical.encode()).hexdigest()[:16]
+
+
+def coverage_summary(measured: Sequence[Mapping[str, Any]], box: ParameterBox) -> dict[str, Any]:
+    """The AT-05 coverage block, computed from stored verifier results.
+
+    Only a completed query counts. Distinct poses are distinct ``(angle_deg, offset_mm)`` pairs,
+    so a repeat inside a batch or across batches counts once. For a declared range ``[lo, hi]``
+    with ``w = (hi - lo) / 3`` the bins are ``[lo, lo + w)``, ``[lo + w, lo + 2w)`` and
+    ``[lo + 2w, hi]``. An end is unsampled only when no measured pose lies exactly on it.
+    """
+    completed = [row for row in measured if row["gap_mm"] is not None]
+    distinct = list({(row["angle_deg"], row["offset_mm"]): row for row in completed}.values())
+
+    def parameter(name: str, low: float, high: float) -> dict[str, Any]:
+        values = [row[name] for row in distinct]
+        width = (high - low) / 3
+        thirds = [0, 0, 0]
+        for value in values:
+            if value < low + width:
+                thirds[0] += 1
+            elif value < low + 2 * width:
+                thirds[1] += 1
+            else:
+                thirds[2] += 1
+        ends = [
+            label
+            for label, edge in (("low", low), ("high", high))
+            if not any(value == edge for value in values)
+        ]
+        return {
+            "min": min(values) if values else None,
+            "max": max(values) if values else None,
+            "thirds": thirds,
+            "unsampled_ends": ends,
+        }
+
+    smallest = (
+        min(distinct, key=lambda row: (row["gap_mm"], row["result_id"])) if distinct else None
+    )
+    return {
+        "distinct_poses": len(distinct),
+        "angle_deg": parameter("angle_deg", *box.angle_deg),
+        "offset_mm": parameter("offset_mm", *box.offset_mm),
+        "smallest_gap": (
+            None
+            if smallest is None
+            else {key: smallest[key] for key in ("result_id", "angle_deg", "offset_mm", "gap_mm")}
+        ),
+    }
 
 
 def _payload_hash(raw: object) -> str:
@@ -255,6 +304,7 @@ class Gateway:
                 self._with_last_request_notice(
                     {
                         "results": results,
+                        "coverage": coverage_summary(self.measured(), self._box),
                         "budget": snapshot,
                     },
                     snapshot,

@@ -989,3 +989,21 @@ def test_the_boundary_guidance_names_no_number():
     assert heading in prompt
     section = prompt.split(heading, 1)[1].split("\n## ", 1)[0]
     assert re.findall(r"-?\d+(?:\.\d+)?", section) == []
+
+
+def test_the_prompt_describes_the_coverage_block_without_a_pose_or_gap():
+    prompt = load_prompt().lower()
+    assert "coverage" in prompt
+    assert "distinct measured poses" in prompt
+    assert "smallest gap" in prompt
+    assert "unsampled" in prompt
+    for planted in ("45", "-1.2", "0.8"):
+        assert planted not in prompt
+
+
+def test_property_the_prompt_teaches_boundary_sampling_without_a_pose_or_gap():
+    prompt = load_prompt().lower()
+    for phrase in ("corner", "edge midpoint", "both ends", "both sides"):
+        assert phrase in prompt
+    for planted in ("45", "-1.2", "0.8"):
+        assert planted not in prompt

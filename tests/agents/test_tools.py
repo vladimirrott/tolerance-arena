@@ -129,3 +129,11 @@ def test_the_analysis_comes_back_typed_and_its_ids_resolve():
     )
     assert isinstance(result.structured_output, FailureAnalysis)
     assert set(result.structured_output.evidence_ids) <= gateway.evidence_ids()
+
+
+def test_the_evaluate_declaration_describes_the_coverage_block():
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure())
+    specs = {t.tool_spec["name"]: t.tool_spec for t in build_domain_tools(gateway)}
+    description = specs["evaluate_scenarios"]["description"]
+    assert "coverage block" in description
+    assert "stored results" in description
