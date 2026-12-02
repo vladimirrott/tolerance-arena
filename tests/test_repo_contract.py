@@ -41,9 +41,11 @@ SCOPED_STEERING = {
     "testing.md": '["tests/**/*", "scripts/mutation_check.py"]',
     "writing.md": '["README.md", "docs/**/*"]',
 }
+# Digests of the steering files as of b03ae56, except development-workflow.md, which issue 40
+# rewrote on purpose (954e683) and is pinned to that version.
 STEERING_AT_B03AE56 = {
     "design.md": "2985029da38b6b9a3580e05623d78090fed631e8dd8f50938e61edf65343f0c4",
-    "development-workflow.md": "fb99143a2b78c5e23d3c662af846f9b976659410f1f57f24a4a90a124a4dc090",
+    "development-workflow.md": "540f0c7892d85c3c2383d4b9a6741b2c3211f25c3bf171088f12771b41f0120e",
     "engineering-invariants.md": "dca24598f94f75442810dbdf4e82fe922acfafa84bdc37b5af07e0d47dbb897a",
     "product.md": "01f5602dea431939daaf33082945ce8d75f97739fe47c06fcfdc53912a4c4fc3",
     "security-and-license.md": "532dec15c38a5cda2384202e423ba15b1626d8615784e05b6a46f9562667735a",
