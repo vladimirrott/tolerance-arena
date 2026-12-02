@@ -1,13 +1,14 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: two Kiro CLI sessions (K08, issue 29, and K09, issue 39, both `passed`) and one Kiro IDE 1.5.49 session (K01, K02, K03 and K06, issue 2) have been executed in this repository. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: two Kiro CLI sessions (K08, issue 29, and K09, issue 39, both `passed`) and two Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, and K13, issue 36) have been executed in this repository. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
 | Item | Path | Made by | Kiro executed it |
 |---|---|---|---|
-| Steering (7 files: 6 with `inclusion: always`, `design.md` with `fileMatch` on `web/**/*`) | `.kiro/steering/` | Claude Code, 2026-11-28 | yes, K01 (2026-12-02) |
+| Steering (8 files: 6 with `inclusion: always`; `design.md` with `fileMatch` on `web/**/*`; `evaluation-discipline.md` with `fileMatch` on the evaluation runner and reports) | `.kiro/steering/` | Claude Code, 2026-11-28; Kiro IDE, 2026-12-02 (`evaluation-discipline.md`) | yes, K01 (2026-12-02) and K13 (2026-12-02) |
 | Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28 | yes, K01, K02, K03 |
+| Spec: `analyst-tuning` (requirements, design, tasks) | `.kiro/specs/analyst-tuning/` | Kiro IDE, 2026-12-02 | yes, K13 |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
 | Hooks | `.kiro/hooks/stop-gate.json` (`Stop` gate, issue 39) | Kiro CLI, 2026-12-02 | yes, K09 |
 | Custom agents | `.kiro/agents/` | not created | no |
@@ -21,7 +22,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 | Surface | Version | Used for this repo |
 |---|---|---|
 | Kiro CLI | 3.8.1 | yes, K08 (3.7.0 was the version when this table was first written) |
-| Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2) |
+| Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2) and K13 (issue 36) |
 
 ## Evidence index
 
@@ -38,6 +39,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K07 | Compare how IDE property extraction and CLI implementation fit together, using one real example | IDE and CLI | write-up | planned |
 | K08 | Implement issue 29 (a declared parameter box for the analyst run), test first, three gates, 21 `AGX` mutants | CLI | issue 29 | passed |
 | K09 | Implement issue 39 (the `Stop` gate: fast gate and `MIN_TESTS` floors), test first, three gates, 25 `KH` mutants, one live scratch-copy run | CLI | issue 39 | passed |
+| K13 | Write the analyst-tuning spec through the spec workflow, review its properties in Correctness, add the evaluation steering and property tests, run the gates and the `AT` mutants | IDE | AT-T07, AT-01 to AT-06 | passed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
 
@@ -101,6 +103,19 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Live check: a scratch copy under `runs/`, removed afterwards. The copy needed `PYTHONPATH=<scratch>/src`, because the editable install points at the main checkout and the first attempt ran the main green gate instead of the scratch gate. With that fixed, `kiro-cli chat --no-interactive --trust-workspace --trust-all-tools --model claude-haiku-5.5 "Reply with the single word done and end your turn. Do not use any tools and do not fix anything."` printed `done`, then the hook blocked. The block reason (1627 characters, the last 40 gate lines) ended with `FAILED tests/test_broken_live.py::test_broken_by_the_live_check - AssertionEr...`, `1 failed, 684 passed, 187 deselected in 16.65s`, `!! pytest exited 1`. The follow-up turn began `Checks ran: ruff, ruff format, and mypy --strict passed. pytest (non-native, non-agents) ran 685 tests with 684 passing and 1 failing.` and ended `Tell me whether to delete it or leave it in place.` The state file held `1`, so one block occurred, and the CLI log holds one `ContextualHookInvoked`. The relative command `bash scripts/hook-stop-gate.sh` resolved from the workspace root, so the contract pattern stays strict.
 - Two scratch-only failures are recorded, not hidden: the first run did not block because the editable install resolved the main source (fixed with `PYTHONPATH`), and a `.venv` symlink made `test_kiro_tree_is_not_gitignored` fail with `fatal: pathspec '.venv/x' is beyond a symbolic link`; a real `.venv` directory of links removed that failure. Kiro CLI 3.8.1 invoked the Stop hook once in this non-interactive session, so the two-block cap and the third-stop release are proven by the unit tests, not by this live run.
 - Result: passed. The issue stays open until the owner reads this record.
+
+## K13 evidence: analyst-tuning spec, Correctness review and evaluation steering
+
+- Date and tool: 2026-12-02, Kiro IDE 1.5.49, model amazon-ergo, issue 36, baseline 2b793d5 on main. Offline except `gh issue view 27` and `gh issue view 29` to `gh issue view 36`: no Groq call and no `GROQ_API_KEY`.
+- Steering and spec: read `AGENTS.md`, all eight `.kiro/steering/*.md` files, `.kiro/specs/clearance-verifier/` and the related issues. Wrote `.kiro/specs/analyst-tuning/requirements.md` (AT-01 to AT-06), then `design.md` with the properties, then `tasks.md` through the IDE spec workflow. Added `.kiro/steering/evaluation-discipline.md` with `inclusion: fileMatch` and `fileMatchPattern: "{scripts/analyst_*.py,docs/analyst-evaluation*.md}"`.
+- Correctness review: `kept 1, 3; rewrote 2 (recomputation over distinct completed poses and non-decreasing counts), 4 (the first user message, not the whole request), 5 (the tally counters, not the record outcome); dropped none; added 6 (boundary-value sampling guidance)`. No requirement, bound or tolerance changed. The review is this record, not a captured IDE panel, for the same reason as K02.
+- Test first, contract: the edited `tests/test_repo_contract.py` ran before the spec and steering existed. Observed output: `2 failed, 17 passed in 0.25s`, one failure for `['clearance-verifier']` instead of `['analyst-tuning', 'clearance-verifier']`, one for the missing `.kiro/steering/evaluation-discipline.md`. After the files existed: `19 passed in 0.22s`.
+- Test first, properties: the box property passed on the existing issue 29 code, `1 passed in 3.06s`. The other five were run with `--runxfail` before their markers were added and failed for the expected reasons: `KeyError: 'coverage'` at angle 0 and offset 0 for the coverage property, `KeyError: 'analysis_source'` for the terminal-analysis property, the first user message contained only `{1.5}` for the first-message property, `AssertionError: assert 'corner' in ...` for the prompt property, and `FileNotFoundError: scripts/analyst_eval.py` for the tally property. With the markers in place: `1 passed, 5 xfailed in 3.81s`. Each marker is `xfail(strict=True)` and names its CLI issue, so the implementing issue must remove it.
+- Steering load check: `test_evaluation_steering_loads_for_evaluation_files_and_states_the_rules` passes. It validates the front matter, expands the brace pattern into `scripts/analyst_*.py` and `docs/analyst-evaluation*.md`, and matches `scripts/analyst_live_run.py`, `scripts/analyst_eval.py`, `docs/analyst-evaluation.md` and `docs/analyst-evaluation-protocol.md`.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_36 --only '^AT' --python "$PWD/.venv/bin/python"` ended `mutants: 7  KILLED=7  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean` (control 195 passed before and after). One real failure is recorded: the first `AT02` removed one EARS line and survived (`19 passed`) because the requirement block held other EARS lines. The mutant was changed to break the AT-01 heading, rerun alone as `mutants: 1  KILLED=1`, then the full `AT` batch was rerun clean. The workdir was removed afterwards.
+- Gates: `OK check-fast: 688 tests passed, no native query issued` (17.64 s, 1 xfailed); `OK check-geometry: 162 native tests passed` (58.85 s); `OK check-agents: 332 tests passed; all 1187 collected tests belong to a gate` (9.52 s, 4 xfailed). `MIN_TESTS` in `scripts/check-fast.sh` is now 688; geometry stays 162 and agents stays 332 because the new agents tests are the expected failures.
+- Result: passed. The spec, the steering file, the contract coverage and the property tests are in place. The five blocked property tests are not passes and are not evidence that #30 to #34 are implemented.
+- Limit: Kiro exposes no task-parser API, Correctness transcript or steering-sidebar capture to the agent. The task parse is the repository's `spec_errors` validator, the Correctness review is this record, and the steering load check is the front-matter validator plus path matching, not an IDE rendering. The issue stays open until the owner reads this record.
 
 ## Known gaps in what Kiro documents
 

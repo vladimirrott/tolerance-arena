@@ -2645,6 +2645,63 @@ MUTANTS = [
         "the floors check is skipped",
         ("tests/test_kiro_hooks_stop_gate.py",),
     ),
+    # Issue 36: the analyst-tuning spec, its steering and the box property.
+    Mutant(
+        "AT01",
+        "src/tolerance_arena/agents/gateway.py",
+        "            if not self._box.contains(scenario):\n                raise v.InvalidScenario(",
+        "            if not ParameterBox().contains(scenario):\n                raise v.InvalidScenario(",
+        "the declared box is ignored and only the fixture bounds apply (issue 36)",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "AT02",
+        ".kiro/specs/analyst-tuning/requirements.md",
+        "### Requirement AT-01: Declared parameter box",
+        "### Requirement AT-1: Declared parameter box",
+        "AT-01 loses its requirement heading and the tasks cite an unknown id (issue 36)",
+        ("tests/test_repo_contract.py",),
+    ),
+    Mutant(
+        "AT03",
+        ".kiro/specs/analyst-tuning/tasks.md",
+        "  - _Requirements: AT-04_\n",
+        "  - _Requirements: AT-99_\n",
+        "the boundary-sampling task cites an unknown requirement (issue 36)",
+        ("tests/test_repo_contract.py",),
+    ),
+    Mutant(
+        "AT04",
+        ".kiro/specs/analyst-tuning/tasks.md",
+        "  Evidence: Kiro CLI, issue 29,",
+        "  Note: Kiro CLI, issue 29,",
+        "the completed box task loses its Evidence line (issue 36)",
+        ("tests/test_repo_contract.py",),
+    ),
+    Mutant(
+        "AT05",
+        ".kiro/steering/evaluation-discipline.md",
+        'fileMatchPattern: "{scripts/analyst_*.py,docs/analyst-evaluation*.md}"',
+        'fileMatchPattern: "web/**/*"',
+        "the evaluation steering loads for the viewer instead (issue 36)",
+        ("tests/test_repo_contract.py",),
+    ),
+    Mutant(
+        "AT06",
+        ".kiro/steering/evaluation-discipline.md",
+        "inclusion: fileMatch",
+        "inclusion: manual",
+        "the evaluation steering stops loading with its files (issue 36)",
+        ("tests/test_repo_contract.py",),
+    ),
+    Mutant(
+        "AT07",
+        ".kiro/steering/evaluation-discipline.md",
+        "A not-scored run never counts as a miss",
+        "A not-scored run counts as a miss",
+        "the not-scored rule is inverted (issue 36)",
+        ("tests/test_repo_contract.py",),
+    ),
 ]
 
 

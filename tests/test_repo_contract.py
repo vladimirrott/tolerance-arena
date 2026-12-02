@@ -15,7 +15,7 @@ import json
 import os
 import re
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -275,6 +275,7 @@ def test_kiro_tree_is_not_gitignored():
     assert git_check_ignore(".venv/x") == 0, "positive control: check-ignore must see .gitignore"
     for path in (
         ".kiro", ".kiro/steering/product.md", ".kiro/specs/clearance-verifier/tasks.md",
+        ".kiro/specs/analyst-tuning/tasks.md", ".kiro/steering/evaluation-discipline.md",
         ".kiro/hooks/engineering-checks.json", ".kiro/agents/x.json", ".kiro/settings/mcp.json",
     ):  # fmt: skip
         assert git_check_ignore(path) == 1, f"{path} is ignored; the contest requires it tracked"
@@ -320,7 +321,7 @@ def test_design_steering_loads_only_for_the_viewer_and_states_the_invariants():
 
 def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
     specs = sorted(p for p in SPECS.iterdir() if p.is_dir()) if SPECS.is_dir() else []
-    assert [p.name for p in specs] == ["clearance-verifier"]
+    assert [p.name for p in specs] == ["analyst-tuning", "clearance-verifier"]
     for spec in specs:
         texts = {}
         for name in SPEC_FILES:
@@ -328,6 +329,35 @@ def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
             texts[name] = (spec / name).read_text(encoding="utf-8")
         assert spec_errors(spec.name, texts["requirements.md"], texts["design.md"],
                            texts["tasks.md"]) == []  # fmt: skip
+
+
+def test_evaluation_steering_loads_for_evaluation_files_and_states_the_rules():
+    path = STEERING / "evaluation-discipline.md"
+    assert path.is_file(), f"missing {path.relative_to(ROOT)}"
+    text = path.read_text(encoding="utf-8")
+    assert front_matter_errors(text) == []
+    block = text.split("\n---\n", 1)[0]
+    fields = dict(re.findall(r"^(\w+):\s*(.+)$", block, re.MULTILINE))
+    assert fields["inclusion"] == "fileMatch", "evaluation rules must load only for their files"
+    pattern = fields["fileMatchPattern"].strip().strip("\"'")
+    assert pattern == "{scripts/analyst_*.py,docs/analyst-evaluation*.md}"
+    alternatives = pattern[1:-1].split(",")
+    for name in (
+        "scripts/analyst_live_run.py",
+        "scripts/analyst_eval.py",
+        "docs/analyst-evaluation.md",
+        "docs/analyst-evaluation-protocol.md",
+    ):
+        assert any(PurePosixPath(name).match(alt) for alt in alternatives), name
+    for needle in (
+        "protocol",
+        "before the first recorded run",
+        "tallies are published unchanged",
+        "never counts as a miss",
+        "owner's authorization",
+        "budget",
+    ):
+        assert needle in text, f"evaluation-discipline.md must state: {needle}"
 
 
 def test_existing_hook_files_match_the_documented_schema():

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import threading
 import time
 
@@ -30,11 +31,12 @@ from tolerance_arena.agents.analyst import (
     _trace,
     _trace_block,
     analyse_with_groq,
+    load_prompt,
     rate_limit_metadata,
     run_failure_analysis,
 )
 from tolerance_arena.agents.budget import Budget, BudgetLimits
-from tolerance_arena.agents.gateway import Gateway, result_id
+from tolerance_arena.agents.gateway import Gateway, ParameterBox, result_id
 from tolerance_arena.agents.schemas import FailureAnalysis
 from tolerance_arena.verify import Scenario
 
@@ -850,3 +852,39 @@ def test_a_long_provider_message_is_cut_before_it_reaches_the_record():
     body = {"error": {"message": "x" * 5000}}
     run, _ = analyse_on_wire(Wire([httpx2.Response(400, json=body)]))
     assert run.detail is not None and len(run.detail) < 600
+
+
+def _message_text(content):
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return " ".join(part.get("text", "") for part in content if isinstance(part, dict))
+    return ""
+
+
+@pytest.mark.xfail(strict=True, reason="the first-message problem statement lands with issue #30")
+def test_property_the_first_user_message_carries_only_declared_numbers():
+    box = ParameterBox(angle_deg=(0, 60), offset_mm=(-1.2, 0.6))
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure(), box=box)
+    wire = Wire([text_response("done")])
+    asyncio.run(
+        analyse_with_groq(
+            env=ENV, gateway=gateway, budget=gateway.budget, transport=wire.transport()
+        )
+    )
+    body = wire.bodies()[0]
+    first_user = next(message for message in body["messages"] if message["role"] == "user")
+    text = _message_text(first_user["content"])
+    found = {float(value) for value in re.findall(r"-?\d+(?:\.\d+)?", text)}
+    allowed = {0.0, 60.0, -1.2, 0.6, 1.5, 500.0, 4.0, 8.0, 120.0, 1.0}
+    assert allowed <= found
+    assert found <= allowed
+
+
+@pytest.mark.xfail(strict=True, reason="the boundary-value procedure lands with issue #32")
+def test_property_the_prompt_teaches_boundary_sampling_without_a_pose_or_gap():
+    prompt = load_prompt().lower()
+    for phrase in ("corner", "edge midpoint", "both ends", "both sides"):
+        assert phrase in prompt
+    for planted in ("45", "-1.2", "0.8"):
+        assert planted not in prompt

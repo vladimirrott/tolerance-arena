@@ -17,6 +17,8 @@ import time
 import pytest
 import worker_targets
 from agent_helpers import OracleMeasure
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
 
 from tolerance_arena import verify as v
 from tolerance_arena.agents.budget import Budget, BudgetLimits
@@ -747,3 +749,159 @@ def test_without_a_box_the_whole_fixture_is_still_accepted():
     gateway, _, measure = make()
     rows = evaluate(gateway, {"angle_deg": 90, "offset_mm": 1.2}, ADVERSE)["results"]
     assert [r["status"] for r in rows] == ["evaluated", "evaluated"]
+
+
+# --- analyst-tuning properties (issue 36) -----------------------------------------------------
+def _fixture_range(draw, low, high):
+    span = high - low
+    width = draw(
+        st.floats(
+            min_value=span * 0.05,
+            max_value=span * 0.95,
+            allow_nan=False,
+            allow_infinity=False,
+        )
+    )
+    start = draw(
+        st.floats(
+            min_value=low,
+            max_value=high - width,
+            allow_nan=False,
+            allow_infinity=False,
+        )
+    )
+    return (start, start + width)
+
+
+@st.composite
+def narrow_boxes(draw):
+    return ParameterBox(
+        angle_deg=_fixture_range(draw, 0.0, 90.0),
+        offset_mm=_fixture_range(draw, -1.2, 1.2),
+    )
+
+
+@st.composite
+def parameter_boxes(draw):
+    if draw(st.integers(min_value=0, max_value=3)) == 0:
+        return ParameterBox()
+    return draw(narrow_boxes())
+
+
+@st.composite
+def outside_scenarios(draw, box):
+    angle = draw(st.floats(0.0, 90.0, allow_nan=False, allow_infinity=False))
+    offset = draw(st.floats(-1.2, 1.2, allow_nan=False, allow_infinity=False))
+    inside = (
+        box.angle_deg[0] <= angle <= box.angle_deg[1]
+        and box.offset_mm[0] <= offset <= box.offset_mm[1]
+    )
+    assume(not inside)
+    return {"angle_deg": angle, "offset_mm": offset}
+
+
+@settings(max_examples=50, deadline=None)
+@given(data=st.data(), box=narrow_boxes())
+def test_property_a_declared_box_never_lets_an_outside_scenario_reach_the_kernel(data, box):
+    batch = data.draw(st.lists(outside_scenarios(box), min_size=1, max_size=4))
+    gateway = Gateway(budget=Budget(), measure=never_measure, box=box)
+    out = evaluate(gateway, *batch)
+    assert len(out["results"]) == len(batch)
+    for row in out["results"]:
+        assert row["status"] == "invalid"
+        assert "box" in row["problem"]
+        assert "result_id" not in row
+    assert gateway.budget.counters()["native_cad_calls"] == 0
+    assert out["budget"]["evaluation_credits"]["used"] == len(batch)
+
+
+def _bin_counts(values, low, high):
+    width = (high - low) / 3
+    counts = [0, 0, 0]
+    for value in values:
+        if value < low + width:
+            counts[0] += 1
+        elif value < low + 2 * width:
+            counts[1] += 1
+        else:
+            counts[2] += 1
+    return counts
+
+
+def _expected_coverage(measured, box):
+    completed = [row for row in measured if row["gap_mm"] is not None]
+    distinct = list({(row["angle_deg"], row["offset_mm"]): row for row in completed}.values())
+
+    def parameter(name, low, high):
+        values = [row[name] for row in distinct]
+        ends = [
+            label
+            for label, edge in (("low", low), ("high", high))
+            if not any(value == edge for value in values)
+        ]
+        return {
+            "min": min(values) if values else None,
+            "max": max(values) if values else None,
+            "thirds": _bin_counts(values, low, high),
+            "unsampled_ends": ends,
+        }
+
+    smallest = (
+        min(distinct, key=lambda row: (row["gap_mm"], row["result_id"])) if distinct else None
+    )
+    return {
+        "distinct_poses": len(distinct),
+        "angle_deg": parameter("angle_deg", *box.angle_deg),
+        "offset_mm": parameter("offset_mm", *box.offset_mm),
+        "smallest_gap": (
+            None
+            if smallest is None
+            else {key: smallest[key] for key in ("result_id", "angle_deg", "offset_mm", "gap_mm")}
+        ),
+    }
+
+
+class _SometimesFailing(OracleMeasure):
+    """A completed query below 80 degrees, a failed query above it."""
+
+    def __call__(self, scenario):
+        if scenario.angle_deg > 80.0:
+            raise NativeQueryError("kernel_not_done", "injected failure")
+        return super().__call__(scenario)
+
+
+def _scenario_for(box):
+    return st.fixed_dictionaries(
+        {
+            "angle_deg": st.one_of(
+                st.floats(0.0, 90.0, allow_nan=False, allow_infinity=False),
+                st.sampled_from(list(box.angle_deg)),
+            ),
+            "offset_mm": st.one_of(
+                st.floats(-1.2, 1.2, allow_nan=False, allow_infinity=False),
+                st.sampled_from(list(box.offset_mm)),
+            ),
+        }
+    )
+
+
+@pytest.mark.xfail(strict=True, reason="coverage lands with issue #33")
+@settings(max_examples=25, deadline=None)
+@given(data=st.data(), box=parameter_boxes())
+def test_property_coverage_equals_recomputation_and_counts_never_decrease(data, box):
+    gateway = Gateway(budget=Budget(), measure=_SometimesFailing(), box=box)
+    previous = None
+    for _ in range(data.draw(st.integers(min_value=1, max_value=3))):
+        batch = data.draw(st.lists(_scenario_for(box), min_size=1, max_size=4))
+        coverage = evaluate(gateway, *batch)["coverage"]
+        assert coverage == _expected_coverage(gateway.measured(), box)
+        if previous is not None:
+            assert coverage["distinct_poses"] >= previous["distinct_poses"]
+            for name in ("angle_deg", "offset_mm"):
+                assert all(
+                    new >= old
+                    for new, old in zip(
+                        coverage[name]["thirds"], previous[name]["thirds"], strict=True
+                    )
+                )
+        previous = coverage

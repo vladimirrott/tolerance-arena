@@ -421,3 +421,42 @@ def test_the_gateway_of_a_run_enforces_the_declared_box():
     assert record["measured"] == []  # the pose at 75 degrees was refused, not measured
     assert record["counters"]["invalid_proposals"] == 1
     assert all(s.angle_deg <= 60 for s in measure.calls)  # only the baseline measured
+
+
+@pytest.mark.xfail(strict=True, reason="the labelled analysis lands with issue #31")
+def test_property_a_run_with_a_completed_evaluation_ends_with_a_labelled_analysis():
+    model_words = "Let me do one final confirmation"
+    wire = Wire(
+        [tool_call_response("evaluate_scenarios", ADVERSE)]
+        + [text_response(model_words) for _ in range(3)]
+    )
+    record = record_for(wire)
+    assert record["status"] == "budget_exhausted"
+    assert record["analysis"] is None
+    assert record["analysis_source"] == "harness"
+    summary = record["harness_summary"]
+    completed = [row for row in record["measured"] if row["gap_mm"] is not None]
+    poses = {(row["angle_deg"], row["offset_mm"]) for row in completed}
+    smallest = min(completed, key=lambda row: (row["gap_mm"], row["result_id"]))
+    assert summary["poses_measured"] == len(poses) == 1
+    assert summary["smallest_gap"] == {
+        key: smallest[key] for key in ("result_id", "angle_deg", "offset_mm", "gap_mm")
+    }
+    assert summary["violated_result_ids"] == sorted(
+        row["result_id"] for row in completed if row["verdict"] == "violated"
+    )
+    assert summary["parameter_box"] == record["parameter_box"]
+    assert model_words not in json.dumps(summary)
+    answered = record_for(
+        Wire(
+            [
+                tool_call_response("evaluate_scenarios", ADVERSE),
+                tool_call_response("FailureAnalysis", ANALYSIS),
+            ]
+        )
+    )
+    assert answered["analysis_source"] == "model"
+    assert answered["harness_summary"] is None
+    unmeasured = record_for(Wire([text_response("nothing was measured")]))
+    assert unmeasured["analysis_source"] is None
+    assert unmeasured["harness_summary"] is None
