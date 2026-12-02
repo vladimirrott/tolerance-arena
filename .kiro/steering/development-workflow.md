@@ -12,9 +12,10 @@ inclusion: always
 
 | Work | Owner |
 |---|---|
-| B0 single-fixture bootstrap (done 2026-11-28) | Claude Code |
+| B0 single-fixture bootstrap, the supervised worker, `arena doctor` and the offline analyst (done 2026-11-28 to 2026-11-30) | Claude Code |
 | Features where requirements map to properties: typed verifier and evidence contract, motion and variation, search and replay, repair-policy immutability | Kiro IDE: spec, design properties, linked property tests, implementation, bugfix specs |
-| Everything else: process supervision, local API and viewer, Strands analyst, repair runtime, hosted demo, release engineering | Claude Code |
+| Web and image work: local API and viewer, design system and motion, prose-to-fixture, sketch input (the IDE loads `design.md` by `fileMatch` on `web/**/*` and takes image attachments) | Kiro IDE |
+| Terminal work: the live analyst run, the mutation run, the omission analyst, the repair runtime, the hosted demo, release engineering | Kiro CLI |
 | Independent review, test hardening, polish, advanced features that stay in the public tool (yield estimate, counterexample reduction, report export) | Kiro CLI |
 | Hooks, a custom reviewer agent, an MCP server for the verifier | Kiro IDE or CLI, whichever the installed docs support; logged only after a real run |
 | Requirements, scope, license, spending, publication, the Devpost entry, the blog and social posts | The owner |
