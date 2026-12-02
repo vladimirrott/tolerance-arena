@@ -159,6 +159,7 @@ def run_record(
 ) -> dict[str, Any]:
     record: dict[str, Any] = {
         "label": LABEL,
+        "driver": "groq",
         "provider": "groq",
         "base_url": GROQ_BASE_URL,
         "model_id": settings.model_id if settings else None,

@@ -1606,6 +1606,7 @@ dependencies = [
 [package.dev-dependencies]
 agents = [
     { name = "httpx2" },
+    { name = "mcp" },
     { name = "strands-agents", extra = ["openai"] },
 ]
 dev = [
@@ -1626,6 +1627,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 agents = [
     { name = "httpx2", specifier = "==2.16.2" },
+    { name = "mcp", specifier = "==2.3.0" },
     { name = "strands-agents", extras = ["openai"], specifier = "==1.68.0" },
 ]
 dev = [

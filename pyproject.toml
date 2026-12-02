@@ -29,6 +29,7 @@ dev = [
 agents = [
     "strands-agents[openai]==1.68.0",
     "httpx2==2.16.2",  # imported directly; the locked openai client requires it
+    "mcp==2.3.0",  # the Kiro analyst server (issue 41); already locked through strands-agents
 ]
 
 [build-system]

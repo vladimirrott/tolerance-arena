@@ -154,7 +154,7 @@ campaign_conclusion: failure_found
   The tool never fills a missing kernel measurement with the formula. A disagreement between the two is a finding in its own right and shows up as a reason code.
 - **A kernel crash cannot produce a verdict.** Each kernel query runs in a separate worker process under a 10 s deadline. A crash, a hang, a half-sent reply or an unparseable reply discards the worker and reports `indeterminate` with the reason code `kernel_query_failed` and a `worker_*` native error, exit 2. The next query starts a fresh worker. The supervisor strips provider credentials from the worker's environment, and text from the worker loses its control characters before the terminal shows it and never reaches a model.
 - **The model never decides.** It proposes poses. Every measured number comes from the verifier, and the campaign outcome comes from stored verdicts.
-- **Guards are mutation-tested.** The harness removes one guard at a time and requires a test to fail for each. It holds 306 mutants, and 1150 tests back them.
+- **Guards are mutation-tested.** The harness removes one guard at a time and requires a test to fail for each. It holds 324 mutants, and 1162 tests back them.
 - **Every verdict names its scope.** Each run prints what it checked and what it did not.
 
 `arena doctor` checks each capability this build advertises by doing it once: a kernel query, a failed-query report, a worker round trip, and a worker restart after `SIGKILL`. `--in-process` skips the worker for debugging.
@@ -200,7 +200,7 @@ bash scripts/check-agents.sh     # the analyst layer; needs the agents group
 .venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>
 ```
 
-The three gates run 657, 161 and 332 tests, 1150 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
+The three gates run 657, 161 and 344 tests, 1162 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
 
 <details>
 <summary><b>Layout</b></summary>
@@ -231,7 +231,7 @@ The three gates run 657, 161 and 332 tests, 1150 in all, and `check-agents.sh` f
 
 ## How Kiro is used
 
-Kiro CLI has run one task on this repository so far: issue 29, row K08 in the log. [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) is the log: each Kiro activity gets a row with its date, surface, version, command, output and result, and every other row reads `planned`. The `.kiro/` files are inputs prepared for Kiro, not a record of Kiro sessions.
+Kiro CLI has run two tasks on this repository so far: issue 29 (row K08) and issue 41 (row K10). [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) is the log: each Kiro activity gets a row with its date, surface, version, command, output and result, and every other row reads `planned`. The `.kiro/` files are inputs prepared for Kiro, not a record of Kiro sessions.
 
 | Kiro feature | Planned use here | State |
 |---|---|---|
@@ -239,7 +239,7 @@ Kiro CLI has run one task on this repository so far: issue 29, row K08 in the lo
 | [Specs](https://kiro.dev/docs/specs/) | The `clearance-verifier` spec (requirements, design, tasks) in `.kiro/specs/`, reviewed and extended in the IDE (#2, #27), plus an `analyst-tuning` spec (#36). | ⬜ planned |
 | [Correctness](https://kiro.dev/docs/specs/correctness/) | Property extraction from the requirements, with linked property tests (#2). | ⬜ planned |
 | [Hooks](https://kiro.dev/docs/hooks/) | A stop gate that runs the fast checks, a tool guard, a facts hook (#39, #40, #42), and the check scripts on a file event (#6). | ⬜ planned |
-| Custom agents and MCP servers | A read-only reviewer agent and an MCP server that exposes the verifier (#5), and an `analyst` agent that works through an MCP gateway with the analyst budget (#41). | ⬜ planned |
+| Custom agents and MCP servers | A read-only reviewer agent and an MCP server that exposes the verifier (#5), and an `analyst` agent that works through an MCP gateway with the analyst budget (#41, row K10). | ✅ #41 / ⬜ #5 |
 | [Powers](https://kiro.dev/docs/powers/) | `power/tolerance-arena-verification/` packages the verification skill and the testing steering (#43). | ✅ installed from a scratch copy, skill activated, uninstalled, K16 |
 | Kiro CLI | Terminal implementation: the live analyst runs and their evaluation, deploy and release (#4, #5, #16 to #18, #22, #29 to #35, #38 to #43). | ⬜ planned |
 

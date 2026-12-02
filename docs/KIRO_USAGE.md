@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: six Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, K12, issue 42, K16, issue 43, and K17, issue 44, all `passed`) and four Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, and K15, issue 27) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: seven Kiro CLI sessions (K08, issue 29, K10, issue 41, K09, issue 39, K11, issue 40, K12, issue 42, K16, issue 43, and K17, issue 44, all `passed`) and four Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, and K15, issue 27) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
@@ -14,7 +14,8 @@ State on 2026-12-02: six Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, i
 | Spec: `typed-verifier` (requirements, design, tasks) | `.kiro/specs/typed-verifier/` | Kiro IDE, 2026-12-02 | yes, K14 |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
 | Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40), `.kiro/hooks/prompt-facts.json` (`UserPromptSubmit`, issue 42), `.kiro/hooks/engineering-checks.json` and `.kiro/hooks/task-validation.json` (`PostFileSave`, issue 6) | Kiro CLI, 2026-12-02 (first three); Kiro IDE, 2026-12-02 (issue 6) | yes, K09, K11 and K12; not yet for the two issue 6 files (K05 blocked) |
-| Custom agents | `.kiro/agents/` | not created | no |
+| Custom agent `analyst` | `.kiro/agents/analyst.json` | Kiro CLI, 2026-12-02 (K10) | yes, `kiro-cli agent validate` and one Kiro-as-analyst run |
+| MCP server config | `.kiro/settings/mcp.json` | Kiro CLI, 2026-12-02 (K10) | yes, the same run |
 
 The hook folder holds `stop-gate.json` (K09, issue 39), `tool-guard.json` (K11, issue 40) and `prompt-facts.json` (K12, issue 42), each created and triggered in a real Kiro CLI session. The skill folder holds `verify-before-done`, activated by K12's third live check. K05 still owns a hook on a file or task event; `Stop`, `PreToolUse` and `UserPromptSubmit` are validated. The agent folder does not exist, on purpose. The two issue 6 files were created by K05 in Kiro IDE 1.5.49; their live firing waits for a session that loads them. K17 (issue 44) changed the code those hooks run, not the hook files: `src/tolerance_arena/kiro_hooks/tool_guard.py` and `scripts/hook-tool-guard.sh` now refuse a payload they cannot parse or evaluate, read a mid-word `#` as a literal, and read every path field including a list. The power folder holds `tolerance-arena-verification`, packaged by K16 with byte-identical copies of the skill and the testing steering. K16 installed it into `~/.kiro/powers`, activated the skill in a nested CLI run and uninstalled it again. The Power ships no `mcp.json`, because the installer resolves `${PLUGIN_ROOT}` to the installed copy and not to a checkout.
 
@@ -24,7 +25,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 
 | Surface | Version | Used for this repo |
 |---|---|---|
-| Kiro CLI | 3.8.1 | yes, K08, K09, K11, K12, K16 and K17 (3.7.0 was the version when this table was first written) |
+| Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16 and K17 (3.7.0 was the version when this table was first written) |
 | Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2), K13 (issue 36), K14 (issue 7) and K15 (issue 27) |
 
 ## Evidence index
@@ -49,6 +50,8 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K15 | Extend the clearance-verifier spec to the worker, doctor and analyst: CV-11 to CV-13, properties 9 to 14, their property tests, the gates and 11 `SP` mutants | IDE | CV-T12 to CV-T15, CV-11 to CV-13 | passed |
 | K17 | Implement issue 44 (the `PreToolUse` guard fails closed and reads a mid-word `#` as a literal), test first, three gates, 8 `KG` mutants | CLI | issue 44 | passed |
 | K16 | Implement issue 43 (the verification Power: plugin manifest, skill and testing steering copies, drift tests, 15 `PW` mutants, install readback and a nested skill activation) | CLI | issue 43 | passed |
+| K10 | Implement issue 41 (Kiro as the failure analyst through an MCP server with the same budget), test first, three gates, 18 new `AGM` mutants, one real Kiro-as-analyst run | CLI | issue 41 | passed |
+
 ## K01 evidence: repository and spec opened in Kiro IDE
 
 - Date and tool: 2026-12-02, Kiro IDE 1.5.49 (`kiro --version`, reported by the owner), issue 2, baseline e9df3ef on main. Offline: one `gh issue view 2`, no Groq call and no `GROQ_API_KEY`.
@@ -217,10 +220,25 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Skill activation: in the empty scratch directory, `env -u GROQ_API_KEY kiro-cli chat --no-interactive --trust-workspace --trust-all-tools --model claude-haiku-5.5 --wrap never "Activate the verify-before-done skill from the tolerance-arena-verification power and print its five questions verbatim. Use the skill tool if you have one."` printed `[tool] Kiro Powers`, then `status: Completed`, then `Ask these five questions before writing "passed" or "done":` and the five questions, ending `If a check did not run, say so and make no passing claim.`
 - Result: passed. The Power installs, the skill activates from the installed copy, and the uninstall restores the first list. The issue stays open until the owner reads this record.
 
+## K10 evidence: issue 41 in Kiro CLI
+
+- Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at e9df3ef on main. No Groq call, no `GROQ_API_KEY`, one `gh issue view 41`, two kiro.dev documentation page reads to confirm the custom-agent fields, and the Kiro CLI runs the Proof asks for.
+- Steering and spec: the seven steering rules in `AGENTS.md`'s index were injected into the session as workspace rules. I read `AGENTS.md`, the steering files and `docs/progress.md`. The issue touches the agent layer, the `.kiro` agent and MCP configuration, and the test floors; the verifier contract stays unchanged.
+- Config confirmation against the installed build: `kiro-cli agent validate --path .kiro/agents/analyst.json` exited 0 and `kiro-cli agent list` shows `analyst` as a workspace agent. Kiro CLI 3.8.1 names the auto-approval field `allowedTools`; `autoApprove` is the MCP server field in `.kiro/settings/mcp.json` (Kiro IDE 1.5.49 schema). The agent `tools` list uses `@tolerance-arena-analyst/<tool>` selectors. The `prompt` field accepts one literal string or one `file://` URI, not both, so the agent loads `failure_analyst.md` through `resources` and its own one-line prompt says to use `submit_analysis`, that the server enforces the tool budget and that the model-request count is not enforced here.
+- Test first: `tests/agents/test_mcp_server.py` failed at collection with `ModuleNotFoundError: No module named 'tolerance_arena.agents.mcp_server'` before any production code existed.
+- Change: `src/tolerance_arena/agents/mcp_server.py` (one stdio server wrapping `Gateway` and `Budget`, the three shared tool schemas from `agents/tools.py`, `submit_analysis` through `validate_analysis`, and the record), `src/tolerance_arena/agents/record.py` (the Groq record now carries `driver: "groq"`, so both records have the same keys), `.kiro/agents/analyst.json`, `.kiro/settings/mcp.json`, `mcp==2.3.0` in the `agents` group, 12 tests, 18 `AGM` mutants, the `check-agents.sh` floor and the README Kiro table and counts. `uv.lock` changes only by the two lines that add the already-locked `mcp` package to the `agents` group.
+- MCP package and licenses: `mcp==2.3.0` (MIT) was already in `uv.lock` through `strands-agents`, with `mcp-types==2.3.0` (MIT), `anyio==4.16.0` (MIT), `httpx2==2.16.2` (BSD-3-Clause), `jsonschema==4.26.0` (MIT), `opentelemetry-api==1.45.2` (Apache-2.0), `pydantic==2.14.4` (MIT), `PyJWT==2.15.1` (MIT), `python-multipart==0.0.34` (Apache-2.0), `sse-starlette==3.7.1` (BSD-3-Clause), `starlette==1.10.0` (BSD-3-Clause), `typing-extensions==4.16.0` (PSF-2.0), `typing-inspection==0.4.5` (MIT) and `uvicorn==0.54.0` (BSD-3-Clause). No new third-party package entered the lock.
+- Gate output (final tree): `OK check-fast: 657 tests passed, no native query issued`, `OK check-geometry: 161 native tests passed`, `OK check-agents: 344 tests passed; all 1162 collected tests belong to a gate`. The `MIN_TESTS` floors are now 657, 161 and 344.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_41 --only 'AGM[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 45  KILLED=45  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`, with the control at 493 passed before and after. The 45 are the 27 earlier `AGM` mutants and the 18 added for this issue (`AGM28` to `AGM45`).
+- One real Kiro-as-analyst session, in a scratch copy under `runs/` that was removed afterwards: `kiro-cli chat --no-interactive --agent analyst --trust-workspace --model amazon-ergo "Measure the clearance at 45 degrees with offset -1.2 mm, read the evidence, and submit your analysis with submit_analysis."` It called `@tolerance-arena-analyst/describe_problem`, `evaluate_scenarios`, `read_evidence` and `submit_analysis`, then printed `Measured a **0.8 mm gap** at **45°** with a **−1.2 mm offset**, below the **1.5 mm** requirement. Verdict: `violated` (`clearance_below_minimum`).`
+- Record: `runs/kiro-analyst-20261202T105203Z.json`, `driver: "kiro-mcp"`, status `completed`, outcome `failure_found`, `admitted_tools` the four server tools, `budget.tool_dispatches` 4 of 8, `budget.evaluation_credits` 1 of 500, `budget.model_requests` null, `counters.native_cad_calls` 1, `parameter_box` the full fixture and a 21-point baseline. `/usage` before: `kiroween2-6: 186.56/4000 credits used`; after: `kiroween2-6: 192.89/4000 credits used`, so the session used 6.33 Kiro credits. Four tool calls.
+- Result: passed. One run proves the wiring only; it supports no accuracy, speed or model comparison claim, and it says nothing about poses it did not measure. The issue stays open until the owner reads this record.
+
 ## Known gaps in what Kiro documents
 
 - The CLI hook trigger names use PascalCase (`PostFileSave`, `PreTaskExec`, and so on) in the pages read on 2026-11-28. A string search of the installed kiro-cli 3.7.0 binary finds `PreToolUse`, `PostToolUse`, `AgentSpawn` and `UserPromptSubmit` and none of those three names, so the pages may describe the IDE. K09 (2026-12-02, CLI 3.8.1) confirmed that `Stop` loads from `.kiro/hooks/*.json` and fires; K11 (2026-12-02, CLI 3.8.1) confirmed that `PreToolUse` loads and denies; the file and task triggers stay unvalidated until K05.
 - The docs disagree on whether custom agents inherit steering files. If agents are added, they list `file://.kiro/steering/**/*.md` explicitly.
+- Kiro CLI 3.8.1 names the agent auto-approval field `allowedTools`; `autoApprove` belongs to the MCP server entry in `mcp.json` (Kiro IDE 1.5.49 schema). The CLI `prompt` field takes one literal string or one `file://` URI, so an agent that needs both a shared prompt file and its own line uses `resources` for the file.
 - Correctness and property-based testing are documented as IDE-only.
 
 ## Rules for this file

@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "tolerance-arena-analyst": {
+      "command": ".venv/bin/python",
+      "args": ["-m", "tolerance_arena.agents.mcp_server"],
+      "env": {
+        "PYTHONPATH": "src"
+      },
+      "timeout": 120000,
+      "disabled": false,
+      "autoApprove": [
+        "describe_problem",
+        "evaluate_scenarios",
+        "read_evidence",
+        "submit_analysis"
+      ],
+      "disabledTools": []
+    }
+  }
+}

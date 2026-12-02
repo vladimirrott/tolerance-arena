@@ -1,0 +1,45 @@
+{
+  "name": "analyst",
+  "description": "Failure analyst for ToleranceArena: measures scenarios through the MCP server and submits one analysis.",
+  "prompt": "Use the submit_analysis tool for your final answer. The MCP server enforces the tool budget; the model-request count is not enforced here.",
+  "mcpServers": {
+    "tolerance-arena-analyst": {
+      "command": ".venv/bin/python",
+      "args": ["-m", "tolerance_arena.agents.mcp_server"],
+      "env": {
+        "PYTHONPATH": "src"
+      },
+      "timeout": 120000,
+      "disabled": false,
+      "autoApprove": [
+        "describe_problem",
+        "evaluate_scenarios",
+        "read_evidence",
+        "submit_analysis"
+      ],
+      "disabledTools": []
+    }
+  },
+  "tools": [
+    "@tolerance-arena-analyst/describe_problem",
+    "@tolerance-arena-analyst/evaluate_scenarios",
+    "@tolerance-arena-analyst/read_evidence",
+    "@tolerance-arena-analyst/submit_analysis"
+  ],
+  "toolAliases": {},
+  "allowedTools": [
+    "@tolerance-arena-analyst/describe_problem",
+    "@tolerance-arena-analyst/evaluate_scenarios",
+    "@tolerance-arena-analyst/read_evidence",
+    "@tolerance-arena-analyst/submit_analysis"
+  ],
+  "resources": [
+    "file://AGENTS.md",
+    "file://.kiro/steering/**/*.md",
+    "file://src/tolerance_arena/agents/prompts/failure_analyst.md"
+  ],
+  "toolsSettings": {},
+  "includeMcpJson": false,
+  "includePowers": false,
+  "model": null
+}
