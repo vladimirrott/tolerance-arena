@@ -240,7 +240,7 @@ Kiro CLI has run one task on this repository so far: issue 29, row K08 in the lo
 | [Correctness](https://kiro.dev/docs/specs/correctness/) | Property extraction from the requirements, with linked property tests (#2). | ⬜ planned |
 | [Hooks](https://kiro.dev/docs/hooks/) | A stop gate that runs the fast checks, a tool guard, a facts hook (#39, #40, #42), and the check scripts on a file event (#6). | ⬜ planned |
 | Custom agents and MCP servers | A read-only reviewer agent and an MCP server that exposes the verifier (#5), and an `analyst` agent that works through an MCP gateway with the analyst budget (#41). | ⬜ planned |
-| [Powers](https://kiro.dev/docs/powers/) | A Power that packages the verification skill and the testing steering (#43). | ⬜ planned |
+| [Powers](https://kiro.dev/docs/powers/) | `power/tolerance-arena-verification/` packages the verification skill and the testing steering (#43). | ✅ installed from a scratch copy, skill activated, uninstalled, K16 |
 | Kiro CLI | Terminal implementation: the live analyst runs and their evaluation, deploy and release (#4, #5, #16 to #18, #22, #29 to #35, #38 to #43). | ⬜ planned |
 
 ## License

@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: five Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, K12, issue 42, and K17, issue 44, all `passed`) and four Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, and K15, issue 27) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: six Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, K12, issue 42, K16, issue 43, and K17, issue 44, all `passed`) and four Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, and K15, issue 27) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
@@ -8,6 +8,7 @@ State on 2026-12-02: five Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, 
 |---|---|---|---|
 | Steering (10 files: 6 with `inclusion: always`; `design.md`, `evaluation-discipline.md`, `testing.md` and `writing.md` with `fileMatch`) | `.kiro/steering/` | Claude Code, 2026-11-28; Kiro IDE added `evaluation-discipline.md` on 2026-12-02; Kiro CLI added the two scoped files on 2026-12-02 | yes, K13 for `evaluation-discipline.md`, K12 for `testing.md` and `writing.md`; the original seven were written outside Kiro |
 | Verification skill | `.kiro/skills/verify-before-done/SKILL.md` | Kiro CLI, 2026-12-02 | yes, K12 |
+| Power | `power/tolerance-arena-verification/` (`plugin.json`, the skill copy, `dev.kiro/INSTRUCTIONS.md` and the testing steering copy) | Kiro CLI, 2026-12-02 | yes, K16: installed from a scratch copy, skill activated in a nested CLI run, uninstalled |
 | Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28; Kiro IDE, 2026-12-02 (CV-11 to CV-13) | yes, K01, K02, K03, K15 |
 | Spec: `analyst-tuning` (requirements, design, tasks) | `.kiro/specs/analyst-tuning/` | Kiro IDE, 2026-12-02 | yes, K13 |
 | Spec: `typed-verifier` (requirements, design, tasks) | `.kiro/specs/typed-verifier/` | Kiro IDE, 2026-12-02 | yes, K14 |
@@ -15,7 +16,7 @@ State on 2026-12-02: five Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, 
 | Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40), `.kiro/hooks/prompt-facts.json` (`UserPromptSubmit`, issue 42), `.kiro/hooks/engineering-checks.json` and `.kiro/hooks/task-validation.json` (`PostFileSave`, issue 6) | Kiro CLI, 2026-12-02 (first three); Kiro IDE, 2026-12-02 (issue 6) | yes, K09, K11 and K12; not yet for the two issue 6 files (K05 blocked) |
 | Custom agents | `.kiro/agents/` | not created | no |
 
-The hook folder holds `stop-gate.json` (K09, issue 39), `tool-guard.json` (K11, issue 40) and `prompt-facts.json` (K12, issue 42), each created and triggered in a real Kiro CLI session. The skill folder holds `verify-before-done`, activated by K12's third live check. K05 still owns a hook on a file or task event; `Stop`, `PreToolUse` and `UserPromptSubmit` are validated. The agent folder does not exist, on purpose. The two issue 6 files were created by K05 in Kiro IDE 1.5.49; their live firing waits for a session that loads them. K17 (issue 44) changed the code those hooks run, not the hook files: `src/tolerance_arena/kiro_hooks/tool_guard.py` and `scripts/hook-tool-guard.sh` now refuse a payload they cannot parse or evaluate, read a mid-word `#` as a literal, and read every path field including a list.
+The hook folder holds `stop-gate.json` (K09, issue 39), `tool-guard.json` (K11, issue 40) and `prompt-facts.json` (K12, issue 42), each created and triggered in a real Kiro CLI session. The skill folder holds `verify-before-done`, activated by K12's third live check. K05 still owns a hook on a file or task event; `Stop`, `PreToolUse` and `UserPromptSubmit` are validated. The agent folder does not exist, on purpose. The two issue 6 files were created by K05 in Kiro IDE 1.5.49; their live firing waits for a session that loads them. K17 (issue 44) changed the code those hooks run, not the hook files: `src/tolerance_arena/kiro_hooks/tool_guard.py` and `scripts/hook-tool-guard.sh` now refuse a payload they cannot parse or evaluate, read a mid-word `#` as a literal, and read every path field including a list. The power folder holds `tolerance-arena-verification`, packaged by K16 with byte-identical copies of the skill and the testing steering. K16 installed it into `~/.kiro/powers`, activated the skill in a nested CLI run and uninstalled it again. The Power ships no `mcp.json`, because the installer resolves `${PLUGIN_ROOT}` to the installed copy and not to a checkout.
 
 ## Installed surfaces on the build machine
 
@@ -23,7 +24,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 
 | Surface | Version | Used for this repo |
 |---|---|---|
-| Kiro CLI | 3.8.1 | yes, K08, K09, K11, K12 and K17 (3.7.0 was the version when this table was first written) |
+| Kiro CLI | 3.8.1 | yes, K08, K09, K11, K12, K16 and K17 (3.7.0 was the version when this table was first written) |
 | Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2), K13 (issue 36), K14 (issue 7) and K15 (issue 27) |
 
 ## Evidence index
@@ -47,6 +48,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K14 | Implement issue 7 in the IDE: the `typed-verifier` spec, versioned models, canonical hashes, unit normalization, `fixture`, `validate-spec`, `verify --spec`, three gates, 97 `TV` mutants | IDE | issue 7, TV-01 to TV-08 | passed |
 | K15 | Extend the clearance-verifier spec to the worker, doctor and analyst: CV-11 to CV-13, properties 9 to 14, their property tests, the gates and 11 `SP` mutants | IDE | CV-T12 to CV-T15, CV-11 to CV-13 | passed |
 | K17 | Implement issue 44 (the `PreToolUse` guard fails closed and reads a mid-word `#` as a literal), test first, three gates, 8 `KG` mutants | CLI | issue 44 | passed |
+| K16 | Implement issue 43 (the verification Power: plugin manifest, skill and testing steering copies, drift tests, 15 `PW` mutants, install readback and a nested skill activation) | CLI | issue 43 | passed |
 ## K01 evidence: repository and spec opened in Kiro IDE
 
 - Date and tool: 2026-12-02, Kiro IDE 1.5.49 (`kiro --version`, reported by the owner), issue 2, baseline e9df3ef on main. Offline: one `gh issue view 2`, no Groq call and no `GROQ_API_KEY`.
@@ -202,6 +204,18 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_44 --only 'KG[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 8  KILLED=8  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean` (control 152 passed before and after). Each `KG` mutant maps to one new guard: `KG01` mid-word `#`, `KG02` invalid JSON, `KG03` non-object, `KG04` exception, `KG05` list path, `KG06` unexpected path type, `KG07` missing venv Python, `KG08` a guard exit other than 0 or 2. The issue 40 guard mutants still hold after the path refactor: `--only '^KH(2[6-9]|3[0-5])$'` ended `mutants: 10  KILLED=10  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. Both workdirs were removed.
 - Gates: `OK check-fast: 907 tests passed, no native query issued` (907 passed, 189 deselected, 1 xfailed), `OK check-geometry: 162 native tests passed`, `OK check-agents: 332 tests passed; all 1406 collected tests belong to a gate` (332 passed, 4 xfailed). The floors are 907, 162 and 332. The first fast-gate run stopped at `ruff format --check` on the new test file; `ruff format` fixed it before the passing run.
 - Result: passed. The guard refuses what it cannot parse or evaluate, and a mid-word `#` no longer hides a command. The issue stays open until the owner reads this record.
+
+## K16 evidence: issue 43 in Kiro CLI
+
+- Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at c2a5b2c on main. Offline except `gh issue view 43` and the Kiro CLI runs the Proof asks for: no Groq call, no `GROQ_API_KEY`.
+- Steering and spec: `AGENTS.md` and the steering files were read before editing. The issue packages the issue 42 skill and testing steering for any workspace, so no verifier requirement, bound or tolerance changed. An empty probe manifest installed with exit 0 but logged `plugin.json has an unsupported or missing $schema`; the real manifest installed with no `power.load.failed` line. The test pins the accepted `https://agent-plugins.org/schemas/1.<minor>.<patch>/plugin.schema.json` form and the kebab-case name.
+- Test first: `tests/test_power.py` failed 5 cases before the Power existed (`FileNotFoundError` for `power/tolerance-arena-verification/dev.kiro/INSTRUCTIONS.md`), then 58 passed. The first mutant run left `PW01` to `PW07` alive because each rule test used a partial document and the other missing keys masked the rule. The tests now start from a valid manifest and change one field, and the rerun killed all 15.
+- Change: `power/tolerance-arena-verification/` with `plugin.json`, byte-identical copies of `.kiro/skills/verify-before-done/SKILL.md` and `.kiro/steering/testing.md`, `dev.kiro/INSTRUCTIONS.md`, `tests/test_power.py`, 15 `PW` mutants, `MIN_TESTS=946`, one README line and this log. No `mcp.json` ships: the installer resolves `${PLUGIN_ROOT}` to the installed copy, which holds no checkout and no `.venv`; the instructions name the workspace MCP file instead.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_43 --only 'PW[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 15  KILLED=15  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean` (control 58 passed before and after). The workdir was removed afterwards.
+- Gates: `OK check-fast: 946 tests passed, no native query issued` (19.93 s, 189 deselected, 1 xfailed); `OK check-geometry: 162 native tests passed` (67.86 s); `OK check-agents: 332 tests passed; all 1445 collected tests belong to a gate` (12.60 s, 4 xfailed). The floors are 946, 162 and 332.
+- Install proof: a scratch copy under `runs/proof_43`, removed afterwards. The installed list before was `{"installedPowers": []}`. `kiro-cli powers install ./runs/proof_43/repo/power/tolerance-arena-verification` printed `Installed power "tolerance-arena-verification"` and exited 0. The list after held `{"name": "tolerance-arena-verification"}`. `kiro-cli powers uninstall tolerance-arena-verification` printed `Uninstalled power "tolerance-arena-verification"` and exited 0. The list after uninstall is `{"installedPowers": []}` again, and `~/.kiro/powers/installed` is empty.
+- Skill activation: in the empty scratch directory, `env -u GROQ_API_KEY kiro-cli chat --no-interactive --trust-workspace --trust-all-tools --model claude-haiku-5.5 --wrap never "Activate the verify-before-done skill from the tolerance-arena-verification power and print its five questions verbatim. Use the skill tool if you have one."` printed `[tool] Kiro Powers`, then `status: Completed`, then `Ask these five questions before writing "passed" or "done":` and the five questions, ending `If a check did not run, say so and make no passing claim.`
+- Result: passed. The Power installs, the skill activates from the installed copy, and the uninstall restores the first list. The issue stays open until the owner reads this record.
 
 ## Known gaps in what Kiro documents
 

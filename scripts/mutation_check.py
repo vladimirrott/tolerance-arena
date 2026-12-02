@@ -4086,6 +4086,161 @@ MUTANTS = [
             "tests/agents/test_record.py::test_property_a_recorded_run_contains_no_credential_and_no_non_finite_number",
         ),
     ),
+    # Issue 43: the verification Power manifest and its byte-for-byte copies.
+    Mutant(
+        "PW01",
+        "tests/test_power.py",
+        '    errors = [f"missing required key {key!r}" for key in REQUIRED_KEYS if key not in doc]\n',
+        "    errors = []\n",
+        "a manifest may omit any required key",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW02",
+        "tests/test_power.py",
+        '    schema = doc.get("$schema")\n'
+        "    if not isinstance(schema, str) or SCHEMA_PATTERN.fullmatch(schema) is None:\n"
+        '        errors.append("$schema must be the agent-plugins.org 1.x plugin schema")\n',
+        '    schema = doc.get("$schema")\n'
+        "    if False:\n"
+        '        errors.append("$schema must be the agent-plugins.org 1.x plugin schema")\n',
+        "an unsupported or missing $schema is accepted",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW03",
+        "tests/test_power.py",
+        '    name = doc.get("name")\n'
+        "    if (\n"
+        "        not isinstance(name, str)\n"
+        "        or not 1 <= len(name) <= 64\n"
+        "        or NAME_PATTERN.fullmatch(name) is None\n"
+        "    ):\n"
+        '        errors.append("name must be kebab-case")\n',
+        '    name = doc.get("name")\n'
+        "    if False:\n"
+        '        errors.append("name must be kebab-case")\n',
+        "a name with uppercase letters, underscores or double hyphens is accepted",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW04",
+        "tests/test_power.py",
+        '    version = doc.get("version")\n'
+        "    if not isinstance(version, str) or SEMVER_PATTERN.fullmatch(version) is None:\n"
+        '        errors.append("version must be semantic")\n',
+        '    version = doc.get("version")\n'
+        "    if False:\n"
+        '        errors.append("version must be semantic")\n',
+        "a version such as 1.0 or v1.0.0 is accepted",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW05",
+        "tests/test_power.py",
+        '    description = doc.get("description")\n'
+        "    if not isinstance(description, str) or not description.strip():\n"
+        '        errors.append("description must be a non-empty string")\n',
+        '    description = doc.get("description")\n'
+        "    if False:\n"
+        '        errors.append("description must be a non-empty string")\n',
+        "an empty or non-string description is accepted",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW06",
+        "tests/test_power.py",
+        "    if (\n"
+        "        not isinstance(author, dict)\n"
+        '        or not isinstance(author.get("name"), str)\n'
+        '        or not author["name"].strip()\n'
+        "    ):\n"
+        '        errors.append("author must be an object with a non-empty name")\n',
+        '    if False:\n        errors.append("author must be an object with a non-empty name")\n',
+        "an author without a usable name is accepted",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW07",
+        "tests/test_power.py",
+        "    if (\n"
+        "        not isinstance(keywords, list)\n"
+        "        or not keywords\n"
+        "        or not all(isinstance(keyword, str) and keyword.strip() for keyword in keywords)\n"
+        "    ):\n"
+        '        errors.append("keywords must be a non-empty list of non-empty strings")\n',
+        "    if False:\n"
+        '        errors.append("keywords must be a non-empty list of non-empty strings")\n',
+        "an empty keyword list or a non-string keyword is accepted",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW08",
+        "tests/test_power.py",
+        "    if source.read_bytes() != copy.read_bytes():\n"
+        '        return [f"{copy} drifted from {source}"]\n',
+        '    if False:\n        return [f"{copy} drifted from {source}"]\n',
+        "a one-byte change in a packaged copy passes the drift check",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW09",
+        "tests/test_power.py",
+        '    if not copy.is_file():\n        return [f"missing copy {copy}"]\n',
+        "    if not copy.is_file():\n        return []\n",
+        "a missing packaged copy passes the drift check",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW10",
+        "tests/test_power.py",
+        '    if not source.is_file():\n        return [f"missing source {source}"]\n',
+        "    if not source.is_file():\n        return []\n",
+        "a missing source file passes the drift check",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW11",
+        "power/tolerance-arena-verification/plugin.json",
+        '  "name": "tolerance-arena-verification",\n',
+        '  "name": "ToleranceArena_verification",\n',
+        "the packaged manifest carries a non-kebab-case name",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW12",
+        "power/tolerance-arena-verification/plugin.json",
+        '  "version": "0.1.0",\n',
+        '  "version": "0.1",\n',
+        "the packaged manifest carries a non-semantic version",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW13",
+        "power/tolerance-arena-verification/skills/verify-before-done/SKILL.md",
+        "Only then state the result, with the command and observed count. If a check did not run, say so and make no passing claim.\n",
+        "Only then state the result, with the command and observed count. If a check did not run, say so and make no passing claim.\n\n",
+        "the packaged skill drifts from the repository skill",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW14",
+        "power/tolerance-arena-verification/dev.kiro/steering/testing.md",
+        "A missing runtime, a timeout or a test that ran nowhere fails closed. Never convert it to a skip.\n",
+        "A missing runtime, a timeout or a test that ran nowhere fails closed. Never convert it to a skip.\n\n",
+        "the packaged steering drifts from the repository steering",
+        ("tests/test_power.py",),
+    ),
+    Mutant(
+        "PW15",
+        "power/tolerance-arena-verification/dev.kiro/INSTRUCTIONS.md",
+        "and resolves `${PLUGIN_ROOT}` to that\n"
+        "copy. The copy holds no ToleranceArena checkout and no virtual environment, so a Power-level\n",
+        "and resolves the installed directory to that\n"
+        "copy. The copy holds no ToleranceArena checkout and no virtual environment, so a Power-level\n",
+        "the instructions no longer name the path variable the installer resolves",
+        ("tests/test_power.py",),
+    ),
 ]
 
 

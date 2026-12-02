@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tolerance-arena-verification",
+  "version": "0.1.0",
+  "description": "Verification skill and testing steering from ToleranceArena: count the selected tests, name the tree, run the mutant, read back the evidence, and fail closed when a check cannot run.",
+  "author": {
+    "name": "vladimirrott"
+  },
+  "license": "EUPL-1.2",
+  "keywords": [
+    "verification",
+    "testing",
+    "mutation-testing",
+    "evidence",
+    "tolerances"
+  ]
+}
