@@ -26,7 +26,7 @@ inclusion: always
 
 Migrate to the planned module tree in `docs/community-spec.md` section 12.2 only when Kiro needs those boundaries.
 
-## Agent package (`src/tolerance_arena/agents/`, optional runtime)
+## Agent package (`src/tolerance_arena/agents/`, its own install group)
 
 Only the modules marked "runtime" import the Strands SDK, the OpenAI client or httpx2. A normal verifier command, a replay or a non-AI search imports none of them and needs no provider key. `tests/test_agent_isolation.py` scans the source to enforce that.
 

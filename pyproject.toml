@@ -24,7 +24,7 @@ dev = [
     "ruff",
     "mypy",
 ]
-# The optional agent runtime. No normal command imports it; scripts/check-agents.sh needs it.
+# The agent runtime, kept in its own group so the verifier installs without it. No normal command imports it; scripts/check-agents.sh needs it.
 agents = [
     "strands-agents[openai]==1.68.0",
     "httpx2==2.16.2",  # imported directly; the locked openai client requires it

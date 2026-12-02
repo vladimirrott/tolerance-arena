@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-<p align="center"><strong>A clearance verifier for moving mechanisms.<br>Every verdict rests on a measured number you can re-run.</strong></p>
+<p align="center"><strong>A clearance verifier for moving mechanisms, with an AI analyst that hunts for the failing pose.<br>Every verdict rests on a measured number you can re-run.</strong></p>
 
 <p align="center">
   Kiroween 2026 · Frankenstein category · Python 3.12 · EUPL-1.2
@@ -14,7 +14,9 @@
 
 ToleranceArena asks one question about a moving mechanism: does a pin keep its required distance from an obstacle while manufacturing variation shifts the parts? A CAD kernel measures the gap at each pose you name. A second, independent formula computes the same gap. The tool reports a verdict only when the two numbers agree, and it prints what it checked and what it did not.
 
-The repository holds checkpoint B0 and what followed it: one synthetic fixture, one measurement, one command-line tool, a supervised CAD worker, `arena doctor`, and an optional language-model analyst that is tested offline. Nothing here certifies a design.
+It has two core parts. **Lean verification** is the deterministic part: a kernel measurement, an independent formula and a verdict rule, with no model and no key. **The AI analyst** is the search part: a language model proposes which poses to measure, and the verifier measures every one of them. The model never decides a verdict, and the campaign outcome comes from stored verdicts.
+
+Where it stands: the verifier, the supervised CAD worker, `arena doctor` and the analyst are built and tested, on one synthetic fixture. The analyst has run only against a scripted model and a faked HTTP wire, so no live run exists yet. The AI repair proposal with a paired before and after comparison, the local app with its viewer, and a hosted demo are planned and not built. Nothing here certifies a design.
 
 ## The demo: a gap that vanishes at one pose
 
@@ -99,18 +101,20 @@ Each kernel query runs in a separate worker process under a 10 s deadline. A cra
 
 `arena doctor` checks each capability this build advertises by doing it once: a kernel query, a failed-query report, a worker round trip, and a worker restart after `SIGKILL`. `--in-process` skips the worker for debugging.
 
-## The optional analyst
+## The AI analyst
 
-An optional agent layer lets a language model propose poses to measure through three typed tools: describe the problem, evaluate up to eight scenarios, read stored evidence. The model proposes poses and writes a summary. Each measured number comes from the same verifier, and the campaign outcome comes from stored verdicts, not from the model's text, which is advisory and passes only a minimal screen. A budget caps tool calls, scenario evaluations, model requests and active time, and each model request has its own output-token cap. An analysis may cite only results whose kernel query completed.
+The analyst is the second core part. A language model proposes poses to measure through three typed tools: describe the problem, evaluate up to eight scenarios, read stored evidence. The model proposes poses and writes a summary. Each measured number comes from the same verifier, and the campaign outcome comes from stored verdicts, not from the model's text, which is advisory and passes only a minimal screen. A budget caps tool calls, scenario evaluations, model requests and active time, and each model request has its own output-token cap. An analysis may cite only results whose kernel query completed.
 
-The layer uses the core Strands Agents SDK against Groq with one model, `qwen/qwen3.8-27b`, which Groq lists as a preview and may retire. It installs on request:
+The analyst uses the core Strands Agents SDK against Groq with one model, `qwen/qwen3.8-27b`, which Groq lists as a preview and may retire. Its dependencies sit in their own install group, so the verifier installs and runs without them:
 
 ```sh
 uv sync --locked --group agents
 bash scripts/check-agents.sh
+# one real run: spends Groq quota (at most four model requests) and needs your own key
+GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --out runs/analyst-live.json
 ```
 
-Status: built and tested against a scripted model and a faked HTTP wire. No live run has been recorded yet, so this README makes no claim about how often a model finds a failure, and none that it beats numerical search. `scripts/analyst_live_run.py` writes a labelled record of one live run next to a fixed grid-sweep baseline once a `GROQ_API_KEY` is set (`TOLERANCE_ARENA_REASONING_EFFORT` is optional).
+Status: built and tested against a scripted model and a faked HTTP wire. No live run has been recorded yet, so this README makes no claim about how often a model finds a failure, and none that it beats numerical search. The live-run command above writes a labelled record of one run next to a fixed grid-sweep baseline (`TOLERANCE_ARENA_REASONING_EFFORT` is optional).
 
 ## How it is checked
 
@@ -132,9 +136,9 @@ The three gates run 627, 161 and 313 tests, 1101 in all, and `check-agents.sh` f
 
 ## What is built, and what is not
 
-Built and measured: the fixture, the kernel measurement, the oracle, the supervised worker, the CLI, `arena doctor`, and the analyst layer (offline).
+Built and measured: the fixture, the kernel measurement, the oracle, the supervised worker, the CLI and `arena doctor`. Built and tested offline only: the analyst.
 
-Not built: motion search beyond a grid, replay of recorded failures, repair proposals, a viewer, a hosted demo. The fixture is synthetic, one pair of cylinders. The tool checks one named pair at the poses you give it and nothing else.
+Not built: motion search beyond a grid, replay of recorded failures, the AI repair proposal with its paired before and after comparison, a viewer, a hosted demo. The fixture is synthetic, one pair of cylinders. The tool checks one named pair at the poses you give it and nothing else.
 
 ## How Kiro was used
 

@@ -119,6 +119,6 @@ Three parts were built after checkpoint B0 and have no requirement in this file 
 
 - the supervised CAD worker (`worker.py`): `verify` and `sweep` send each kernel query to a spawned worker process unless `--in-process` is given, and a crash, a hang or a malformed reply ends as an indeterminate result;
 - `arena doctor` (`doctor.py`): it checks each advertised capability by doing it once and prints an environment report, as text or JSON;
-- the failure analyst (`agents/`): an optional agent layer on the core Strands SDK against Groq, which calls typed tools over the verifier and has no live run yet.
+- the failure analyst (`agents/`): a core feature on the core Strands SDK against Groq, installed through the separate `agents` group, which calls typed tools over the verifier and has no live run yet.
 
 Issue #27 assigns the requirements, the design properties and the tasks for these parts to the Kiro IDE spec workflow. The IDE writes requirements CV-11 to CV-13 there, so this file does not. `docs/progress.md` records the behaviour and the measurements in the meantime.
