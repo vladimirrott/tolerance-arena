@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-11-28: no Kiro activity has been executed in this repository. Every entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: one Kiro CLI session has been executed in this repository (K08, issue 29, `passed`). Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 

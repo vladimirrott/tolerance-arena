@@ -231,16 +231,17 @@ The three gates run 657, 161 and 332 tests, 1150 in all, and `check-agents.sh` f
 
 ## How Kiro is used
 
-Kiro has run nothing on this repository yet. [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) is the log: each Kiro activity gets a row with its date, surface, version, command, output and result, and today every row reads `planned`. The `.kiro/` files are inputs prepared for Kiro, not a record of Kiro sessions.
+Kiro CLI has run one task on this repository so far: issue 29, row K08 in the log. [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) is the log: each Kiro activity gets a row with its date, surface, version, command, output and result, and every other row reads `planned`. The `.kiro/` files are inputs prepared for Kiro, not a record of Kiro sessions.
 
 | Kiro feature | Planned use here | State |
 |---|---|---|
-| [Steering](https://kiro.dev/docs/steering/) | Seven files in `.kiro/steering/` carry the product, stack, structure, invariants, workflow and security rules. | ⬜ written, not yet read by Kiro |
+| [Steering](https://kiro.dev/docs/steering/) | Seven files in `.kiro/steering/` carry the product, stack, structure, invariants, workflow and security rules. File-scoped testing and writing files and a verification skill follow in #42. | ⬜ written, not yet read by Kiro |
 | [Specs](https://kiro.dev/docs/specs/) | The `clearance-verifier` spec (requirements, design, tasks) in `.kiro/specs/`, reviewed and extended in the IDE (#2, #27), plus an `analyst-tuning` spec (#36). | ⬜ planned |
 | [Correctness](https://kiro.dev/docs/specs/correctness/) | Property extraction from the requirements, with linked property tests (#2). | ⬜ planned |
-| [Hooks](https://kiro.dev/docs/hooks/) | The check scripts on a real event (#6). | ⬜ planned |
-| Custom agent and MCP server | A reviewer agent, and an MCP server that exposes the verifier (#5). | ⬜ planned |
-| Kiro CLI | Terminal implementation: the live analyst runs and their evaluation, deploy and release (#4, #16 to #18, #22, #29 to #35). | ⬜ planned |
+| [Hooks](https://kiro.dev/docs/hooks/) | A stop gate that runs the fast checks, a tool guard, a facts hook (#39, #40, #42), and the check scripts on a file event (#6). | ⬜ planned |
+| Custom agents and MCP servers | A read-only reviewer agent and an MCP server that exposes the verifier (#5), and an `analyst` agent that works through an MCP gateway with the analyst budget (#41). | ⬜ planned |
+| [Powers](https://kiro.dev/docs/powers/) | A Power that packages the verification skill and the testing steering (#43). | ⬜ planned |
+| Kiro CLI | Terminal implementation: the live analyst runs and their evaluation, deploy and release (#4, #5, #16 to #18, #22, #29 to #35, #38 to #43). | ⬜ planned |
 
 ## License
 
