@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: sixteen Kiro CLI sessions (K08, issue 29, K09, issue 39, K10, issue 41 (twice), K11, issue 40, K12, issue 42, K16, issue 43, K17, issue 44, K18, issue 14, K21, issue 30, K22, issue 31, K23, issue 32, K24, issue 33, and K25, issue 45, K20, issue 5, twice, and K26, issue 12, all `passed`, K30, issue 46, and K28, issue 34, `executed` with its smoke run still to run) and Kiro IDE 1.5.49 sessions on issues 2, 36, 7, 27 and 8 (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, K15, issue 27, and K19, issue 8) have been executed in this repository. K05 (issue 6) created its hook files in the IDE; a fresh session on 2026-12-02 still showed no hook output, so its live firing stays `blocked`. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is. K10's first analyst record was produced with the steering files visible and is not evidence of analysis; the isolated rerun is.
+State on 2026-12-02: sixteen Kiro CLI sessions (K08, issue 29, K09, issue 39, K10, issue 41 (twice), K11, issue 40, K12, issue 42, K16, issue 43, K17, issue 44, K18, issue 14, K21, issue 30, K22, issue 31, K23, issue 32, K24, issue 33, and K25, issue 45, K20, issue 5, twice, and K26, issue 12, all `passed`, K30, issue 46, and K28, issue 34, `executed` with its smoke run still to run) and Kiro IDE 1.5.49 sessions on issues 2, 36, 7, 27, 8 and 9 (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, K15, issue 27, K19, issue 8, and K27, issue 9) have been executed in this repository. K05 (issue 6) created its hook files in the IDE; a fresh session on 2026-12-02 still showed no hook output, so its live firing stays `blocked`. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is. K10's first analyst record was produced with the steering files visible and is not evidence of analysis; the isolated rerun is.
 
 ## What exists, and who made it
 
@@ -69,6 +69,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K13 | Write the analyst-tuning spec through the spec workflow, review its properties in Correctness, add the evaluation steering and property tests, run the gates and the `AT` mutants | IDE | AT-T07, AT-01 to AT-06 | passed |
 | K14 | Implement issue 7 in the IDE: the `typed-verifier` spec, versioned models, canonical hashes, unit normalization, `fixture`, `validate-spec`, `verify --spec`, three gates, 97 `TV` mutants | IDE | issue 7, TV-01 to TV-08 | passed |
 | K15 | Extend the clearance-verifier spec to the worker, doctor and analyst: CV-11 to CV-13, properties 9 to 14, their property tests, the gates and 11 `SP` mutants | IDE | CV-T12 to CV-T15, CV-11 to CV-13 | passed |
+| K27 | Implement issue 9 (bounded search with a credit ledger, a stored counterexample and offline replay): the `search-replay` spec, the ledger, search, evidence and replay modules, `arena search` and `arena replay`, and 52 `BS` mutants | IDE | SR-T01 to SR-T08, issue 9 | passed |
 | K17 | Implement issue 44 (the `PreToolUse` guard fails closed and reads a mid-word `#` as a literal), test first, three gates, 8 `KG` mutants | CLI | issue 44 | passed |
 | K16 | Implement issue 43 (the verification Power: plugin manifest, skill and testing steering copies, drift tests, 15 `PW` mutants, install readback and a nested skill activation) | CLI | issue 43 | passed |
 | K10 | Implement issue 41 (Kiro as the failure analyst through an MCP server with the same budget), test first, three gates, 18 new `AGM` mutants, one real Kiro-as-analyst run; follow-up isolated the agent resources after review found the planted pose was readable, added `AGM46`, a leak probe and a second run | CLI | issue 41 | passed |
@@ -377,6 +378,8 @@ Integration of issue 45: the 8 `RQ` mutants ran again on the merged tree: `mutan
 Integration of issue 14: the 14 `RP` mutants ran again on the merged tree: `mutants: 14  KILLED=14  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`.
 
 Integration of issue 8: the 39 `MV` mutants ran again on the merged tree: `mutants: 39  KILLED=39  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`.
+
+Integration of issue 9: the 52 `BS` mutants ran again on the merged tree: `mutants: 52  KILLED=52  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`. The merge exposed one collision with issue 45: the escaped Markdown report now renders `measured distance \(mm\)`, so `test_the_report_is_rendered_from_the_bundle_values` asserted the unescaped text and failed on the first fast gate run (`1 failed, 1563 passed`); the assertion now expects the escaped label and the gate passed (`1564 passed`).
 
 ## K24 evidence: issue 33 in Kiro CLI
 

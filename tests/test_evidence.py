@@ -104,7 +104,7 @@ def test_manifest_hashes_match_every_evidence_file(tmp_path):
 def test_the_report_is_rendered_from_the_bundle_values(tmp_path):
     directory, _, _, _, _ = write_fixture_bundle(tmp_path)
     text = (directory / "report.md").read_text(encoding="utf-8")
-    assert "measured distance (mm): 0.799999999999998" in text
+    assert "measured distance \\(mm\\): 0.799999999999998" in text
     assert "verdict: violated" in text
     assert "Nothing else was checked" in text
 
