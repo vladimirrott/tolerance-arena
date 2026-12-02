@@ -239,6 +239,26 @@ def test_property_conclusion_matches_the_rule(verdicts):
         assert got == "no_failure_found"
 
 
+@settings(max_examples=100, deadline=None)
+@given(
+    angles=st.lists(st.floats(0.0, 90.0), min_size=1, max_size=3, unique=True),
+    offsets=st.lists(st.floats(-1.2, 1.2), min_size=1, max_size=2, unique=True),
+    extra_angles=st.lists(st.floats(0.0, 90.0), max_size=2),
+    extra_offsets=st.lists(st.floats(-1.2, 1.2), max_size=2),
+)
+def test_property_failure_found_on_a_grid_implies_failure_found_on_any_larger_grid(
+    angles, offsets, extra_angles, extra_offsets
+):
+    small = sweep(angles, offsets, measure=perfect_kernel)
+    large = sweep(
+        sorted(set(angles) | set(extra_angles)),
+        sorted(set(offsets) | set(extra_offsets)),
+        measure=perfect_kernel,
+    )
+    if small.campaign_conclusion == "failure_found":
+        assert large.campaign_conclusion == "failure_found"
+
+
 @pytest.mark.parametrize(
     "angles, offsets",
     [([], [0.0]), ([45.0], []), ([45.0, 91.0], [0.0]), ([45.0], [0.0, 1.3]), ([True], [0.0])],

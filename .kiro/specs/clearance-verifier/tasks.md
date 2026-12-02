@@ -42,9 +42,10 @@ Checkpoint B0. A task turns `[x]` only with an `Evidence:` line. Tool that does 
   - _Requirements: CV-10_
   Evidence: At c2dcb01: `bash scripts/check-fast.sh` exit 0 (143 passed, 83 deselected); `bash scripts/check-geometry.sh` exit 0 (83 passed); `scripts/mutation_check.py`: 38 of 38 mutants killed, controls 226 passed. `docs/progress.md`, `docs/development-log.md`, `docs/KIRO_USAGE.md` written. Tool: Claude Code. On 2026-11-30: `bash scripts/check-fast.sh` exit 0 (ruff and format clean, `mypy --strict` clean on 18 source files, 624 passed, 175 deselected); `bash scripts/check-geometry.sh` exit 0 (160 passed); `bash scripts/check-agents.sh` exit 0 (309 passed, all 1093 collected tests belong to a gate). The harness holds 273 mutants and its latest result is in `docs/progress.md`.
 
-- [ ] 9. CV-T09 Kiro IDE: native spec review and Correctness run (owner: Kiro IDE, pending)
-  - Open this spec in Kiro, confirm steering recognition, review the six properties in design.md, run the linked property tests. Log in `docs/KIRO_USAGE.md`.
+- [x] 9. CV-T09 Kiro IDE: native spec review and Correctness run (owner: Kiro IDE, issue 2)
+  - Open this spec in Kiro, confirm steering recognition, review the six properties in design.md, add properties 7 and 8, run the linked property tests. Log in `docs/KIRO_USAGE.md`.
   - _Requirements: CV-10_
+  Evidence: 2026-12-02, Kiro IDE 1.5.49 (issue 2): the seven steering files, this spec and `AGENTS.md` were opened and listed; the Correctness review kept properties 1 to 6 and added 7 and 8; `tests/test_oracle.py`, `tests/test_native.py` and `tests/test_verify.py` carry the linked property tests. Command and observed output are quoted in `docs/KIRO_USAGE.md` rows K01, K02, K03 and K06. Gates: `bash scripts/check-fast.sh` printed `OK check-fast: 659 tests passed, no native query issued`; `bash scripts/check-geometry.sh` printed `OK check-geometry: 162 native tests passed`.
 
 - [ ] 10. CV-T10 Kiro: register and trigger hooks (owner: Kiro IDE or CLI, pending)
   - Create `.kiro/hooks/*.json` for `scripts/check-fast.sh` and `scripts/check-geometry.sh` in a real session, trigger on a real event, log the run. The git pre-push hook (`.githooks/pre-push`) runs three gates: those two and `scripts/check-agents.sh`.

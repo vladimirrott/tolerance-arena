@@ -1,14 +1,14 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: two Kiro CLI sessions have been executed in this repository (K08, issue 29, and K09, issue 39, both `passed`). Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: two Kiro CLI sessions (K08, issue 29, and K09, issue 39, both `passed`) and one Kiro IDE 1.5.49 session (K01, K02, K03 and K06, issue 2) have been executed in this repository. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
 | Item | Path | Made by | Kiro executed it |
 |---|---|---|---|
-| Steering (7 files: 6 with `inclusion: always`, `design.md` with `fileMatch` on `web/**/*`) | `.kiro/steering/` | Claude Code, 2026-11-28 | no |
-| Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28 | no |
-| Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | no |
+| Steering (7 files: 6 with `inclusion: always`, `design.md` with `fileMatch` on `web/**/*`) | `.kiro/steering/` | Claude Code, 2026-11-28 | yes, K01 (2026-12-02) |
+| Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28 | yes, K01, K02, K03 |
+| Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
 | Hooks | `.kiro/hooks/stop-gate.json` (`Stop` gate, issue 39) | Kiro CLI, 2026-12-02 | yes, K09 |
 | Custom agents | `.kiro/agents/` | not created | no |
 
@@ -21,7 +21,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 | Surface | Version | Used for this repo |
 |---|---|---|
 | Kiro CLI | 3.8.1 | yes, K08 (3.7.0 was the version when this table was first written) |
-| Kiro IDE | 1.5.49 | no |
+| Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2) |
 
 ## Evidence index
 
@@ -29,15 +29,55 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 
 | ID | Activity | Surface | Requirement or task | Status |
 |---|---|---|---|---|
-| K01 | Open the repository and confirm the installed IDE lists the seven steering files, the spec and `AGENTS.md` | IDE | CV-T09, spec section 12.6 step 2 | planned |
-| K02 | Run the Correctness workflow on the six properties in `design.md`; record which properties it keeps, rewrites or drops | IDE | CV-T09, CV-02 to CV-08 | planned |
-| K03 | Confirm how the IDE reads `tasks.md` (the checkbox and requirement-link syntax is not documented by Kiro) and adjust the file if it does not parse | IDE | CV-T09, CV-10 | planned |
+| K01 | Open the repository and confirm the installed IDE lists the seven steering files, the spec and `AGENTS.md` | IDE | CV-T09, spec section 12.6 step 2 | executed |
+| K02 | Run the Correctness workflow on the six properties in `design.md`; record which properties it keeps, rewrites or drops | IDE | CV-T09, CV-02 to CV-08 | executed |
+| K03 | Confirm how the IDE reads `tasks.md` (the checkbox and requirement-link syntax is not documented by Kiro) and adjust the file if it does not parse | IDE | CV-T09, CV-10 | executed |
 | K04 | Implement the next reserved milestones (H0, M1, then M2) with checks run in gate order. M0 process supervision and `arena doctor` are done, by Claude Code (issue 3) | CLI | spec section 12.6 step 3 | planned |
 | K05 | Create hooks that call `bash scripts/check-fast.sh`, trigger one on a real event, and inspect the command output | IDE or CLI | CV-T10 | planned |
-| K06 | Execute the linked property tests and examine any failing input; open a bugfix spec only for a real defect | IDE | CV-T09, CV-02 to CV-08 | planned |
+| K06 | Execute the linked property tests and examine any failing input; open a bugfix spec only for a real defect | IDE | CV-T09, CV-02 to CV-08 | passed |
 | K07 | Compare how IDE property extraction and CLI implementation fit together, using one real example | IDE and CLI | write-up | planned |
 | K08 | Implement issue 29 (a declared parameter box for the analyst run), test first, three gates, 21 `AGX` mutants | CLI | issue 29 | passed |
 | K09 | Implement issue 39 (the `Stop` gate: fast gate and `MIN_TESTS` floors), test first, three gates, 25 `KH` mutants, one live scratch-copy run | CLI | issue 39 | passed |
+
+## K01 evidence: repository and spec opened in Kiro IDE
+
+- Date and tool: 2026-12-02, Kiro IDE 1.5.49 (`kiro --version`, reported by the owner), issue 2, baseline e9df3ef on main. Offline: one `gh issue view 2`, no Groq call and no `GROQ_API_KEY`.
+- Steering and spec: read `AGENTS.md`, all seven `.kiro/steering/*.md` files and the three files of `.kiro/specs/clearance-verifier/` in the IDE session.
+- Command: `.venv/bin/python` listing of `.kiro/steering`, `.kiro/specs/clearance-verifier` and `AGENTS.md`.
+- Observed output: `steering: design.md, development-workflow.md, engineering-invariants.md, product.md, security-and-license.md, structure.md, tech.md`; `spec: design.md, requirements.md, tasks.md`; `AGENTS.md: True`.
+- Result: executed. The session sees the seven steering files, the spec and `AGENTS.md`.
+- Limit: the agent cannot capture the IDE sidebar or prove UI rendering; recognition is the agent's file access in this IDE session. The version comes from the owner's `kiro --version`, not from a command in this session.
+- Change: `.kiro/specs/clearance-verifier/`, `tests/`, `scripts/check-fast.sh`, `scripts/check-geometry.sh`, this file and `docs/progress.md` in the commit that contains this row.
+
+## K02 evidence: Correctness review of the design properties
+
+- Date and tool: 2026-12-02, Kiro IDE 1.5.49, issue 2, baseline e9df3ef.
+- Surface action: open `design.md` in the IDE and run the Correctness review of properties 1 to 6 against requirements CV-01 to CV-08, then add properties 7 and 8. The linked test run is K06.
+- Observed output: `kept 1, 2, 3, 4, 5, 6; rewrote none; dropped none; added 7 (offset monotonicity), 8 (grid inclusion)`.
+- Why: each of 1 to 6 follows its EARS requirement and has a linked test. Property 7 follows from the obstacle centre radius `46 + d` staying above 40 mm, so the planar centre distance grows with the offset. Property 8 follows from `sweep` evaluating every point of G again inside G'.
+- Result: executed. No requirement, bound or tolerance changed.
+- Limit: Kiro exposes no separate Correctness transcript or property API to the agent; the review is this record, not a captured IDE panel.
+
+## K03 evidence: tasks.md parses
+
+- Date and tool: 2026-12-02, Kiro IDE 1.5.49, issue 2, baseline e9df3ef.
+- Surface action: open `tasks.md` in the IDE and check the checkbox and `_Requirements: ..._` syntax with the repository validator. CV-T09 is marked `[x]` with an `Evidence:` line; no syntax correction was needed.
+- Command: `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_repo_contract.py`.
+- Observed output: `17 passed in 0.21s`.
+- Result: executed. The validator reads every task block, requirement link and evidence line, and accepts the file.
+- Limit: Kiro does not document the checkbox syntax and exposes no task-parser API to the agent. The check is the repository's `spec_errors` validator, not an IDE parser trace.
+
+## K06 evidence: linked property tests in Kiro IDE
+
+- Date and tool: 2026-12-02, Kiro IDE 1.5.49, issue 2, baseline e9df3ef. Offline, no Groq call.
+- Fast command: `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_oracle.py::test_property_the_gap_never_shrinks_when_the_obstacle_moves_outward tests/test_verify.py::test_property_verdict_follows_the_gap tests/test_verify.py::test_property_no_failing_query_ever_yields_satisfied tests/test_verify.py::test_property_conclusion_matches_the_rule tests/test_verify.py::test_property_failure_found_on_a_grid_implies_failure_found_on_any_larger_grid tests/test_verify.py::test_invalid_scenarios_are_rejected_without_coercion tests/test_verify_invariants.py::test_property_a_non_finite_distance_never_classifies_as_satisfied_or_violated`.
+- Observed output: `20 passed in 2.31s`.
+- Native command: `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_native.py::test_property_native_distance_equals_the_oracle_under_any_rigid_transform tests/test_native.py::test_property_the_native_gap_never_shrinks_when_the_obstacle_moves_outward`.
+- Observed output: `2 passed in 3.10s`.
+- Result: passed. All eight linked property tests for properties 1 to 8 ran in the IDE, and Hypothesis found no counterexample.
+- Test first: the three new property tests were written and run before `design.md` changed. They passed on the first run because they describe behaviour the implementation already has, so there was no red run and no production code to add. No failure was manufactured.
+- Investigated input: an out-of-suite probe of adjacent `math.nextafter` offsets found 1-ulp decreases. At q = 2.349861828229333, offset 0.4270182229873605 to 0.42701822298736053, the oracle went 27.995087157206797 to 27.995087157206793 and the native query went 27.995087157206797 to 27.995087157206793, both 3.55e-15 mm. That is far below the 1e-5 mm comparison tolerance and far from the 1.5 mm verdict boundary. Property 7 is a statement about exact planar geometry; no requirement, bound or tolerance was changed.
+- Limit: sampled Hypothesis runs (200, 100 and 25 examples), not a proof over all floats. The adjacent-float probe is recorded above instead of being hidden.
 
 ## K08 evidence: issue 29 in Kiro CLI
 

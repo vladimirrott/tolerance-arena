@@ -379,6 +379,19 @@ def test_property_native_distance_equals_the_oracle_under_any_rigid_transform(
     assert got == pytest.approx(reference_clearance_mm(q_deg, delta_mm), abs=TOLERANCE_MM)
 
 
+@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(
+    q_deg=st.floats(0.0, 90.0),
+    first=st.floats(-1.2, 1.2),
+    second=st.floats(-1.2, 1.2),
+)
+def test_property_the_native_gap_never_shrinks_when_the_obstacle_moves_outward(
+    q_deg, first, second
+):
+    inner, outer = sorted((first, second))
+    assert measure(q_deg, inner).distance_mm <= measure(q_deg, outer).distance_mm
+
+
 def test_the_kernel_is_asked_for_the_minimum_distance(monkeypatch):
     fake = make_fake_kernel(value=2.5)
     monkeypatch.setattr(native, "BRepExtrema_DistShapeShape", fake)

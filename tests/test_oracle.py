@@ -8,6 +8,8 @@ import math
 from pathlib import Path
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from tolerance_arena.oracle import reference_clearance_mm
 
@@ -51,6 +53,18 @@ def test_whole_domain_stays_above_0_8_mm_and_reaches_it_at_45_deg():
     }
     assert min(gaps.values()) >= 0.8 - 1e-9
     assert min(gaps, key=lambda pose: gaps[pose]) == (45.0, -1.2)
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    q_deg=st.floats(0.0, 90.0),
+    first=st.floats(-1.2, 1.2),
+    second=st.floats(-1.2, 1.2),
+)
+def test_property_the_gap_never_shrinks_when_the_obstacle_moves_outward(q_deg, first, second):
+    """Property 7: at a fixed angle the planar centre distance grows with the offset."""
+    inner, outer = sorted((first, second))
+    assert reference_clearance_mm(q_deg, inner) <= reference_clearance_mm(q_deg, outer)
 
 
 @pytest.mark.parametrize(

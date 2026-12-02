@@ -66,7 +66,7 @@ Relation is `separated` when d exceeds the comparison tolerance and the kernel's
 
 ## Correctness properties
 
-Written for the Kiro IDE Correctness workflow. Native Kiro review of these is pending; see `docs/KIRO_USAGE.md`.
+Written for the Kiro IDE Correctness workflow. Reviewed in Kiro IDE 1.5.49 on 2026-12-02 (issue 2); see `docs/KIRO_USAGE.md` rows K02 and K06.
 
 **Property 1: Rigid-transform invariance.** For any valid scenario and any rigid transform applied to both solids, the native distance equals the untransformed distance within 1e-5 mm. **Validates: Requirement CV-07**
 
@@ -79,6 +79,10 @@ Written for the Kiro IDE Correctness workflow. Native Kiro review of these is pe
 **Property 5: Sweep aggregation.** For any non-empty list of scenario verdicts, the conclusion is `failure_found` if any is `violated`, else `inconclusive` if any is `indeterminate`, else `no_failure_found`. **Validates: Requirement CV-08**
 
 **Property 6: Out-of-domain input is rejected.** For any angle outside 0 to 90 or offset outside -1.2 to +1.2, or any non-numeric or non-finite value, validation fails. **Validates: Requirement CV-05**
+
+**Property 7: The gap grows with the offset.** For any angle q in 0 to 90 degrees and offsets d1 < d2 in -1.2 to +1.2 mm, the gap at d1 is at most the gap at d2. The obstacle centre radius 46 + d stays above 40 mm, so the planar centre distance grows with it. **Validates: Requirements CV-01, CV-02, CV-03**
+
+**Property 8: Failure survives a larger grid.** For any non-empty grids G and G' with G a subset of G', `failure_found` on G implies `failure_found` on G'. **Validates: Requirement CV-08**
 
 ## Testing strategy
 

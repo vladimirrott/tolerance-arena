@@ -21,9 +21,9 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 
 | Command | Result |
 |---|---|
-| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (73 files), `mypy --strict` clean (20 source files), 684 passed, 187 deselected (16.65 s, 2026-12-02, one run) |
-| `bash scripts/check-geometry.sh` | exit 0: 161 native tests passed (65.71 s, 2026-12-02, one run) |
-| `bash scripts/check-agents.sh` | exit 0: 332 passed (9.04 s, 2026-12-02, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 1177 collected tests belong to one gate |
+| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (73 files), `mypy --strict` clean (20 source files), 686 passed, 188 deselected (16.65 s, 2026-12-02, one run) |
+| `bash scripts/check-geometry.sh` | exit 0: 162 native tests passed (65.71 s, 2026-12-02, one run) |
+| `bash scripts/check-agents.sh` | exit 0: 332 passed (9.04 s, 2026-12-02, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 1180 collected tests belong to one gate |
 | `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 331 mutants (145 outside the agent layer, 186 `AG` mutants). Full run of 2026-12-01 at 3bb0a44 over the first 273: 272 killed, 0 survived, 1 capped (`W10`), 0 invalid, 0 broken; control 1093 passed before and after. `W10` was then rescoped to one test and killed on its own in 3.5 s, and the 11 mutants added on 2026-12-02 (`F04`, `F05`, `C13` to `C16`, `AGP15` to `AGP19`) were killed in a separate run, controls clean. The 21 mutants added for issue 29 (`AGX29` to `AGX49`) were killed in a separate run on 2026-12-02, controls clean. The 25 mutants added for issue 39 (`KH01` to `KH25`) were killed in a separate run on 2026-12-02, controls clean. No single run covers all 331 |
 | `.venv/bin/python scripts/kernel_error_survey.py` | 37 angles x 25 offsets = 925 queries; largest kernel/oracle difference 8.882e-15 mm (at 70 deg, offset 0.3 mm); 8.12 s in all, about 8.8 ms per query including solid construction (one run) |
 | `.venv/bin/arena verify --angle-deg 45 --offset-mm 0` | gap 2 mm, relation `separated`, `satisfied`, exit 0 |
@@ -32,7 +32,7 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 | `.venv/bin/arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2` | `no_failure_found`, smallest gap 8.04831268601 mm, grid-only statement, exit 0 |
 | `.venv/bin/arena sweep --angles-deg 0,30,45,60,90 --offsets-mm=-1.2` | `failure_found`, 1 violated point, smallest gap 0.8 mm, exit 1 |
 
-Test count: 1177 = 684 (fast gate, which also runs `mypy --strict` on `src`) + 161 (tests that issue a native kernel query) + 332 (tests that need the agent runtime). Each gate prints its own count and fails below a floor (684, 161 and 332), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (145 mutants) and `--only '^AG'` (186 mutants). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
+Test count: 1180 = 686 (fast gate, which also runs `mypy --strict` on `src`) + 162 (tests that issue a native kernel query) + 332 (tests that need the agent runtime). Each gate prints its own count and fails below a floor (686, 162 and 332), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (145 mutants) and `--only '^AG'` (186 mutants). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
 
 ### The mutation check found real gaps
 
