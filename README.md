@@ -18,6 +18,16 @@ It has two core parts. **Lean verification** is the deterministic part: a kernel
 
 Where it stands: the verifier, the supervised CAD worker, `arena doctor` and the analyst are built and tested, on one synthetic fixture. The analyst has run only against a scripted model and a faked HTTP wire, so no live run exists yet. The AI repair proposal with a paired before and after comparison, the local app with its viewer, and a hosted demo are planned and not built. Nothing here certifies a design.
 
+## What adversarial means here
+
+The adversary is a search for the worst case. No model fights another model. The requirement is a gap of at least 1.5 mm, and the search looks for a pose (the arm angle) and a placement offset, both inside the declared bounds, where the measured gap drops below that. Three searchers share one referee, the verifier:
+
+- a coarse grid sweep (built): four angles miss the failure and five find it, as the demo below shows;
+- seeded random search, Sobol sampling and differential evolution (planned, issue #9);
+- the AI analyst (built, tested offline): it proposes poses through typed tools, inside a budget that counts every evaluation.
+
+The verifier decides what counts as a failure, never the model. A failure found is meant to be stored with its frozen problem and replayed offline without a model (planned). The fixture has two parameters and a known answer, 0.8 mm at 45 degrees and -1.2 mm, so a plain seeded search finds the same failure and this README claims no advantage for the model. What only a model can add is planned and not built: proposing contributors the declared model leaves out (#22), building the fixture from a prose description (#23) and from a dimensioned sketch (#24).
+
 ## The demo: a gap that vanishes at one pose
 
 The `rotating_pin_v1` fixture has a pin that orbits the origin at radius 40 mm while its arm turns from 0 to 90 degrees. A fixed obstacle stands at radius 46 mm and 45 degrees. Tolerance can shift the obstacle 1.2 mm in either radial direction. The requirement is a surface gap of at least 1.5 mm.
