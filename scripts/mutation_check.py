@@ -5388,8 +5388,8 @@ MUTANTS = [
     Mutant(
         "RV09",
         ".kiro/agents/reviewer.json",
-        '  "model": "amazon-ergo"\n',
-        '  "model": null\n',
+        '  "model": "amazon-ergo",\n',
+        '  "model": null,\n',
         "the reviewer loses its model (test_the_reviewer_agent_is_read_only_and_loads_the_contract)",
         VERIFY_MCP_TESTS,
     ),
