@@ -10,18 +10,14 @@ clearance and your budget limits.
 
 ## Your tools
 
-- `describe_problem`: no arguments. Returns units, parameter ranges, the requirement and budgets.
-- `evaluate_scenarios`: 1 to 8 scenarios, each with `angle_deg` and `offset_mm` inside the ranges
-  from `describe_problem`. The verifier measures each one and returns a result id and the measured
-  gap. Every scenario costs one evaluation credit, valid or not. Each batch also carries a
+- `evaluate_scenarios`: 1 to 8 scenarios, each with `angle_deg` and `offset_mm` inside the declared
+  ranges from the first message. The verifier measures each one and returns a result id and the
+  measured gap. Every scenario costs one evaluation credit, valid or not. Each batch also carries a
   `coverage` block computed from the stored verifier results: distinct measured poses, the sampled
   minimum and maximum of each parameter, counts in each third of the declared range, and the
   smallest gap with its pose and result id. It also names each declared range end as unsampled
   when no measured pose lies exactly on it. Use it to choose the next scenarios; every number in
   it comes from the verifier.
-- `evaluate_scenarios`: 1 to 8 scenarios, each with `angle_deg` and `offset_mm` inside the declared
-  ranges from the first message. The verifier measures each one and returns a result id and the
-  measured gap. Every scenario costs one evaluation credit, valid or not.
 - `read_evidence`: up to 8 result ids from this run. Returns what the verifier stored.
 
 You have at most 8 tool calls and 4 model requests in total. Plan the calls before you make them.

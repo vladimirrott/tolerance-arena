@@ -6,7 +6,7 @@
 # Exit 0 only when the runtime imports, pytest exits 0, at least MIN_TESTS agents tests ran, and every
 # collected test belongs to exactly one gate (fast, geometry or agents).
 # Lower MIN_TESTS only with a recorded reason: it is the guard against a silent drop in coverage.
-MIN_TESTS=348
+MIN_TESTS=365
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 export PYTHONDONTWRITEBYTECODE=1

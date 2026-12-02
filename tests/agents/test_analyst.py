@@ -994,7 +994,6 @@ def test_the_prompt_tells_the_model_to_answer_when_one_request_remains():
     assert "final answer" in prompt
 
 
-@pytest.mark.xfail(strict=True, reason="the boundary-value procedure lands with issue #32")
 def test_property_the_prompt_teaches_boundary_sampling_without_a_pose_or_gap():
     prompt = load_prompt().lower()
     for phrase in ("corner", "edge midpoint", "both ends", "both sides"):
