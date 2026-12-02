@@ -12,14 +12,16 @@ quote headers or credentials.
 from __future__ import annotations
 
 import asyncio
+import re
 import threading
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from types import MappingProxyType
 from typing import Any, Literal, get_args
 
 import httpx2
+import openai
 from strands.types.exceptions import StructuredOutputException
 
 from tolerance_arena.agents.budget import Budget, BudgetExhausted
@@ -47,6 +49,7 @@ Status = Literal[
     "no_structured_output",
     "unsupported_claim",
     "provider_error",
+    "provider_rate_limited",
 ]
 
 DEFAULT_TASK = (
@@ -66,6 +69,26 @@ _BLOCKED = frozenset({"content_filtered", "guardrail_intervened"})
 _SDK_CAPS = frozenset({"limit_turns", "limit_output_tokens", "limit_total_tokens"})
 _STATUSES = frozenset(get_args(Status))
 _ZERO_USAGE = {"inputTokens": 0, "outputTokens": 0, "totalTokens": 0}
+# A 429 keeps only the timing headers Groq sends with it (spec 8.8), and only when the value is
+# a plain duration ("7", "2m59.56s", "250ms") or an HTTP date. Anything else is dropped, never cut
+# down, so no header can carry a credential or free text into the record.
+_RATE_LIMIT_NAME = re.compile(r"retry-after|x-ratelimit-reset-[a-z]{1,16}")
+_DURATION = re.compile(r"(?:\d+(?:\.\d+)?(?:ms|s|m|h|d)?)+")
+_HTTP_DATE = re.compile(r"[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT")
+_RATE_LIMIT_MAX_VALUE = 32
+_RATE_LIMIT_MAX_ENTRIES = 4
+
+
+def rate_limit_metadata(headers: Mapping[str, str]) -> dict[str, str]:
+    """The retry and reset headers of a 429, sanitised: lowercase names, bounded timing values."""
+    kept: dict[str, str] = {}
+    for raw_name, value in headers.items():
+        name = raw_name.lower()
+        if not _RATE_LIMIT_NAME.fullmatch(name) or len(value) > _RATE_LIMIT_MAX_VALUE:
+            continue
+        if _DURATION.fullmatch(value) or _HTTP_DATE.fullmatch(value):
+            kept[name] = value
+    return dict(sorted(kept.items())[:_RATE_LIMIT_MAX_ENTRIES])
 
 
 def _freeze(value: Any) -> Any:
@@ -95,6 +118,7 @@ class AnalysisRun:
     detail: str | None = None
     trace: tuple[dict[str, Any], ...] = ()
     admitted_tools: tuple[str, ...] = ()
+    rate_limit: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         completed = self.status == "completed"
@@ -104,6 +128,8 @@ class AnalysisRun:
             raise ValueError("a run carries an analysis exactly when its status is completed")
         if completed != (self.error_code is None):
             raise ValueError("a completed run has no error code and every other status has one")
+        if self.rate_limit and self.status != "provider_rate_limited":
+            raise ValueError("only a provider_rate_limited run carries rate limit metadata")
         if completed and self.usage is None:
             raise ValueError("a completed run needs known usage")
         if self.outcome == "no_failure_found" and not self.evidence_ids:
@@ -112,7 +138,7 @@ class AnalysisRun:
             self.evidence_ids
         ):
             raise ValueError("the analysis cites an id that no completed measurement carries")
-        for name in ("usage", "budget", "counters"):
+        for name in ("usage", "budget", "counters", "rate_limit"):
             value = getattr(self, name)
             if value is not None:
                 object.__setattr__(self, name, _freeze(value))
@@ -186,6 +212,7 @@ def _run(
     error_code: str | None = None,
     detail: str | None = None,
     trace: tuple[dict[str, Any], ...] = (),
+    rate_limit: Mapping[str, str] | None = None,
 ) -> AnalysisRun:
     snapshot = gateway.budget.snapshot()
     return AnalysisRun(
@@ -200,6 +227,7 @@ def _run(
         error_code=error_code,
         detail=detail,
         trace=trace,
+        rate_limit=rate_limit or {},
     )
 
 
@@ -229,6 +257,17 @@ def _failed(
         if isinstance(link, BudgetExhausted):
             return _run(
                 gateway, "budget_exhausted", error_code=link.resource, detail=detail, trace=trace
+            )
+    for link in _cause_chain(exc):
+        # Only the HTTP status counts: a message that mentions a rate limit is not a 429.
+        if isinstance(link, openai.APIStatusError) and link.status_code == 429:
+            return _run(
+                gateway,
+                "provider_rate_limited",
+                error_code="http_429",
+                detail=detail,
+                trace=trace,
+                rate_limit=rate_limit_metadata(link.response.headers),
             )
     if any(isinstance(link, StructuredOutputException) for link in _cause_chain(exc)):
         return _run(

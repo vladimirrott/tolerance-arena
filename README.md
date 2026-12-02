@@ -103,14 +103,14 @@ Each kernel query runs in a separate worker process under a 10 s deadline. A cra
 
 An optional agent layer lets a language model propose poses to measure through three typed tools: describe the problem, evaluate up to eight scenarios, read stored evidence. The model never produces a number. Each number comes from the same verifier, and the campaign outcome comes from stored verdicts, not from the model's text. A budget caps tool calls, kernel queries, tokens and time. An analysis may cite only results whose kernel query completed.
 
-The layer uses the Strands SDK against Groq and installs on request:
+The layer uses the core Strands Agents SDK against Groq with one model, `qwen/qwen3.8-27b`, which Groq lists as a preview and may retire. It installs on request:
 
 ```sh
 uv sync --locked --group agents
 bash scripts/check-agents.sh
 ```
 
-Status: built and tested against a scripted model and a faked HTTP wire. No live run has been recorded yet, so this README makes no claim about how often a model finds a failure, and none that it beats numerical search. `scripts/analyst_live_run.py` writes a labelled record of one live run next to a fixed grid-sweep baseline once a `GROQ_API_KEY` and model id are set.
+Status: built and tested against a scripted model and a faked HTTP wire. No live run has been recorded yet, so this README makes no claim about how often a model finds a failure, and none that it beats numerical search. `scripts/analyst_live_run.py` writes a labelled record of one live run next to a fixed grid-sweep baseline once a `GROQ_API_KEY` is set (`TOLERANCE_ARENA_REASONING_EFFORT` is optional).
 
 ## How it is checked
 
@@ -121,7 +121,7 @@ bash scripts/check-agents.sh     # the analyst layer; needs the agents group
 .venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>
 ```
 
-The three gates run 622, 160 and 169 tests, 951 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). The mutation harness removes one guard at a time and requires a test to fail for each. `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
+The three gates run 624, 160 and 309 tests, 1093 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). The mutation harness removes one guard at a time and requires a test to fail for each. `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
 
 ## Layout
 

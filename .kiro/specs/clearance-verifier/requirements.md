@@ -6,7 +6,7 @@ The clearance verifier is checkpoint B0 of ToleranceArena. It measures the surfa
 
 Fixture, from `docs/community-spec.md` section 2.3: pin radius 2 mm, height 8 mm over z = 0 to 8 mm, orbit radius 40 mm about +Z, angle q from 0 to 90 degrees. Obstacle radius 2 mm over the same z interval, centre at polar radius 46 mm + δ and 45 degrees, with radial offset δ from -1.2 mm to +1.2 mm. Known values: gap 2.0 mm at q = 45, δ = 0, and 0.8 mm at q = 45, δ = -1.2.
 
-Non-goals: generic assembly import, STEP or GLB export, general collision or containment, joint graphs, optimization, evidence bundles, replay files, API, frontend, database, runtime AI, repair, Docker.
+Non-goals of the B0 checkpoint: generic assembly import, STEP or GLB export, general collision or containment, joint graphs, optimization, evidence bundles, replay files, API, frontend, database, repair, Docker. The supervised worker, `arena doctor` and the failure analyst were built after B0; the last section of this file says where they stand.
 
 ## Requirements
 
@@ -18,7 +18,7 @@ Non-goals: generic assembly import, STEP or GLB export, general collision or con
 
 1. WHEN a scenario with angle q and offset δ is evaluated THE SYSTEM SHALL build the pin as a solid cylinder of radius 2 mm and height 8 mm over z = 0 to 8 mm, centred 40 mm from the origin and rotated by q about the +Z axis through the origin.
 2. WHEN the same scenario is evaluated THE SYSTEM SHALL build the obstacle as a solid cylinder of radius 2 mm over the same z interval, centred at polar radius 46 mm + δ and 45 degrees.
-3. WHEN a solid is built THE SYSTEM SHALL confirm that it is valid and that its volume, axial interval and centre match the fixture definition before any distance is measured.
+3. WHEN a solid is built THE SYSTEM SHALL confirm that it is valid and that its volume, axial interval, width and centre match the fixture definition before any distance is measured.
 
 ### Requirement CV-02: Native distance measurement
 
@@ -27,7 +27,7 @@ Non-goals: generic assembly import, STEP or GLB export, general collision or con
 #### Acceptance Criteria
 
 1. WHEN both solids exist THE SYSTEM SHALL run an OCCT B-rep minimum-distance query between them and record the distance and the witness points of the completed query.
-2. IF the query is not done, raises an error, reports no solution, or returns a non-finite or negative distance THEN THE SYSTEM SHALL report the measurement as failed and give a machine-readable reason code.
+2. IF a shape is empty or invalid, or the query is not done, raises an error, reports no solution, or returns a non-finite or negative distance THEN THE SYSTEM SHALL report the measurement as failed and give a machine-readable reason code.
 
 ### Requirement CV-03: Independent analytic oracle
 
@@ -45,7 +45,7 @@ Non-goals: generic assembly import, STEP or GLB export, general collision or con
 
 #### Acceptance Criteria
 
-1. WHEN the native distance d is below 1.5 mm minus the ambiguity band of 1e-5 mm THE SYSTEM SHALL return `violated` with reason code `clearance_below_minimum`.
+1. WHEN the native distance d is below 1.5 mm minus the ambiguity band of 1e-5 mm THE SYSTEM SHALL return `violated` with reason code `clearance_below_minimum`, and with reason code `relation_unclassified` as well when the relation is `unknown`.
 2. WHEN d is above 1.5 mm plus the band, the kernel and the oracle agree, and the relation is `separated` THE SYSTEM SHALL return `satisfied`.
 3. WHEN d lies in the closed interval from 1.5 mm minus the band to 1.5 mm plus the band THE SYSTEM SHALL return `indeterminate` with reason code `within_ambiguity_band`.
 4. WHEN d exceeds the comparison tolerance of 1e-5 mm and the kernel reports no inclusion of one solid in the other THE SYSTEM SHALL report relation `separated`, and otherwise relation `unknown`.
@@ -53,7 +53,7 @@ Non-goals: generic assembly import, STEP or GLB export, general collision or con
 
 ### Requirement CV-05: Input validation
 
-**User Story:** As a user, I want bad input refused loudly, so that a typo never produces a passing result.
+**User Story:** As a user, I want bad input refused with an error, so that a typo never produces a passing result.
 
 #### Acceptance Criteria
 
@@ -67,8 +67,9 @@ Non-goals: generic assembly import, STEP or GLB export, general collision or con
 
 #### Acceptance Criteria
 
-1. WHEN the native query fails THE SYSTEM SHALL return an indeterminate verdict with reason code `kernel_query_failed` and no measured distance.
+1. WHEN the native query fails, including a failure that the worker supervisor detects, THE SYSTEM SHALL return an indeterminate verdict with reason code `kernel_query_failed`, no measured distance and the specific failure code in `native_error`.
 2. WHEN a verdict is not `satisfied` THE SYSTEM SHALL NOT report the run as passing at any level, including the CLI exit status.
+3. WHEN a measurement cannot be judged THE SYSTEM SHALL return an indeterminate verdict with the reason code for its kind: `kernel_query_failed` for a kernel or worker failure, `fixture_check_failed` for a built solid that does not match the fixture, and `implausible_distance` for a distance that is not a finite number.
 
 ### Requirement CV-07: Rigid-transform invariance
 
@@ -97,8 +98,8 @@ Non-goals: generic assembly import, STEP or GLB export, general collision or con
 
 #### Acceptance Criteria
 
-1. WHEN `verify` runs THE SYSTEM SHALL print angle, offset, native gap, reference gap, threshold, tolerance, verdict, reason codes, checked pair and scope, as text or as JSON.
-2. WHEN a run ends with `satisfied` or `no_failure_found` THE SYSTEM SHALL exit with status 0, WHEN it ends with `violated` or `failure_found` status 1, and WHEN it ends with invalid input, a failed query, `indeterminate` or `inconclusive` status 2.
+1. WHEN `verify` runs THE SYSTEM SHALL print angle, offset, native gap, reference gap, absolute difference, threshold, tolerance, ambiguity band, relation, verdict, reason codes, native error and detail, checked pair and scope, as text or as JSON. The JSON also carries the fixture, the requirement text, the witness points, the settings, the environment versions and the scope statement.
+2. WHEN a run ends with `satisfied` or `no_failure_found` THE SYSTEM SHALL exit with status 0, WHEN it ends with `violated` or `failure_found` status 1, and WHEN it ends with invalid input, a failed query, `indeterminate`, `inconclusive` or an unexpected error status 2.
 3. WHEN the same command runs in a fresh process THE SYSTEM SHALL print the same verdict and distances within 1e-5 mm.
 4. WHEN any output reports a result THE SYSTEM SHALL name the single checked pair and state that nothing else was checked.
 
@@ -111,3 +112,13 @@ Non-goals: generic assembly import, STEP or GLB export, general collision or con
 1. WHEN a checkpoint is saved THE SYSTEM SHALL record the commit, the commands, the observed results, the dependency versions, the known limits and the next Kiro-owned task in `docs/progress.md`.
 2. WHEN a task is marked complete THE SYSTEM SHALL carry an `Evidence:` line with the command and the observed result.
 3. WHEN a Kiro-native activity has not run THE SYSTEM SHALL list it as pending in `docs/KIRO_USAGE.md`.
+
+## Implemented, not yet in the Kiro spec workflow
+
+Three parts were built after checkpoint B0 and have no requirement in this file yet:
+
+- the supervised CAD worker (`worker.py`): `verify` and `sweep` send each kernel query to a spawned worker process unless `--in-process` is given, and a crash, a hang or a malformed reply ends as an indeterminate result;
+- `arena doctor` (`doctor.py`): it checks each advertised capability by doing it once and prints an environment report, as text or JSON;
+- the failure analyst (`agents/`): an optional agent layer on the core Strands SDK against Groq, which calls typed tools over the verifier and has no live run yet.
+
+Issue #27 assigns the requirements, the design properties and the tasks for these parts to the Kiro IDE spec workflow. The IDE writes requirements CV-11 to CV-13 there, so this file does not. `docs/progress.md` records the behaviour and the measurements in the meantime.

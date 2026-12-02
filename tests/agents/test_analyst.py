@@ -19,7 +19,7 @@ from agent_helpers import OracleMeasure
 from scripted import ScriptedModel, refused, say, tool_call
 from strands.models.model import Model
 from strands.types.exceptions import StructuredOutputException
-from wire import Wire, text_chunks, tool_call_chunks
+from wire import Wire, text_response, tool_call_response
 
 from tolerance_arena.agents.analyst import (
     _BLOCKED,
@@ -30,6 +30,7 @@ from tolerance_arena.agents.analyst import (
     _trace,
     _trace_block,
     analyse_with_groq,
+    rate_limit_metadata,
     run_failure_analysis,
 )
 from tolerance_arena.agents.budget import Budget, BudgetLimits
@@ -279,7 +280,7 @@ def test_a_filtered_answer_is_blocked_output():
 
 # --- against the fake wire ---------------------------------------------------------------------
 
-ENV = {"GROQ_API_KEY": "gsk-wire-SECRET", "TOLERANCE_ARENA_MODEL_ID": "test-model"}
+ENV = {"GROQ_API_KEY": "gsk-wire-SECRET", "TOLERANCE_ARENA_MODEL_ID": "qwen/qwen3.8-27b"}
 
 
 def analyse_on_wire(wire, env=ENV):
@@ -300,8 +301,8 @@ def test_missing_credentials_turn_the_ai_action_off_before_any_request():
 def test_a_full_run_over_the_wire_counts_real_sends_and_keeps_the_key_out():
     wire = Wire(
         [
-            tool_call_chunks("evaluate_scenarios", ADVERSE),
-            tool_call_chunks("FailureAnalysis", GOOD),
+            tool_call_response("evaluate_scenarios", ADVERSE),
+            tool_call_response("FailureAnalysis", GOOD),
         ]
     )
     run, _ = analyse_on_wire(wire)
@@ -311,14 +312,14 @@ def test_a_full_run_over_the_wire_counts_real_sends_and_keeps_the_key_out():
 
 
 def test_a_model_that_keeps_calling_tools_hits_the_sdk_turn_cap_after_four_requests():
-    wire = Wire([tool_call_chunks("describe_problem", {}, f"call_{i}") for i in range(6)])
+    wire = Wire([tool_call_response("describe_problem", {}, f"call_{i}") for i in range(6)])
     run, _ = analyse_on_wire(wire)
     assert len(wire.requests) == 4
     assert run.status == "budget_exhausted" and run.error_code == "limit_turns"
 
 
 def test_the_admission_cap_denies_a_request_the_sdk_would_still_send():
-    wire = Wire([tool_call_chunks("describe_problem", {}, f"call_{i}") for i in range(6)])
+    wire = Wire([tool_call_response("describe_problem", {}, f"call_{i}") for i in range(6)])
     gateway, budget = setup(BudgetLimits(model_requests=2))
     run = asyncio.run(
         analyse_with_groq(env=ENV, gateway=gateway, budget=budget, transport=wire.transport())
@@ -329,10 +330,159 @@ def test_the_admission_cap_denies_a_request_the_sdk_would_still_send():
 
 
 def test_an_http_failure_is_a_provider_error_after_one_request():
-    wire = Wire([httpx2.Response(500, json={"error": {"message": "boom"}}), text_chunks("late")])
+    wire = Wire([httpx2.Response(500, json={"error": {"message": "boom"}}), text_response("late")])
     run, _ = analyse_on_wire(wire)
     assert len(wire.requests) == 1
     assert run.status == "provider_error" and run.error_code == "InternalServerError"
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404, 422, 500, 502, 503])
+def test_every_other_http_failure_keeps_its_provider_error_status(status):
+    wire = Wire([httpx2.Response(status, json={"error": {"message": "x"}}), text_response("late")])
+    run, _ = analyse_on_wire(wire)
+    assert run.status == "provider_error" and run.rate_limit == {}
+    assert len(wire.requests) == 1
+
+
+def test_an_unlisted_model_turns_the_ai_action_off_before_any_request():
+    wire = Wire([])
+    env = {"GROQ_API_KEY": "gsk-wire-SECRET", "TOLERANCE_ARENA_MODEL_ID": "gpt-4o-UNLISTED"}
+    run, _ = analyse_on_wire(wire, env=env)
+    assert run.status == "missing_credentials" and run.error_code == "invalid_credentials"
+    assert "TOLERANCE_ARENA_MODEL_ID" in run.detail and "gpt-4o-UNLISTED" not in repr(run)
+    assert wire.requests == []
+
+
+# --- HTTP 429 is its own typed status (spec 8.8) -------------------------------------------------
+
+LIMIT_HEADERS = {
+    "retry-after": "7",
+    "x-ratelimit-reset-requests": "2m59.56s",
+    "x-ratelimit-reset-tokens": "7.66s",
+}
+
+
+def limited(**headers):
+    body = {
+        "error": {"message": "Rate limit reached", "type": "tokens", "code": "rate_limit_exceeded"}
+    }
+    return httpx2.Response(429, headers=headers, json=body)
+
+
+def test_a_429_is_provider_rate_limited_with_the_retry_and_reset_metadata_only():
+    headers = {**LIMIT_HEADERS, "x-ratelimit-remaining-tokens": "0", "x-request-id": "req_01"}
+    wire = Wire([limited(**headers), text_response("late")])
+    run, _ = analyse_on_wire(wire)
+    assert run.status == "provider_rate_limited" and run.error_code == "http_429"
+    assert run.rate_limit == LIMIT_HEADERS  # remaining counts and ids are not retained
+    assert run.analysis is None and run.admitted_tools
+
+
+def test_a_429_is_sent_once_counted_once_and_never_retried_or_moved_to_the_small_model():
+    wire = Wire([limited(**LIMIT_HEADERS), text_response("late")])
+    run, _ = analyse_on_wire(wire)
+    assert len(wire.requests) == 1 and run.budget["model_requests"]["used"] == 1
+    assert {body["model"] for body in wire.bodies()} == {"qwen/qwen3.8-27b"}
+
+
+def test_a_429_without_headers_is_still_provider_rate_limited():
+    run, _ = analyse_on_wire(Wire([limited()]))
+    assert run.status == "provider_rate_limited" and run.rate_limit == {}
+
+
+def test_a_429_after_a_measurement_keeps_the_counterexample_and_the_evidence():
+    wire = Wire([tool_call_response("evaluate_scenarios", ADVERSE), limited(**LIMIT_HEADERS)])
+    run, gateway = analyse_on_wire(wire)
+    assert run.status == "provider_rate_limited"
+    assert run.outcome == "failure_found" and run.evidence_ids == (ADVERSE_ID,)
+    assert [m["result_id"] for m in gateway.measured()] == [ADVERSE_ID]
+    assert len(wire.requests) == 2 and run.budget["model_requests"]["used"] == 2
+    assert run.rate_limit == LIMIT_HEADERS
+
+
+def test_a_message_that_only_looks_like_throttling_is_not_a_429():
+    body = {"error": {"message": "rate limit rate_limit_exceeded too many requests"}}
+    wire = Wire([httpx2.Response(500, json=body), text_response("late")])
+    run, _ = analyse_on_wire(wire)
+    assert run.status == "provider_error" and run.rate_limit == {}
+
+
+@pytest.mark.parametrize(
+    "value", ["7", "2m59.56s", "7.66s", "250ms", "1h2m3s", "Wed, 21 Oct 2026 07:28:00 GMT"]
+)
+def test_a_timing_value_is_kept(value):
+    assert rate_limit_metadata({"retry-after": value}) == {"retry-after": value}
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "gsk-wire-SECRET",
+        "Bearer abc",
+        "7; rm -rf",
+        "x" * 300,
+        "9" * 300,
+        "",
+        " ",
+        "7\x01",
+        "<b>7</b>",
+        "-7",
+        "7 8",
+    ],
+)
+def test_a_value_that_is_not_a_timing_is_dropped_not_cut_down(value):
+    assert rate_limit_metadata({"retry-after": value}) == {}
+
+
+def test_only_retry_after_and_reset_headers_are_kept_and_names_are_lowercase():
+    headers = {
+        "Retry-After": "3",
+        "X-RateLimit-Reset-Requests": "1s",
+        "x-ratelimit-reset-": "1s",
+        "x-ratelimit-reset-tokens-extra-long-name": "1s",
+        "x-ratelimit-limit-requests": "30",
+        "authorization": "7",
+        "set-cookie": "7",
+    }
+    assert rate_limit_metadata(headers) == {"retry-after": "3", "x-ratelimit-reset-requests": "1s"}
+
+
+def test_the_metadata_is_bounded_in_count():
+    headers = {f"x-ratelimit-reset-{name}": "1s" for name in "abcdefghijkl"}
+    assert len(rate_limit_metadata(headers)) <= 4
+
+
+def test_a_run_that_was_not_rate_limited_cannot_carry_rate_limit_metadata():
+    gateway, _ = setup()
+    with pytest.raises(ValueError, match="rate"):
+        AnalysisRun(
+            status="provider_error",
+            analysis=None,
+            outcome="inconclusive",
+            evidence_ids=(),
+            stop_reason=None,
+            usage=None,
+            budget=gateway.budget.snapshot(),
+            counters=gateway.budget.counters(),
+            error_code="X",
+            rate_limit={"retry-after": "1"},
+        )
+
+
+def test_a_rate_limited_run_needs_an_error_code_like_every_other_failure():
+    gateway, _ = setup()
+    with pytest.raises(ValueError, match="error code"):
+        AnalysisRun(
+            status="provider_rate_limited",
+            analysis=None,
+            outcome="inconclusive",
+            evidence_ids=(),
+            stop_reason=None,
+            usage=None,
+            budget=gateway.budget.snapshot(),
+            counters=gateway.budget.counters(),
+            error_code=None,
+        )
 
 
 # --- the deadline separates the budget from a model's own timeout ------------------------------
@@ -599,7 +749,8 @@ def test_a_request_that_failed_without_usage_leaves_usage_unknown():
 
 def test_an_answer_that_reported_no_usage_is_not_completed():
     empty = {**GOOD, "evidence_ids": [], "suggested_next_action": "stop"}
-    wire = Wire([tool_call_chunks("FailureAnalysis", empty)[:-1]])  # the usage chunk is dropped
+    answer = tool_call_response("FailureAnalysis", empty)
+    wire = Wire([{key: value for key, value in answer.items() if key != "usage"}])
     run, _ = analyse_on_wire(wire)
     assert run.usage is None
     assert run.status == "provider_error" and run.error_code == "usage_not_reported"
@@ -608,7 +759,10 @@ def test_an_answer_that_reported_no_usage_is_not_completed():
 
 def test_reported_usage_is_kept_as_reported():
     wire = Wire(
-        [tool_call_chunks("evaluate_scenarios", ADVERSE), tool_call_chunks("FailureAnalysis", GOOD)]
+        [
+            tool_call_response("evaluate_scenarios", ADVERSE),
+            tool_call_response("FailureAnalysis", GOOD),
+        ]
     )
     run, _ = analyse_on_wire(wire)
     assert run.status == "completed" and run.usage["totalTokens"] == 30
@@ -648,12 +802,20 @@ def test_the_expired_phase_denies_the_request_as_a_spent_budget_through_admissio
     clock = FakeClock()
     budget = Budget(clock=clock)
     clock.now += 500.0
-    import json as _json
-
+    approved = {
+        "model": "qwen/qwen3.8-27b",
+        "messages": [],
+        "stream": False,
+        "temperature": 0.2,
+        "max_completion_tokens": 2000,
+        "reasoning_effort": "low",
+        "parallel_tool_calls": False,
+        "reasoning_format": "hidden",
+    }
     request = httpx2.Request(
         "POST",
         "https://api.groq.com/openai/v1/chat/completions",
-        content=_json.dumps({"model": "m", "messages": []}).encode(),
+        content=json.dumps(approved).encode(),
     )
     with pytest.raises(Exception) as caught:
         asyncio.run(admission_hook(budget)(request))

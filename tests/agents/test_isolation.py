@@ -23,7 +23,7 @@ import importlib, json, sys
 sys.path.insert(0, sys.argv[1])
 for name in sys.argv[2:]:
     importlib.import_module(name)
-runtime = ("strands", "strands_harness", "openai", "httpx2", "boto3")
+runtime = ("strands", "openai", "httpx2", "boto3")
 print(json.dumps(sorted(m for m in runtime if m in sys.modules)))
 """
 

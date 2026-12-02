@@ -20,7 +20,7 @@ from agent_helpers import OracleMeasure
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests" / "agents"))  # the fake wire lives beside the agent tests
-from wire import Wire, tool_call_chunks  # noqa: E402
+from wire import Wire, tool_call_response  # noqa: E402
 
 from tolerance_arena.agents.gateway import result_id  # noqa: E402
 from tolerance_arena.verify import Scenario  # noqa: E402
@@ -28,7 +28,7 @@ from tolerance_arena.verify import Scenario  # noqa: E402
 pytestmark = pytest.mark.agents
 
 KEY = "gsk-live-SECRET-value"
-ENV = {"GROQ_API_KEY": KEY, "TOLERANCE_ARENA_MODEL_ID": "test-model"}
+ENV = {"GROQ_API_KEY": KEY, "TOLERANCE_ARENA_MODEL_ID": "qwen/qwen3.8-27b"}
 ADVERSE = {"scenarios": [{"angle_deg": 45, "offset_mm": -1.2}]}
 ADVERSE_ID = result_id(Scenario(angle_deg=45, offset_mm=-1.2))
 ANALYSIS = {
@@ -84,8 +84,8 @@ def fresh_fake(monkeypatch):
 def completed_wire():
     return Wire(
         [
-            tool_call_chunks("evaluate_scenarios", ADVERSE),
-            tool_call_chunks("FailureAnalysis", ANALYSIS),
+            tool_call_response("evaluate_scenarios", ADVERSE),
+            tool_call_response("FailureAnalysis", ANALYSIS),
         ]
     )
 
@@ -110,7 +110,7 @@ def test_a_completed_run_with_an_evaluation_exits_0_and_records_it(tmp_path, cap
 
 
 def test_a_completed_run_that_requested_no_evaluation_exits_1(tmp_path, capsys):
-    wire = Wire([tool_call_chunks("FailureAnalysis", NOTHING_CITED)])
+    wire = Wire([tool_call_response("FailureAnalysis", NOTHING_CITED)])
     code, out = run_script(tmp_path, wire)
     record = json.loads(out.read_text())
     assert record["status"] == "completed" and record["counters"]["requested_evaluations"] == 0
@@ -128,11 +128,13 @@ def test_any_other_typed_status_exits_1_and_still_writes_the_recording(tmp_path)
     "env",
     [
         {},
-        {"GROQ_API_KEY": KEY},
-        {"GROQ_API_KEY": "  ", "TOLERANCE_ARENA_MODEL_ID": "m"},
-        {"GROQ_API_KEY": "a\nb", "TOLERANCE_ARENA_MODEL_ID": "m"},
+        {"TOLERANCE_ARENA_MODEL_ID": "qwen/qwen3.8-27b"},
+        {"GROQ_API_KEY": "  ", "TOLERANCE_ARENA_MODEL_ID": "qwen/qwen3.8-27b"},
+        {"GROQ_API_KEY": "a\nb", "TOLERANCE_ARENA_MODEL_ID": "qwen/qwen3.8-27b"},
+        {"GROQ_API_KEY": KEY, "TOLERANCE_ARENA_MODEL_ID": "gpt-4o"},
+        {"GROQ_API_KEY": KEY, "TOLERANCE_ARENA_REASONING_EFFORT": "extreme"},
     ],
-    ids=["nothing", "no-model", "blank-key", "newline-in-key"],
+    ids=["nothing", "no-key", "blank-key", "newline-in-key", "unlisted-model", "unlisted-effort"],
 )
 def test_missing_or_unusable_credentials_exit_2_before_anything_starts(tmp_path, env):
     wire = completed_wire()
@@ -175,8 +177,8 @@ def test_the_key_never_reaches_the_file_or_the_screen(tmp_path, capsys):
     leaky = {**ANALYSIS, "summary": f"The key {KEY} is irrelevant; the gap is 0.8 mm."}
     wire = Wire(
         [
-            tool_call_chunks("evaluate_scenarios", ADVERSE),
-            tool_call_chunks("FailureAnalysis", leaky),
+            tool_call_response("evaluate_scenarios", ADVERSE),
+            tool_call_response("FailureAnalysis", leaky),
         ]
     )
     code, out = run_script(tmp_path, wire)

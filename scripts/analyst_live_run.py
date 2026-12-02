@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Record one live failure-analyst run on Groq against the real CAD worker (issue 4, Proof).
 
-    GROQ_API_KEY=... TOLERANCE_ARENA_MODEL_ID=... \
-        .venv/bin/python scripts/analyst_live_run.py --out runs/analyst-live.json
+    GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --out runs/analyst-live.json
+
+The only model is qwen/qwen3.8-27b, a Groq preview model, and it is the default.
+TOLERANCE_ARENA_REASONING_EFFORT may be none, default, low, medium or high (default low, an
+untested starting choice). Any other value of either variable stops the script before it spends
+anything.
 
 Needs the agents dependency group (`uv sync --group agents`). The key is read from the process
 environment only, never printed, never written. The script removes it from its own environment

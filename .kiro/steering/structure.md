@@ -28,7 +28,7 @@ Migrate to the planned module tree in `docs/community-spec.md` section 12.2 only
 
 ## Agent package (`src/tolerance_arena/agents/`, optional runtime)
 
-Only the modules marked "runtime" import Strands, the OpenAI client or httpx2. A normal verifier command, a replay or a non-AI search imports none of them and needs no provider key. `tests/test_agent_isolation.py` scans the source to enforce that.
+Only the modules marked "runtime" import the Strands SDK, the OpenAI client or httpx2. A normal verifier command, a replay or a non-AI search imports none of them and needs no provider key. `tests/test_agent_isolation.py` scans the source to enforce that.
 
 | Module | Job |
 |---|---|
@@ -36,9 +36,9 @@ Only the modules marked "runtime" import Strands, the OpenAI client or httpx2. A
 | `gateway.py` | The only path from a model to the verifier. Takes raw JSON, validates it, charges the budget first, derives the outcome from stored verdicts. |
 | `schemas.py` | `FailureAnalysis` and the check on its cited ids and claims. |
 | `tools.py` (runtime) | The three domain tools as Strands tools. |
-| `factory.py` (runtime) | The restricted harness: no built-in tools, no session, skills or memory, domain prompt only. |
-| `provider.py` (runtime) | Groq through `OpenAIModel`, zero retries, and the request-admission hook. |
-| `analyst.py` (runtime) | One analyst run with a typed status. |
+| `factory.py` (runtime) | The agent built directly from `strands.Agent`: the domain tools only, no session, plugins, context manager or tool-directory loading, domain prompt only. |
+| `provider.py` (runtime) | Groq through `OpenAIModel` and the OpenAI client over `httpx2`, one allowed model, zero retries, and the request-admission hook. |
+| `analyst.py` (runtime) | One analyst run with a typed status, including `provider_rate_limited` for HTTP 429. |
 | `record.py` (runtime) | The live-run record and the grid baseline it is compared with. |
 | `prompts/` | Reviewed domain prompts. No planted answer in any prompt. |
 

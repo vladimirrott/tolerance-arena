@@ -6,14 +6,14 @@
 # Exit 0 only when the runtime imports, pytest exits 0, at least MIN_TESTS agents tests ran, and every
 # collected test belongs to exactly one gate (fast, geometry or agents).
 # Lower MIN_TESTS only with a recorded reason: it is the guard against a silent drop in coverage.
-MIN_TESTS=169
+MIN_TESTS=309
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 export PYTHONDONTWRITEBYTECODE=1
 
 PY=.venv/bin/python
 [ -x "$PY" ] || { echo "!! $PY missing: run 'uv sync --group agents' first" >&2; exit 2; }
-probe="$("$PY" -c 'import strands, strands_harness, openai, httpx2' 2>&1)"; rc=$?
+probe="$("$PY" -c 'import strands, openai, httpx2' 2>&1)"; rc=$?
 if [ "$rc" -ne 0 ]; then
     printf '%s\n' "$probe" >&2
     echo "!! the agent runtime is not installed: run 'uv sync --group agents'" >&2

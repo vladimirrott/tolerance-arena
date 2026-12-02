@@ -15,7 +15,7 @@ import math
 import httpx2
 import pytest
 from agent_helpers import OracleMeasure
-from wire import Wire, text_chunks, tool_call_chunks
+from wire import Wire, text_response, tool_call_response
 
 from tolerance_arena import verify as v
 from tolerance_arena.agents.gateway import result_id
@@ -32,7 +32,7 @@ from tolerance_arena.verify import Scenario
 pytestmark = pytest.mark.agents
 
 KEY = "gsk-record-SECRET-value"
-ENV = {"GROQ_API_KEY": KEY, "TOLERANCE_ARENA_MODEL_ID": "test-model"}
+ENV = {"GROQ_API_KEY": KEY}  # the model and the effort come from their defaults
 ADVERSE = {"scenarios": [{"angle_deg": 45, "offset_mm": -1.2}]}
 ADVERSE_ID = result_id(Scenario(angle_deg=45, offset_mm=-1.2))
 ANALYSIS = {
@@ -51,8 +51,8 @@ def record_for(wire, measure=None, env=ENV):
 def completed_wire():
     return Wire(
         [
-            tool_call_chunks("evaluate_scenarios", ADVERSE),
-            tool_call_chunks("FailureAnalysis", ANALYSIS),
+            tool_call_response("evaluate_scenarios", ADVERSE),
+            tool_call_response("FailureAnalysis", ANALYSIS),
         ]
     )
 
@@ -75,14 +75,14 @@ def test_the_baseline_covers_the_fixture_domain_it_claims_to_sample():
 
 def test_a_completed_record_carries_provider_model_versions_tools_ids_usage_and_stop_reason():
     record = record_for(completed_wire())
-    assert record["provider"] == "groq" and record["model_id"] == "test-model"
+    assert record["provider"] == "groq" and record["model_id"] == "qwen/qwen3.8-27b"
     assert record["base_url"] == "https://api.groq.com/openai/v1"
     assert record["status"] == "completed" and record["stop_reason"] == "tool_use"
     assert record["admitted_tools"] == ["describe_problem", "evaluate_scenarios", "read_evidence"]
     assert record["analysis"]["evidence_ids"] == [ADVERSE_ID]
     assert [m["result_id"] for m in record["measured"]] == [ADVERSE_ID]
     assert record["usage"]["totalTokens"] > 0 and record["budget"]["model_requests"]["used"] == 2
-    for name in ("strands-agents", "strands-harness", "openai", "tolerance-arena", "python"):
+    for name in ("strands-agents", "openai", "httpx2", "tolerance-arena", "python"):
         assert record["versions"][name] and record["versions"][name] != "not installed"
     assert record["started_at"].endswith("Z") and record["elapsed_s"] >= 0
 
@@ -101,7 +101,7 @@ def test_the_record_is_labelled_as_a_recording_and_scopes_its_comparison():
 
 
 def test_the_comparison_never_credits_the_agent_with_a_violation_it_did_not_measure():
-    wire = Wire([tool_call_chunks("FailureAnalysis", {**ANALYSIS, "evidence_ids": []})])
+    wire = Wire([tool_call_response("FailureAnalysis", {**ANALYSIS, "evidence_ids": []})])
     record = record_for(wire)
     assert record["comparison"]["agent_found_violation"] is False
     assert record["comparison"]["agent_smallest_gap_mm"] is None
@@ -112,8 +112,8 @@ def test_the_record_is_plain_json_with_no_credential_anywhere():
     leaky = {**ANALYSIS, "summary": f"The key {KEY} is irrelevant; the gap is 0.8 mm."}
     wire = Wire(
         [
-            tool_call_chunks("evaluate_scenarios", ADVERSE),
-            tool_call_chunks("FailureAnalysis", leaky),
+            tool_call_response("evaluate_scenarios", ADVERSE),
+            tool_call_response("FailureAnalysis", leaky),
         ]
     )
     record = record_for(wire)
@@ -139,6 +139,23 @@ def test_scrub_ignores_an_empty_secret_instead_of_blanking_the_text():
     assert scrub("keep this", [""]) == "keep this"
 
 
+def test_a_rate_limited_run_is_recorded_with_its_reset_metadata_and_its_evidence():
+    headers = {"retry-after": "7", "x-ratelimit-reset-tokens": "7.66s", "x-request-id": "req_9"}
+    limited = httpx2.Response(429, headers=headers, json={"error": {"message": "slow"}})
+    record = record_for(Wire([tool_call_response("evaluate_scenarios", ADVERSE), limited]))
+    assert record["status"] == "provider_rate_limited" and record["error_code"] == "http_429"
+    assert record["rate_limit"] == {"retry-after": "7", "x-ratelimit-reset-tokens": "7.66s"}
+    assert record["outcome"] == "failure_found" and record["usage_known"] is False
+    assert record["budget"]["model_requests"]["used"] == 2
+    assert [m["result_id"] for m in record["measured"]] == [ADVERSE_ID]
+    assert record["model_id"] == "qwen/qwen3.8-27b"
+    assert KEY not in json.dumps(record, allow_nan=False)
+
+
+def test_a_run_that_was_not_limited_records_an_empty_rate_limit():
+    assert record_for(completed_wire())["rate_limit"] == {}
+
+
 def test_a_missing_credential_still_yields_a_record_that_says_so():
     record = record_for(Wire([]), env={})
     assert record["status"] == "missing_credentials" and record["outcome"] == "inconclusive"
@@ -156,10 +173,10 @@ def test_usage_is_unknown_not_zero_when_the_provider_never_reported_it():
 def test_a_failed_run_keeps_the_evidence_measured_before_the_failure():
     wire = Wire(
         [
-            tool_call_chunks("evaluate_scenarios", ADVERSE),
-            text_chunks("no structure"),
-            text_chunks("again"),
-            text_chunks("x"),
+            tool_call_response("evaluate_scenarios", ADVERSE),
+            text_response("no structure"),
+            text_response("again"),
+            text_response("x"),
         ]
     )
     record = record_for(wire)
@@ -194,8 +211,8 @@ def test_a_nan_in_a_model_tool_input_still_yields_a_json_record():
     nan_input = {"scenarios": [{"angle_deg": math.nan, "offset_mm": 0}]}
     wire = Wire(
         [
-            tool_call_chunks("evaluate_scenarios", nan_input),
-            tool_call_chunks("FailureAnalysis", {**ANALYSIS, "evidence_ids": []}),
+            tool_call_response("evaluate_scenarios", nan_input),
+            tool_call_response("FailureAnalysis", {**ANALYSIS, "evidence_ids": []}),
         ]
     )
     record = record_for(wire)
@@ -209,8 +226,8 @@ def test_a_secret_in_a_dict_key_of_a_tool_input_is_scrubbed_end_to_end():
     keyed = {"scenarios": [{KEY: 1, "angle_deg": 45, "offset_mm": 0}]}
     wire = Wire(
         [
-            tool_call_chunks("evaluate_scenarios", keyed),
-            tool_call_chunks("FailureAnalysis", {**ANALYSIS, "evidence_ids": []}),
+            tool_call_response("evaluate_scenarios", keyed),
+            tool_call_response("FailureAnalysis", {**ANALYSIS, "evidence_ids": []}),
         ]
     )
     text = json.dumps(record_for(wire), allow_nan=False)
@@ -261,8 +278,8 @@ def test_a_failed_query_counts_as_measured_but_not_completed():
 
     wire = Wire(
         [
-            tool_call_chunks("evaluate_scenarios", ADVERSE),
-            tool_call_chunks("FailureAnalysis", {**ANALYSIS, "evidence_ids": []}),
+            tool_call_response("evaluate_scenarios", ADVERSE),
+            tool_call_response("FailureAnalysis", {**ANALYSIS, "evidence_ids": []}),
         ]
     )
     record = record_for(wire, measure=failing)
@@ -278,17 +295,52 @@ def test_a_run_that_measured_nothing_states_a_scope_of_zero():
 
 
 def test_the_record_names_the_sampling_parameters_it_sent():
-    record = record_for(completed_wire())
-    assert record["sampling"] == {"max_completion_tokens": 2000, "temperature": 0.2}
+    wire = completed_wire()
+    record = record_for(wire)
+    assert record["sampling"] == {
+        "model": "qwen/qwen3.8-27b",
+        "max_completion_tokens": 2000,
+        "temperature": 0.2,
+        "parallel_tool_calls": False,
+        "extra_body": {"reasoning_format": "hidden"},
+        "reasoning_effort": "low",
+        "stream": False,
+    }
+    # Every sampled value is what the wire carried, not what a constant says it should have.
+    for body in wire.bodies():
+        for key, value in record["sampling"].items():
+            if key == "extra_body":
+                assert body["reasoning_format"] == value["reasoning_format"]
+            else:
+                assert body[key] == value, key
+
+
+def test_the_record_names_the_model_and_the_chosen_effort():
+    env = {
+        "GROQ_API_KEY": KEY,
+        "TOLERANCE_ARENA_MODEL_ID": "qwen/qwen3.8-27b",
+        "TOLERANCE_ARENA_REASONING_EFFORT": "high",
+    }
+    wire = completed_wire()
+    record = record_for(wire, env=env)
+    assert record["model_id"] == "qwen/qwen3.8-27b"
+    assert record["reasoning_effort"] == "high" and record["sampling"]["reasoning_effort"] == "high"
+    assert {body["reasoning_effort"] for body in wire.bodies()} == {"high"}
+
+
+def test_a_record_without_credentials_has_no_effort_and_no_model():
+    record = record_for(Wire([]), env={})
+    assert record["model_id"] is None and record["reasoning_effort"] is None
+    assert record["sampling"]["reasoning_effort"] is None
 
 
 def test_usage_is_a_known_zero_when_no_request_was_sent_and_unknown_when_none_was_reported():
     none_sent = record_for(Wire([]), env={})
     assert none_sent["usage_known"] is True and none_sent["usage"]["totalTokens"] == 0
-    silent = tool_call_chunks(
+    silent = tool_call_response(
         "FailureAnalysis", {**ANALYSIS, "evidence_ids": [], "suggested_next_action": "stop"}
     )
-    record = record_for(Wire([silent[:-1]]))  # the provider sent no usage chunk
+    record = record_for(Wire([{k: v for k, v in silent.items() if k != "usage"}]))
     assert record["usage"] is None and record["usage_known"] is False
     assert record["budget"]["model_requests"]["used"] == 1
 

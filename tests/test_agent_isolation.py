@@ -11,8 +11,12 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "tolerance_arena"
-RUNTIME = {"strands", "strands_harness", "openai", "httpx2", "anthropic", "boto3"}
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src" / "tolerance_arena"
+RUNTIME = {"strands", "openai", "httpx2", "anthropic", "boto3"}
+# Spec 8.1: the assembled harness is not selected. The name is built in pieces so that this file,
+# which scans the tree, does not contain what it forbids.
+HARNESS_NAMES = ("strands" + "-harness", "strands" + "_harness")
 # The only modules allowed to import the runtime. Everything else must stay free of it.
 RUNTIME_MODULES = {
     "agents/factory.py",
@@ -53,6 +57,37 @@ def test_every_other_module_is_free_of_the_agent_runtime():
         if relative(path) not in RUNTIME_MODULES and imported_roots(path) & RUNTIME
     }
     assert offenders == {}
+
+
+def harness_mentions(root: Path) -> list[str]:
+    """Every file under ``root`` that declares or imports the assembled harness.
+
+    It reads the dependency declaration, the lock, every script and every source module.
+    """
+    candidates = [
+        root / "pyproject.toml",
+        root / "uv.lock",
+        *sorted((root / "scripts").glob("*")),
+        *sorted((root / "src").rglob("*.py")),
+    ]
+    return [
+        path.relative_to(root).as_posix()
+        for path in candidates
+        if path.is_file()
+        and any(name in path.read_text(encoding="utf-8") for name in HARNESS_NAMES)
+    ]
+
+
+def test_the_assembled_harness_is_declared_and_imported_nowhere():
+    assert harness_mentions(ROOT) == []
+
+
+def test_the_harness_scan_sees_a_mention_when_one_exists(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "src").mkdir()
+    (tmp_path / "pyproject.toml").write_text(f'agents = ["{HARNESS_NAMES[0]}==0.6.0"]\n')
+    (tmp_path / "src" / "m.py").write_text(f"import {HARNESS_NAMES[1]}\n")
+    assert harness_mentions(tmp_path) == ["pyproject.toml", "src/m.py"]
 
 
 def test_the_runtime_modules_are_the_only_modules_that_name_the_provider_key():

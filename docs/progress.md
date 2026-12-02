@@ -2,9 +2,9 @@
 
 Active milestone: **B0 complete on 2026-11-28. Next owner: Kiro.** Next task: CV-T09 in `.kiro/specs/clearance-verifier/tasks.md` (Kiro IDE review of the spec and the Correctness run).
 
-Claude Code has also finished the unblocked parts of issue #3 (supervised CAD worker, `arena doctor`) and built the offline parts of issue #4 (a restricted Strands analyst on Groq, tested against a scripted model and a fake wire). Issue #4 stays open: its live run, two-model comparison and recorded trace need the owner's `GROQ_API_KEY`.
+Claude Code also finished issue #3 (supervised CAD worker, `arena doctor`; the issue is closed) and built the offline parts of issue #4 (a restricted Strands analyst on Groq, tested against a scripted model and a fake wire) on 2026-11-28. On 2026-11-30 the analyst moved from the assembled `strands-harness` to the core Strands SDK under community spec v1.4 (issue #28), and the owner chose one model, `qwen/qwen3.8-27b`. Issue #4 stays open until a live run: the live run and its recorded trace need the owner's `GROQ_API_KEY`. No live run exists, so this repository makes no accuracy or speed claim for the analyst. Issue #27 (owner: Kiro IDE) extends the `clearance-verifier` spec to the worker, `arena doctor` and the analyst; the spec files carry a note about it.
 
-Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -- docs/progress.md`). Work went straight to `main`; there are no branches and no CI workflow. The local gates are the contract (see "Commands run").
+Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -- docs/progress.md`). Work went straight to `main`; there are no branches and no CI workflow. The local gates are the contract (see "Commands run"). Results below come from 2026-11-30 on the working tree that includes the v1.4 migration, unless a row or heading gives another date.
 
 ## Build machine
 
@@ -14,36 +14,42 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 | Python, uv | 3.12.11, 0.13.10 |
 | CAD | build123d 0.13.0 on `cadquery-ocp-novtk` 8.0.1.1.0 (`OCP.__version__` 8.0.1.1; OCP exposes no OCCT version call) |
 | Libraries | pydantic 2.14.4 |
-| Test tools | pytest 9.2.0, hypothesis 6.170.23, ruff 0.17.6 |
-| Agent runtime (optional group `agents`) | strands-agents 1.68.0, strands-harness 0.6.0, openai 3.60.0, httpx2 2.16.2. Both Strands pins from the spec resolve and install on Python 3.12.11. |
+| Test tools | pytest 9.2.0, hypothesis 6.170.23, ruff 0.17.6, mypy 2.4.1 |
+| Agent runtime (optional group `agents`) | strands-agents 1.68.0 (core SDK, `strands-agents[openai]`), openai 3.60.0, httpx2 2.16.2. `strands-harness` 0.6.0 belonged to this group until 2026-11-30 and is gone from `pyproject.toml` and `uv.lock`. |
 
 ## Commands run and what they printed
 
 | Command | Result |
 |---|---|
-| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean, 385 passed, 206 deselected |
-| `bash scripts/check-geometry.sh` | exit 0: 112 native tests passed (about 55 s) |
-| `bash scripts/check-agents.sh` | exit 0: 94 passed (about 10 s); needs `uv sync --group agents` and fails, never skips, without it |
-| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir> --only '^(?!AG)'` | 89 mutants, 89 killed in the latest run of each; controls passed before and after every run |
-| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir> --only '^AG'` | 93 mutants, 93 killed in the latest run of each (run with `--python` set to an interpreter that has the agents group); controls passed before and after every run |
-| `.venv/bin/python scripts/kernel_error_survey.py` | 37 angles x 25 offsets = 925 queries; largest kernel/oracle difference 8.882e-15 mm; about 8.8 ms per query including solid construction |
-| `.venv/bin/arena verify --angle-deg 45 --offset-mm 0` | gap 2 mm, `satisfied`, exit 0 |
-| `.venv/bin/arena verify --angle-deg 45 --offset-mm=-1.2` | gap 0.8 mm, `violated`, exit 1 |
-| `.venv/bin/arena verify --angle-deg 45 --offset-mm=-0.5` | `indeterminate` (`within_ambiguity_band`), exit 2 (covered by a test) |
-| `.venv/bin/arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2` | `no_failure_found`, smallest gap about 8.05 mm, grid-only statement, exit 0 (covered by a test) |
-| the same sweep with 45 added | `failure_found`, smallest gap 0.8 mm, exit 1 (covered by a test) |
+| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (68 files), `mypy --strict` clean (18 source files), 624 passed, 175 deselected (17.82 s, one run) |
+| `bash scripts/check-geometry.sh` | exit 0: 160 native tests passed (56.23 s, one run) |
+| `bash scripts/check-agents.sh` | exit 0: 309 passed (8.99 s, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 1093 collected tests belong to one gate |
+| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 273 mutants (114 outside the agent layer, 159 `AG` mutants): no full run recorded yet; the 2026-11-28 run of 235 mutants is described below |
+| `.venv/bin/python scripts/kernel_error_survey.py` | 37 angles x 25 offsets = 925 queries; largest kernel/oracle difference 8.882e-15 mm (at 70 deg, offset 0.3 mm); 8.12 s in all, about 8.8 ms per query including solid construction (one run) |
+| `.venv/bin/arena verify --angle-deg 45 --offset-mm 0` | gap 2 mm, relation `separated`, `satisfied`, exit 0 |
+| `.venv/bin/arena verify --angle-deg 45 --offset-mm=-1.2` | gap 0.8 mm, relation `separated`, `violated` (`clearance_below_minimum`), exit 1 |
+| `.venv/bin/arena verify --angle-deg 45 --offset-mm=-0.5` | gap 1.5 mm, `indeterminate` (`within_ambiguity_band`), exit 2 |
+| `.venv/bin/arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2` | `no_failure_found`, smallest gap 8.04831268601 mm, grid-only statement, exit 0 |
+| `.venv/bin/arena sweep --angles-deg 0,30,45,60,90 --offsets-mm=-1.2` | `failure_found`, 1 violated point, smallest gap 0.8 mm, exit 1 |
 
-Test count: 591 (385 fast, 112 that issue a native kernel query, 94 that need the agent runtime). Each gate prints its own count, and each refuses to pass when it selects zero tests.
+Test count: 1093 = 624 (fast gate, which also runs `mypy --strict` on `src`) + 160 (tests that issue a native kernel query) + 309 (tests that need the agent runtime). Each gate prints its own count and fails below a floor (622, 160 and 309), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (114 mutants) and `--only '^AG'` (159 mutants). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
 
 ### The mutation check found real gaps
 
-The first run killed 31 of 38 mutants. The seven survivors were guards that no test exercised: the `NaN` witness masked a missing non-finite check, the kernel flag was never asserted, the inclusion flag never reached a test, the fixture validity and volume checks had no tampered-solid test, the oracle's non-finite message was unchecked, and an unknown verdict in aggregation was accepted. Eight tests were added (226 total) and the full run was repeated: all 38 killed.
+The harness copies the tree, applies one mutant at a time, reads the edit back and runs the tests under a time and memory cap. A capped run is its own outcome and never counts as a kill. These are the first-run results, taken from the run logs and the B0 record:
 
-## Supervised worker and `arena doctor` (issue 3)
+- **B0, at c2dcb01 (2026-11-28).** The first run killed 31 of 38 mutants. The seven survivors were guards that no test exercised: the `NaN` witness masked a missing non-finite check, the kernel flag was never asserted, the inclusion flag never reached a test, the fixture validity and volume checks had no tampered-solid test, the oracle's non-finite message was unchecked, and an unknown verdict in aggregation was accepted. Eight tests were added (226 total) and the full run was repeated: all 38 killed, controls passed before and after.
+- **First worker batch (2026-11-28).** 39 mutants: 38 killed, 0 survived, 1 capped. The capped mutant (`W06`, the reaper never sends `SIGKILL`) left a child that ignores `SIGTERM` alive until the 300 s cap. The test child now ends itself with `SIGALRM` after 30 s, and the next batch killed `W06`.
+- **First agent batch (2026-11-28).** 77 mutants: 75 killed, 2 survived (`AGT05` and `AGF12`). `AGT05` only echoed the model's own call back, which leaks nothing, so a mutant that sends `str(exc)` to the model replaced it. That is the leak the adapter exists to prevent. `AGF12` (prompt caching switched on) proved equivalent and was removed.
+- **Next batch (2026-11-28).** 33 mutants: 3 survived (`C12`, `AGA01`, `AGA12`). Each got a test, and the rerun killed all three (see the defects below).
+- **Full run (2026-11-28).** 235 mutants: 4 survived (`V10`, `V11`, `W18`, `AGP13`) and 1 was capped (`W10`, the query deadline replaced by an hour). The run log is the source for these counts; the run was not repeated for this file.
+- **Current harness (2026-11-30).** 273 mutants. A full run of it has not finished yet, so no kill count is claimed for it. The count of 273 is the length of `MUTANTS` in `scripts/mutation_check.py`. This section gets the result when a run ends.
 
-`arena verify` and `arena sweep` now send every kernel query to one spawned worker process (`--in-process` skips it). The parent speaks JSON only, over a pipe, with a hard deadline of 10 s. A crash, a hang, a malformed reply or a failed start becomes a `NativeQueryError` with a `worker_*` reason code, so the verdict is `indeterminate` and the exit status is 2, never 0. The parent terminates, then kills, then reaps the child, and starts a fresh process and a fresh pipe for the next query.
+## Supervised worker and `arena doctor` (issue 3, closed)
 
-`arena doctor` output on the build machine (it exits 0 when every capability works and 2 when one is missing or when nothing was checked):
+`arena verify` and `arena sweep` send every kernel query to one spawned worker process (`--in-process` skips it). The parent speaks JSON only, over a pipe, with a hard deadline of 10 s per query and a 30 s start-up limit. A crash, a hang, a malformed reply or a failed start becomes a `NativeQueryError` with a `worker_*` code (`worker_start_failed`, `worker_crashed`, `worker_timeout`, `worker_protocol_error`, `worker_invalid_request`, `worker_exception`, `worker_unreapable`, `worker_closed`). The result is `indeterminate` with reason code `kernel_query_failed`, the `worker_*` code sits in `native_error`, and the exit status is 2, never 0. The parent terminates, then kills, then reaps the child, and starts a fresh process and a fresh pipe for the next query. The supervisor removes the provider credentials from the environment while it starts the child. A fixture error raised in the worker reaches the verifier as a fixed message with no worker text.
+
+`arena doctor` output on the build machine, 2026-11-30. It exits 0 when every capability works and 2 when one is missing or when nothing was checked. `arena doctor --json` prints the same facts plus a `worker` block with `start_method`, `deadline_s`, `terminate_grace_s` and `kill_wait_s`.
 
 ```text
 ToleranceArena doctor
@@ -58,66 +64,70 @@ worker_start_method: spawn
 worker_limits: deadline_s=10.0 terminate_grace_s=2.0 kill_wait_s=2.0
 capability.kernel_distance_query: ok (gap 2 mm at 45 deg and 0 mm, oracle 2 mm, difference 2.44e-15 mm)
 capability.failed_query_reporting: ok (an empty shape and an invalid shape raise NativeQueryError)
-capability.worker_round_trip: ok (gap 0.8 mm from process 954629, oracle 0.8 mm, difference 3.33e-16 mm)
-capability.worker_recovery: ok (fresh process 954685 answered correctly after SIGKILL of 954629)
-measurement.worker_startup_s: 1.54112
-measurement.worker_query_ms: 6.02593
-measurement.worker_peak_rss_mib: 425.531
+capability.worker_round_trip: ok (gap 0.8 mm from process 2779765, oracle 0.8 mm, difference 3.33e-16 mm)
+capability.worker_recovery: ok (fresh process 2780604 answered correctly after SIGKILL of 2779765)
+measurement.worker_startup_s: 1.96719
+measurement.worker_query_ms: 27.0158
+measurement.worker_peak_rss_mib: 385.465
 relation_policy: separated only; touching, overlap and inclusion report unknown; an invalid shape is a failed query
 not_advertised: step_import, glb_export, pairs_other_than_pin_obstacle, intersection_and_containment_classification
 doctor: ok
 ```
 
-Each capability is checked by doing it once on the machine, so a check that raises, returns a wrong value or does not exist reads as `missing`. `worker_recovery` sends `SIGKILL` to the live worker and requires a fresh process to answer correctly.
+Each capability is checked by doing it once on the machine, so a check that raises, returns a wrong value or does not exist reads as `missing`. `worker_recovery` sends `SIGKILL` to the live worker and requires a fresh process to give the right gap.
 
 | Measurement | Value | Conditions |
 |---|---|---|
-| Worker start-up (spawn, import `build123d`, ready message) | 1.54 to 1.62 s | one machine, four runs, load average about 2.8 (not idle) |
-| One scenario through the worker | 5.5 to 6.8 ms | includes solid construction and the pipe round trip |
-| Worker peak memory | 425.4 to 425.7 MiB | largest `ru_maxrss` the worker reported on any reply during the doctor run |
+| Worker start-up (spawn, import `build123d`, ready message) | 1.54 to 1.62 s on 2026-11-28; 1.97 s on 2026-11-30 | 2026-11-28: four runs, load average about 2.8. 2026-11-30: one run, load average about 3.5. The machine was not idle either time. |
+| One scenario through the worker | 5.5 to 6.8 ms on 2026-11-28; 27.0 ms on 2026-11-30 | includes solid construction and the pipe round trip. The 2026-11-30 value is one run, and nobody investigated the difference. |
+| Worker peak memory | 425.4 to 425.7 MiB on 2026-11-28; 385.5 MiB on 2026-11-30 | largest `ru_maxrss` the worker reported on any reply during the doctor run |
 
-Relation fixtures (`tests/test_relations.py`, real kernel). The kernel answers confidently for invalid shapes, so the adapter refuses them before measuring.
+Relation fixtures (`tests/test_relations.py`, real kernel). The kernel returns a finite gap for invalid shapes, so the adapter refuses them before measuring. The first four rows are raw kernel measurements of cylinder pairs that are not the `rotating_pin_v1` fixture. The test reads the relation from `evaluate` and takes the verdict from `classify_clearance` with `agrees=True`. Those rows show the verdict a pair would get if the oracle agreed. A real scenario with these distances would also meet the oracle comparison and, on a mismatch, report `native_reference_mismatch`. The last row is the result of `evaluate` itself.
 
-| Fixture | Gap the kernel reports | Relation | Verdict | Reason codes |
+| Fixture | Gap the kernel reports | Relation | Verdict if the oracle agreed | Reason codes |
 |---|---|---|---|---|
-| Separated cylinders | above 1.5 mm | `separated` | `satisfied` | none |
-| Touching faces | about 7e-16 mm | `unknown` | `violated` | `clearance_below_minimum`, `relation_unclassified` |
-| Overlapping solids | 0 mm | `unknown` | `violated` | `clearance_below_minimum`, `relation_unclassified` |
+| Separated cylinders (centres 6 mm apart, radius 2 mm) | 2 mm | `separated` | `satisfied` | none |
+| Touching faces (centres 4 mm apart) | 7.3e-16 mm | `unknown` | `violated` | `clearance_below_minimum`, `relation_unclassified` |
+| Overlapping solids (centres 3 mm apart) | 0 mm | `unknown` | `violated` | `clearance_below_minimum`, `relation_unclassified` |
 | One solid inside the other | 0 mm, inclusion flag set | `unknown` | `violated` | `clearance_below_minimum`, `relation_unclassified` |
-| Invalid shape (open shell, zero-radius cylinder) | none | `unknown` | `indeterminate` | `kernel_query_failed` (`native_error` `invalid_shape`) |
+| Invalid shape (zero-radius cylinder) | none | `unknown` | `indeterminate` (from `evaluate`) | `kernel_query_failed` (`native_error` `invalid_shape`) |
 
 ## Strands analyst (issue 4)
 
-Built and tested offline. Every test uses a scripted model or a fake httpx2 transport, so nothing reached a provider.
+Built and tested offline on the core Strands SDK. Every test uses a scripted model or a fake httpx2 transport, and a suite-wide guard fails any test that opens an internet socket, so nothing reached a provider.
 
-- **Restricted factory.** `create_harness` ships shell, file, web and subagent tools, sessions, skills and memory. The factory turns every one off, replaces the system prompt, and admits only `describe_problem`, `evaluate_scenarios` and `read_evidence`. Tests plant a hostile `AGENTS.md`, `CLAUDE.md`, skill, memory file and `tools/` directory in the working directory, and check that none of them reaches the model, that no file is written, and that a model call to `shell`, `bash`, `subagent` and twelve other names runs nothing.
-- **Gateway.** The model's tool arguments reach the gateway as raw parsed JSON. It rejects booleans, numeric strings, NaN, infinity, unknown keys, empty and oversized batches, charges the budget before it does any work, and returns only what `verify.evaluate` measured. The campaign outcome is derived from stored verdicts: a run that measured nothing reads `inconclusive`.
-- **Budgets.** In-memory shim of the spec 8.5 discovery limits: 500 credits, 4 model requests, 8 tool dispatches, 120 s, 1 invocation. The persisted ledger belongs to the search issue.
-- **Provider.** Groq through Strands' `OpenAIModel` with zero client retries and no redirects. A request hook checks the endpoint, refuses `logprobs`, `logit_bias`, `top_logprobs`, `n` other than 1, `messages[].name` and `reasoning_content`, and reserves one model request before the request is sent. With the cap set to 2, the fake transport saw exactly 2 requests and the third was refused. Missing credentials turn the action off with an error that names the variables and never a value.
-- **Run record.** `scripts/analyst_live_run.py` writes a recording with provider, model, library versions, admitted tools, result ids, usage, stop reason, a comparison with a declared 21-point grid baseline and a sanitised trace. The comparison states counts and gaps and claims no speed or success rate.
+- **Restricted factory.** `build_role_agent` constructs `strands.Agent` directly. It passes the three domain tools as the whole tool list and the caller's system prompt, and it sets `callback_handler=None`, a sequential tool executor, one model attempt, `load_tools_from_directory=False`, `context_manager=False`, `plugins=[]` and `session_manager=None`. The SDK adds its own structured-output tool when a run asks for a structured answer, and tests check that the model sees the three domain tools plus that one. Tests plant a hostile `AGENTS.md`, `CLAUDE.md`, skill, memory file and `tools/` directory in the working directory, and check that none of them reaches the model, that no file is written, and that a model call to any of 15 prohibited names (`shell`, `bash`, `subagent` and twelve others) runs nothing.
+- **Gateway.** The model's tool arguments reach the gateway as raw parsed JSON. It rejects booleans, numeric strings, NaN, infinity, unknown keys, empty and oversized batches, charges the budget before it does any work, and returns only what `verify.evaluate` measured. The campaign outcome is derived from stored verdicts: a run that measured nothing reads `inconclusive`. A failed query stays stored and readable, and an analysis may not cite it.
+- **Budgets.** In-memory shim of the spec 8.5 discovery limits: 500 credits, 4 model requests, 8 tool dispatches, 120 s, 1 invocation, batches of at most 8 scenarios. The persisted ledger belongs to the search issue.
+- **Provider.** Groq through Strands' `OpenAIModel` with an injected `openai.AsyncOpenAI` client: zero client retries, no redirects and `trust_env=False` (a test sets `HTTPS_PROXY` and checks that the HTTP client is built with `trust_env=False` and no redirects). The one allowed model is `qwen/qwen3.8-27b`. A request hook runs before every send. It checks the endpoint (POST to `https://api.groq.com/openai/v1/chat/completions`), the model and the full parameter set against the approved values: temperature 0.2, `max_completion_tokens` 2000, `reasoning_format` `hidden`, `parallel_tool_calls` false, `stream` false and `reasoning_effort` (`none`, `default`, `low`, `medium` or `high`; default `low`, an untested starting choice). It refuses `logprobs`, `logit_bias`, `top_logprobs`, `prompt_cache_key`, `prompt_cache_retention`, `include_reasoning`, `n` other than 1, `messages[].name`, `messages[].reasoning_content`, `messages[].reasoning`, any parameter outside the approved set, `response_format` together with tools and a body over 64 KiB. Then it reserves one model request before the request leaves. With the default budget the fake transport saw 4 requests and the fifth was refused. With the cap set to 2 it saw 2 and the third was refused. Missing credentials turn the action off with an error that names the variables and never a value. A model id or effort outside its list turns the action off the same way before any request.
+- **HTTP 429.** A 429 ends the run with status `provider_rate_limited` and error code `http_429`. The record keeps only `retry-after` and `x-ratelimit-reset-*` values that are plain durations or HTTP dates of at most 32 characters, four entries at most. The request is sent once and counted once. The run neither retries nor falls back to another model.
+- **Run statuses.** Each run ends in one of `completed`, `missing_credentials`, `budget_exhausted`, `request_denied`, `cancelled`, `blocked_output`, `no_structured_output`, `unsupported_claim`, `provider_error`, `provider_rate_limited`.
+- **Phrase screen.** `validate_analysis` in `agents/schemas.py` checks that every cited id belongs to a completed verifier result and that `inspect_finding` cites one. It refuses a summary when a pattern from `_CLAIM_PATTERNS` matches, ignoring case: "no failure" or "no failures" followed by "exist", "exists", "anywhere", "at all" or "can occur"; "cannot fail", "never fail" or "never fails"; "guarantee", "guarantees", "guaranteed"; "optimal", "optimum", "optimised" or "optimized"; "faster than", "quicker than", "more efficient than" or "quicker"; "superior to"; "beat" or "beats" followed by "search" within 40 characters and no full stop; "outperform", "outperforms" or "outperformed"; "better than" followed by search, sampling or optimisation (with an optional random, grid, numerical or classical before it); "certify", "certifies", "certified" or "certification"; the word "safe" unless "not ", "n't " or "never " directly precedes it; "collision" and "free" joined by spaces, hyphens or underscores; and "all" or "every" followed by scenarios, poses, cases or angles and then "pass" or "satisfy". The screen matches those phrases and nothing else. A paraphrase passes, so it is a minimal guard on advisory text and no proof.
+- **Run record.** `scripts/analyst_live_run.py` writes a recording with provider, model, reasoning effort, the sampling parameters, library versions, admitted tools, result ids, usage, stop reason, rate-limit metadata, a comparison with a declared 21-point grid baseline (7 angles x 3 offsets) and a sanitised trace. The comparison states counts and gaps and claims no speed or success rate.
 
-Not done: the live run on the public fixture, the comparison of at least two Groq models, and the recorded trace. They need `GROQ_API_KEY` and `TOLERANCE_ARENA_MODEL_ID` from the owner. `search_failure` waits for the search issue and `propose_revision` for the repair issue.
+Not done: the live run on the public fixture and the recorded trace. They need `GROQ_API_KEY` from the owner. Issue #4 also lists a comparison of at least two Groq models. The allowlist now holds one model, so that criterion needs an owner decision. `search_failure` waits for the search issue and `propose_revision` for the repair issue.
 
 ### Defects found while building these
 
 - **A crash read as a protocol error.** After `SIGKILL` the OCCT worker is multi-threaded: the leader sits in state Z while its threads still exit, so `Process.is_alive()` stayed true and a reset pipe was classified from that snapshot as an oversized reply. The classification now follows the exception `recv_bytes` raised, and the tests and the doctor wait for the full exit with `waitid(WNOWAIT)`.
 - **Invalid shapes got confident distances.** An open shell and a zero-radius cylinder returned finite gaps. `native.measure_distance` now checks validity and refuses with `invalid_shape`.
 - **A mutant that never ends.** Removing the `SIGKILL` from the reaper left a SIGTERM-ignoring test child alive, and the interpreter waited for it at exit until the 300 s cap. The child now ends itself with `SIGALRM` after 30 s, so the same mutant fails a test instead of running out the clock.
-- **A survivor that was right to survive, and three that were not.** The first agent mutant run kept one survivor in the tool adapter, a mutant that only echoed the model's own call back, which leaks nothing. It was replaced by a mutant that sends `str(exc)` to the model, the leak the adapter exists to prevent, and a test kills it. The last batch kept three real survivors: `arena doctor` with an empty default capability list (no test ran the command with the real checks), a pre-set cancel signal that still started a run (the SDK's own cancel check hid it, so the test now also asserts no invocation was spent and no agent was built), and the structured-output classifier (the SDK swallows that exception while an attempts limit applies, so the test feeds the classifier the exception chain directly).
+- **Survivors that exposed gaps.** The first agent batch kept `AGT05` (replaced by a stronger mutant) and `AGF12` (removed as equivalent), described above. The batch after it kept three real survivors: `arena doctor` with an empty default capability list (no test ran the command with the real checks), a pre-set cancel signal that still started a run (the SDK's own cancel check hid it, so the test now also asserts that no invocation was spent and no agent was built), and the structured-output classifier (the SDK swallows that exception while an attempts limit applies, so the test feeds the classifier the exception chain directly).
 
 ## Decisions
 
 - **ADR-003, direct OCP query.** build123d 0.13.0 `Shape.distance_to` returns `Value()` without checking `IsDone()`. `native.measure_distance` checks completion, solution count, finiteness and sign, and raises `NativeQueryError` with a reason code.
-- **Tolerances stay at the spec values.** Comparison tolerance 1e-5 mm and ambiguity band 1e-5 mm. The observed kernel error on the survey grid is 8.9e-15 mm, so the comparison tolerance sits about 10^9 above it.
+- **Tolerances stay at the spec values.** Comparison tolerance 1e-5 mm and ambiguity band 1e-5 mm. The observed kernel error on the survey grid is 8.9e-15 mm, so the comparison tolerance sits about 10^9 above it (ratio 1.13e+09 in the 2026-11-30 survey run).
 - **Added criterion CV-04.5.** A gap above 1.5 mm plus the band with an unclassified relation gives `indeterminate` (`relation_unclassified`). The first verdict table had no row for it.
-- **LLM provider is Groq** (owner decision, 2026-11-28), recorded in `.kiro/steering/tech.md`. Spec sections 8.8, 9.4.1, 10.2 and 15.1 still say Anthropic first and need a text revision. `GROQ_API_KEY` was not set in the build environment. Groq refuses some VPN exit addresses with HTTP 403.
+- **LLM provider is Groq, with one model.** The owner chose Groq on 2026-11-28 and `.kiro/steering/tech.md` recorded it, while spec v1.3 sections 8.8, 9.4.1, 10.2 and 15.1 still named Anthropic first. Community spec v1.4 (dated 28 November 2026; adopted into `docs/community-spec.md` on 2026-11-30, sha256 `be637eba...39ff`, byte-identical to the owner's Downloads file; v1.3 was `2923ed73...1e9a`) fixes Groq as the only provider and replaces the assembled `strands-harness` with the core Strands SDK, instantiated directly with `strands.Agent`. v1.4 lists `openai/gpt-oss-120b` (default) and `openai/gpt-oss-20b`. On 2026-11-30 the owner chose the single model `qwen/qwen3.8-27b`, which supersedes that list in this repository. Groq lists it as a preview model and may retire it on short notice. The allowlist is the constant `ALLOWED_MODELS` in `provider.py`, and recorded runs replay offline. v1.4 section 8.8 uses `include_reasoning` for the gpt-oss models. The code sends `reasoning_format` `hidden` and refuses `include_reasoning`, because a code comment in `provider.py` records that Groq documents the two as exclusive and this model needs `reasoning_format`. `GROQ_API_KEY` is not set in the build environment. Groq refuses some VPN exit addresses with HTTP 403.
+- **`httpx2` stays.** v1.4 names `httpx` as the HTTP layer. `openai` 3.60.0 requires `httpx2`, so the provider, the hook and the transports use `httpx2`.
 - **Public name is "ToleranceArena".** The spec title says "Community Edition"; the repository drops that label so it does not suggest a paid edition.
-- **AI roles (planned, nothing measured yet).** The model does not find failures faster than numerical search, and no text may say it does. It supplies what search cannot: reading a mechanism from prose (#23), proposing contributors the problem omits, such as a coating on the cylinders (#22, the headline), and choosing among allowed bindings by a design note (#16). Every number still comes from the kernel and carries a result ID. A benchmark on planted cases with published raw tallies (#25) decides what the README may claim.
+- **AI roles (planned, nothing measured yet).** The plan makes no claim that the model finds failures faster than numerical search, and no text may make one until a benchmark measures it. The model is meant to supply what search cannot: reading a mechanism from prose (#23), proposing contributors the problem omits, such as a coating on the cylinders (#22, the headline), and choosing among allowed bindings by a design note (#16). These roles are planned. Every number still comes from the kernel and carries a result ID. A benchmark on planted cases with published raw tallies (#25) decides what the README may claim.
 - **Supervisor over `multiprocessing` spawn, JSON only.** A pickle from a child is code the parent would run, and OCCT shapes cannot cross a process boundary anyway. The wire carries finite numbers only (`allow_nan=False`, NaN and Infinity rejected on read), with a size limit and strict reply validation.
 - **Worker by default.** `arena verify` and `arena sweep` use the worker. `--in-process` exists for debugging and says so in its help.
-- **Agent runtime stays optional.** `strands-harness` and `strands-agents[openai]` sit in the dependency group `agents`. No normal command imports them, a source scan enforces that, and `scripts/check-agents.sh` fails when they are missing.
-- **Outcome derived, never quoted.** The analyst's text may not set the campaign outcome. The gateway derives it from stored verifier verdicts, and a phrase screen refuses a summary that claims a design is safe, optimal, certified or guaranteed, or that the model beat numerical search. The screen is minimal and advisory.
-- **`caching=False` is redundant here.** With a pre-built model instance the harness logs that it applies no prompt caching, and the request bodies with `caching=False` and `"auto"` were byte-identical. The flag stays as defence against a default change, and no mutant claims to test it.
+- **Agent runtime stays optional.** `strands-agents[openai]` sits in the dependency group `agents`. No normal command imports it, a source scan enforces that, and `scripts/check-agents.sh` fails when it is missing.
+- **Outcome derived, never quoted.** The analyst's text may not set the campaign outcome. The gateway derives it from stored verifier verdicts, and the phrase screen described above refuses a summary that matches its pattern list.
+- **No prompt-caching flag in the direct-SDK factory.** On 2026-11-28 the harness factory passed `caching=False`, and the request bodies with `caching=False` and `"auto"` were byte-identical, so the mutant for it (`AGF12`) was removed as equivalent. The 2026-11-30 factory has no such flag, and the request hook refuses `prompt_cache_key` and `prompt_cache_retention`.
 - **Design direction (planned).** The viewer uses the open Cloudscape design system for its shell and a custom Three.js workbench, with its own tokens, IBM Plex type and live scrubbing against the real kernel. The rules live in `.kiro/steering/design.md`, which loads only for files under `web/`. The `design-taste` skill is installed at user level, pinned to commit `3218793`, and is not part of the repository.
 
 ## Known limits
@@ -126,11 +136,12 @@ Not done: the live run on the public fixture, the comparison of at least two Gro
 - `relation` is `separated` only when the gap exceeds the comparison tolerance and OCCT reports no inclusion. There is no intersection or containment classifier.
 - For equal-height cylinders the witness z is not unique (the kernel reports two solutions at z = 8.0). Do not read meaning into witness z.
 - Measured on Ubuntu 26.04 only. The 1e-5 mm tolerance was not re-checked on another kernel build or CPU.
-- Worker: the thread-count variables (`OMP_NUM_THREADS` and similar) are not set, there is no process-group supervision, and there is no cooperative stop before the first `SIGTERM`. Timings come from one machine.
+- Worker: the thread-count variables (`OMP_NUM_THREADS` and similar) are not set, there is no process-group supervision, and there is no cooperative stop before the first `SIGTERM`. Timings come from one machine under load.
 - `verify` imports the CAD stack when it loads, so an agent process that imports the gateway also loads OCP, about 400 MiB, even though it measures through the worker. Splitting the import is a later cleanup.
-- Agent: only 3 of the 5 spec tools exist. The agent runs in the parent process, not in a supervised child with an IPC cancel bridge. The budget ledger is in memory. `trust_env=False` on the provider client has no test. How Groq itself handles the tool schemas and the structured-output tool together is unverified until the live run.
-- No CI workflow. `.githooks/pre-push` runs both gates; enable with `git config core.hooksPath .githooks`.
+- Agent: only 3 of the 5 spec tools exist. The agent runs in the parent process, and no supervised child with an IPC cancel bridge exists. The budget ledger is in memory. How Groq itself handles the tool schemas and the structured-output tool together is unverified until the live run. The model is a Groq preview model, and the default `reasoning_effort` of `low` is untested. No live run exists, so there is no accuracy or speed claim.
+- No CI workflow. `.githooks/pre-push` runs the three gates (`check-fast.sh`, `check-geometry.sh`, `check-agents.sh`); enable with `git config core.hooksPath .githooks`.
 - `tasks.md` uses Kiro-style checkboxes and requirement links, but Kiro does not document that syntax. CV-T09 confirms how the IDE reads it.
+- The spec files describe checkpoint B0. They carry a note that the worker, `arena doctor` and the analyst are implemented and have no requirements in the Kiro spec workflow yet (issue #27).
 
 ## Kiro credits (issue 1)
 
@@ -138,9 +149,9 @@ Credit request submitted by the owner about 8 hours before 2026-11-28 07:09 UTC.
 
 ## Open work
 
-Work is tracked as GitHub issues, 26 in total: https://github.com/vladimirrott/tolerance-arena/issues. Each has an owner label (`owner:kiro-ide`, `owner:kiro-cli`, `owner:claude-code`, `owner:human`), a priority, a milestone and native `blocked by` links. The Kiro IDE owns the features whose requirements map to properties (typed verifier, motion and variation, search and replay, repair policy). The first IDE issue is the native spec review and Correctness run (CV-T09). Nothing Kiro-owned has started.
+Work is tracked as GitHub issues, 28 in total: https://github.com/vladimirrott/tolerance-arena/issues. Each has an owner label (`owner:kiro-ide`, `owner:kiro-cli`, `owner:claude-code`, `owner:human`) and a priority. The issues of the first plan also carry a milestone and native `blocked by` links. The Kiro IDE owns the features whose requirements map to properties (typed verifier, motion and variation, search and replay, repair policy). The first IDE issue is the native spec review and Correctness run (CV-T09). Nothing Kiro-owned has started.
 
-Issues #22 to #25 (omission analyst, prose-to-fixture, sketch input, benchmark) and #26 (design system and motion) were added after the first plan. Issue #3 meets its four acceptance criteria and has its proof in this file. Issue #4 is built and tested offline and waits for the live run. Both belong to Claude Code. Issues #11, #17, #22 to #24 and #26 wait on the Kiro IDE chain (#7, #8, #9, #10), so Claude Code cannot start them without taking work the ownership rule reserves for the IDE.
+Issues #22 to #25 (omission analyst, prose-to-fixture, sketch input, benchmark) and #26 (design system and motion) were added after the first plan. Issues #27 and #28 were added on 2026-11-30. Issue #27 (owner: Kiro IDE) extends the `clearance-verifier` spec to the worker, doctor and analyst, and the IDE writes requirements CV-11 to CV-13 there. Issue #28 (owner: Claude Code) tracks the move to the core Strands SDK. Issue #3 is closed: it meets its four acceptance criteria and has its proof in this file. Issue #4 is open: it is built and tested offline and waits for the live run. Issues #3, #4 and #28 belong to Claude Code. Issues #11, #17, #22 to #24 and #26 wait on the Kiro IDE chain (#7, #8, #9, #10), so Claude Code cannot start them without taking work the ownership rule reserves for the IDE.
 
 ## Kiroween rules
 

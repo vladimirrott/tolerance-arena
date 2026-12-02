@@ -1,6 +1,6 @@
 # Development log
 
-Chronological record of the work, including work done by tools other than Kiro. The Kiro evidence index is `docs/KIRO_USAGE.md`. Measured results and open tasks are in `docs/progress.md`.
+Chronological record of the work, including work done by tools other than Kiro. The Kiro evidence index is `docs/KIRO_USAGE.md`. Measured results and open tasks are in `docs/progress.md`. Counts and timings carry the date they were measured, because the code changed after the first entries.
 
 ## Who did what
 
@@ -11,16 +11,16 @@ Chronological record of the work, including work done by tools other than Kiro. 
 | Kiro CLI | 3.7.0 installed | none |
 | Codex | n/a | none |
 
-No Kiro feature ran during B0. The `.kiro` files were written by Claude Code and have not been opened in Kiro.
+No Kiro feature ran during B0. The `.kiro` files were written by Claude Code and have not been opened in Kiro. The 2026-11-30 section below names no tool for its work.
 
 ## 2026-11-28
 
 ### Research before any code
 
-- Read the community spec. Version 1.3 replaced 1.2 during the session; the repository carries 1.3 (`docs/community-spec.md`, sha256 `2923ed73...1e9a`, byte-identical to the file in the owner's Downloads folder).
+- Read the community spec. Version 1.3 replaced 1.2 during the session, and the repository carried 1.3 that day (`docs/community-spec.md`, sha256 `2923ed73...1e9a`, byte-identical to the file in the owner's Downloads folder). On 2026-11-30 the repository moved to v1.4 (see that section).
 - Read the Kiro documentation pages on steering, specs, hooks, custom agents and `AGENTS.md`, and checked the installed CLI and IDE versions. Three points the pages do not settle are recorded in `docs/KIRO_USAGE.md`: the `tasks.md` checkbox syntax, whether custom agents inherit steering, and the exact hook trigger names in the installed build.
-- Looked up the Kiroween 2026 rules. Devpost refused automated reads (a Cloudflare challenge). A browser-based workaround was started and then stopped at the owner's request, and nothing from it was used. The facts in `docs/progress.md` come from third-party pages and are unverified. The owner has to confirm eligibility on Devpost.
-- The owner chose Groq as the LLM provider. This overrides spec section 8.8 and is recorded in `.kiro/steering/tech.md`. The spec text still names Anthropic in sections 8.8, 9.4.1, 10.2 and 15.1.
+- Looked up the Kiroween 2026 rules. Devpost refused automated reads (a Cloudflare challenge). A browser-based workaround was started and then stopped at the owner's request, and nothing from it was used. The facts first written into `docs/progress.md` came from third-party pages and were unverified. The official rules the owner pasted later that day replaced them (see "Planning, later on 2026-11-28"). The owner confirms eligibility on Devpost.
+- The owner chose Groq as the LLM provider. This overrode spec v1.3 section 8.8, which named Anthropic first, and `.kiro/steering/tech.md` recorded it. The v1.3 text also named Anthropic in sections 9.4.1, 10.2 and 15.1. Spec v1.4 (dated 28 November 2026) names Groq; see the 2026-11-30 section.
 
 ### Build, test first
 
@@ -39,9 +39,9 @@ Every module followed the same loop: write the tests, run them, watch them fail 
 - The kernel error survey first covered 24 offsets instead of 25 and never queried +1.2 mm, because `int(2.4 / 0.1)` is 23 in floating point. The grid now uses `round` and stops with an error if it does not span the fixture domain.
 - A guard in `cli.py` (decimal-only number parsing) had no test: `float()` accepts `4_5` and ` 45`. Three bad-input cases were added, and the mutation check confirms they fail when the guard is removed.
 
-### Not done
+### Not done at the B0 checkpoint (c2dcb01)
 
-Everything after B0: H0, M0 to M7, the Kiro-native review, hooks, and the Strands agent. Spec section 11 makes those Kiro-owned.
+H0, M0 to M7, the Kiro-native review, hooks, and the Strands agent. Spec section 12.1 plans those for Kiro. Later the same day the supervised worker, `arena doctor` and the relation fixtures (M0 work) and an offline analyst were built (see "Claude-owned issues 3 and 4"). The Kiro-native review, the hooks, M1 to M7 and the live analyst run are still open.
 
 ### Planning, later on 2026-11-28
 
@@ -52,32 +52,53 @@ Everything after B0: H0, M0 to M7, the Kiro-native review, hooks, and the Strand
 
 ### Later planning, 2026-11-28: AI roles and design
 
-- The owner asked for something only an AI could do. The plan keeps the claim narrow: the model does not search better than numerical search, so it takes three jobs search cannot do. It reads a mechanism from prose (#23), proposes contributors the problem omits (#22) and picks among allowed bindings by a design note (#16). Issues #22 to #25 were added and #4, #8, #10, #16 and #19 were amended. The result was read back from the remote.
+- The owner asked for something only an AI could do. The plan keeps the claim narrow: it makes no claim that the model searches faster or better than numerical search, so the model takes three jobs that search cannot do. These jobs are hypotheses, and no run has measured them. The model reads a mechanism from prose (#23), proposes contributors the problem omits (#22) and picks among allowed bindings by a design note (#16). Issues #22 to #25 were added and #4, #8, #10, #16 and #19 were amended. The result was read back from the remote.
 - The owner asked for a distinctive interface. Research found Cloudscape (open design system) and the usual signs of generated interfaces (gradients, Inter, glass, identical cards, invented metrics). Three GitHub skills were considered. Two were dropped: one is a single file last updated in 2025 and one targets marketing pages. `h3nryprod01/design-taste` fits an application screen. Its files were read, scanned for shell and network instructions (none) and installed at user level, byte-identical, pinned to commit `3218793`, markdown only. They are not part of this repository, which keeps `.kiro` as the only instruction tree.
 - `.kiro/steering/design.md` carries the rules for Kiro, loaded only for `web/**/*`. A contract test checks its front matter and the invariants; deleting one invariant made the test fail.
 - Issue #26 (design system and motion) was added with a native blocker on #11, and #11 and #17 were amended. The scrubbing latency over HTTP is unmeasured; the steering file says so.
 
 ### Claude-owned issues 3 and 4, 2026-11-28
 
-The owner approved the Claude-owned work that no Kiro step blocks. Claude Code did all of it. No Kiro feature ran, and the `.kiro` files touched here (`design.md`, `structure.md`) were written without opening Kiro.
+The owner approved the Claude-owned work that no Kiro step blocks. Claude Code did all of it. No Kiro feature ran, and the `.kiro` files touched here (`structure.md`, `tech.md`) were written without opening Kiro.
 
 **Issue 3, worker and doctor.** Tests first, each watched failing for its stated reason, then the code.
 
 - Added `kernel_types.py` so the supervisor shares `NativeMeasurement` and the error types without importing a CAD library. A test runs a clean interpreter and checks that importing `worker` loads neither `build123d` nor `OCP`, with a positive control that importing `native` loads both.
-- Built the supervisor in three parts: the JSON protocol and strict reply validation, the child loop, and the parent with its reaper. The mutation harness got 38 worker mutants.
+- Built the supervisor in three parts: the JSON protocol and strict reply validation, the child loop, and the parent with its reaper. The first worker mutation batch ran 39 mutants: 38 were killed and one (`W06`, the reaper never sends `SIGKILL`) hit the 300 s cap. The current harness holds 35 `W` mutants.
 - The first real-kernel crash test returned `worker_protocol_error` where `worker_crashed` was right. The cause was `is_alive()` lagging behind a multi-threaded OCCT exit (see the defects in `docs/progress.md`). Classifying by the exception `recv_bytes` raised fixed it.
 - A probe of invalid solids showed OCCT returning finite gaps. The adapter now refuses them, and `tests/test_relations.py` pins the five relation fixtures against the real kernel.
-- `arena doctor` checks four capabilities by doing each once. Its tests include seven negative controls (a wrong kernel gap, an invalid shape given a number, a wrong reason code, a lying worker, a worker that keeps its process, no process to stop, a worker that restarts and answers wrongly).
+- `arena doctor` checks four capabilities by doing each once. Its tests include seven negative controls (a wrong kernel gap, an invalid shape given a number, a wrong reason code, a lying worker, a worker that keeps its process, no process to stop, a worker that restarts and gives a wrong answer).
 - Flakiness check: the worker tests ran green six times idle and twice under twelve busy loops.
 - A check of leftovers used `pgrep -f` twice, and both times the search matched its own shell. Exact command-line and `/proc/<pid>/exe` matches gave zero leftovers.
 
-**Issue 4, analyst.** Strands read from the installed 1.68.0 source, not from memory.
+**Issue 4, analyst (first version, on `strands-harness`).** The Strands behaviour came from the installed 1.68.0 source.
 
-- Installed the two pinned packages in a scratch environment first. Both resolved. `strands-agents` does not pull `openai` unless the `openai` extra is named, and the OpenAI client 3.60.0 uses `httpx2`, which changed the request-hook types.
+- Installed the two pinned packages (`strands-harness` 0.6.0 and `strands-agents` 1.68.0) in a scratch environment first. Both resolved. `strands-agents` does not pull `openai` unless the `openai` extra is named, and the OpenAI client 3.60.0 uses `httpx2`, which changed the request-hook types.
 - Tools are hand-written `PythonAgentTool`s so the model's JSON reaches the gateway without coercion.
-- A fake httpx2 transport counts the requests that really reach the wire. That is where the "fifth request is refused" claim is proved, not in the agent loop's own events.
+- A fake httpx2 transport counts the requests that reach the wire. The "fifth request is refused" claim rests on that count and on nothing the agent loop reports about itself.
 - Two expectations were wrong and the run said so: the structured-output tool call ends the loop (stop reason `tool_use`, one request fewer than I had scripted), and the SDK turn cap of 4 fires before the admission cap. Tests now cover both caps separately.
-- Mutation harness: 93 agent mutants, each run against its own test scope with `--python` choosing an interpreter that has the agents group. The first run kept 2 survivors (one replaced as wrong, one proved equivalent and removed) and the last kept 3 more, each fixed with a test and killed on rerun. Every mutant is killed in its latest run.
+- Mutation harness: 93 agent mutants at 862766e, each run against its own test scope with `--python` choosing an interpreter that has the agents group. The first agent batch ran 77 mutants and kept 2 survivors: `AGT05` was replaced by a stronger mutant and `AGF12` proved equivalent and was removed. The next batch of 33 kept 3 more (`C12`, `AGA01`, `AGA12`), each fixed with a test and killed on rerun. Every mutant was killed in its latest run at that commit. The harness now holds 159 `AG` mutants.
 - `scripts/analyst_live_run.py` is written and its two refusal paths ran (no runtime, no key). It has not made a live call.
 
-**Honest status.** #3 meets its acceptance criteria. #4 does not: the live run, the two-model comparison and the recorded trace still wait for the owner's key.
+**Status on 2026-11-28.** #3 met its acceptance criteria and is closed since. #4 did not: the live run, the two-model comparison and the recorded trace waited for the owner's key.
+
+## 2026-11-30
+
+Commit a00bdb0 (2026-11-30 11:45 local time), "Harden the worker, verifier and analyst after a full review; add brand assets and a README rewrite", changed `src/`, `tests/`, `scripts/`, `pyproject.toml`, `uv.lock`, the steering files and the README. It did not change `docs/progress.md` or this file, so the counts and statements written before it carry the dates above. What the code shows after that commit:
+
+- `verify.py`: `ClearanceResult` and `SweepResult` check their own fields against each other, so a result built or edited by hand cannot report a verdict, reason codes, relation or difference that disagree with its measurement. A `Settings` model holds the three named numbers. `evaluate` revalidates the scenario (a `model_construct` instance with an out-of-domain value is refused) and turns a `FixtureError` into an `indeterminate` result with reason code `fixture_check_failed`. Failure text is cut to printable ASCII and 200 characters in `native_detail`. `classify_clearance` returns `implausible_distance` for a distance that is not finite.
+- `kernel_types.py`: `NativeMeasurement` refuses values that no completed query can produce.
+- `worker.py`: a watchdog kills a worker that sends half a reply, replies are validated strictly, a failed reap quarantines the slot (`worker_unreapable`), the provider credentials are removed from the environment while the child starts, and fixture text from the child never reaches the verifier.
+- `doctor.py` and `cli.py`: the report is a typed structure, `arena doctor --json` carries a `worker` block, and a failure to close the worker prints a warning and keeps the verdict.
+- Gates: `check-fast.sh` also runs `mypy --strict` on `src`, `check-agents.sh` also fails when a collected test belongs to no gate, and each gate has a floor on its test count. A suite-wide guard in `tests/conftest.py` fails any test that opens an internet socket.
+
+Work after a00bdb0, on the working tree, tracked by issue #28:
+
+- Spec v1.4 replaced v1.3 in `docs/community-spec.md` (sha256 `be637eba...39ff`, byte-identical to the owner's Downloads file; the v1.3 sha was `2923ed73...1e9a`). v1.4 is dated 28 November 2026. It fixes Groq as the only provider and replaces the assembled `strands-harness` with the core Strands SDK, instantiated directly with `strands.Agent`. It lists `openai/gpt-oss-120b` and `openai/gpt-oss-20b`.
+- The owner then chose the single model `qwen/qwen3.8-27b`, which supersedes the v1.4 list for this repository. Groq lists it as a preview model and may retire it.
+- `strands-harness` left `pyproject.toml` and `uv.lock`. `factory.py` builds `strands.Agent` directly. `provider.py` allows one model, takes `reasoning_effort` from `none`, `default`, `low`, `medium` or `high` (default `low`, untested), sends `reasoning_format` `hidden` and refuses `include_reasoning` in addition to the parameters it already refused. A 429 ends a run as `provider_rate_limited` with sanitised retry and reset metadata, and the run record carries it. `httpx2` stays, because `openai` 3.60.0 requires it while v1.4 names `httpx`.
+- The mutation harness holds 273 mutants (114 outside the agent layer and 159 `AG` mutants). Its result is in `docs/progress.md`.
+- Gate results on 2026-11-30: `check-fast.sh` 624 passed, `check-geometry.sh` 160 passed, `check-agents.sh` 309 passed, 1093 tests in all, and every collected test belongs to a gate. The numbers in older entries came from smaller suites.
+- Issues #27 (extend the spec to the worker, doctor and analyst in Kiro IDE) and #28 (the SDK migration) were opened, and #3 was closed.
+
+**Honest status on 2026-11-30.** #3 is closed. #4 stays open: the live run and the recorded trace need the owner's `GROQ_API_KEY`, and no live run exists, so there is no accuracy or speed claim. The two-model comparison in the #4 text cannot run while the allowlist holds one model, and that needs an owner decision.

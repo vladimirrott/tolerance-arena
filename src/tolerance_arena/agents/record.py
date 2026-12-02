@@ -24,9 +24,10 @@ from tolerance_arena.agents.budget import Budget
 from tolerance_arena.agents.gateway import Gateway
 from tolerance_arena.agents.provider import (
     GROQ_BASE_URL,
-    SAMPLING,
+    GroqSettings,
     MissingCredentials,
     read_groq_settings,
+    sampling_for,
 )
 
 BASELINE_ANGLES_DEG = (0, 15, 30, 45, 60, 75, 90)
@@ -42,7 +43,6 @@ COMPARISON_NOTE = (
 )
 _DISTRIBUTIONS = (
     "strands-agents",
-    "strands-harness",
     "openai",
     "httpx2",
     "pydantic",
@@ -141,7 +141,7 @@ def outcome_scope(measured: Sequence[Mapping[str, Any]]) -> str:
 def run_record(
     run: AnalysisRun,
     *,
-    model_id: str | None,
+    settings: GroqSettings | None,
     measured: Sequence[Mapping[str, Any]],
     baseline: Mapping[str, Any],
     started_at: str,
@@ -152,7 +152,8 @@ def run_record(
         "label": LABEL,
         "provider": "groq",
         "base_url": GROQ_BASE_URL,
-        "model_id": model_id,
+        "model_id": settings.model_id if settings else None,
+        "reasoning_effort": settings.reasoning_effort if settings else None,
         "started_at": started_at,
         "elapsed_s": round(elapsed_s, 3),
         "versions": library_versions(),
@@ -160,11 +161,12 @@ def run_record(
         "status": run.status,
         "stop_reason": run.stop_reason,
         "error_code": run.error_code,
+        "rate_limit": run.rate_limit,
         "outcome": run.outcome,
         "outcome_scope": outcome_scope(measured),
         "analysis": run.analysis.model_dump() if run.analysis else None,
         "measured": [dict(m) for m in measured],
-        "sampling": dict(SAMPLING),
+        "sampling": sampling_for(settings),
         "usage": run.usage,  # read-only mappings in the run: scrub below turns them into dicts
         "usage_known": run.usage is not None,
         "budget": run.budget,
@@ -189,19 +191,19 @@ async def execute(
     budget = Budget()
     gateway = Gateway(budget=budget, measure=measure)
     run = await analyse_with_groq(env=env, gateway=gateway, budget=budget, transport=transport)
+    settings: GroqSettings | None
     try:
         settings = read_groq_settings(env)
-        model_id: str | None = settings.model_id
         secrets = [settings.api_key]
     except MissingCredentials:
-        model_id, secrets = None, []
+        settings, secrets = None, []
     try:
         baseline = numerical_baseline(measure)
     except Exception as exc:  # the paid run must survive a baseline that cannot be measured
         baseline = {"error": type(exc).__name__}
     return run_record(
         run,
-        model_id=model_id,
+        settings=settings,
         measured=gateway.measured(),
         baseline=baseline,
         started_at=started_at,

@@ -2,7 +2,8 @@
 """A fake Groq on the wire: an httpx2 mock transport that records every request it receives.
 
 Nothing leaves the process. The tests count the requests that really reach the transport, which
-is the only honest count of provider sends.
+is the only honest count of provider sends. Spec 8.8 fixes ``stream`` at false, so every scripted
+answer is one non-streaming chat completion.
 """
 
 from __future__ import annotations
@@ -12,43 +13,43 @@ from typing import Any
 
 import httpx2
 
-_BASE = {"id": "chatcmpl-test", "object": "chat.completion.chunk", "created": 0, "model": "m"}
+USAGE = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
 
 
-def _chunk(delta: dict[str, Any], finish: str | None = None) -> dict[str, Any]:
-    return {**_BASE, "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+def _completion(message: dict[str, Any], finish: str) -> dict[str, Any]:
+    return {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "created": 0,
+        "model": "m",
+        "choices": [{"index": 0, "message": message, "finish_reason": finish}],
+        "usage": USAGE,
+    }
 
 
-def _usage() -> dict[str, Any]:
-    usage = {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
-    return {**_BASE, "choices": [], "usage": usage}
-
-
-def tool_call_chunks(name: str, arguments: Any, call_id: str = "call_1") -> list[dict[str, Any]]:
+def tool_call_response(
+    name: str, arguments: Any, call_id: str = "call_1", *, reasoning: str | None = None
+) -> dict[str, Any]:
     call = {
-        "index": 0,
         "id": call_id,
         "type": "function",
         "function": {"name": name, "arguments": json.dumps(arguments)},
     }
-    return [
-        _chunk({"role": "assistant", "tool_calls": [call]}),
-        _chunk({}, "tool_calls"),
-        _usage(),
-    ]
+    message: dict[str, Any] = {"role": "assistant", "content": None, "tool_calls": [call]}
+    if reasoning is not None:
+        message["reasoning"] = reasoning  # a hidden-format answer has none; a model may send it
+    return _completion(message, "tool_calls")
 
 
-def text_chunks(text: str) -> list[dict[str, Any]]:
-    return [_chunk({"role": "assistant", "content": text}), _chunk({}, "stop"), _usage()]
-
-
-def sse(chunks: list[dict[str, Any]]) -> bytes:
-    body = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
-    return body.encode()
+def text_response(text: str, *, reasoning: str | None = None) -> dict[str, Any]:
+    message: dict[str, Any] = {"role": "assistant", "content": text}
+    if reasoning is not None:
+        message["reasoning"] = reasoning
+    return _completion(message, "stop")
 
 
 class Wire:
-    """Replays scripted responses. An item is chunks (a 200 stream), a Response or an exception."""
+    """Replays scripted responses. An item is a completion dict, a Response or an exception."""
 
     def __init__(self, responses: list[Any]) -> None:
         self.responses = list(responses)
@@ -66,9 +67,7 @@ class Wire:
             raise item
         if isinstance(item, httpx2.Response):
             return item
-        return httpx2.Response(
-            200, headers={"content-type": "text/event-stream"}, content=sse(item)
-        )
+        return httpx2.Response(200, json=item)
 
     def bodies(self) -> list[dict[str, Any]]:
         return [json.loads(r.content) for r in self.requests]
