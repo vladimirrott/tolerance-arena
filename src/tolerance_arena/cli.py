@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: EUPL-1.2
-"""Command line: ``verify`` one pose, ``sweep`` a finite grid, or run ``doctor``.
+"""Command line: ``verify`` one pose, ``sweep`` a finite grid, ``yield`` a sampled estimate.
 
 Queries run in a supervised worker process by default, so a crash or a hang in the kernel ends as
 ``indeterminate`` and exit status 2. ``--in-process`` runs the kernel in this process instead.
@@ -20,12 +20,14 @@ from pathlib import Path
 
 import yaml
 
-from tolerance_arena import doctor, report
+from tolerance_arena import doctor, report, yield_estimate
 from tolerance_arena import models as m
 from tolerance_arena import verify as v
+from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
 from tolerance_arena.worker import CadWorker
 
 _DECIMAL = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+_INTEGER = re.compile(r"[+-]?\d+")
 
 _EXIT_CODES = {
     "satisfied": 0,
@@ -63,6 +65,13 @@ def _number(text: str) -> float:
     return float(text)
 
 
+def _integer(text: str) -> int:
+    # int() also accepts '1_0' and ' 10'; take plain integers only.
+    if not _INTEGER.fullmatch(text):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a plain integer")
+    return int(text)
+
+
 def _number_list(text: str) -> list[float]:
     parts = text.split(",")
     if any(not part.strip() for part in parts):
@@ -83,7 +92,7 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(
         dest="command",
         required=True,
-        metavar="{verify,sweep,doctor,fixture,validate-spec,report}",
+        metavar="{verify,sweep,yield,doctor,fixture,validate-spec,report}",
     )
 
     one = commands.add_parser("verify", help="check one pose")
@@ -118,6 +127,37 @@ def _parser() -> argparse.ArgumentParser:
     )
     grid.add_argument("--json", action="store_true", help="print one JSON document")
     grid.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
+
+    sampled = commands.add_parser(
+        "yield",
+        help="estimate the violating fraction of sampled scenarios beside the worst-case result",
+    )
+    sampled.add_argument(
+        "--samples", type=_integer, required=True, help="positive number of sampled scenarios"
+    )
+    sampled.add_argument("--seed", type=_integer, required=True, help="fixed sampling seed")
+    sampled.add_argument(
+        "--angle-distribution",
+        choices=("uniform", "normal"),
+        default="uniform",
+        help="angle distribution (default: uniform over the fixture bounds)",
+    )
+    sampled.add_argument("--angle-low", type=_number, help="uniform angle lower bound")
+    sampled.add_argument("--angle-high", type=_number, help="uniform angle upper bound")
+    sampled.add_argument("--angle-mean", type=_number, help="normal angle mean")
+    sampled.add_argument("--angle-std", type=_number, help="normal angle standard deviation")
+    sampled.add_argument(
+        "--offset-distribution",
+        choices=("uniform", "normal"),
+        default="uniform",
+        help="offset distribution (default: uniform over the fixture bounds)",
+    )
+    sampled.add_argument("--offset-low", type=_number, help="uniform offset lower bound")
+    sampled.add_argument("--offset-high", type=_number, help="uniform offset upper bound")
+    sampled.add_argument("--offset-mean", type=_number, help="normal offset mean")
+    sampled.add_argument("--offset-std", type=_number, help="normal offset standard deviation")
+    sampled.add_argument("--json", action="store_true", help="print one JSON document")
+    sampled.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
 
     check = commands.add_parser(
         "doctor", help="print the environment and check the advertised capabilities"
@@ -214,6 +254,38 @@ def _sweep_text(result: v.SweepResult) -> str:
             f" native_gap_mm={_num(point.minimum_distance_mm)}"
             f" reasons={reasons}"
         )
+    return "\n".join(lines)
+
+
+def _yield_text(result: yield_estimate.YieldResult) -> str:
+    worst = result.worst_case
+    sampled = result.worst_sampled
+    lines = [
+        f"ToleranceArena sampled yield estimate: {v.CHECKED_PAIR[0]} vs {v.CHECKED_PAIR[1]}",
+        f"fixture: {result.fixture}",
+        f"requirement: {result.requirement}",
+        f"samples: {result.samples}",
+        f"seed: {result.seed}",
+        f"angle_distribution: {result.angle_distribution.describe()}",
+        f"offset_distribution: {result.offset_distribution.describe()}",
+        f"violated: {result.violated}",
+        f"indeterminate: {result.indeterminate}",
+        f"satisfied: {result.satisfied}",
+        f"violating_fraction: {_num(result.violating_fraction)}",
+        f"wilson_95_interval: [{_num(result.wilson_95[0])}, {_num(result.wilson_95[1])}]",
+        f"worst_case_result: angle_deg={_num(worst.scenario.angle_deg)}"
+        f" offset_mm={_num(worst.scenario.offset_mm)}"
+        f" native_gap_mm={_num(worst.minimum_distance_mm)}"
+        f" verdict={worst.requirement_verdict}"
+        " (deterministic fixture worst case over the declared fixture bounds, not sampled)",
+        f"worst_sampled: angle_deg={_num(sampled.scenario.angle_deg)}"
+        f" offset_mm={_num(sampled.scenario.offset_mm)}"
+        f" native_gap_mm={_num(sampled.minimum_distance_mm)}"
+        f" verdict={sampled.requirement_verdict}",
+        f"campaign_conclusion: {result.campaign_conclusion}",
+        f"checked_pair: {PAIR_TEXT}",
+        f"scope: {result.scope_statement}",
+    ]
     return "\n".join(lines)
 
 
@@ -436,6 +508,56 @@ def _verify_typed(args: argparse.Namespace, measure: v.MeasureFn) -> int:
     return exit_code_for(result.requirement_verdict)
 
 
+def _yield_request(args: argparse.Namespace) -> yield_estimate.YieldRequest:
+    """Validate the distribution arguments before any worker or kernel is touched."""
+    angle = yield_estimate.make_distribution(
+        args.angle_distribution,
+        label="angle",
+        bounds=ANGLE_RANGE_DEG,
+        low=args.angle_low,
+        high=args.angle_high,
+        mean=args.angle_mean,
+        std=args.angle_std,
+    )
+    offset = yield_estimate.make_distribution(
+        args.offset_distribution,
+        label="offset",
+        bounds=OFFSET_RANGE_MM,
+        low=args.offset_low,
+        high=args.offset_high,
+        mean=args.offset_mean,
+        std=args.offset_std,
+    )
+    return yield_estimate.YieldRequest(
+        samples=args.samples, seed=args.seed, angle=angle, offset=offset
+    )
+
+
+def _yield(request: yield_estimate.YieldRequest, measure: v.MeasureFn, as_json: bool) -> int:
+    result = yield_estimate.estimate(request, measure)
+    if as_json:
+        _emit(result.model_dump(mode="json") | {"environment": v.environment()})
+    else:
+        print(_yield_text(result))
+    return exit_code_for(result.campaign_conclusion)
+
+
+def _yield_run(args: argparse.Namespace, measure: v.MeasureFn | None) -> int:
+    request = _yield_request(args)
+    if measure is not None:
+        return _yield(request, measure, args.json)
+    if args.in_process:
+        return _yield(request, v.measure_scenario, args.json)
+    worker = CadWorker()
+    try:
+        code = _yield(request, worker.measure, args.json)
+    except BaseException:
+        _close(worker, result_printed=False)
+        raise
+    _close(worker, result_printed=True)
+    return code
+
+
 def _run(
     args: argparse.Namespace,
     measure: v.MeasureFn | None,
@@ -449,6 +571,8 @@ def _run(
         return _validate_spec(args)
     if args.command == "report":
         return _report(args)
+    if args.command == "yield":
+        return _yield_run(args, measure)
     if measure is not None:
         return _check(args, measure)
     if args.in_process:
