@@ -981,3 +981,11 @@ def test_the_prompt_tells_the_model_to_answer_when_one_request_remains():
     prompt = load_prompt()
     assert "requests_remaining" in prompt
     assert "final answer" in prompt
+
+
+def test_the_boundary_guidance_names_no_number():
+    prompt = load_prompt().lower()
+    heading = "## sampling procedure"
+    assert heading in prompt
+    section = prompt.split(heading, 1)[1].split("\n## ", 1)[0]
+    assert re.findall(r"-?\d+(?:\.\d+)?", section) == []
