@@ -37,7 +37,7 @@ Before any edit: state the milestone, the commit and the task ID. Read the steer
 
 ## Hooks (pending native validation)
 
-Hook files live in `.kiro/hooks/*.json`: `{"version": "v1", "hooks": [...]}`. Per the Kiro docs read on 2026-11-28, CLI V3 trigger names are PascalCase (`PostTaskExec`, `PostFileSave`, `PreTaskExec`, ...). File triggers fire only for agent-made changes. A hook command may only run a reviewed `bash scripts/check-*.sh`. No installs, uploads, paid calls or publishing in hooks. `tests/test_repo_contract.py` validates any hook file against this schema. Register and trigger hooks in a real Kiro session, then log the run.
+Hook files live in `.kiro/hooks/*.json`: `{"version": "v1", "hooks": [...]}`. Per the Kiro docs read on 2026-11-28, CLI V3 trigger names are PascalCase (`PostTaskExec`, `PostFileSave`, `PreTaskExec`, ...). File triggers fire only for agent-made changes. A hook command may only run a reviewed `bash scripts/check-*.sh` or the reviewed wrapper `bash scripts/hook-*.sh` (issue 39: the `Stop` gate reads stdin and keeps a counter, so its wrapper only changes to the repo root and execs the venv Python; the tested logic lives in `src/tolerance_arena/kiro_hooks/`). No installs, uploads, paid calls or publishing in hooks. `tests/test_repo_contract.py` validates any hook file against this schema. Register and trigger hooks in a real Kiro session, then log the run.
 
 ## Custom agents
 

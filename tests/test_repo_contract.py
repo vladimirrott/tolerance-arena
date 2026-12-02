@@ -44,6 +44,9 @@ HOOK_TRIGGERS = {
 }  # fmt: skip
 HOOK_KEYS = {"name", "description", "trigger", "matcher", "action", "timeout", "enabled", "confirm"}
 HOOK_COMMAND = re.compile(r"^bash scripts/check-[a-z-]+\.sh$")
+# The stop-gate wrapper is the single exception: a Stop hook must read stdin and keep a counter,
+# which the check-*.sh gates do not. The wrapper itself holds no logic; the tested Python does.
+HOOK_WRAPPER_COMMAND = re.compile(r"^bash scripts/hook-[a-z-]+\.sh$")
 
 
 # --- validators -------------------------------------------------------------------------------
@@ -78,7 +81,8 @@ def front_matter_errors(text: str) -> list[str]:
 
 def hook_document_errors(doc: object) -> list[str]:
     """Schema from kiro.dev/docs/hooks and the CLI V3 hooks page, plus the project rule that
-    a hook may only run a reviewed scripts/check-*.sh, never install, upload or publish."""
+    a hook may only run a reviewed scripts/check-*.sh or scripts/hook-*.sh, never install,
+    upload or publish."""
     if not isinstance(doc, dict) or set(doc) != {"version", "hooks"}:
         return ["hook file needs exactly the keys 'version' and 'hooks'"]
     errors: list[str] = []
@@ -100,8 +104,12 @@ def hook_document_errors(doc: object) -> list[str]:
             errors.append("action.type must be 'command' or 'agent'")
         elif action["type"] == "command":
             command = action.get("command", "")
-            if set(action) != {"type", "command"} or not HOOK_COMMAND.fullmatch(command):
-                errors.append(f"command hooks may only run 'bash scripts/check-*.sh': {action!r}")
+            allowed = HOOK_COMMAND.fullmatch(command) or HOOK_WRAPPER_COMMAND.fullmatch(command)
+            if set(action) != {"type", "command"} or not allowed:
+                errors.append(
+                    "command hooks may only run 'bash scripts/check-*.sh' or "
+                    f"'bash scripts/hook-*.sh': {action!r}"
+                )
         elif set(action) != {"type", "prompt"} or not action.get("prompt"):
             errors.append("agent hooks need exactly type and a non-empty prompt")
         if "timeout" in hook and not (isinstance(hook["timeout"], int) and hook["timeout"] >= 0):
@@ -200,10 +208,35 @@ def test_hook_validator_rejects_bad_documents():
     assert hook_document_errors(
         broken(action={"type": "command", "command": "bash scripts/check-fast.sh; curl x"})
     )  # noqa: E501
+    # The stop-gate wrapper is the one hook that may read stdin and keep a counter. It gets its own
+    # pattern, and the pattern still refuses a chained command or a path that leaves scripts/.
+    assert hook_document_errors(
+        broken(action={"type": "command", "command": "bash scripts/hook-x.sh; curl example.com"})
+    )
+    assert hook_document_errors(
+        broken(action={"type": "command", "command": "bash scripts/hook-x.sh && rm -rf /"})
+    )
+    assert hook_document_errors(
+        broken(action={"type": "command", "command": "bash scripts/hook-../x.sh"})
+    )
     assert hook_document_errors(broken(action={"type": "agent"}))
     assert hook_document_errors(broken(timeout=-1))
     assert hook_document_errors(broken(enabled="yes"))
     assert hook_document_errors(broken(surprise=1))
+
+
+def test_hook_command_accepts_a_reviewed_hook_wrapper():
+    doc = {
+        "version": "v1",
+        "hooks": [{
+            "name": "stop-gate",
+            "trigger": "Stop",
+            "timeout": 150,
+            "enabled": True,
+            "action": {"type": "command", "command": "bash scripts/hook-stop-gate.sh"},
+        }],
+    }  # fmt: skip
+    assert hook_document_errors(doc) == []
 
 
 def test_spec_validator_rejects_bad_specs():

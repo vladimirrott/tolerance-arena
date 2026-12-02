@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "stop-gate",
+      "description": "Block the end of a turn while scripts/check-fast.sh or a MIN_TESTS floor is red",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "bash scripts/hook-stop-gate.sh"
+      },
+      "timeout": 150,
+      "enabled": true
+    }
+  ]
+}

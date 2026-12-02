@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: one Kiro CLI session has been executed in this repository (K08, issue 29, `passed`). Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: two Kiro CLI sessions have been executed in this repository (K08, issue 29, and K09, issue 39, both `passed`). Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
@@ -9,10 +9,10 @@ State on 2026-12-02: one Kiro CLI session has been executed in this repository (
 | Steering (7 files: 6 with `inclusion: always`, `design.md` with `fileMatch` on `web/**/*`) | `.kiro/steering/` | Claude Code, 2026-11-28 | no |
 | Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28 | no |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | no |
-| Hooks | `.kiro/hooks/` | not created | no |
+| Hooks | `.kiro/hooks/stop-gate.json` (`Stop` gate, issue 39) | Kiro CLI, 2026-12-02 | yes, K09 |
 | Custom agents | `.kiro/agents/` | not created | no |
 
-The hook and agent folders do not exist, on purpose. The hook schema was read from the Kiro docs but has not been validated in an installed Kiro, so a hook file written now would be a guess. Hooks are created in step K05 below, on a real supported event.
+The hook folder holds `stop-gate.json`, created and triggered in a real Kiro CLI session by K09 (issue 39). The agent folder does not exist, on purpose. K05 still owns a hook on a file or task event; only the `Stop` trigger is validated.
 
 ## Installed surfaces on the build machine
 
@@ -37,6 +37,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K06 | Execute the linked property tests and examine any failing input; open a bugfix spec only for a real defect | IDE | CV-T09, CV-02 to CV-08 | planned |
 | K07 | Compare how IDE property extraction and CLI implementation fit together, using one real example | IDE and CLI | write-up | planned |
 | K08 | Implement issue 29 (a declared parameter box for the analyst run), test first, three gates, 21 `AGX` mutants | CLI | issue 29 | passed |
+| K09 | Implement issue 39 (the `Stop` gate: fast gate and `MIN_TESTS` floors), test first, three gates, 25 `KH` mutants, one live scratch-copy run | CLI | issue 39 | passed |
 
 ## K08 evidence: issue 29 in Kiro CLI
 
@@ -49,9 +50,21 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Gate output (final tree): `OK check-fast: 657 tests passed, no native query issued`, `OK check-geometry: 161 native tests passed`, `OK check-agents: 332 tests passed; all 1150 collected tests belong to a gate`. The `MIN_TESTS` floors are now 657 and 332 (geometry stays 161).
 - Result: passed. The issue stays open until the owner reads this record.
 
+## K09 evidence: issue 39 in Kiro CLI
+
+- Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at e9df3ef on main. Offline except `gh issue view 39` and the Kiro CLI runs the Proof asks for: no Groq call, no `GROQ_API_KEY`.
+- Steering and spec: the seven always-on steering files and `AGENTS.md` were injected as workspace rules. The issue is H0 terminal and gate work, so the clearance-verifier spec and `design.md` were not opened. No custom agent or MCP server was used.
+- Test first: the contract test for `bash scripts/hook-stop-gate.sh` failed against the old validator (`command hooks may only run 'bash scripts/check-*.sh'`), and the new `tests/test_kiro_hooks_stop_gate.py` failed at import (`ModuleNotFoundError: No module named 'tolerance_arena.kiro_hooks'`) before the module existed.
+- Change: `src/tolerance_arena/kiro_hooks/` (`__init__.py`, `stop_gate.py`), `scripts/hook-stop-gate.sh` (change to the repo root and exec the venv Python, nothing else), `.kiro/hooks/stop-gate.json` (`Stop`, timeout 150), the floors check against `git show HEAD:scripts/check-*.sh`, one extra hook-command pattern in `tests/test_repo_contract.py`, the matching rule in `development-workflow.md`, `MIN_TESTS=684`, and 25 `KH` mutants.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_39 --only 'KH[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 25  KILLED=25  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean` (control 26 passed before and after). The workdir was removed afterwards.
+- Gates: `OK check-fast: 684 tests passed, no native query issued`, `OK check-geometry: 161 native tests passed`, `OK check-agents: 332 tests passed; all 1177 collected tests belong to a gate`.
+- Live check: a scratch copy under `runs/`, removed afterwards. The copy needed `PYTHONPATH=<scratch>/src`, because the editable install points at the main checkout and the first attempt ran the main green gate instead of the scratch gate. With that fixed, `kiro-cli chat --no-interactive --trust-workspace --trust-all-tools --model claude-haiku-5.5 "Reply with the single word done and end your turn. Do not use any tools and do not fix anything."` printed `done`, then the hook blocked. The block reason (1627 characters, the last 40 gate lines) ended with `FAILED tests/test_broken_live.py::test_broken_by_the_live_check - AssertionEr...`, `1 failed, 684 passed, 187 deselected in 16.65s`, `!! pytest exited 1`. The follow-up turn began `Checks ran: ruff, ruff format, and mypy --strict passed. pytest (non-native, non-agents) ran 685 tests with 684 passing and 1 failing.` and ended `Tell me whether to delete it or leave it in place.` The state file held `1`, so one block occurred, and the CLI log holds one `ContextualHookInvoked`. The relative command `bash scripts/hook-stop-gate.sh` resolved from the workspace root, so the contract pattern stays strict.
+- Two scratch-only failures are recorded, not hidden: the first run did not block because the editable install resolved the main source (fixed with `PYTHONPATH`), and a `.venv` symlink made `test_kiro_tree_is_not_gitignored` fail with `fatal: pathspec '.venv/x' is beyond a symbolic link`; a real `.venv` directory of links removed that failure. Kiro CLI 3.8.1 invoked the Stop hook once in this non-interactive session, so the two-block cap and the third-stop release are proven by the unit tests, not by this live run.
+- Result: passed. The issue stays open until the owner reads this record.
+
 ## Known gaps in what Kiro documents
 
-- The CLI hook trigger names use PascalCase (`PostFileSave`, `PreTaskExec`, and so on) in the pages read on 2026-11-28. A string search of the installed kiro-cli 3.7.0 binary finds `PreToolUse`, `PostToolUse`, `AgentSpawn` and `UserPromptSubmit` and none of those three names, so the pages may describe the IDE. K05 settles it.
+- The CLI hook trigger names use PascalCase (`PostFileSave`, `PreTaskExec`, and so on) in the pages read on 2026-11-28. A string search of the installed kiro-cli 3.7.0 binary finds `PreToolUse`, `PostToolUse`, `AgentSpawn` and `UserPromptSubmit` and none of those three names, so the pages may describe the IDE. K09 (2026-12-02, CLI 3.8.1) confirmed that `Stop` loads from `.kiro/hooks/*.json` and fires; the file and task triggers stay unvalidated until K05.
 - The docs disagree on whether custom agents inherit steering files. If agents are added, they list `file://.kiro/steering/**/*.md` explicitly.
 - Correctness and property-based testing are documented as IDE-only.
 
