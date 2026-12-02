@@ -45,7 +45,7 @@ The Kiro docs disagree on whether custom agents inherit steering by default. If 
 
 ## Issues
 
-Every unit of work is a GitHub issue with one owner label (`owner:kiro-ide`, `owner:kiro-cli`, `owner:claude-code`, `owner:human`), one priority label (`prio:must`, `prio:should`, `prio:stretch`), one type label and one milestone. The body holds Outcome, Scope, Context, Acceptance criteria and Proof, plus `Blocked by` when a true prerequisite exists. An issue closes only when its Proof ran and its output is quoted in the closing comment. Commit messages name the issue number.
+Every unit of work is a GitHub issue with one owner label (`owner:kiro-ide`, `owner:kiro-cli`, `owner:human`), one priority label (`prio:must`, `prio:should`, `prio:stretch`), one type label and one milestone. The body holds Outcome, Scope, Context, Acceptance criteria and Proof, plus `Blocked by` when a true prerequisite exists. An issue closes only when its Proof ran and its output is quoted in the closing comment. Commit messages name the issue number.
 
 ## Commits
 
