@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, and K12, issue 42, all `passed`) and four Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, and K15, issue 27) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: five Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, K12, issue 42, and K17, issue 44, all `passed`) and four Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, and K15, issue 27) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
@@ -15,7 +15,7 @@ State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, 
 | Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40), `.kiro/hooks/prompt-facts.json` (`UserPromptSubmit`, issue 42), `.kiro/hooks/engineering-checks.json` and `.kiro/hooks/task-validation.json` (`PostFileSave`, issue 6) | Kiro CLI, 2026-12-02 (first three); Kiro IDE, 2026-12-02 (issue 6) | yes, K09, K11 and K12; not yet for the two issue 6 files (K05 blocked) |
 | Custom agents | `.kiro/agents/` | not created | no |
 
-The hook folder holds `stop-gate.json` (K09, issue 39), `tool-guard.json` (K11, issue 40) and `prompt-facts.json` (K12, issue 42), each created and triggered in a real Kiro CLI session. The skill folder holds `verify-before-done`, activated by K12's third live check. K05 still owns a hook on a file or task event; `Stop`, `PreToolUse` and `UserPromptSubmit` are validated. The agent folder does not exist, on purpose. The two issue 6 files were created by K05 in Kiro IDE 1.5.49; their live firing waits for a session that loads them.
+The hook folder holds `stop-gate.json` (K09, issue 39), `tool-guard.json` (K11, issue 40) and `prompt-facts.json` (K12, issue 42), each created and triggered in a real Kiro CLI session. The skill folder holds `verify-before-done`, activated by K12's third live check. K05 still owns a hook on a file or task event; `Stop`, `PreToolUse` and `UserPromptSubmit` are validated. The agent folder does not exist, on purpose. The two issue 6 files were created by K05 in Kiro IDE 1.5.49; their live firing waits for a session that loads them. K17 (issue 44) changed the code those hooks run, not the hook files: `src/tolerance_arena/kiro_hooks/tool_guard.py` and `scripts/hook-tool-guard.sh` now refuse a payload they cannot parse or evaluate, read a mid-word `#` as a literal, and read every path field including a list.
 
 ## Installed surfaces on the build machine
 
@@ -23,7 +23,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 
 | Surface | Version | Used for this repo |
 |---|---|---|
-| Kiro CLI | 3.8.1 | yes, K08, K09, K11 and K12 (3.7.0 was the version when this table was first written) |
+| Kiro CLI | 3.8.1 | yes, K08, K09, K11, K12 and K17 (3.7.0 was the version when this table was first written) |
 | Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2), K13 (issue 36), K14 (issue 7) and K15 (issue 27) |
 
 ## Evidence index
@@ -46,7 +46,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K13 | Write the analyst-tuning spec through the spec workflow, review its properties in Correctness, add the evaluation steering and property tests, run the gates and the `AT` mutants | IDE | AT-T07, AT-01 to AT-06 | passed |
 | K14 | Implement issue 7 in the IDE: the `typed-verifier` spec, versioned models, canonical hashes, unit normalization, `fixture`, `validate-spec`, `verify --spec`, three gates, 97 `TV` mutants | IDE | issue 7, TV-01 to TV-08 | passed |
 | K15 | Extend the clearance-verifier spec to the worker, doctor and analyst: CV-11 to CV-13, properties 9 to 14, their property tests, the gates and 11 `SP` mutants | IDE | CV-T12 to CV-T15, CV-11 to CV-13 | passed |
-
+| K17 | Implement issue 44 (the `PreToolUse` guard fails closed and reads a mid-word `#` as a literal), test first, three gates, 8 `KG` mutants | CLI | issue 44 | passed |
 ## K01 evidence: repository and spec opened in Kiro IDE
 
 - Date and tool: 2026-12-02, Kiro IDE 1.5.49 (`kiro --version`, reported by the owner), issue 2, baseline e9df3ef on main. Offline: one `gh issue view 2`, no Groq call and no `GROQ_API_KEY`.
@@ -190,6 +190,18 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Gates: `OK check-fast: 711 tests passed, no native query issued` (25.84 s); `OK check-geometry: 162 native tests passed` (67.43 s); `OK check-agents: 333 tests passed; all 1211 collected tests belong to a gate` (12.35 s). The `MIN_TESTS` floors are now 711, 162 and 333.
 - Result: passed. The spec, the properties, the tests and the mutants are in place. The issue stays open until the owner reads this record.
 - Limit: Kiro exposes no task-parser API, Correctness transcript or steering-sidebar capture to the agent. The task parse is the repository's `spec_errors` validator, the Correctness review is this record, and steering recognition is the agent's file access in this IDE session. The worker properties use stand-in child processes in the fast gate; the real-kernel worker tests stay in the geometry gate. The runs are sampled tests, not a proof over every process schedule.
+
+## K17 evidence: issue 44 in Kiro CLI
+
+- Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at c2a5b2c on main. Offline except `gh issue view 44`: no Groq call, no `GROQ_API_KEY`. The issue's Proof names no `kiro-cli chat` live check, so none ran; the reproduction below uses `bash scripts/hook-tool-guard.sh` directly.
+- Steering and spec: `AGENTS.md` and the seven always-on steering files were injected as workspace rules. The issue is hook and gate work on the issue 40 guard, so the clearance-verifier spec and `design.md` were not opened. No custom agent or MCP server was used. The `verify-before-done` skill was loaded before this result was written.
+- Reproduction before the fix, on c2a5b2c: `printf '%s' '{"tool_name":"execute_bash","tool_input":{"command":"echo x#; git push origin main"}}' | bash scripts/hook-tool-guard.sh; echo "exit=$?")` printed nothing and `exit=0`. Invalid JSON, a JSON array and a JSON string each printed nothing and exited 0. A `paths` list naming `.git/config` was not read.
+- Test first: the new `tests/test_kiro_hooks_tool_guard.py` cases ran before the implementation: `15 failed, 137 passed in 0.79s`. The mid-word and real-comment payloads reached no rule, the list-valued path cases returned `unparsed_payload` instead of the path rule, the fail-closed cases failed on the missing `stderr` parameter or exit 0 instead of 2, and the wrapper cases exited 127 or 7 instead of 2.
+- Change: `src/tolerance_arena/kiro_hooks/tool_guard.py` (`lexer.commenters = ""`, `PATH_FIELDS = ("path", "paths")` with a deny on an unexpected type, `decide_payload` returns `unparsed_payload` for a non-object, `run_tool_guard` returns 2 with the deny JSON on stdout and the reason on stderr for invalid JSON, a non-object payload, an unparsed path or command and any exception), `scripts/hook-tool-guard.sh` (a missing `.venv/bin/python` and any guard exit other than 0 or 2 refuse with exit 2, a deny reason and the deny JSON), `tests/test_kiro_hooks_tool_guard.py` (152 tests), `scripts/mutation_check.py` (`KG01` to `KG08`, and `KH35` re-pointed at the new path-field code) and `MIN_TESTS=907`.
+- Reproduction after the fix: the same payload prints `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "no_push: this repository has no push target; the owner integrates the commits"}}` and exits 0, which is a deny JSON. Invalid JSON prints `unparsed_payload: stdin is not valid JSON; the guard refuses the call` on stderr, the deny JSON on stdout, and exits 2. A JSON array and a JSON string exit 2 the same way. `{"tool_name":"fs_write","tool_input":{"paths":[".git/config"],"text":"x"}}` prints the `protected_path` deny JSON, and `path: 5` exits 2 with `unparsed_payload:`. `echo x #; git push origin main` is still denied `no_push`, because a real comment becomes extra words, and `git commit -m "fix #44"` is allowed.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_44 --only 'KG[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 8  KILLED=8  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean` (control 152 passed before and after). Each `KG` mutant maps to one new guard: `KG01` mid-word `#`, `KG02` invalid JSON, `KG03` non-object, `KG04` exception, `KG05` list path, `KG06` unexpected path type, `KG07` missing venv Python, `KG08` a guard exit other than 0 or 2. The issue 40 guard mutants still hold after the path refactor: `--only '^KH(2[6-9]|3[0-5])$'` ended `mutants: 10  KILLED=10  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. Both workdirs were removed.
+- Gates: `OK check-fast: 907 tests passed, no native query issued` (907 passed, 189 deselected, 1 xfailed), `OK check-geometry: 162 native tests passed`, `OK check-agents: 332 tests passed; all 1406 collected tests belong to a gate` (332 passed, 4 xfailed). The floors are 907, 162 and 332. The first fast-gate run stopped at `ruff format --check` on the new test file; `ruff format` fixed it before the passing run.
+- Result: passed. The guard refuses what it cannot parse or evaluate, and a mid-word `#` no longer hides a command. The issue stays open until the owner reads this record.
 
 ## Known gaps in what Kiro documents
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -143,13 +144,41 @@ def test_a_payload_without_a_string_path_or_command_fails_closed(
     assert "path" in decision.reason or "command" in decision.reason
 
 
+@pytest.mark.parametrize("field", ["path", "paths"])
+def test_a_list_valued_path_field_naming_a_protected_path_is_denied(
+    field: str, root: Path, home: Path
+):
+    payload = {"tool_name": "fs_write", "tool_input": {field: [".git/config"], "text": "x"}}
+    assert code_of(decide(payload, root=root, home=home)) == "protected_path"
+
+
+def test_a_list_path_with_a_non_string_entry_fails_closed(root: Path, home: Path):
+    payload = {
+        "tool_name": "fs_write",
+        "tool_input": {"path": ["src/x.py", 5], "text": "x"},
+    }
+    assert code_of(decide(payload, root=root, home=home)) == "unparsed_payload"
+
+
+@pytest.mark.parametrize("field", ["path", "paths"])
+def test_a_path_field_of_an_unexpected_type_fails_closed(field: str, root: Path, home: Path):
+    payload = {"tool_name": "fs_write", "tool_input": {field: 5, "text": "x"}}
+    assert code_of(decide(payload, root=root, home=home)) == "unparsed_payload"
+
+
+def test_an_empty_path_list_fails_closed(root: Path, home: Path):
+    payload = {"tool_name": "fs_write", "tool_input": {"paths": [], "text": "x"}}
+    assert code_of(decide(payload, root=root, home=home)) == "unparsed_payload"
+
+
 def test_an_unknown_tool_is_not_guarded(root: Path, home: Path):
     payload = {"tool_name": "web_fetch", "tool_input": {"url": "https://example.com"}}
     assert decide(payload, root=root, home=home) is None
 
 
-def test_non_json_stdin_is_ignored(root: Path, home: Path):
+def test_non_json_stdin_fails_closed_with_exit_2_and_a_reason(root: Path, home: Path):
     out = io.StringIO()
+    err = io.StringIO()
     rc = tool_guard.run_tool_guard(
         "not json",
         root=root,
@@ -158,8 +187,115 @@ def test_non_json_stdin_is_ignored(root: Path, home: Path):
         which=lambda _name: None,
         status=fail_status,
         stdout=out,
+        stderr=err,
     )
-    assert (rc, out.getvalue()) == (0, "")
+    assert rc == 2
+    assert "unparsed_payload:" in err.getvalue()
+    assert "not valid JSON" in err.getvalue()
+    specific = json.loads(out.getvalue())["hookSpecificOutput"]
+    assert specific["permissionDecision"] == "deny"
+    assert specific["permissionDecisionReason"].startswith("unparsed_payload: ")
+
+
+@pytest.mark.parametrize("payload", ["[1, 2, 3]", '"a string"', "null"])
+def test_a_payload_that_is_not_an_object_fails_closed(payload: str, root: Path, home: Path):
+    out = io.StringIO()
+    err = io.StringIO()
+    rc = tool_guard.run_tool_guard(
+        payload,
+        root=root,
+        home=home,
+        env={},
+        which=lambda _name: None,
+        status=fail_status,
+        stdout=out,
+        stderr=err,
+    )
+    assert rc == 2
+    assert "unparsed_payload:" in err.getvalue()
+    assert "not a JSON object" in err.getvalue()
+    specific = json.loads(out.getvalue())["hookSpecificOutput"]
+    assert specific["permissionDecision"] == "deny"
+    assert code_of(decide(json.loads(payload), root=root, home=home)) == "unparsed_payload"
+
+
+def test_an_exception_in_the_decision_fails_closed(
+    root: Path, home: Path, monkeypatch: pytest.MonkeyPatch
+):
+    def boom(payload: object, **kwargs: object) -> tool_guard.Decision | None:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(tool_guard, "decide_payload", boom)
+    out = io.StringIO()
+    err = io.StringIO()
+    rc = tool_guard.run_tool_guard(
+        json.dumps({"tool_name": "read_file", "tool_input": {"path": "README.md"}}),
+        root=root,
+        home=home,
+        env={},
+        which=lambda _name: None,
+        status=fail_status,
+        stdout=out,
+        stderr=err,
+    )
+    assert rc == 2
+    assert "guard_error:" in err.getvalue()
+    assert "boom" in err.getvalue()
+    specific = json.loads(out.getvalue())["hookSpecificOutput"]
+    assert specific["permissionDecision"] == "deny"
+    assert specific["permissionDecisionReason"].startswith("guard_error: ")
+
+
+# --- the wrapper fails closed -----------------------------------------------------------------
+
+
+WRAPPER = Path(__file__).resolve().parents[1] / "scripts" / "hook-tool-guard.sh"
+
+
+def run_wrapper(script: Path, payload: str, cwd: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", str(script)],
+        input=payload,
+        capture_output=True,
+        text=True,
+        cwd=cwd,
+        timeout=30,
+        check=False,
+    )
+
+
+def copied_wrapper(tmp_path: Path) -> Path:
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    script = scripts / "hook-tool-guard.sh"
+    shutil.copy(WRAPPER, script)
+    return script
+
+
+def test_the_wrapper_refuses_when_the_venv_python_is_missing(tmp_path: Path):
+    script = copied_wrapper(tmp_path)
+    done = run_wrapper(script, "{}", tmp_path)
+    assert done.returncode == 2
+    assert "guard_unavailable:" in done.stderr
+    assert ".venv/bin/python is missing" in done.stderr
+    specific = json.loads(done.stdout)["hookSpecificOutput"]
+    assert specific["permissionDecision"] == "deny"
+    assert specific["permissionDecisionReason"].startswith("guard_unavailable: ")
+
+
+def test_the_wrapper_refuses_when_the_guard_cannot_run(tmp_path: Path):
+    script = copied_wrapper(tmp_path)
+    venv_bin = tmp_path / ".venv" / "bin"
+    venv_bin.mkdir(parents=True)
+    fake = venv_bin / "python"
+    fake.write_text("#!/usr/bin/env bash\nexit 7\n", encoding="utf-8")
+    fake.chmod(0o755)
+    done = run_wrapper(script, "{}", tmp_path)
+    assert done.returncode == 2
+    assert "guard_unavailable:" in done.stderr
+    assert "exited 7" in done.stderr
+    specific = json.loads(done.stdout)["hookSpecificOutput"]
+    assert specific["permissionDecision"] == "deny"
 
 
 # --- outside_workspace ------------------------------------------------------------------------
@@ -268,6 +404,59 @@ def test_a_source_file_with_a_key_in_its_name_is_allowed(root: Path, home: Path)
 )
 def test_no_push_catches_every_spelling(command: str, root: Path, home: Path):
     assert code_of(bash(command, root=root, home=home)) == "no_push"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo x#; git push origin main",
+        "echo x#ignored;git push",
+    ],
+)
+def test_a_hash_inside_a_word_does_not_hide_the_rest_of_the_command(
+    command: str, root: Path, home: Path
+):
+    """Bash treats a mid-word `#` as a literal, so the lexer must not start a comment there."""
+    assert code_of(bash(command, root=root, home=home)) == "no_push"
+
+
+def test_the_issue_payload_is_denied_with_the_push_code(root: Path, home: Path):
+    out = io.StringIO()
+    rc = tool_guard.run_tool_guard(
+        json.dumps(
+            {
+                "tool_name": "execute_bash",
+                "tool_input": {"command": "echo x#; git push origin main"},
+            }
+        ),
+        root=root,
+        home=home,
+        env={},
+        which=lambda _name: None,
+        status=fail_status,
+        stdout=out,
+        stderr=io.StringIO(),
+    )
+    assert rc == 0
+    specific = json.loads(out.getvalue())["hookSpecificOutput"]
+    assert specific["permissionDecision"] == "deny"
+    assert specific["permissionDecisionReason"].startswith("no_push: ")
+
+
+def test_a_real_comment_parses_as_extra_words_and_can_only_add_denies(root: Path, home: Path):
+    assert code_of(bash("echo x #; git push origin main", root=root, home=home)) == "no_push"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'echo "x#; git push origin main"',
+        "echo 'x#; git push origin main'",
+        'git commit -m "fix #44"',
+    ],
+)
+def test_a_hash_inside_a_quoted_string_is_literal(command: str, root: Path, home: Path):
+    assert bash(command, root=root, home=home) is None
 
 
 @pytest.mark.parametrize(
@@ -488,6 +677,7 @@ def test_a_deny_is_one_pretooluse_decision_with_the_code_first(root: Path, home:
         which=lambda _name: None,
         status=fail_status,
         stdout=out,
+        stderr=io.StringIO(),
     )
     assert rc == 0
     payload = json.loads(out.getvalue())
@@ -507,6 +697,7 @@ def test_an_allowed_call_prints_nothing(root: Path, home: Path):
         which=lambda _name: None,
         status=fail_status,
         stdout=out,
+        stderr=io.StringIO(),
     )
     assert (rc, out.getvalue()) == (0, "")
 

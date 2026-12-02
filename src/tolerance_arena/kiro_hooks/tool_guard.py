@@ -218,6 +218,11 @@ def _extract_substitutions(text: str) -> tuple[str, list[str]]:
 def _split_simple(text: str) -> list[list[str]]:
     lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()")
     lexer.whitespace_split = True
+    # Bash treats `#` as a comment only at the start of a word. shlex defaults to treating a
+    # mid-word `#` as a comment, which hid the rest of `echo x#; git push` from the rules. With no
+    # comment character the lexer keeps the whole command; a real comment becomes extra words,
+    # which can only add denies.
+    lexer.commenters = ""
     commands: list[list[str]] = []
     current: list[str] = []
     for token in lexer:
@@ -426,6 +431,31 @@ def _shell_decision(
     return None
 
 
+PATH_FIELDS = ("path", "paths")
+FAIL_CLOSED_CODES = frozenset({"unparsed_payload", "guard_error"})
+
+
+def _path_fields(tool: str, tool_input: dict[str, object]) -> list[str] | Decision:
+    """Every path the payload carries, or the deny for a field the guard cannot read."""
+    raw_paths: list[str] = []
+    for field in PATH_FIELDS:
+        if field not in tool_input:
+            continue
+        value = tool_input[field]
+        if isinstance(value, str):
+            raw_paths.append(value)
+        elif isinstance(value, list) and value and all(isinstance(item, str) for item in value):
+            raw_paths.extend(value)
+        else:
+            return _deny(
+                "unparsed_payload",
+                f"{tool} needs tool_input.{field} to be a path string or a list of path strings",
+            )
+    if not raw_paths:
+        return _deny("unparsed_payload", f"{tool} needs a string tool_input.path")
+    return raw_paths
+
+
 def decide_payload(
     payload: object,
     *,
@@ -437,7 +467,9 @@ def decide_payload(
 ) -> Decision | None:
     """The deny for one parsed hook payload, or None when the call may proceed."""
     if not isinstance(payload, dict):
-        return None
+        return _deny(
+            "unparsed_payload", "the hook payload is not a JSON object; the guard refuses the call"
+        )
     tool = payload.get("tool_name")
     if not isinstance(tool, str):
         return None
@@ -447,10 +479,16 @@ def decide_payload(
             return _deny(
                 "unparsed_payload", f"{tool} needs an object tool_input with a string path"
             )
-        raw_path = tool_input.get("path")
-        if not isinstance(raw_path, str):
-            return _deny("unparsed_payload", f"{tool} needs a string tool_input.path")
-        return _path_decision(tool, raw_path, root.resolve(), home.resolve())
+        paths = _path_fields(tool, tool_input)
+        if isinstance(paths, Decision):
+            return paths
+        resolved_root = root.resolve()
+        resolved_home = home.resolve()
+        for raw_path in paths:
+            decision = _path_decision(tool, raw_path, resolved_root, resolved_home)
+            if decision is not None:
+                return decision
+        return None
     if tool in SHELL_TOOLS:
         if not isinstance(tool_input, dict):
             return _deny(
@@ -466,24 +504,7 @@ def decide_payload(
     return None
 
 
-def run_tool_guard(
-    stdin_text: str,
-    *,
-    root: Path,
-    home: Path,
-    env: Mapping[str, str],
-    which: Which,
-    status: Status,
-    stdout: TextIO,
-) -> int:
-    """Read one hook payload and print a PreToolUse deny when a rule fires. Always exits 0."""
-    try:
-        payload: object = json.loads(stdin_text)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return 0
-    decision = decide_payload(payload, root=root, home=home, env=env, which=which, status=status)
-    if decision is None:
-        return 0
+def _emit_deny(decision: Decision, stdout: TextIO) -> None:
     print(
         json.dumps(
             {
@@ -496,6 +517,55 @@ def run_tool_guard(
         ),
         file=stdout,
     )
+
+
+def _refuse(decision: Decision, stdout: TextIO, stderr: TextIO) -> int:
+    """A guard that cannot evaluate a call refuses it: deny JSON, a reason, and exit 2."""
+    _emit_deny(decision, stdout)
+    print(decision.reason, file=stderr)
+    return 2
+
+
+def run_tool_guard(
+    stdin_text: str,
+    *,
+    root: Path,
+    home: Path,
+    env: Mapping[str, str],
+    which: Which,
+    status: Status,
+    stdout: TextIO,
+    stderr: TextIO,
+) -> int:
+    """Read one hook payload and print a PreToolUse deny when a rule fires.
+
+    A rule deny exits 0 with the deny JSON, which Kiro reads. A payload the guard cannot parse or
+    evaluate exits 2 with the deny JSON on stdout and the reason on stderr, so Kiro refuses the
+    call instead of warning and running it.
+    """
+    try:
+        payload: object = json.loads(stdin_text)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return _refuse(
+            _deny("unparsed_payload", "stdin is not valid JSON; the guard refuses the call"),
+            stdout,
+            stderr,
+        )
+    try:
+        decision = decide_payload(
+            payload, root=root, home=home, env=env, which=which, status=status
+        )
+    except Exception as exc:
+        return _refuse(
+            _deny("guard_error", f"the guard could not evaluate the call: {exc}"),
+            stdout,
+            stderr,
+        )
+    if decision is None:
+        return 0
+    if decision.code in FAIL_CLOSED_CODES:
+        return _refuse(decision, stdout, stderr)
+    _emit_deny(decision, stdout)
     return 0
 
 
@@ -519,6 +589,7 @@ def main() -> int:
         which=shutil.which,
         status=_run_status,
         stdout=sys.stdout,
+        stderr=sys.stderr,
     )
 
 
