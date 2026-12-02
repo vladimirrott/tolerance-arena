@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, and K12, issue 42, all `passed`) and three Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, and K14, issue 7) have been executed in this repository. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
+State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, issue 40, and K12, issue 42, all `passed`) and three Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, and K14, issue 7) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
@@ -12,10 +12,10 @@ State on 2026-12-02: four Kiro CLI sessions (K08, issue 29, K09, issue 39, K11, 
 | Spec: `analyst-tuning` (requirements, design, tasks) | `.kiro/specs/analyst-tuning/` | Kiro IDE, 2026-12-02 | yes, K13 |
 | Spec: `typed-verifier` (requirements, design, tasks) | `.kiro/specs/typed-verifier/` | Kiro IDE, 2026-12-02 | yes, K14 |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
-| Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40), `.kiro/hooks/prompt-facts.json` (`UserPromptSubmit`, issue 42) | Kiro CLI, 2026-12-02 | yes, K09, K11 and K12 |
+| Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40), `.kiro/hooks/prompt-facts.json` (`UserPromptSubmit`, issue 42), `.kiro/hooks/engineering-checks.json` and `.kiro/hooks/task-validation.json` (`PostFileSave`, issue 6) | Kiro CLI, 2026-12-02 (first three); Kiro IDE, 2026-12-02 (issue 6) | yes, K09, K11 and K12; not yet for the two issue 6 files (K05 blocked) |
 | Custom agents | `.kiro/agents/` | not created | no |
 
-The hook folder holds `stop-gate.json` (K09, issue 39), `tool-guard.json` (K11, issue 40) and `prompt-facts.json` (K12, issue 42), each created and triggered in a real Kiro CLI session. The skill folder holds `verify-before-done`, activated by K12's third live check. K05 still owns a hook on a file or task event; `Stop`, `PreToolUse` and `UserPromptSubmit` are validated. The agent folder does not exist, on purpose.
+The hook folder holds `stop-gate.json` (K09, issue 39), `tool-guard.json` (K11, issue 40) and `prompt-facts.json` (K12, issue 42), each created and triggered in a real Kiro CLI session. The skill folder holds `verify-before-done`, activated by K12's third live check. K05 still owns a hook on a file or task event; `Stop`, `PreToolUse` and `UserPromptSubmit` are validated. The agent folder does not exist, on purpose. The two issue 6 files were created by K05 in Kiro IDE 1.5.49; their live firing waits for a session that loads them.
 
 ## Installed surfaces on the build machine
 
@@ -36,7 +36,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K02 | Run the Correctness workflow on the six properties in `design.md`; record which properties it keeps, rewrites or drops | IDE | CV-T09, CV-02 to CV-08 | executed |
 | K03 | Confirm how the IDE reads `tasks.md` (the checkbox and requirement-link syntax is not documented by Kiro) and adjust the file if it does not parse | IDE | CV-T09, CV-10 | executed |
 | K04 | Implement the next reserved milestones (H0, M1, then M2) with checks run in gate order. M0 process supervision and `arena doctor` are done, by Claude Code (issue 3) | CLI | spec section 12.6 step 3 | planned |
-| K05 | Create hooks that call `bash scripts/check-fast.sh`, trigger one on a real event, and inspect the command output | IDE or CLI | CV-T10 | planned |
+| K05 | Create hooks that call `bash scripts/check-fast.sh` and `bash scripts/check-geometry.sh`, trigger one on a real agent file save, and inspect the command output | IDE | CV-T10, issue 6 | blocked |
 | K06 | Execute the linked property tests and examine any failing input; open a bugfix spec only for a real defect | IDE | CV-T09, CV-02 to CV-08 | passed |
 | K07 | Compare how IDE property extraction and CLI implementation fit together, using one real example | IDE and CLI | write-up | planned |
 | K08 | Implement issue 29 (a declared parameter box for the analyst run), test first, three gates, 21 `AGX` mutants | CLI | issue 29 | passed |
@@ -160,6 +160,20 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Other real failures, fixed: the first `ruff format --check` failed on `scripts/mutation_check.py`; `ruff format` fixed it. Two CLI tests compared oracle floats exactly (`0.799999999999998` and `2.000000000000001`); they now use `math.isclose`, not a changed tolerance.
 - Result: passed. The issue's acceptance criteria are met in this session. The issue stays open until the owner reads this record.
 - Limit: Kiro exposes no separate Correctness transcript or property API to the agent; this record is the review. M1 verifies only the registered nominal design and one requirement; a valid edited design is refused by `verify`. No hook, custom agent, MCP server or web file was used.
+
+## K05 evidence: hook files, live firing blocked by session activation
+
+- Date and tool: 2026-12-02, Kiro IDE 1.5.49 (`kiro --version`), model amazon-ergo, issue 6, baseline ba60ad5 on main. Offline except `gh issue view 6`: no Groq call, no `GROQ_API_KEY`.
+- Steering and spec: read `AGENTS.md`, all eight `.kiro/steering/*.md` files and the hook schema in `tests/test_repo_contract.py`. The issue touches no verifier, native or agent code.
+- Test first: `test_issue_6_hook_files_run_the_reviewed_gates_on_agent_file_saves` failed with `AssertionError: missing .kiro/hooks/engineering-checks.json`. After the two hook files existed, `tests/test_repo_contract.py` passed `20 passed in 0.41s`.
+- Change: `.kiro/hooks/engineering-checks.json` (`PostFileSave` runs `bash scripts/check-fast.sh`) and `.kiro/hooks/task-validation.json` (`PostFileSave` runs `bash scripts/check-geometry.sh`), six `IH` mutants, and `MIN_TESTS=689`.
+- Hook tool output, quoted: `Created v2 hook "engineering-checks" at .kiro/hooks/engineering-checks.json` and `The hook will be active on the next session start.`; the same two lines for `task-validation`. The tool wrote `timeout` inside `action`, which the repository schema rejects because a command action holds exactly `type` and `command`; `timeout` was moved to the hook object before the contract test passed.
+- Live attempt: a temporary `tests/test_hook_probe_tmp.py` wrote `runs/hook_probe_ran.txt` when pytest ran it. Agent saves through `fs_write` and `str_replace`, a fresh `kiro -n` window, and a `general-task-execution` sub-agent were each followed by a wait. Observed each time: `NO_MARKER`. A manual `bash scripts/check-fast.sh` with the same probe printed `690 passed, 189 deselected, 1 xfailed` and then `MARKER_PRESENT`, so the probe could detect a run. The probe and marker were removed afterwards.
+- Why: the hook tool states that a hook is active on the next session start, and this session started before the files existed. No hook output exists to quote for a passing or a failing case, so none is claimed.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_6 --only 'IH[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 6  KILLED=6  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`, control `20 passed` before and after. The workdir was removed.
+- Gates: `OK check-fast: 689 tests passed, no native query issued`; `OK check-geometry: 162 native tests passed`; `OK check-agents: 332 tests passed; all 1188 collected tests belong to a gate`.
+- Result: blocked. The hook files and their guards are in place. The live IDE firing, the failing-case proof and the K05 `passed` status wait for a new Kiro session that loads the files.
+- Limit: this IDE session cannot restart or reload hooks. That is the only unmet acceptance criterion of issue 6, and it is recorded rather than filled with output from a manual gate run.
 
 ## Known gaps in what Kiro documents
 

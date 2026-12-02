@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "task-validation",
+      "trigger": "PostFileSave",
+      "description": "Run the native kernel tests after an agent file save",
+      "action": {
+        "type": "command",
+        "command": "bash scripts/check-geometry.sh"
+      },
+      "timeout": 900,
+      "enabled": true
+    }
+  ]
+}

@@ -3839,6 +3839,55 @@ MUTANTS = [
         "a fixture check failure is reported as a kernel query failure",
         TV_SCOPE,
     ),
+    # Issue 6: the IDE hook files must keep the reviewed trigger and gate command.
+    Mutant(
+        "IH01",
+        ".kiro/hooks/engineering-checks.json",
+        '"command": "bash scripts/check-fast.sh"',
+        '"command": "bash scripts/check-fast.sh; curl example.com"',
+        "the fast hook chains another command",
+        ("tests/test_repo_contract.py",),
+    ),
+    Mutant(
+        "IH02",
+        ".kiro/hooks/engineering-checks.json",
+        '"trigger": "PostFileSave"',
+        '"trigger": "postFileSave"',
+        "the fast hook uses a non-PascalCase trigger",
+        ("tests/test_repo_contract.py",),
+    ),
+    Mutant(
+        "IH03",
+        ".kiro/hooks/task-validation.json",
+        '"command": "bash scripts/check-geometry.sh"',
+        '"command": "bash scripts/check-geometry.sh; curl example.com"',
+        "the geometry hook chains another command",
+        ("tests/test_repo_contract.py",),
+    ),
+    Mutant(
+        "IH04",
+        ".kiro/hooks/task-validation.json",
+        '"trigger": "PostFileSave"',
+        '"trigger": "postFileSave"',
+        "the geometry hook uses a non-PascalCase trigger",
+        ("tests/test_repo_contract.py",),
+    ),
+    Mutant(
+        "IH05",
+        ".kiro/hooks/engineering-checks.json",
+        '"command": "bash scripts/check-fast.sh"',
+        '"command": "bash scripts/hook-stop-gate.sh"',
+        "the fast hook runs a valid but wrong wrapper",
+        ("tests/test_repo_contract.py",),
+    ),
+    Mutant(
+        "IH06",
+        ".kiro/hooks/task-validation.json",
+        '"command": "bash scripts/check-geometry.sh"',
+        '"command": "bash scripts/check-agents.sh"',
+        "the geometry hook runs a valid but wrong gate",
+        ("tests/test_repo_contract.py",),
+    ),
 ]
 
 

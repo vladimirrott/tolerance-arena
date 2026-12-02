@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "engineering-checks",
+      "trigger": "PostFileSave",
+      "description": "Run ruff, mypy and the non-native tests after an agent file save",
+      "action": {
+        "type": "command",
+        "command": "bash scripts/check-fast.sh"
+      },
+      "timeout": 150,
+      "enabled": true
+    }
+  ]
+}

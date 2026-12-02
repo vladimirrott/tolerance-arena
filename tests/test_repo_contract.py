@@ -526,3 +526,21 @@ def test_evaluation_steering_loads_for_evaluation_files_and_states_the_rules():
 def test_existing_hook_files_match_the_documented_schema():
     for path in sorted(HOOKS.glob("*.json")) if HOOKS.is_dir() else []:
         assert hook_document_errors(json.loads(path.read_text(encoding="utf-8"))) == [], path
+
+
+def test_issue_6_hook_files_run_the_reviewed_gates_on_agent_file_saves():
+    """Issue 6: the IDE hook files run the fast and geometry gates on an agent file save."""
+    expected = {
+        "engineering-checks.json": "bash scripts/check-fast.sh",
+        "task-validation.json": "bash scripts/check-geometry.sh",
+    }
+    for name, command in expected.items():
+        path = HOOKS / name
+        assert path.is_file(), f"missing {path.relative_to(ROOT)}"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        assert hook_document_errors(doc) == [], path
+        assert len(doc["hooks"]) == 1, path
+        hook = doc["hooks"][0]
+        assert hook["trigger"] == "PostFileSave", path
+        assert hook["action"] == {"type": "command", "command": command}, path
+        assert hook.get("enabled", True) is True, path
