@@ -881,6 +881,16 @@ def test_property_the_first_user_message_carries_only_declared_numbers():
     assert found <= allowed
 
 
+def test_the_prompt_describes_the_coverage_block_without_a_pose_or_gap():
+    prompt = load_prompt().lower()
+    assert "coverage" in prompt
+    assert "distinct measured poses" in prompt
+    assert "smallest gap" in prompt
+    assert "unsampled" in prompt
+    for planted in ("45", "-1.2", "0.8"):
+        assert planted not in prompt
+
+
 @pytest.mark.xfail(strict=True, reason="the boundary-value procedure lands with issue #32")
 def test_property_the_prompt_teaches_boundary_sampling_without_a_pose_or_gap():
     prompt = load_prompt().lower()

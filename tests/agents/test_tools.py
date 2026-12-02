@@ -65,6 +65,14 @@ def test_the_declarations_carry_the_fixture_bounds_and_forbid_extra_keys():
     assert specs["describe_problem"]["inputSchema"]["json"]["properties"] == {}
 
 
+def test_the_evaluate_declaration_describes_the_coverage_block():
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure())
+    specs = {t.tool_spec["name"]: t.tool_spec for t in build_domain_tools(gateway)}
+    description = specs["evaluate_scenarios"]["description"]
+    assert "coverage block" in description
+    assert "stored results" in description
+
+
 def test_a_scenario_batch_is_measured_and_the_result_reaches_the_model():
     adverse = {"scenarios": [{"angle_deg": 45, "offset_mm": -1.2}]}
     _, model, gateway, measure = run([tool_call("evaluate_scenarios", adverse), say("done")])

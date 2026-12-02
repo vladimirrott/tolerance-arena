@@ -82,7 +82,11 @@ def _specs() -> dict[str, dict[str, Any]]:
             "evaluate_scenarios",
             f"Measure 1 to {_MAX_BATCH} scenarios with the CAD verifier. Each scenario costs one "
             "evaluation credit, including invalid ones. Returns a result id and the measured gap "
-            "for each. Only these measured values count as engineering facts.",
+            "for each, plus a coverage block computed from the stored results: distinct measured "
+            "poses, the sampled minimum and maximum of each parameter, counts in each third of "
+            "the declared range, the smallest gap with its pose and result id, and the declared "
+            "range ends no measured pose has reached. Only these measured values count as "
+            "engineering facts.",
             {
                 "type": "object",
                 "properties": {

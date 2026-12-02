@@ -4866,6 +4866,58 @@ MUTANTS = [
         "result validator ignores the recorded coating",
         MV_FAST,
     ),
+    # agent coverage block (issue 33): counting, third boundaries, unsampled ends, failed queries
+    Mutant(
+        "CS01",
+        "src/tolerance_arena/agents/gateway.py",
+        '                    "coverage": coverage_summary(self.measured(), self._box),\n',
+        '                    "coverage": coverage_summary(\n'
+        '                        tuple(row for row in results if row["status"] == "evaluated"),\n'
+        "                        self._box,\n"
+        "                    ),\n",
+        "coverage is computed from the current batch, not the stored results",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "CS02",
+        "src/tolerance_arena/agents/gateway.py",
+        "            if value < low + width:\n",
+        "            if value <= low + width:\n",
+        "the lower third boundary is closed",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "CS03",
+        "src/tolerance_arena/agents/gateway.py",
+        "            elif value < low + 2 * width:\n",
+        "            elif value <= low + 2 * width:\n",
+        "the upper third boundary is closed",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "CS04",
+        "src/tolerance_arena/agents/gateway.py",
+        "            if not any(value == edge for value in values)\n",
+        "            if not any(abs(value - edge) <= 1e-9 for value in values)\n",
+        "a pose near a declared end counts as reaching it",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "CS05",
+        "src/tolerance_arena/agents/gateway.py",
+        '    completed = [row for row in measured if row["gap_mm"] is not None]\n',
+        "    completed = list(measured)\n",
+        "a failed query contributes to coverage",
+        AGENT_FAST,
+    ),
+    Mutant(
+        "CS06",
+        "src/tolerance_arena/agents/gateway.py",
+        '        min(distinct, key=lambda row: (row["gap_mm"], row["result_id"])) if distinct else None\n',
+        '        max(distinct, key=lambda row: (row["gap_mm"], row["result_id"])) if distinct else None\n',
+        "the largest gap is reported as the smallest",
+        AGENT_FAST,
+    ),
 ]
 
 

@@ -770,7 +770,9 @@ def _fixture_range(draw, low, high):
             allow_infinity=False,
         )
     )
-    return (start, start + width)
+    # start + width can round past high (1.2000000000000002 > 1.2); the strategy must only
+    # generate boxes the fixture accepts.
+    return (start, min(start + width, high))
 
 
 @st.composite
@@ -885,7 +887,6 @@ def _scenario_for(box):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="coverage lands with issue #33")
 @settings(max_examples=25, deadline=None)
 @given(data=st.data(), box=parameter_boxes())
 def test_property_coverage_equals_recomputation_and_counts_never_decrease(data, box):
@@ -905,6 +906,134 @@ def test_property_coverage_equals_recomputation_and_counts_never_decrease(data, 
                     )
                 )
         previous = coverage
+
+
+def test_coverage_counts_a_pose_repeated_in_one_batch_once():
+    gateway, _, measure = make()
+    coverage = evaluate(gateway, ADVERSE, dict(ADVERSE), NOMINAL)["coverage"]
+    assert coverage["distinct_poses"] == 2
+    assert coverage["angle_deg"]["thirds"] == [0, 2, 0]
+    assert coverage["offset_mm"]["thirds"] == [1, 1, 0]
+    assert len(measure.calls) == 2
+
+
+def test_coverage_accumulates_across_batches_without_double_counting():
+    gateway, _, _ = make()
+    first = evaluate(gateway, ADVERSE)["coverage"]
+    second = evaluate(gateway, NOMINAL)["coverage"]
+    assert first["distinct_poses"] == 1
+    assert second["distinct_poses"] == 2
+    assert second["angle_deg"]["thirds"] == [0, 2, 0]
+    assert second["offset_mm"]["thirds"] == [1, 1, 0]
+
+
+def test_coverage_puts_an_exact_bin_boundary_in_the_upper_bin():
+    box = ParameterBox(angle_deg=(0.0, 90.0), offset_mm=(-1.0, 0.5))
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure(), box=box)
+    coverage = evaluate(
+        gateway,
+        {"angle_deg": 0.0, "offset_mm": -1.0},
+        {"angle_deg": 30.0, "offset_mm": -0.5},
+        {"angle_deg": 60.0, "offset_mm": 0.0},
+        {"angle_deg": 90.0, "offset_mm": 0.5},
+    )["coverage"]
+    assert coverage["angle_deg"]["thirds"] == [1, 1, 2]
+    assert coverage["offset_mm"]["thirds"] == [1, 1, 2]
+    assert coverage["angle_deg"]["min"] == 0.0
+    assert coverage["angle_deg"]["max"] == 90.0
+    assert coverage["angle_deg"]["unsampled_ends"] == []
+    assert coverage["offset_mm"]["unsampled_ends"] == []
+
+
+def test_coverage_unsampled_ends_need_a_pose_exactly_on_the_declared_end():
+    box = ParameterBox(angle_deg=(0.0, 90.0), offset_mm=(-1.0, 0.5))
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure(), box=box)
+    first = evaluate(gateway, {"angle_deg": 1e-10, "offset_mm": -0.25})["coverage"]
+    assert first["angle_deg"]["unsampled_ends"] == ["low", "high"]
+    assert first["offset_mm"]["unsampled_ends"] == ["low", "high"]
+    second = evaluate(
+        gateway,
+        {"angle_deg": 0.0, "offset_mm": -1.0},
+        {"angle_deg": 90.0, "offset_mm": 0.5},
+    )["coverage"]
+    assert second["angle_deg"]["unsampled_ends"] == []
+    assert second["offset_mm"]["unsampled_ends"] == []
+
+
+def test_coverage_ignores_a_failed_query():
+    class Failing(OracleMeasure):
+        def __call__(self, scenario):
+            if scenario.angle_deg > 80.0:
+                raise NativeQueryError("kernel_not_done", "injected failure")
+            return super().__call__(scenario)
+
+    gateway = Gateway(budget=Budget(), measure=Failing())
+    failed = evaluate(gateway, {"angle_deg": 85.0, "offset_mm": 0.0})
+    assert failed["results"][0]["gap_mm"] is None
+    assert failed["coverage"] == {
+        "distinct_poses": 0,
+        "angle_deg": {
+            "min": None,
+            "max": None,
+            "thirds": [0, 0, 0],
+            "unsampled_ends": ["low", "high"],
+        },
+        "offset_mm": {
+            "min": None,
+            "max": None,
+            "thirds": [0, 0, 0],
+            "unsampled_ends": ["low", "high"],
+        },
+        "smallest_gap": None,
+    }
+    measured = evaluate(gateway, ADVERSE)["coverage"]
+    assert measured["distinct_poses"] == 1
+    assert measured["angle_deg"]["min"] == measured["angle_deg"]["max"] == 45.0
+    assert measured["angle_deg"]["thirds"] == [0, 1, 0]
+    assert measured["smallest_gap"]["result_id"] == result_id(v.validate_scenario(45, -1.2))
+
+
+def test_coverage_block_has_fixed_keys_and_stays_in_the_result_bound():
+    gateway, _, _ = make()
+    batch = [
+        {"angle_deg": angle, "offset_mm": offset}
+        for angle, offset in (
+            (0, -1.2),
+            (0, 0),
+            (0, 1.2),
+            (45, -1.2),
+            (45, 0),
+            (45, 1.2),
+            (90, -1.2),
+            (90, 1.2),
+        )
+    ]
+    out = evaluate(gateway, *batch)
+    coverage = out["coverage"]
+    assert set(coverage) == {"distinct_poses", "angle_deg", "offset_mm", "smallest_gap"}
+    for name in ("angle_deg", "offset_mm"):
+        assert set(coverage[name]) == {"min", "max", "thirds", "unsampled_ends"}
+    assert set(coverage["smallest_gap"]) == {"result_id", "angle_deg", "offset_mm", "gap_mm"}
+    assert len(compact_json(out).encode()) <= MAX_RESULT_BYTES
+
+
+def test_coverage_carries_no_kernel_text():
+    def broken(_scenario):
+        raise NativeQueryError("worker_crashed", "SECRET /home/user/key")
+
+    gateway = Gateway(budget=Budget(), measure=broken)
+    text = compact_json(evaluate(gateway, ADVERSE)["coverage"])
+    assert "SECRET" not in text
+    assert "/home" not in text
+
+
+def test_coverage_smallest_gap_carries_its_pose_and_result_id():
+    gateway, _, _ = make()
+    smallest = evaluate(gateway, ADVERSE, NOMINAL)["coverage"]["smallest_gap"]
+    assert smallest["result_id"] == result_id(v.validate_scenario(45, -1.2))
+    assert smallest["angle_deg"] == 45.0
+    assert smallest["offset_mm"] == -1.2
+    assert smallest["gap_mm"] == pytest.approx(0.8)
 
 
 # --- issue 27 property: a failed query is stored, but it is never citable evidence -------------
