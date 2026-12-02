@@ -43,6 +43,7 @@ TV_SCOPE = (
     "tests/test_typed_cli.py",
 )
 MCP_TESTS = ("tests/agents/test_mcp_server.py",)
+RP_SCOPE = ("tests/test_report.py",)
 
 
 @dataclass(frozen=True)
@@ -4398,6 +4399,137 @@ MUTANTS = [
         "copy. The copy holds no ToleranceArena checkout and no virtual environment, so a Power-level\n",
         "the instructions no longer name the path variable the installer resolves",
         ("tests/test_power.py",),
+    ),
+    # report.py: the one-page evidence report (issue 14)
+    Mutant(
+        "RP01",
+        "src/tolerance_arena/report.py",
+        "        result_model = m.VerificationResult.model_validate(result)\n",
+        '        result_model = m.VerificationResult.model_validate({**result, "result_id": ""})\n',
+        "a tampered result is re-sealed instead of rejected",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP02",
+        "src/tolerance_arena/report.py",
+        "    if result_model.policy_hash != spec.policy_hash():\n"
+        '        raise ReportError("result.json policy hash does not match specification.json")\n',
+        "    if False:\n"
+        '        raise ReportError("result.json policy hash does not match specification.json")\n',
+        "a specification with another policy is summarised",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP03",
+        "src/tolerance_arena/report.py",
+        "    if result_model.design_hash != design.geometry_hash:\n"
+        '        raise ReportError("result.json design hash does not match specification.json")\n',
+        "    if False:\n"
+        '        raise ReportError("result.json design hash does not match specification.json")\n',
+        "an edited design value is summarised",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP04",
+        "src/tolerance_arena/report.py",
+        "    if result_model.scenario.scenario_id != scenario_model.scenario_id:\n"
+        '        raise ReportError("result.json scenario does not match scenario.json")\n',
+        "    if False:\n"
+        '        raise ReportError("result.json scenario does not match scenario.json")\n',
+        "a scenario swapped out of the bundle is summarised",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP05",
+        "src/tolerance_arena/report.py",
+        '    return Section("Scope limits", text=_show(scope.get("statement")))\n',
+        '    return Section("Scope limits", text="Checked the declared pair.")\n',
+        "the report drops the bundle scope statement",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP06",
+        "src/tolerance_arena/report.py",
+        '        Row("measured distance (mm)", _show(query.get("minimum_distance_mm"))),\n',
+        '        Row("measured distance (mm)", _show(query.get("minimum_distance_mm"))),\n'
+        '        Row("clearance margin (mm)", _show(float(query.get("minimum_distance_mm") or 0) - 1.5)),\n',
+        "the report computes a clearance margin that is in no bundle",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP07",
+        "src/tolerance_arena/report.py",
+        "    return html.escape(value, quote=True)\n",
+        "    return value\n",
+        "bundle text reaches the HTML unescaped",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP08",
+        "src/tolerance_arena/report.py",
+        '    raise ReportError(f"unknown report format {fmt!r}: choose markdown or html")\n',
+        "    return render_markdown(bundle)\n",
+        "an unknown format silently renders Markdown",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP09",
+        "src/tolerance_arena/report.py",
+        "    if not path.is_file():\n"
+        '        raise ReportError(f"{path.name} is missing from the bundle")\n',
+        '    if False:\n        raise ReportError(f"{path.name} is missing from the bundle")\n',
+        "a missing bundle file is reported as a read error",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP10",
+        "src/tolerance_arena/report.py",
+        "        _environment_section(bundle.result),\n",
+        '        Section("Environment"),\n',
+        "the report drops the recorded environment",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP11",
+        "src/tolerance_arena/report.py",
+        "    return Section(\n"
+        '        "Replay",\n'
+        '        text="From the bundle directory, this command repeats the measurement:",\n'
+        "        command=REPLAY_COMMAND,\n"
+        "    )\n",
+        "    return Section(\n"
+        '        "Replay",\n'
+        '        text="From the bundle directory, this command repeats the measurement:",\n'
+        "    )\n",
+        "the report drops the replay command",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP12",
+        "src/tolerance_arena/report.py",
+        "        _bounds_section(bundle.specification, bundle.scenario),\n",
+        '        Section("Declared bounds and scenario"),\n',
+        "the report drops the declared bounds",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP13",
+        "src/tolerance_arena/report.py",
+        "from tolerance_arena import models as m\n",
+        "from tolerance_arena import models as m\n"
+        "from tolerance_arena.agents import factory  # noqa: F401\n",
+        "the report loads the agent runtime",
+        RP_SCOPE,
+    ),
+    Mutant(
+        "RP14",
+        "src/tolerance_arena/report.py",
+        '        "<body>",\n        f"<h1>{_escaped(title)}</h1>",\n',
+        '        "<body>",\n'
+        "        '<script src=\"https://example.com/x.js\"></script>',\n"
+        '        f"<h1>{_escaped(title)}</h1>",\n',
+        "the HTML requests an external script",
+        RP_SCOPE,
     ),
 ]
 

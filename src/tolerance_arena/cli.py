@@ -20,7 +20,7 @@ from pathlib import Path
 
 import yaml
 
-from tolerance_arena import doctor
+from tolerance_arena import doctor, report
 from tolerance_arena import models as m
 from tolerance_arena import verify as v
 from tolerance_arena.worker import CadWorker
@@ -81,7 +81,9 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     commands = parser.add_subparsers(
-        dest="command", required=True, metavar="{verify,sweep,doctor,fixture,validate-spec}"
+        dest="command",
+        required=True,
+        metavar="{verify,sweep,doctor,fixture,validate-spec,report}",
     )
 
     one = commands.add_parser("verify", help="check one pose")
@@ -136,6 +138,21 @@ def _parser() -> argparse.ArgumentParser:
     )
     validate.add_argument("path", help="mechanism YAML or JSON file")
     validate.add_argument("--json", action="store_true", help="print one JSON document")
+
+    page = commands.add_parser(
+        "report", help="render an evidence bundle as one self-contained Markdown or HTML page"
+    )
+    page.add_argument(
+        "bundle",
+        help="bundle directory with specification.json, scenario.json and result.json",
+    )
+    page.add_argument(
+        "--format",
+        choices=report.FORMATS,
+        default="markdown",
+        help="page format (default: markdown)",
+    )
+    page.add_argument("--output", help="write the page to this file instead of standard output")
     return parser
 
 
@@ -303,6 +320,24 @@ def _validate_spec(args: argparse.Namespace) -> int:
     return 0
 
 
+def _report(args: argparse.Namespace) -> int:
+    try:
+        bundle = report.load_bundle(args.bundle)
+        page = report.render(bundle, args.format)
+    except report.ReportError as exc:
+        print(f"invalid bundle: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    if args.output:
+        try:
+            Path(args.output).write_text(page, encoding="utf-8")
+        except OSError as exc:
+            print(f"error: {safe_text(exc)}", file=sys.stderr)
+            return FAIL_CLOSED
+        return 0
+    print(page, end="" if page.endswith("\n") else "\n")
+    return 0
+
+
 def _typed_verify_text(result: m.VerificationResult) -> str:
     constraint = result.constraints[0]
     lines = [
@@ -407,6 +442,8 @@ def _run(
         return _fixture(args)
     if args.command == "validate-spec":
         return _validate_spec(args)
+    if args.command == "report":
+        return _report(args)
     if measure is not None:
         return _check(args, measure)
     if args.in_process:

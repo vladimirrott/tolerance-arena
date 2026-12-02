@@ -1,6 +1,7 @@
 # Kiro usage evidence index
 
 State on 2026-12-02: seven Kiro CLI sessions (K08, issue 29, K10, issue 41, twice, K09, issue 39, K11, issue 40, K12, issue 42, K16, issue 43, and K17, issue 44, all `passed`) and four Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, and K15, issue 27) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is. K10's first analyst record was produced with the steering files visible and is not evidence of analysis; the isolated rerun is.
+State on 2026-12-02: eight Kiro CLI sessions (K08, issue 29, K09, issue 39, K10, issue 41 (twice), K11, issue 40, K12, issue 42, K16, issue 43, K17, issue 44, and K18, issue 14, all `passed`) and four Kiro IDE 1.5.49 sessions (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, and K15, issue 27) have been executed in this repository. K05 (issue 6) created its hook files in the IDE, but its live firing is `blocked` until a new session loads them. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is.
 
 ## What exists, and who made it
 
@@ -12,6 +13,7 @@ State on 2026-12-02: seven Kiro CLI sessions (K08, issue 29, K10, issue 41, twic
 | Spec: `clearance-verifier` (requirements, design, tasks) | `.kiro/specs/clearance-verifier/` | Claude Code, 2026-11-28; Kiro IDE, 2026-12-02 (CV-11 to CV-13) | yes, K01, K02, K03, K15 |
 | Spec: `analyst-tuning` (requirements, design, tasks) | `.kiro/specs/analyst-tuning/` | Kiro IDE, 2026-12-02 | yes, K13 |
 | Spec: `typed-verifier` (requirements, design, tasks) | `.kiro/specs/typed-verifier/` | Kiro IDE, 2026-12-02 | yes, K14 |
+| Clearance report (`arena report`) | `src/tolerance_arena/report.py`, `tests/test_report.py`, `tests/test_report_native.py` | Kiro CLI, 2026-12-02 | yes, K18 |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
 | Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40), `.kiro/hooks/prompt-facts.json` (`UserPromptSubmit`, issue 42), `.kiro/hooks/engineering-checks.json` and `.kiro/hooks/task-validation.json` (`PostFileSave`, issue 6) | Kiro CLI, 2026-12-02 (first three); Kiro IDE, 2026-12-02 (issue 6) | yes, K09, K11 and K12; not yet for the two issue 6 files (K05 blocked) |
 | Custom agent `analyst` | `.kiro/agents/analyst.json` | Kiro CLI, 2026-12-02 (K10) | yes, `kiro-cli agent validate`, a leak probe and two Kiro-as-analyst runs |
@@ -25,7 +27,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 
 | Surface | Version | Used for this repo |
 |---|---|---|
-| Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16 and K17 (3.7.0 was the version when this table was first written) |
+| Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17 and K18 (3.7.0 was the version when this table was first written) |
 | Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2), K13 (issue 36), K14 (issue 7) and K15 (issue 27) |
 
 ## Evidence index
@@ -51,6 +53,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K17 | Implement issue 44 (the `PreToolUse` guard fails closed and reads a mid-word `#` as a literal), test first, three gates, 8 `KG` mutants | CLI | issue 44 | passed |
 | K16 | Implement issue 43 (the verification Power: plugin manifest, skill and testing steering copies, drift tests, 15 `PW` mutants, install readback and a nested skill activation) | CLI | issue 43 | passed |
 | K10 | Implement issue 41 (Kiro as the failure analyst through an MCP server with the same budget), test first, three gates, 18 new `AGM` mutants, one real Kiro-as-analyst run; follow-up isolated the agent resources after review found the planted pose was readable, added `AGM46`, a leak probe and a second run | CLI | issue 41 | passed |
+| K18 | Implement issue 14 (one-page Markdown/HTML clearance report from an evidence bundle), test first, three gates, 14 `RP` mutants | CLI | issue 14 | passed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
 
@@ -261,3 +264,16 @@ Issues 7 and 27 both numbered a task `CV-T11` in `.kiro/specs/clearance-verifier
 Integration of issues 43 and 44: the `KG`, `PW` and `KH` mutants ran together on the merged tree: `mutants: 58  KILLED=58  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`.
 
 Integration of issue 41: the 46 `AGM` mutants ran again on the merged tree: `mutants: 46  KILLED=46  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`. The merge briefly left a stray `),` in `scripts/mutation_check.py`; `ruff check` caught it before the push and it was removed.
+
+## K18 evidence: issue 14 in Kiro CLI
+
+- Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at 500cd30 on main. Offline except one `gh issue view 14`; no Groq call and no `GROQ_API_KEY`.
+- Steering and spec: `AGENTS.md` and the steering files were injected as workspace rules. Issue 14 has no spec directory and the repo contract pins the spec list, so none was added. Issue 9 is still open and no bundle writer exists on main, so the report reads the section 5.3 three-file bundle (`specification.json`, `scenario.json`, `result.json`) assembled from the typed verifier artifacts. No hook, custom agent or MCP server was used.
+- Test first: `tests/test_report.py` failed at collection with `ImportError: cannot import name 'report' from 'tolerance_arena'` before `report.py` existed. `tests/test_report_native.py` failed the same way.
+- Change: `src/tolerance_arena/report.py` (bundle validation and the Markdown and HTML renderers), `arena report <bundle> [--format markdown|html] [--output FILE]` in `cli.py`, `tests/test_report.py` (20 tests) and `tests/test_report_native.py` (1 test). The report copies values from the three files and computes no engineering number. `load_bundle` rejects a changed result seal, policy hash, design hash or scenario id. The HTML has inline style only, with no `src`, `href`, script, external font or URL.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_14 --only 'RP[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 14  KILLED=14  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean` (control 20 passed before and after). The first run left RP09 alive because the test asserted `missing` and the `FileNotFoundError` text carries the pytest path, which contains the test name; the assertion now requires `is missing from the bundle`, and the rerun killed all 14. The workdir was removed.
+- Gates: `OK check-fast: 1134 tests passed, no native query issued`; `OK check-geometry: 166 native tests passed`; `OK check-agents: 333 tests passed; all 1638 collected tests belong to a gate`. The `MIN_TESTS` floors are now 1134, 166 and 333.
+- Generated report: a real in-process kernel run at 45 deg and offset -1.2 mm wrote `result.json` in `runs/report_14/bundle`, and `.venv/bin/python -m tolerance_arena.cli report` wrote `report.md` and `report.html`. The Markdown states `measured distance (mm): 0.7999999999999984`, `verdict: violated`, `minimum clearance (mm): 1.5`, the bounds, `Nothing else was checked`, the environment and `arena verify --spec specification.json --scenario scenario.json`. The scratch directory was removed after this record.
+- Live check: issue 14 names no `kiro-cli chat --no-interactive` command, so no scratch-copy CLI run was made. This session itself is the Kiro CLI execution.
+- Result: passed. The issue stays open until the owner reads this record and attaches the generated report to the closing comment.
+- Limit: the bundle writer belongs to issue 9, so the report reads the three files that the issue 7 typed commands produce rather than a bundle manifest. The report states only the declared pair and one pose; it makes no claim about any other pair or pose.
