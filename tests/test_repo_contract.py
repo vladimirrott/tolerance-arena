@@ -489,6 +489,7 @@ def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
         "analyst-tuning",
         "clearance-verifier",
         "motion-variation",
+        "search-replay",
         "typed-verifier",
     ]
     for spec in specs:

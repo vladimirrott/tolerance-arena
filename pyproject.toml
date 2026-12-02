@@ -11,6 +11,8 @@ authors = [{ name = "Vladimir Rotariu" }]
 dependencies = [
     "build123d==0.13.0",
     "cadquery-ocp-novtk==8.0.1.1.0",
+    "numpy==2.5.5",
+    "scipy==1.18.1",
     "pydantic>=2.14,<3",
     "pyyaml>=6.0,<7",
 ]
@@ -72,4 +74,8 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["yaml"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["scipy", "scipy.*"]
 ignore_missing_imports = true

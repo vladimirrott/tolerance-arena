@@ -170,3 +170,21 @@ Issues #22 to #25 (omission analyst, prose-to-fixture, sketch input, benchmark) 
 The owner pasted the official rules on 2026-11-28. Facts taken from them: submission closes 2026-12-04 14:00 PT with no extensions; the credit request form closes 2026-12-01 12:00 PT and codes must be redeemed by 2026-12-04; the entry needs a functional URL that stays free until judging ends on 2027-01-29, a public GitHub repository with a detectable open source license and a root `.kiro/` directory that is not gitignored, a public YouTube video under three minutes, and a write-up on how Kiro was used. Insufficient use of Kiro leads to disqualification. Quebec, Argentina, Brazil, Italy, the Philippines, Russia, the UAE and sanctioned regions are excluded; Mexico and Romania are not on the list. The blog bonus accepts any third-party platform and requires a mention of the Kiroween 2026 hackathon.
 
 Still to confirm by the owner: the Kiro features and models available in the owner's region, and the credit approval (issue 1).
+## Search, ledger, evidence and replay (issue 9)
+
+Added on 2026-12-02 by Kiro IDE 1.5.49 on amazon-ergo, baseline 336b245, offline except `gh issue view 9`. New modules `ledger.py`, `search.py`, `evidence.py` and `replay.py`, commands `arena search` and `arena replay`, spec `.kiro/specs/search-replay/`, six test files and 52 `BS` mutants. Counts below are from the final tree.
+
+| Command | Result |
+|---|---|
+| `bash scripts/check-fast.sh` | exit 0: `OK check-fast: 1441 tests passed, no native query issued` |
+| `bash scripts/check-geometry.sh` | exit 0: `OK check-geometry: 191 native tests passed` |
+| `bash scripts/check-agents.sh` | exit 0: `OK check-agents: 346 tests passed; all 1983 collected tests belong to a gate` |
+| `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_9 --only 'BS[0-9]+' --python "$PWD/.venv/bin/python"` | `mutants: 52  KILLED=52  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`, control 128 passed before and after |
+| `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_ledger.py tests/test_search.py tests/test_evidence.py tests/test_replay.py -k property` | `4 passed, 119 deselected in 7.28s` |
+| `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_search_native.py tests/test_replay_native.py -k property` | `2 passed, 6 deselected in 23.12s` |
+
+Test count: 1983 collected = 1442 selected by the fast gate (1441 passed, 1 xfailed) + 191 native tests + 350 selected by the agents gate (346 passed, 4 xfailed). Floors: 1441, 191 and 346. The 128 new fast tests are 24 ledger, 69 search, 7 evidence and 28 replay; the 8 new native tests are 6 search and 2 replay. `numpy==2.5.5` and `scipy==1.18.1` are direct dependencies and were already locked through build123d; `uv lock --offline` updated only the project entry.
+
+Search evidence: `arena search --spec runs/issue9_demo/mechanism.yaml --budget 12 --seed 42 --output runs/issue9_demo/bundle` printed `conclusion: failure_found`, `angle_deg=45 offset_mm=-1.2 native_gap_mm=0.8 verdict=violated`, `latency_s: 4.396723`, exit 1, and wrote the eight bundle files. Seeded real-kernel latency over seeds 1, 2 and 3 was 0.239934, 0.253542 and 0.222854 s at 12 credits and 12 native queries, each `failure_found`. `arena replay runs/issue9_demo/bundle` in a fresh process printed `replay: match`, `stored_verdict: violated`, `replayed_verdict: violated`, `distance_difference_mm: 0.0`, `numerical_match: true`, exit 1. The native subprocess blocked internet sockets and printed `agent_runtime: not imported`.
+
+One real failure: a 12-credit differential-evolution search first exited 2 with `RuntimeError: The map-like callable must be of the form f(func, iterable)`. SciPy wraps a `BudgetExhausted` raised during the initial population. The new unwrap is tested and killed by BS52. The issue makes no AI-advantage claim.

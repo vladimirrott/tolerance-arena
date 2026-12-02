@@ -15,13 +15,25 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import cast
 
 import yaml
 
-from tolerance_arena import bindings, doctor, fixture, meshes, report, yield_estimate
+from tolerance_arena import (
+    bindings,
+    doctor,
+    evidence,
+    fixture,
+    meshes,
+    report,
+    yield_estimate,
+)
+from tolerance_arena import ledger as ledger_mod
 from tolerance_arena import models as m
+from tolerance_arena import replay as replay_mod
+from tolerance_arena import search as search_mod
 from tolerance_arena import verify as v
 from tolerance_arena.kernel_types import FixtureError
 from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
@@ -93,7 +105,7 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(
         dest="command",
         required=True,
-        metavar="{verify,sweep,yield,doctor,fixture,validate-spec,report,export-meshes}",
+        metavar="{verify,sweep,yield,doctor,fixture,validate-spec,report,export-meshes,search,replay}",
     )
 
     one = commands.add_parser("verify", help="check one pose")
@@ -179,6 +191,42 @@ def _parser() -> argparse.ArgumentParser:
     )
     validate.add_argument("path", help="mechanism YAML or JSON file")
     validate.add_argument("--json", action="store_true", help="print one JSON document")
+
+    search_parser = commands.add_parser(
+        "search", help="run a bounded seeded search for a clearance violation"
+    )
+    search_parser.add_argument("--spec", required=True, help="mechanism YAML or JSON file")
+    search_parser.add_argument(
+        "--budget",
+        type=int,
+        default=None,
+        help="evaluation credits (default: the specification's search.max_evaluations)",
+    )
+    search_parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="non-negative seed (default: the specification's search.seed)",
+    )
+    search_parser.add_argument(
+        "--strategy",
+        choices=search_mod.STRATEGIES,
+        default=None,
+        help="search strategy (default: the specification's search.strategy)",
+    )
+    search_parser.add_argument(
+        "--output",
+        help="directory for ledger.json and, on a finding, the counterexample bundle",
+    )
+    search_parser.add_argument("--json", action="store_true", help="print one JSON document")
+    search_parser.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
+
+    replay_parser = commands.add_parser(
+        "replay", help="re-measure a counterexample bundle offline and compare"
+    )
+    replay_parser.add_argument("bundle", help="bundle directory or counterexample.json")
+    replay_parser.add_argument("--json", action="store_true", help="print one JSON document")
+    replay_parser.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
 
     page = commands.add_parser(
         "report", help="render an evidence bundle as one self-contained Markdown or HTML page"
@@ -474,58 +522,10 @@ def _verify_typed(args: argparse.Namespace, measure: v.MeasureFn) -> int:
     except (m.SpecError, OSError) as exc:
         print(f"invalid input: {exc}", file=sys.stderr)
         return FAIL_CLOSED
-    requirement = spec.requirements[0]
-    settings = v.Settings(minimum_clearance_mm=requirement.minimum_mm)
     legacy = v.validate_scenario(scenario.angle_deg, scenario.offset_mm)
+    settings = v.Settings(minimum_clearance_mm=spec.requirements[0].minimum_mm)
     result = v.evaluate(legacy, measure, settings)
-    if result.native_error is None:
-        execution: m.ExecutionState = "completed"
-        kernel_status: m.KernelStatus = "completed"
-    else:
-        execution = "failed"
-        kernel_status = (
-            "fixture_check_failed"
-            if result.reason_codes == ("fixture_check_failed",)
-            else "kernel_query_failed"
-        )
-    query = m.QueryResult(
-        kernel_status=kernel_status,
-        relation=result.relation,
-        minimum_distance_mm=result.minimum_distance_mm,
-        witness_points_mm=result.witness_points_mm,
-        inclusion=False,
-        settings=m.NumericalSettings(
-            minimum_clearance_mm=settings.minimum_clearance_mm,
-            oracle_tolerance_mm=settings.oracle_tolerance_mm,
-            ambiguity_band_mm=settings.ambiguity_band_mm,
-        ),
-        native_error=result.native_error,
-    )
-    constraint = m.ConstraintResult(
-        requirement_id=requirement.id,
-        verdict=result.requirement_verdict,
-        measured_distance_mm=result.minimum_distance_mm,
-        threshold_mm=settings.minimum_clearance_mm,
-        reason_codes=result.reason_codes,
-    )
-    verification = m.VerificationResult(
-        policy_hash=spec.policy_hash(),
-        design_hash=design.geometry_hash,
-        scenario=scenario,
-        execution=execution,
-        query=query,
-        constraints=(constraint,),
-        scope=m.Scope(
-            kind="pair",
-            checked_pair=v.CHECKED_PAIR,
-            sampled=True,
-            statement=m.PAIR_SCOPE_STATEMENT,
-        ),
-        verifier=tuple(
-            m.VersionFact(name=name, version=version)
-            for name, version in sorted(v.environment().items())
-        ),
-    )
+    verification = evidence.typed_verification(spec, scenario, result)
     if args.json:
         _emit(verification.model_dump(mode="json"))
     else:
@@ -567,20 +567,207 @@ def _yield(request: yield_estimate.YieldRequest, measure: v.MeasureFn, as_json: 
     return exit_code_for(result.campaign_conclusion)
 
 
-def _yield_run(args: argparse.Namespace, measure: v.MeasureFn | None) -> int:
-    request = _yield_request(args)
+def _search_text(outcome: search_mod.SearchOutcome, bundle: Path | None) -> str:
+    lines = [
+        f"ToleranceArena bounded search: {v.CHECKED_PAIR[0]} vs {v.CHECKED_PAIR[1]}",
+        f"strategy: {outcome.strategy}",
+        f"seed: {outcome.seed}",
+        f"budget: {outcome.budget}",
+        f"status: {outcome.status}",
+        f"stop_reason: {outcome.stop_reason}",
+        f"execution: {outcome.execution}",
+        f"conclusion: {outcome.conclusion}",
+        f"evaluations: {outcome.evaluations}",
+        f"credits_spent: {outcome.credits_spent}",
+        f"native_queries: {outcome.native_queries}",
+        f"rejected_requests: {outcome.rejected_requests}",
+        f"retries: {outcome.retries}",
+        f"cache_hits: {outcome.cache_hits}",
+        f"confirmation_queries: {outcome.confirmation_queries}",
+        f"polishing_evaluations: {outcome.polishing_evaluations}",
+        f"latency_s: {outcome.latency_s:.6f}",
+        f"findings: {len(outcome.findings)}",
+    ]
+    for finding in outcome.findings:
+        lines.append(
+            f"  angle_deg={_num(finding.scenario.angle_deg)}"
+            f" offset_mm={_num(finding.scenario.offset_mm)}"
+            f" native_gap_mm={_num(finding.confirmation.minimum_distance_mm)}"
+            f" verdict={finding.confirmation.requirement_verdict}"
+        )
+    lines.append(f"checked_pair: {PAIR_TEXT}")
+    lines.append(f"scope: {outcome.scope_statement}")
+    lines.append(f"bundle: {bundle if bundle is not None else 'not written (use --output)'}")
+    return "\n".join(lines)
+
+
+def _search(args: argparse.Namespace, measure: v.MeasureFn) -> int:
+    try:
+        spec = m.load_spec(args.spec)
+        design = m.DesignRevision.from_spec(spec)
+        space = search_mod.SearchSpace.from_spec(spec)
+        joint = spec.joints[0]
+        uncertainty = spec.uncertainties[0]
+        nominal = m.parse_scenario_document(
+            spec,
+            {
+                "joint_positions_deg": {
+                    joint.id: (joint.limits_deg[0] + joint.limits_deg[1]) / 2.0
+                },
+                "deviations_mm": {
+                    uncertainty.id: (uncertainty.bounds[0] + uncertainty.bounds[1]) / 2.0
+                },
+            },
+        )
+        m.require_verifiable(spec, design, nominal)
+        config = spec.search
+        strategy = args.strategy or (config.strategy.replace("_", "-") if config else "seeded")
+        budget = search_mod.SearchBudget(
+            max_evaluations=(
+                args.budget
+                if args.budget is not None
+                else (config.max_evaluations if config else 500)
+            ),
+            seed=args.seed if args.seed is not None else (config.seed if config else 42),
+            strategy=cast(search_mod.Strategy, strategy),
+            max_wall_time_s=config.max_wall_time_s if config else None,
+        )
+    except (m.SpecError, OSError, ValueError) as exc:
+        print(f"invalid input: {exc}", file=sys.stderr)
+        return FAIL_CLOSED
+
+    output = Path(args.output) if args.output else None
+    try:
+        if output is None:
+            book = ledger_mod.SearchLedger.in_memory(budget.max_evaluations)
+        else:
+            output.mkdir(parents=True, exist_ok=True)
+            ledger_path = output / "ledger.json"
+            if ledger_path.exists():
+                book = ledger_mod.SearchLedger.open(ledger_path, budget=budget.max_evaluations)
+            else:
+                book = ledger_mod.SearchLedger.create(ledger_path, budget.max_evaluations)
+        outcome = search_mod.run_search(budget, space, book, measure)
+    except (ledger_mod.LedgerError, OSError, ValueError) as exc:
+        print(f"invalid input: {exc}", file=sys.stderr)
+        return FAIL_CLOSED
+
+    bundle: Path | None = None
+    if output is not None and outcome.findings:
+        best = min(
+            outcome.findings,
+            key=lambda finding: (
+                finding.confirmation.minimum_distance_mm
+                if finding.confirmation.minimum_distance_mm is not None
+                else float("inf")
+            ),
+        )
+        try:
+            evidence.write_bundle(
+                output,
+                spec=spec,
+                scenario_document=evidence.scenario_document_for(spec, best.scenario),
+                clearance=best.result,
+                outcome=outcome,
+                command=(
+                    f"arena search --spec {args.spec} --budget {budget.max_evaluations}"
+                    f" --seed {budget.seed} --strategy {budget.strategy}"
+                ),
+            )
+            bundle = output
+        except evidence.EvidenceError as exc:
+            print(f"error: {safe_text(exc)}", file=sys.stderr)
+            return FAIL_CLOSED
+
+    if args.json:
+        document = evidence.outcome_document(outcome)
+        document.update(
+            {
+                "execution": outcome.execution,
+                "conclusion": outcome.conclusion,
+                "scope_statement": outcome.scope_statement,
+                "bundle": str(bundle) if bundle is not None else None,
+                "findings": [
+                    {
+                        "scenario_key": search_mod.scenario_key(finding.scenario),
+                        "angle_deg": finding.scenario.angle_deg,
+                        "offset_mm": finding.scenario.offset_mm,
+                        "verdict": finding.confirmation.requirement_verdict,
+                        "distance_mm": finding.confirmation.minimum_distance_mm,
+                    }
+                    for finding in outcome.findings
+                ],
+            }
+        )
+        _emit(document)
+    else:
+        print(_search_text(outcome, bundle))
+    if outcome.status == "cancelled":
+        return INTERRUPTED
+    return exit_code_for(outcome.conclusion)
+
+
+def _replay_num(value: float | None) -> str:
+    return "none" if value is None else repr(value)
+
+
+def _replay_text(comparison: replay_mod.ReplayComparison) -> str:
+    return "\n".join(
+        [
+            f"ToleranceArena replay: {comparison.bundle.scenario.scenario_id}",
+            f"replay: {'match' if comparison.matched else 'mismatch'}",
+            f"reason: {comparison.reason}",
+            f"stored_verdict: {comparison.stored_verdict}",
+            f"replayed_verdict: {comparison.replayed_verdict}",
+            f"verdict_match: {str(comparison.verdict_match).lower()}",
+            f"stored_distance_mm: {_replay_num(comparison.stored_distance_mm)}",
+            f"replayed_distance_mm: {_replay_num(comparison.replayed_distance_mm)}",
+            f"distance_difference_mm: {_replay_num(comparison.distance_difference_mm)}",
+            f"distance_tolerance_mm: {comparison.tolerance_mm:g}",
+            f"numerical_match: {str(comparison.numerical_match).lower()}",
+            f"checked_pair: {PAIR_TEXT}",
+            f"scope: {replay_mod.verify_scope_statement()}",
+        ]
+    )
+
+
+def _replay(args: argparse.Namespace, measure: v.MeasureFn) -> int:
+    try:
+        comparison = replay_mod.replay_bundle(args.bundle, measure)
+    except (evidence.EvidenceError, replay_mod.ReplayError, OSError) as exc:
+        print(f"invalid bundle: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    if args.json:
+        _emit(replay_mod.comparison_document(comparison))
+    else:
+        print(_replay_text(comparison))
+    if not comparison.matched:
+        return FAIL_CLOSED
+    return exit_code_for(comparison.replayed_verdict)
+
+
+def _dispatch_measure(
+    args: argparse.Namespace,
+    measure: v.MeasureFn | None,
+    action: Callable[[v.MeasureFn], int],
+) -> int:
     if measure is not None:
-        return _yield(request, measure, args.json)
+        return action(measure)
     if args.in_process:
-        return _yield(request, v.measure_scenario, args.json)
+        return action(v.measure_scenario)
     worker = CadWorker()
     try:
-        code = _yield(request, worker.measure, args.json)
+        code = action(worker.measure)
     except BaseException:
         _close(worker, result_printed=False)
         raise
     _close(worker, result_printed=True)
     return code
+
+
+def _yield_run(args: argparse.Namespace, measure: v.MeasureFn | None) -> int:
+    request = _yield_request(args)
+    return _dispatch_measure(args, measure, lambda fn: _yield(request, fn, args.json))
 
 
 def _export_meshes(args: argparse.Namespace) -> int:
@@ -637,6 +824,10 @@ def _run(
         return _yield_run(args, measure)
     if args.command == "export-meshes":
         return _export_meshes(args)
+    if args.command == "search":
+        return _dispatch_measure(args, measure, lambda fn: _search(args, fn))
+    if args.command == "replay":
+        return _dispatch_measure(args, measure, lambda fn: _replay(args, fn))
     if measure is not None:
         return _check(args, measure)
     if args.in_process:
