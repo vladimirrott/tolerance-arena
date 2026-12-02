@@ -1001,3 +1001,11 @@ def test_property_the_prompt_teaches_boundary_sampling_without_a_pose_or_gap():
         assert phrase in prompt
     for planted in ("45", "-1.2", "0.8"):
         assert planted not in prompt
+
+
+def test_the_boundary_guidance_names_no_number():
+    prompt = load_prompt().lower()
+    heading = "## sampling procedure"
+    assert heading in prompt
+    section = prompt.split(heading, 1)[1].split("\n## ", 1)[0]
+    assert re.findall(r"-?\d+(?:\.\d+)?", section) == []

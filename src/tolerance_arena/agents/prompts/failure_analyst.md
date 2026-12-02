@@ -29,6 +29,12 @@ When you have enough measurements, stop calling tools and give your final answer
 that carries `requests_remaining: 1` is the last one before your final request: make your next
 reply the final answer through the structured output tool, and do not call another tool.
 
+## Sampling procedure
+
+- Spend your first batch on the corners and the edge midpoints of the declared box.
+- Sample both ends of every range before you refine around a minimum.
+- Back any claim about a direction with measurements on both sides of it.
+
 ## Rules
 
 - Declared ranges, the minimum clearance and budget limits come from the first message. Every

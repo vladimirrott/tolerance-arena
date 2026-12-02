@@ -5026,6 +5026,51 @@ MUTANTS = [
         "the prompt spends a request on describe_problem again (test_n_measurement_turns_then_an_answer_use_n_plus_one_requests)",
         AGENT_ALL,
     ),
+    # Issue 32: the boundary-value sampling procedure in the failure analyst prompt.
+    Mutant(
+        "BV01",
+        "src/tolerance_arena/agents/prompts/failure_analyst.md",
+        "## Sampling procedure\n\n"
+        "- Spend your first batch on the corners and the edge midpoints of the declared box.\n"
+        "- Sample both ends of every range before you refine around a minimum.\n"
+        "- Back any claim about a direction with measurements on both sides of it.\n"
+        "\n",
+        "",
+        "the boundary-value procedure is removed from the prompt (issue 32)",
+        ("tests/agents/test_analyst.py",),
+    ),
+    Mutant(
+        "BV02",
+        "src/tolerance_arena/agents/prompts/failure_analyst.md",
+        "- Spend your first batch on the corners and the edge midpoints of the declared box.\n",
+        "",
+        "the first batch no longer starts at the corners and edge midpoints (issue 32)",
+        ("tests/agents/test_analyst.py",),
+    ),
+    Mutant(
+        "BV03",
+        "src/tolerance_arena/agents/prompts/failure_analyst.md",
+        "- Sample both ends of every range before you refine around a minimum.\n",
+        "",
+        "refinement may start before both ends are sampled (issue 32)",
+        ("tests/agents/test_analyst.py",),
+    ),
+    Mutant(
+        "BV04",
+        "src/tolerance_arena/agents/prompts/failure_analyst.md",
+        "- Back any claim about a direction with measurements on both sides of it.\n",
+        "",
+        "a directional claim needs no measurement on both sides (issue 32)",
+        ("tests/agents/test_analyst.py",),
+    ),
+    Mutant(
+        "BV05",
+        "src/tolerance_arena/agents/prompts/failure_analyst.md",
+        "the edge midpoints",
+        "the 3 edge midpoints",
+        "the guidance names a number of its own (issue 32)",
+        ("tests/agents/test_analyst.py",),
+    ),
 ]
 
 
