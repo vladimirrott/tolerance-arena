@@ -105,6 +105,61 @@ def bundle_numbers(bundle: Path) -> set[str]:
     return found
 
 
+def reseal_result(bundle: Path, result: dict[str, object]) -> None:
+    """Write a result with a fresh valid content id, as an honest producer would."""
+    resealed = models.VerificationResult.model_validate({**result, "result_id": ""})
+    (bundle / report.RESULT_FILE).write_text(
+        json.dumps(resealed.model_dump(mode="json"), indent=2) + "\n", encoding="utf-8"
+    )
+
+
+SECTION_SUFFIX = " Checked the pair at this one pose. Nothing else was checked."
+LOCATIONS = ("title source", "section text", "row label", "row value")
+HOSTILE_VALUES = (
+    pytest.param("x\n# Fake heading", "x \\# Fake heading", "x \\# Fake heading", id="heading"),
+    pytest.param(
+        '<script>alert("x & y")</script>',
+        '&lt;script&gt;alert\\("x &amp; y"\\)&lt;/script&gt;',
+        '&lt;script&gt;alert\\("x &amp; y"\\)&lt;/script&gt;',
+        id="raw-html",
+    ),
+    pytest.param(
+        "[link](javascript:alert(1))",
+        r"\[link\]\(javascript:alert\(1\)\)",
+        r"\[link\]\(javascript:alert\(1\)\)",
+        id="link",
+    ),
+    pytest.param(
+        "![pixel](https://example.com/x.png)",
+        r"\!\[pixel\]\(https://example.com/x.png\)",
+        r"\!\[pixel\]\(https://example.com/x.png\)",
+        id="image",
+    ),
+    pytest.param("left | right", r"left \| right", r"left \| right", id="pipe"),
+    pytest.param("- injected item", r"\- injected item", "- injected item", id="bullet-list"),
+    pytest.param("1. injected item", r"1\. injected item", "1. injected item", id="ordered-list"),
+    pytest.param("first\nsecond", "first second", "first second", id="newline"),
+    pytest.param("first\r\nsecond", "first  second", "first  second", id="crlf"),
+)
+
+
+def markdown_with_bundle_value(bundle: Path, location: str, value: str) -> str:
+    """Put ``value`` in one bundle-owned field, reseal it and render Markdown."""
+    result = json.loads((bundle / report.RESULT_FILE).read_text(encoding="utf-8"))
+    if location == "title source":
+        result["scope"]["checked_pair"][0] = value
+    elif location == "section text":
+        result["scope"]["statement"] = value + SECTION_SUFFIX
+    elif location == "row label":
+        result["verifier"][0]["name"] = value
+    elif location == "row value":
+        result["verifier"][0]["version"] = value
+    else:
+        raise AssertionError(f"unknown location {location}")
+    reseal_result(bundle, result)
+    return report.render_markdown(report.load_bundle(bundle))
+
+
 # --- content ----------------------------------------------------------------------------------
 
 
@@ -115,25 +170,25 @@ def test_markdown_report_states_requirement_bounds_pair_result_environment_and_r
     assert cli.main(["report", str(bundle)]) == 0
     out = capsys.readouterr().out
     for text in (
-        "pin_obstacle_clearance",
-        "minimum_clearance",
+        r"pin\_obstacle\_clearance",
+        r"minimum\_clearance",
         "1.5",
         "pin",
         "obstacle",
-        "arm_hinge",
+        r"arm\_hinge",
         "0.0",
         "90.0",
-        "placement_error",
+        r"placement\_error",
         "-1.2",
         "1.2",
-        "obstacle_placement_radius",
+        r"obstacle\_placement\_radius",
         "46.0",
         "47.0",
         "45.0",
         "measured distance",
         "0.799999999999998",
         "violated",
-        "clearance_below_minimum",
+        r"clearance\_below\_minimum",
         "python",
         "policy hash",
         "design hash",
@@ -153,6 +208,34 @@ def test_report_states_the_scope_and_that_nothing_else_was_checked(tmp_path, cap
     assert "nothing else was checked" in out.lower()
 
 
+@pytest.mark.parametrize("location", LOCATIONS)
+@pytest.mark.parametrize("value,escaped,title_escaped", HOSTILE_VALUES)
+def test_markdown_renders_bundle_values_as_inert_text(
+    tmp_path, capsys, location, value, escaped, title_escaped
+):
+    """Each bundle-owned field escapes structure and keeps a line to one line."""
+    bundle = make_bundle(tmp_path, capsys)
+    out = markdown_with_bundle_value(bundle, location, value)
+    if location == "title source":
+        expected = f"# Clearance report: {title_escaped} vs obstacle"
+    elif location == "section text":
+        expected = f"{escaped}{SECTION_SUFFIX}"
+    elif location == "row label":
+        expected = f"- {escaped}: 0.13.0"
+    else:
+        expected = f"- build123d: {escaped}"
+    assert expected in out
+
+
+def test_every_markdown_metacharacter_is_escaped(tmp_path, capsys):
+    bundle = make_bundle(tmp_path, capsys)
+    out = markdown_with_bundle_value(bundle, "row value", r"\`*_[]()#!|~&<>")
+    expected = (
+        chr(92) * 3 + "`" + "".join(chr(92) + char for char in "*_[]()#!|~") + "&amp;&lt;&gt;"
+    )
+    assert f"- build123d: {expected}" in out
+
+
 def test_every_number_in_the_markdown_and_html_report_appears_in_the_bundle(tmp_path, capsys):
     bundle = make_bundle(tmp_path, capsys)
     expected = bundle_numbers(bundle)
@@ -164,6 +247,20 @@ def test_every_number_in_the_markdown_and_html_report_appears_in_the_bundle(tmp_
         assert found <= expected, (
             f"{fmt}: numbers absent from the bundle: {sorted(found - expected)}"
         )
+
+
+def test_normal_bundle_markdown_matches_the_golden_text(tmp_path, capsys):
+    """Values without metacharacters keep their text; the rest only gains escapes."""
+    bundle = make_bundle(tmp_path, capsys)
+    result = json.loads((bundle / report.RESULT_FILE).read_text(encoding="utf-8"))
+    result["verifier"] = [
+        {"name": "build123d", "version": "0.13.0"},
+        {"name": "cadquery-ocp-novtk", "version": "8.0.1.1.0"},
+        {"name": "python", "version": "3.12.11"},
+        {"name": "tolerance-arena", "version": "0.1.0"},
+    ]
+    reseal_result(bundle, result)
+    assert report.render_markdown(report.load_bundle(bundle)) == NORMAL_MARKDOWN
 
 
 def test_output_writes_the_page_and_leaves_stdout_empty(tmp_path, capsys):
@@ -309,6 +406,16 @@ def test_html_escapes_bundle_text(tmp_path, capsys):
     assert "&lt;script&gt;" in out
 
 
+def test_html_does_not_apply_markdown_backslash_escaping(tmp_path, capsys):
+    """The HTML renderer keeps its own escaping and gains no Markdown backslashes."""
+    bundle = make_bundle(tmp_path, capsys)
+    result = json.loads((bundle / report.RESULT_FILE).read_text(encoding="utf-8"))
+    result["verifier"][0]["version"] = "*[x]* & <b>"
+    reseal_result(bundle, result)
+    out = report.render_html(report.load_bundle(bundle))
+    assert "<td>*[x]* &amp; &lt;b&gt;</td>" in out
+
+
 def test_render_refuses_an_unknown_format(tmp_path, capsys):
     loaded = report.load_bundle(make_bundle(tmp_path, capsys))
     with pytest.raises(report.ReportError, match="unknown report format"):
@@ -342,3 +449,62 @@ def test_report_imports_no_agent_runtime_or_network():
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "offline"
+
+
+NORMAL_MARKDOWN = (
+    r"""# Clearance report: pin vs obstacle
+
+## Requirement
+
+- requirement id: pin\_obstacle\_clearance
+- type: minimum\_clearance
+- occurrences: \["pin", "obstacle"\]
+- minimum clearance \(mm\): 1.5
+
+## Declared bounds and scenario
+
+- joint arm\_hinge limits \(deg\): 0.0 to 90.0
+- uncertainty placement\_error bounds \(mm\): -1.2 to 1.2
+- design obstacle\_placement\_radius bounds \(mm\): 46.0 to 47.0
+- scenario joint arm\_hinge \(deg\): 45.0
+- scenario deviation placement\_error \(mm\): -1.2
+
+## Measured result
+
+- execution: completed
+- kernel status: completed
+- relation: separated
+- measured distance \(mm\): 0.799999999999998
+- oracle tolerance \(mm\): 1e-05
+- ambiguity band \(mm\): 1e-05
+- requirement pin\_obstacle\_clearance verdict: violated
+- requirement pin\_obstacle\_clearance threshold \(mm\): 1.5
+- requirement pin\_obstacle\_clearance reason codes: \["clearance\_below\_minimum"\]
+- scenario id: scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396
+- policy hash: 8f4c6a21b438b3e6b382b637717d612a8e677c686b66adf37f85c6a45de516b9
+- design hash: 7e0f7ac186e4ed96ec36938bfc1036df692d6d6dab354addcfac05f36cb67053
+- result id: 7888b0003343ce38bfceca294d5c191673f94452e4f1ef286959dc1e4b27e6e5
+
+## Scope limits
+
+"""
+    "Checked the pair pin/obstacle at this one pose only. Nothing else was checked: "
+    "no other pairs, poses, offsets or assemblies."
+    r"""
+
+## Environment
+
+- build123d: 0.13.0
+- cadquery-ocp-novtk: 8.0.1.1.0
+- python: 3.12.11
+- tolerance-arena: 0.1.0
+
+## Replay
+
+From the bundle directory, this command repeats the measurement:
+
+```
+arena verify --spec specification.json --scenario scenario.json
+```
+"""
+)

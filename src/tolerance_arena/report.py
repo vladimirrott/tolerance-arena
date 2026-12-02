@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +24,10 @@ SCENARIO_FILE = "scenario.json"
 RESULT_FILE = "result.json"
 REPLAY_COMMAND = f"arena verify --spec {SPECIFICATION_FILE} --scenario {SCENARIO_FILE}"
 FORMATS = ("markdown", "html")
+_MARKDOWN_ESCAPES = {
+    ord(char): f"\\{char}" for char in ("\\", "`", "*", "_", "[", "]", "(", ")", "#", "!", "|", "~")
+}
+_LIST_MARKER = re.compile(r"^([-+]|\d+[.)])(?=\s)")
 
 _STYLE = (
     "body { font-family: sans-serif; }\n"
@@ -277,15 +282,33 @@ def build_document(bundle: Bundle) -> tuple[str, tuple[Section, ...]]:
     return title, sections
 
 
+def _escape_list_marker(match: re.Match[str]) -> str:
+    marker = match.group(0)
+    return marker[:-1] + "\\" + marker[-1]
+
+
+def _markdown(value: str) -> str:
+    """One bundle value as inert Markdown text on a single line.
+
+    HTML characters become entities, Markdown punctuation gets a backslash, and a line-leading
+    list marker is escaped because section text starts its own line. CR and LF become spaces so a
+    value cannot open a new block. The renderer adds the only structural line breaks.
+    """
+    single_line = value.replace("\r", " ").replace("\n", " ")
+    escaped = single_line.translate(_MARKDOWN_ESCAPES)
+    escaped = html.escape(escaped, quote=False)
+    return _LIST_MARKER.sub(_escape_list_marker, escaped, count=1)
+
+
 def render_markdown(bundle: Bundle) -> str:
     title, sections = build_document(bundle)
-    lines = [f"# {title}", ""]
+    lines = [f"# {_markdown(title)}", ""]
     for section in sections:
         lines.extend([f"## {section.heading}", ""])
         if section.text:
-            lines.extend([section.text, ""])
+            lines.extend([_markdown(section.text), ""])
         for row in section.rows:
-            lines.append(f"- {row.label}: {row.value}")
+            lines.append(f"- {_markdown(row.label)}: {_markdown(row.value)}")
         if section.rows:
             lines.append("")
         if section.command:
