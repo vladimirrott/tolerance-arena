@@ -1,6 +1,6 @@
 # Kiro usage evidence index
 
-State on 2026-12-02: fifteen Kiro CLI sessions (K08, issue 29, K09, issue 39, K10, issue 41 (twice), K11, issue 40, K12, issue 42, K16, issue 43, K17, issue 44, K18, issue 14, K21, issue 30, K22, issue 31, K23, issue 32, K24, issue 33, and K25, issue 45, K20, issue 5, twice, and K26, issue 12, all `passed`, and K28, issue 34, `executed` with its smoke run still to run) and Kiro IDE 1.5.49 sessions on issues 2, 36, 7, 27 and 8 (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, K15, issue 27, and K19, issue 8) have been executed in this repository. K05 (issue 6) created its hook files in the IDE; a fresh session on 2026-12-02 still showed no hook output, so its live firing stays `blocked`. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is. K10's first analyst record was produced with the steering files visible and is not evidence of analysis; the isolated rerun is.
+State on 2026-12-02: sixteen Kiro CLI sessions (K08, issue 29, K09, issue 39, K10, issue 41 (twice), K11, issue 40, K12, issue 42, K16, issue 43, K17, issue 44, K18, issue 14, K21, issue 30, K22, issue 31, K23, issue 32, K24, issue 33, and K25, issue 45, K20, issue 5, twice, and K26, issue 12, all `passed`, K30, issue 46, and K28, issue 34, `executed` with its smoke run still to run) and Kiro IDE 1.5.49 sessions on issues 2, 36, 7, 27 and 8 (K01, K02, K03 and K06, issue 2, K13, issue 36, K14, issue 7, K15, issue 27, and K19, issue 8) have been executed in this repository. K05 (issue 6) created its hook files in the IDE; a fresh session on 2026-12-02 still showed no hook output, so its live firing stays `blocked`. Every other entry below is `planned`. Preparing the `.kiro` files is not Kiro execution, and nothing here claims it is. K10's first analyst record was produced with the steering files visible and is not evidence of analysis; the isolated rerun is.
 
 ## What exists, and who made it
 
@@ -17,6 +17,7 @@ State on 2026-12-02: fifteen Kiro CLI sessions (K08, issue 29, K09, issue 39, K1
 | Clearance report (`arena report`) | `src/tolerance_arena/report.py`, `tests/test_report.py`, `tests/test_report_native.py` | Kiro CLI, 2026-12-02 | yes, K18 |
 | Clearance report (`arena report`) | `src/tolerance_arena/report.py`, `tests/test_report.py`, `tests/test_report_native.py` | Kiro CLI, 2026-12-02 | yes, K18 and K25 |
 | Sampled yield estimate (`arena yield`) | `src/tolerance_arena/yield_estimate.py`, `tests/test_yield.py`, `tests/test_yield_native.py` | Kiro CLI, 2026-12-02 | yes, K26 |
+| Mesh export (`arena export-meshes`) | `src/tolerance_arena/meshes.py`, `src/tolerance_arena/cli.py`, `tests/test_meshes.py`, `tests/test_meshes_native.py` | Kiro CLI, 2026-12-02 | yes, K30 |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
 | Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40), `.kiro/hooks/prompt-facts.json` (`UserPromptSubmit`, issue 42), `.kiro/hooks/engineering-checks.json` and `.kiro/hooks/task-validation.json` (`PostFileSave`, issue 6) | Kiro CLI, 2026-12-02 (first three); Kiro IDE, 2026-12-02 (issue 6) | yes, K09, K11 and K12; not yet for the two issue 6 files (K05 blocked) |
 | Custom agent `analyst` | `.kiro/agents/analyst.json` | Kiro CLI, 2026-12-02 (K10) | yes, `kiro-cli agent validate`, a leak probe and two Kiro-as-analyst runs |
@@ -31,6 +32,8 @@ The hook folder holds `stop-gate.json` (K09, issue 39), `tool-guard.json` (K11, 
 | MCP server config | `.kiro/settings/mcp.json` | Kiro CLI, 2026-12-02 (K10, K20) | yes, the analyst runs (K10) and the verifier tool call (K20) |
 K28 (issue 34) added `docs/analyst-evaluation-protocol.md` and `scripts/analyst_eval.py`; the runner exports a rung with `git archive`, tallies recorded runs with Wilson intervals beside the declared grid and seeded random baselines, and refuses a record that predates the protocol commit. It has no live run: the smoke run waits for the owner's authorization.
 
+K30 (issue 46) added `src/tolerance_arena/meshes.py` and the `arena export-meshes` subcommand. The exporter takes any list of named solids, writes one binary glTF per piece plus `manifest.json`, and records the single CAD-to-view matrix `p_view = 0.001 * (x, z, -y)` in each piece entry. `tests/test_meshes.py` and `tests/test_meshes_native.py` pin the conversion, the guards and the real GLB bytes.
+
 ## Installed surfaces on the build machine
 
 Seen on 2026-11-28 with `--version`. Installed is not used.
@@ -40,6 +43,7 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18, K21, K22, K23 and K24 (3.7.0 was the version when this table was first written) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18 and K26 (3.7.0 was the version when this table was first written) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18, K21, K22, K23, K24 and K28 (3.7.0 was the version when this table was first written) |
+| Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18, K21, K22, K23, K24 and K30 (3.7.0 was the version when this table was first written) |
 | Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2), K13 (issue 36), K14 (issue 7), K15 (issue 27) and K19 (issue 8) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18 and K25 (3.7.0 was the version when this table was first written) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17 and K20 (3.7.0 was the version when this table was first written) |
@@ -96,6 +100,8 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Result: passed. Limit: the reviewer reads a diff and cannot run tests, so its findings are triage input, not verdicts. The two guard findings and the model finding stay open for their owning issues. The first hand-written agent config needed `--agent-engine v2`; the universal config loads in the default engine, and both runs are recorded here.
 
 | K28 | Implement issue 34 (the registered analyst evaluation protocol and the offline runner that tallies recorded runs), test first, three gates, 12 `TL` mutants; the smoke run is pending the owner's authorization | CLI | AT-T06, AT-06, issue 34 | executed |
+
+| K30 | Implement issue 46 (one binary glTF per piece of a measured pose plus a JSON manifest with one CAD-to-view conversion), test first, three gates, 18 `MX` mutants | CLI | issue 46 | passed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
 
@@ -488,3 +494,19 @@ OK check-agents: 381 tests passed; all 1892 collected tests belong to a gate
 ```
 
 - Result: executed. The protocol, runner, offline tests, three gates and 12 `TL` mutants are done. The smoke run is pending the owner's authorization, and no live check was made. Commit: the commit that contains this row.
+
+## K30 evidence: issue 46 in Kiro CLI
+
+- Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at 34e026d on main. The first K30 session reached its time limit while it updated `docs/progress.md` and this file. This continuation verified the inherited implementation, reran the gates and the MX mutants, and completed the record. Offline except `gh issue view 46`: no Groq call and no `GROQ_API_KEY`.
+- Steering and spec: `AGENTS.md`, the `.kiro/steering/*.md` files, `docs/progress.md` and the clearance-verifier spec were read. Issue 46 has no spec directory. The conversion comes from the issue's CAD and glTF frame requirements and the installed writer's behaviour, not from `docs/community-spec.md` section 6.4, which covers counterexample reduction.
+- Test first: the first session recorded `ImportError: cannot import name 'meshes'` when `tests/test_meshes.py` and `tests/test_meshes_native.py` ran before the implementation. The two files now hold 27 tests, and the mutation controls ran `27 passed` before and after the MX batch.
+- Change: `src/tolerance_arena/meshes.py` exports any list of `NamedSolid` pieces to one binary glTF each and writes `manifest.json`; `src/tolerance_arena/cli.py` adds `arena export-meshes --angle-deg ... --offset-mm ... --output ... [--tessellation-mm 0.01] [--json]`. The installed build123d 0.13.0 call is `export_gltf(shape, path, unit=Unit.MM, binary=True, linear_deflection=0.01, angular_deflection=0.1)`. Each piece entry holds name, file name, SHA-256, unit `mm`, tessellation tolerance `0.01` mm and the conversion matrix. Missing, empty, non-finite and unsafe pieces are refused with a reason code before a file is written.
+- CAD-to-view conversion, recorded here and in every manifest as one 4 by 4 matrix: `[[0.001,0,0,0],[0,0,0.001,0],[0,-0.001,0,0],[0,0,0,1]]`, so `p_view = 0.001*C*p_cad` and `C(x,y,z) = (x,z,-y)`. Reason: glTF 2.0 uses metres and +Y up, while CAD uses millimetres and +Z up; a -90 degree rotation about +X and one scale make the map right-handed and it is applied exactly once. Rotations change basis as `R_view = C*R_cad*C^-1`. The build123d writer right-multiplies the location by that rotation and writes metres, so the exporter passes a copy at `C * L_cad * C^-1`; the file holds `C * L_cad` in metres, not a second rotation.
+- Manifest of the failing pose, `.venv/bin/python -m tolerance_arena.cli export-meshes --angle-deg 45 --offset-mm=-1.2 --output runs/proof_46/first --json`: pose `{"angle_deg": 45.0, "fixture": "rotating_pin_v1", "offset_mm": -1.2}`, `pin.glb` SHA-256 `ddbd50dd97a0ec1f5bfc03a07a769179ca18ea307f9e592cbb2a79f9e528a2e0`, `obstacle.glb` SHA-256 `7b652674618e986711e75aa848171803bbc891b3840ab361f54a01ba576dfe78`. The command printed `manifest matches stdout: True` when its JSON was compared with `manifest.json`.
+- Byte-identical check: a second export of that input printed `pin.glb ddbd50dd97a0ec1f5bfc03a07a769179ca18ea307f9e592cbb2a79f9e528a2e0 ddbd50dd97a0ec1f5bfc03a07a769179ca18ea307f9e592cbb2a79f9e528a2e0 identical=True`, `obstacle.glb 7b652674618e986711e75aa848171803bbc891b3840ab361f54a01ba576dfe78 7b652674618e986711e75aa848171803bbc891b3840ab361f54a01ba576dfe78 identical=True`, and `manifest.json 816ef208a5cf0ffb13ffdb3738eedcfa21c1aaf63459c69cc1bed7da0c375510 816ef208a5cf0ffb13ffdb3738eedcfa21c1aaf63459c69cc1bed7da0c375510 identical=True`. The `runs/proof_46` directory was removed after the record.
+- Witness point: `.venv/bin/python -m pytest -q -s tests/test_meshes_native.py::test_a_witness_of_a_failing_pose_lies_on_the_exported_mesh` printed `witness distances on the exported meshes: pin 9.497e-11 m, obstacle 4.662e-07 m` and `1 passed in 4.15s`. The mesh tolerance is `1e-5 m`.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_46 --only 'MX[0-9]+' --python "$PWD/.venv/bin/python"` ran after `runs/mut_46` was emptied and ended `mutants: 18  KILLED=18  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`, controls at 27 passed before and after. The workdir was removed after the record.
+- Failures in the first session: the first MX18 draft was `BROKEN` with a bodyless `if False:` and two collection errors; `if pose is not None and False:` replaced it and the mutant is killed. The first environment test also errored at teardown because pytest writes `PYTEST_CURRENT_TEST`; the patch now runs in a `monkeypatch.context()` and passes.
+- Gate output from this continuation: `OK check-fast: 1350 tests passed, no native query issued`, `OK check-geometry: 188 native tests passed`, `OK check-agents: 365 tests passed; all 1904 collected tests belong to a gate`. The `MIN_TESTS` floors are 1350, 188 and 365. Geometry took 81.68 s.
+- Live check: issue 46 names no `kiro-cli chat --no-interactive` command, so no scratch-copy Kiro CLI run was made. This session itself is the Kiro CLI execution, as for K18.
+- Result: passed. The manifest, byte-identical hashes, witness distances, 18 mutants and three gates are the evidence. No provider call, no `GROQ_API_KEY`, no network and no environment read by the exporter.

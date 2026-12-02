@@ -20,9 +20,10 @@ from pathlib import Path
 
 import yaml
 
-from tolerance_arena import doctor, report, yield_estimate
+from tolerance_arena import bindings, doctor, fixture, meshes, report, yield_estimate
 from tolerance_arena import models as m
 from tolerance_arena import verify as v
+from tolerance_arena.kernel_types import FixtureError
 from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
 from tolerance_arena.worker import CadWorker
 
@@ -92,7 +93,7 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(
         dest="command",
         required=True,
-        metavar="{verify,sweep,yield,doctor,fixture,validate-spec,report}",
+        metavar="{verify,sweep,yield,doctor,fixture,validate-spec,report,export-meshes}",
     )
 
     one = commands.add_parser("verify", help="check one pose")
@@ -193,6 +194,30 @@ def _parser() -> argparse.ArgumentParser:
         help="page format (default: markdown)",
     )
     page.add_argument("--output", help="write the page to this file instead of standard output")
+    exported = commands.add_parser(
+        "export-meshes",
+        help="write one binary glTF per piece of a pose, plus a JSON manifest",
+    )
+    exported.add_argument("--angle-deg", type=_number, required=True, help="pin angle, 0 to 90")
+    exported.add_argument(
+        "--offset-mm",
+        type=_number,
+        required=True,
+        help="obstacle offset, -1.2 to 1.2 (a negative value works as --offset-mm=-1.2)",
+    )
+    exported.add_argument(
+        "--output", required=True, help="directory for the .glb files and manifest.json"
+    )
+    exported.add_argument(
+        "--tessellation-mm",
+        type=_number,
+        default=meshes.DEFAULT_TESSELLATION_TOLERANCE_MM,
+        help=(
+            "linear tessellation tolerance in mm "
+            f"(default: {meshes.DEFAULT_TESSELLATION_TOLERANCE_MM:g})"
+        ),
+    )
+    exported.add_argument("--json", action="store_true", help="print the manifest as JSON")
     return parser
 
 
@@ -558,6 +583,43 @@ def _yield_run(args: argparse.Namespace, measure: v.MeasureFn | None) -> int:
     return code
 
 
+def _export_meshes(args: argparse.Namespace) -> int:
+    try:
+        scenario = v.validate_scenario(args.angle_deg, args.offset_mm)
+        realized = bindings.realize(scenario.angle_deg, scenario.offset_mm)
+        pin, obstacle = fixture.build_realized(realized)
+        manifest = meshes.export_meshes(
+            [meshes.NamedSolid("pin", pin), meshes.NamedSolid("obstacle", obstacle)],
+            args.output,
+            tessellation_tolerance_mm=args.tessellation_mm,
+            pose={
+                "fixture": v.FIXTURE_NAME,
+                "angle_deg": scenario.angle_deg,
+                "offset_mm": scenario.offset_mm,
+            },
+        )
+    except (
+        v.InvalidScenario,
+        bindings.BindingError,
+        FixtureError,
+        meshes.MeshExportError,
+        OSError,
+    ) as exc:
+        print(f"invalid input: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    if args.json:
+        _emit(manifest)
+    else:
+        print(f"ToleranceArena mesh export: {PAIR_TEXT}")
+        print(f"pose: angle_deg={_num(scenario.angle_deg)} offset_mm={_num(scenario.offset_mm)}")
+        print(f"unit: {meshes.CAD_UNIT}; view unit: {meshes.VIEW_UNIT}, +Y up")
+        print("cad_to_view: 0.001 * (x, z, -y), one 4 by 4 matrix in the manifest")
+        for piece in manifest["pieces"]:
+            print(f"wrote {Path(args.output) / piece['file_name']} sha256={piece['sha256']}")
+        print(f"wrote {Path(args.output) / meshes.MANIFEST_NAME}")
+    return 0
+
+
 def _run(
     args: argparse.Namespace,
     measure: v.MeasureFn | None,
@@ -573,6 +635,8 @@ def _run(
         return _report(args)
     if args.command == "yield":
         return _yield_run(args, measure)
+    if args.command == "export-meshes":
+        return _export_meshes(args)
     if measure is not None:
         return _check(args, measure)
     if args.in_process:
