@@ -277,3 +277,5 @@ Integration of issue 41: the 46 `AGM` mutants ran again on the merged tree: `mut
 - Live check: issue 14 names no `kiro-cli chat --no-interactive` command, so no scratch-copy CLI run was made. This session itself is the Kiro CLI execution.
 - Result: passed. The issue stays open until the owner reads this record and attaches the generated report to the closing comment.
 - Limit: the bundle writer belongs to issue 9, so the report reads the three files that the issue 7 typed commands produce rather than a bundle manifest. The report states only the declared pair and one pose; it makes no claim about any other pair or pose.
+
+Integration of issue 14: the 14 `RP` mutants ran again on the merged tree: `mutants: 14  KILLED=14  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`.
