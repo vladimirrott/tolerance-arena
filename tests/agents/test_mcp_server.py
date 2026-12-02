@@ -2,8 +2,8 @@
 """Kiro as the failure analyst through the MCP server (issue 41).
 
 The server wraps the existing ``Gateway`` and ``Budget``. Its first three tools carry the
-input schemas of the Strands tools, and ``submit_analysis`` ends the session and writes the
-same record keys as a Groq run. The stdio tests spawn the real server module with the
+input schemas of the shared specs in ``agents/tools.py``, and ``submit_analysis`` ends the session
+and writes the same record keys as a Groq run. The stdio tests spawn the real server module with the
 oracle-backed stand-in for the kernel, so they need the MCP SDK but no CAD and no network.
 """
 
@@ -23,7 +23,7 @@ from mcp.client.stdio import stdio_client
 from mcp.types import CallToolResult
 
 from tolerance_arena.agents.budget import Budget
-from tolerance_arena.agents.gateway import Gateway, ParameterBox, result_id
+from tolerance_arena.agents.gateway import ParameterBox, result_id
 from tolerance_arena.agents.mcp_server import (
     SERVER_NAME,
     TOOL_NAMES,
@@ -34,7 +34,7 @@ from tolerance_arena.agents.mcp_server import (
 )
 from tolerance_arena.agents.record import execute
 from tolerance_arena.agents.schemas import FailureAnalysis
-from tolerance_arena.agents.tools import build_domain_tools
+from tolerance_arena.agents.tools import _specs
 from tolerance_arena.verify import Scenario
 
 pytestmark = pytest.mark.agents
@@ -108,12 +108,11 @@ def one_record(tmp_path: Path) -> dict:
 # --- tool declarations ------------------------------------------------------------------------
 
 
-def test_the_four_tools_carry_the_names_and_input_schemas_of_the_strands_tools():
-    gateway = Gateway(budget=Budget(), measure=OracleMeasure())
-    strands = {tool.tool_spec["name"]: tool.tool_spec for tool in build_domain_tools(gateway)}
+def test_the_four_tools_carry_the_names_and_input_schemas_of_the_shared_tool_specs():
+    specs = _specs()
     tools = {tool.name: tool for tool in tool_definitions()}
-    assert set(tools) == set(TOOL_NAMES) == {*strands, "submit_analysis"}
-    for name, spec in strands.items():
+    assert set(tools) == set(TOOL_NAMES) == {*specs, "submit_analysis"}
+    for name, spec in specs.items():
         assert tools[name].description == spec["description"]
         assert tools[name].input_schema == spec["inputSchema"]["json"]
     submit = tools["submit_analysis"]

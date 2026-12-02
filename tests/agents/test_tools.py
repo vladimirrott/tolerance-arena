@@ -44,9 +44,10 @@ def tool_result_text(model, request_index):
     return blocks[-1]["status"], "".join(c.get("text", "") for c in blocks[-1]["content"])
 
 
-def test_the_declarations_carry_the_fixture_bounds_and_forbid_extra_keys():
+def test_the_failure_analyst_manifest_has_only_the_two_measurement_tools():
     gateway = Gateway(budget=Budget(), measure=OracleMeasure())
     specs = {t.tool_spec["name"]: t.tool_spec for t in build_domain_tools(gateway)}
+    assert set(specs) == {"evaluate_scenarios", "read_evidence"}
     batch = specs["evaluate_scenarios"]["inputSchema"]["json"]
     item = batch["properties"]["scenarios"]["items"]
     assert batch["additionalProperties"] is False and item["additionalProperties"] is False
@@ -62,7 +63,6 @@ def test_the_declarations_carry_the_fixture_bounds_and_forbid_extra_keys():
     assert specs["read_evidence"]["inputSchema"]["json"]["properties"]["ids"]["maxItems"] == 8
     assert "at most 8" in specs["read_evidence"]["description"]
     assert "1 to 8 scenarios" in specs["evaluate_scenarios"]["description"]
-    assert specs["describe_problem"]["inputSchema"]["json"]["properties"] == {}
 
 
 def test_the_evaluate_declaration_describes_the_coverage_block():
@@ -113,7 +113,7 @@ def test_an_unexpected_failure_inside_a_tool_is_an_error_without_a_traceback():
 
 
 def test_the_budget_refuses_the_ninth_tool_call_through_the_real_loop():
-    turns = [tool_call("describe_problem", {}, f"call-{i}") for i in range(9)] + [say("done")]
+    turns = [tool_call("evaluate_scenarios", {}, f"call-{i}") for i in range(9)] + [say("done")]
     _, model, gateway, _ = run(turns)
     status, text = tool_result_text(model, 9)
     assert status == "error" and "budget_exhausted" in text and "tool_dispatches" in text

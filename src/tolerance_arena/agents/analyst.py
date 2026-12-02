@@ -53,8 +53,8 @@ Status = Literal[
 ]
 
 DEFAULT_TASK = (
-    "Look for poses where the 1.5 mm clearance requirement fails. Read the problem, measure "
-    "scenarios with the tools, then report what the verifier measured."
+    "Look for poses where the declared clearance requirement fails. Measure scenarios with the "
+    "tools, then report what the verifier measured."
 )
 # Secondary SDK caps (spec 8.5). They are checked between iterations, not a hard budget.
 SDK_LIMITS = MappingProxyType(
@@ -146,6 +146,39 @@ class AnalysisRun:
 
 def load_prompt(role: str = "failure_analyst") -> str:
     return files("tolerance_arena.agents").joinpath(f"prompts/{role}.md").read_text("utf-8")
+
+
+def render_problem_message(description: Mapping[str, Any]) -> str:
+    """The declared ranges, requirement and budget limits of one gateway, and no result."""
+    parameters = description["parameters"]
+    requirement = description["requirement"]
+    budget = description["budget"]
+    angle = parameters["angle_deg"]["range"]
+    offset = parameters["offset_mm"]["range"]
+    lines = [
+        "Declared problem for this run:",
+        f"- angle_deg: {angle[0]} to {angle[1]} degrees",
+        f"- offset_mm: {offset[0]} to {offset[1]} mm",
+        f"- minimum_clearance_mm: {requirement['minimum_clearance_mm']} mm",
+        "Budget limits:",
+    ]
+    lines.extend(
+        f"- {name}: {budget[name]['limit']}"
+        for name in (
+            "evaluation_credits",
+            "model_requests",
+            "tool_dispatches",
+            "active_seconds",
+            "agent_invocations",
+        )
+    )
+    lines.append("Use these declared values for the ranges, the requirement and the budget limits.")
+    return "\n".join(lines)
+
+
+def _first_message(gateway: Gateway, task: str) -> str:
+    """The task plus the gateway's own problem description, rendered before the first request."""
+    return f"{render_problem_message(gateway.describe_problem({}))}\n\n{task}"
 
 
 def _trace_block(block: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -334,7 +367,12 @@ async def run_failure_analysis(
         return _run(
             gateway, "provider_error", error_code="agent_build_failed", detail=type(exc).__name__
         )
-    run = await _invoke(agent, gateway, prompt, cancel)
+    try:
+        first_message = _first_message(gateway, prompt)
+    except Exception as exc:
+        trace, note = _trace_of(agent)
+        return replace(_failed(gateway, exc, trace, note), admitted_tools=admitted)
+    run = await _invoke(agent, gateway, first_message, cancel)
     return replace(run, admitted_tools=admitted)
 
 

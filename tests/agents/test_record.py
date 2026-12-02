@@ -85,7 +85,7 @@ def test_a_completed_record_carries_provider_model_versions_tools_ids_usage_and_
     assert record["provider"] == "groq" and record["model_id"] == "qwen/qwen3.8-27b"
     assert record["base_url"] == "https://api.groq.com/openai/v1"
     assert record["status"] == "completed" and record["stop_reason"] == "tool_use"
-    assert record["admitted_tools"] == ["describe_problem", "evaluate_scenarios", "read_evidence"]
+    assert record["admitted_tools"] == ["evaluate_scenarios", "read_evidence"]
     assert record["analysis"]["evidence_ids"] == [ADVERSE_ID]
     assert [m["result_id"] for m in record["measured"]] == [ADVERSE_ID]
     assert record["usage"]["totalTokens"] > 0 and record["budget"]["model_requests"]["used"] == 2

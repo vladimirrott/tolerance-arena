@@ -42,10 +42,9 @@ _EFFORT_VARIABLE = "TOLERANCE_ARENA_REASONING_EFFORT"
 DEFAULT_MODEL_ID = "qwen/qwen3.8-27b"
 ALLOWED_MODELS = frozenset({DEFAULT_MODEL_ID})
 ALLOWED_EFFORTS = frozenset({"none", "default", "low", "medium", "high"})
-# The three domain tools and the SDK's output tool: a test pins this to the real manifest.
-ALLOWED_TOOL_NAMES = frozenset(
-    {"describe_problem", "evaluate_scenarios", "read_evidence", "FailureAnalysis"}
-)
+# The two failure-analyst domain tools and the SDK's output tool: a test pins this to the real
+# manifest. The repair role may add describe_problem back when its manifest is built.
+ALLOWED_TOOL_NAMES = frozenset({"evaluate_scenarios", "read_evidence", "FailureAnalysis"})
 # An untested starting choice: a live smoke test tunes it.
 DEFAULT_REASONING_EFFORT = "low"
 # ``include_reasoning`` belongs to other Groq models, and Groq documents it as mutually exclusive

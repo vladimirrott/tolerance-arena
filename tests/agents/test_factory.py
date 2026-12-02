@@ -22,7 +22,7 @@ from tolerance_arena.agents.tools import build_domain_tools
 pytestmark = pytest.mark.agents
 
 PROMPT = "You analyse clearance failures. Cite result ids."
-DOMAIN = {"describe_problem", "evaluate_scenarios", "read_evidence"}
+DOMAIN = {"evaluate_scenarios", "read_evidence"}
 # The SDK's structured-output submission tool. It carries the answer and has no domain authority.
 OUTPUT_TOOL = "FailureAnalysis"
 ANSWER = {"summary": "Nothing was measured.", "evidence_ids": [], "suggested_next_action": "stop"}
@@ -36,7 +36,7 @@ def make_agent(model, *, measure=None):
     return agent, gateway
 
 
-def test_the_agent_exposes_exactly_the_three_domain_tools():
+def test_the_agent_exposes_exactly_the_two_domain_tools():
     agent, _ = make_agent(ScriptedModel([]))
     assert set(agent.tool_registry.get_all_tools_config()) == DOMAIN
 

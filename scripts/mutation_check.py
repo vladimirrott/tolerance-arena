@@ -4918,6 +4918,89 @@ MUTANTS = [
         "the largest gap is reported as the smallest",
         AGENT_FAST,
     ),
+    # Issue 30: the first message carries the declared problem and the failure analyst has no
+    # describe_problem tool. Each mutant breaks one acceptance rule of AT-02.
+    Mutant(
+        "FM01",
+        "src/tolerance_arena/agents/analyst.py",
+        "    lines.extend(\n"
+        "        f\"- {name}: {budget[name]['limit']}\"\n"
+        "        for name in (\n"
+        '            "evaluation_credits",\n'
+        '            "model_requests",\n'
+        '            "tool_dispatches",\n'
+        '            "active_seconds",\n'
+        '            "agent_invocations",\n'
+        "        )\n"
+        "    )\n",
+        "    lines.extend(())\n",
+        "the first message drops every budget limit (test_the_first_request_states_the_declared_ranges_requirement_and_budget_limits)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "FM02",
+        "src/tolerance_arena/agents/analyst.py",
+        '    return f"{render_problem_message(gateway.describe_problem({}))}\\n\\n{task}"\n',
+        '    return f"{render_problem_message(gateway.describe_problem({}))}\\n\\nMeasured example: angle_deg=45, offset_mm=-1.2, gap_mm=0.8\\n\\n{task}"\n',
+        "the first message leaks a measured pose and gap (test_property_the_first_user_message_carries_only_declared_numbers)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "FM03",
+        "src/tolerance_arena/agents/tools.py",
+        "    handlers: dict[str, Callable[[object], dict[str, Any]]] = {\n"
+        '        "evaluate_scenarios": gateway.evaluate_scenarios,\n',
+        "    handlers: dict[str, Callable[[object], dict[str, Any]]] = {\n"
+        '        "describe_problem": gateway.describe_problem,\n'
+        '        "evaluate_scenarios": gateway.evaluate_scenarios,\n',
+        "the failure analyst manifest offers describe_problem again (test_the_failure_analyst_manifest_has_only_the_two_measurement_tools)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "FM04",
+        "src/tolerance_arena/agents/provider.py",
+        'ALLOWED_TOOL_NAMES = frozenset({"evaluate_scenarios", "read_evidence", "FailureAnalysis"})',
+        'ALLOWED_TOOL_NAMES = frozenset(\n    {"describe_problem", "evaluate_scenarios", "read_evidence", "FailureAnalysis"}\n)',
+        "the provider allowlist admits describe_problem (test_the_tool_allowlist_holds_the_two_measurement_tools_and_the_output_tool)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "FM05",
+        "src/tolerance_arena/agents/prompts/failure_analyst.md",
+        "- Declared ranges, the minimum clearance and budget limits come from the first message. Every\n"
+        "  measured pose and gap must come from a tool result in this conversation. Never compute, round up\n"
+        "  or estimate a gap yourself.\n",
+        "- Every number you state must come from a tool result in this conversation. Never compute, round\n"
+        "  up or estimate a gap yourself.\n",
+        "the number rule no longer names the first message (test_the_prompt_drops_describe_problem_and_names_the_first_message_number_sources)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "FM06",
+        "src/tolerance_arena/agents/analyst.py",
+        '    angle = parameters["angle_deg"]["range"]\n    offset = parameters["offset_mm"]["range"]\n',
+        "    angle = [0.0, 90.0]\n    offset = [-1.2, 1.2]\n",
+        "the renderer ignores the declared box and uses the fixture ranges (test_property_the_first_user_message_carries_only_declared_numbers)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "FM07",
+        "src/tolerance_arena/agents/analyst.py",
+        "        f\"- minimum_clearance_mm: {requirement['minimum_clearance_mm']} mm\",\n",
+        '        "- minimum_clearance_mm: not stated",\n',
+        "the first message omits the clearance requirement (test_the_first_request_states_the_declared_ranges_requirement_and_budget_limits)",
+        AGENT_ALL,
+    ),
+    Mutant(
+        "FM08",
+        "src/tolerance_arena/agents/prompts/failure_analyst.md",
+        "and lengths are in millimetres. The first message declares the parameter ranges, the minimum\n"
+        "clearance and your budget limits.\n",
+        "and lengths are in millimetres. Call `describe_problem` first to read the parameter ranges, the\n"
+        "minimum clearance and your budget limits.\n",
+        "the prompt spends a request on describe_problem again (test_n_measurement_turns_then_an_answer_use_n_plus_one_requests)",
+        AGENT_ALL,
+    ),
 ]
 
 

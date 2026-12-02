@@ -123,10 +123,13 @@ def _specs() -> dict[str, dict[str, Any]]:
 
 
 def build_domain_tools(gateway: Gateway) -> list[PythonAgentTool]:
-    """The three tools of the failure analyst, bound to one gateway."""
+    """The failure analyst's two tools, bound to one gateway.
+
+    ``_specs`` keeps ``describe_problem`` for the MCP and repair roles. The failure analyst gets
+    that declaration in its first message instead, so its manifest does not spend a request on it.
+    """
     specs = _specs()
     handlers: dict[str, Callable[[object], dict[str, Any]]] = {
-        "describe_problem": gateway.describe_problem,
         "evaluate_scenarios": gateway.evaluate_scenarios,
         "read_evidence": gateway.read_evidence,
     }
