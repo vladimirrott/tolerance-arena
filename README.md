@@ -6,17 +6,85 @@
   </picture>
 </p>
 
-<p align="center"><strong>A clearance verifier for moving mechanisms, with an AI analyst that hunts for the failing pose.<br>Every verdict rests on a measured number you can re-run.</strong></p>
+<h3 align="center">Four angles say the mechanism is safe.<br>A fifth angle finds a 0.8 mm gap where 1.5 mm is required.</h3>
+
+<p align="center">ToleranceArena hunts for the pose where a moving mechanism breaks its clearance.<br>A CAD kernel measures every candidate, an independent formula checks the kernel,<br>and every verdict rests on a number you can re-run.</p>
 
 <p align="center">
-  Kiroween 2026 · Frankenstein category · Python 3.12 · EUPL-1.2
+  <a href="https://kiroween.devpost.com/"><img alt="Kiroween 2026" src="https://img.shields.io/badge/Kiroween-2026-ff8a3d?style=for-the-badge&labelColor=0a0e11"></a>
+  <a href="https://kiroween.devpost.com/"><img alt="Category: Frankenstein" src="https://img.shields.io/badge/category-Frankenstein-3ed0b4?style=for-the-badge&labelColor=0a0e11"></a>
+  <a href="https://strandsagents.com/docs/"><img alt="Strands Agents SDK" src="https://img.shields.io/badge/agents-Strands%20SDK-ff8a3d?style=for-the-badge&labelColor=0a0e11"></a>
+  <a href="https://console.groq.com/docs"><img alt="Groq" src="https://img.shields.io/badge/inference-Groq-3ed0b4?style=for-the-badge&labelColor=0a0e11"></a>
+  <a href="https://opensource.org/license/EUPL-1.2"><img alt="License EUPL-1.2" src="https://img.shields.io/badge/license-EUPL--1.2-ff8a3d?style=for-the-badge&labelColor=0a0e11"></a>
 </p>
 
-ToleranceArena asks one question about a moving mechanism: does a pin keep its required distance from an obstacle while manufacturing variation shifts the parts? A CAD kernel measures the gap at each pose you name. A second, independent formula computes the same gap. The tool reports a verdict only when the two numbers agree, and it prints what it checked and what it did not.
+<p align="center">
+  <a href="#see-it-in-30-seconds">Quick start</a> ·
+  <a href="#how-it-fits-together">How it works</a> ·
+  <a href="#what-adversarial-means-here">Adversarial search</a> ·
+  <a href="#the-demo-a-gap-that-vanishes-at-one-pose">Demo</a> ·
+  <a href="#why-you-can-trust-a-verdict">Trust</a> ·
+  <a href="#the-ai-analyst">AI analyst</a> ·
+  <a href="#how-kiro-is-used">Kiro</a>
+</p>
 
-It has two core parts. **Lean verification** is the deterministic part: a kernel measurement, an independent formula and a verdict rule, with no model and no key. **The AI analyst** is the search part: a language model proposes which poses to measure, and the verifier measures every one of them. The model never decides a verdict, and the campaign outcome comes from stored verdicts.
+> [!TIP]
+> **For judges.** Run the 30-second demo below, then read [`docs/progress.md`](docs/progress.md) for what each command printed and [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) for the Kiro log. The status table says what is built and what is planned, and this README claims nothing beyond it. Contest: [Kiroween 2026](https://kiroween.devpost.com/) and its [official rules](https://kiroween.devpost.com/rules).
 
-Where it stands: the verifier, the supervised CAD worker, `arena doctor` and the analyst are built and tested, on one synthetic fixture. The analyst has run only against a scripted model and a faked HTTP wire, so no live run exists yet. The AI repair proposal with a paired before and after comparison, the local app with its viewer, and a hosted demo are planned and not built. Nothing here certifies a design.
+**Frankenstein, on purpose.** A CAD kernel, a closed-form formula, a bounded search and a language model do not belong in one tool. A referee makes them work together. The search and the model propose poses, the kernel measures them, the formula checks the kernel, and a verdict exists only when the two numbers agree.
+
+## See it in 30 seconds
+
+You need Python 3.12 and [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync --locked
+.venv/bin/arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2      # no_failure_found
+.venv/bin/arena sweep --angles-deg 0,30,45,60,90 --offsets-mm=-1.2   # failure_found: 0.8 mm
+```
+
+The first sweep passes. It checked four angles and says so: it makes no claim about the angles between them. The second sweep adds 45 degrees and finds the failure.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/gap-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/gap-light.svg">
+    <img alt="Gap against arm angle. Four grid angles all stay above 8 mm, while the gap falls to 0.8 mm at 45 degrees, below the 1.5 mm requirement." src="assets/gap-light.svg" width="760">
+  </picture>
+</p>
+
+<p align="center"><sub>The gap between pin and obstacle as the arm turns, from the analytic oracle (<code>scripts/make_gap_plot.py</code>). The kernel agrees with the oracle to 1e-14 mm in a 925-query survey.</sub></p>
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    S["Searchers<br/>grid sweep (built)<br/>AI analyst (built, tested offline)<br/>seeded search (planned)"] -- "poses to try" --> V
+    V{{"Referee: the verifier<br/>OCCT kernel + independent formula"}} -- "measured gap and verdict" --> L[("Stored verdicts")]
+    L -- "campaign outcome" --> O["failure found / no failure found"]
+    L -. "replay without a model (planned)" .-> R["Fresh process"]
+    O -. "AI repair and paired comparison (planned)" .-> F["Verified before and after"]
+```
+
+ToleranceArena has two core parts.
+
+- **Lean verification** is the deterministic part: a kernel measurement, an independent formula and a verdict rule, with no model and no key.
+- **The AI analyst** is the search part: a language model proposes which poses to measure, and the verifier measures every one of them. The model never decides a verdict, and the campaign outcome comes from stored verdicts.
+
+| Piece | State |
+|---|---|
+| Kernel measurement, independent formula, verdict rule | ✅ built, measured |
+| Supervised CAD worker and `arena doctor` | ✅ built, measured |
+| Grid sweep that states what it sampled | ✅ built, measured |
+| AI analyst: [Strands Agents SDK](https://strandsagents.com/docs/) on [Groq](https://console.groq.com/docs), model `qwen/qwen3.8-27b` | 🧪 built, tested offline, no live run yet |
+| Seeded random, Sobol and differential-evolution search | ⬜ planned (#9) |
+| Stored counterexample that replays offline | ⬜ planned (#9) |
+| AI repair proposal with a paired before and after comparison | ⬜ planned (#16) |
+| Local API and evidence viewer | ⬜ planned (#11, #26) |
+| Hosted demo | ⬜ planned (#17) |
+| Omission analyst, prose-to-fixture, sketch input | ⬜ planned (#22 to #24) |
+
+The fixture is synthetic: one pair of cylinders. Nothing here certifies a design.
 
 ## What adversarial means here
 
@@ -53,7 +121,7 @@ reason_codes: clearance_below_minimum
 
 (Output trimmed to the decisive lines. Each run also prints the tolerances, the relation and the checked pair.)
 
-A coarse sweep can miss the failure, and the tool says so. Four angles pass:
+The coarse sweep from the top, in full:
 
 ```console
 $ arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2
@@ -62,11 +130,7 @@ minimum_measured_distance_mm: 8.04831268601
 campaign_conclusion: no_failure_found
 scope: Sampled grid only: 4 points (4 angles x 1 offsets) ... This says nothing about angles or offsets between grid points ...
 [exit 0]
-```
 
-Add 45 degrees and the sweep finds it:
-
-```console
 $ arena sweep --angles-deg 0,30,45,60,90 --offsets-mm=-1.2
 points_evaluated: 5
 violated: 1
@@ -77,9 +141,41 @@ campaign_conclusion: failure_found
 
 `no_failure_found` means the sampled points held and nothing more.
 
-## Run it
+## Why you can trust a verdict
 
-You need Python 3.12 and [uv](https://docs.astral.sh/uv/).
+- **Two numbers must agree.** The [Open CASCADE](https://occt3d.com/open-cascade-technology/index.html) (OCCT) kernel measures the minimum distance between the two solids, through [build123d](https://build123d.readthedocs.io/) and OCP. An analytic formula that imports no CAD code computes the same distance. Let d_k be the kernel gap, d_o the formula gap, and c = 1.5 mm the requirement.
+
+  | Condition | Verdict |
+  |---|---|
+  | \|d_k − d_o\| ≤ 1e-5 mm, d_k > c + 1e-5 mm and the solids are `separated` | `satisfied` |
+  | \|d_k − d_o\| ≤ 1e-5 mm and d_k < c − 1e-5 mm | `violated` |
+  | the kernel query failed, the numbers disagree, d_k is not a finite number, d_k lies within 1e-5 mm of c, or d_k is above that band and the solids are not `separated` | `indeterminate` |
+
+  The tool never fills a missing kernel measurement with the formula. A disagreement between the two is a finding in its own right and shows up as a reason code.
+- **A kernel crash cannot produce a verdict.** Each kernel query runs in a separate worker process under a 10 s deadline. A crash, a hang, a half-sent reply or an unparseable reply discards the worker and reports `indeterminate` with the reason code `kernel_query_failed` and a `worker_*` native error, exit 2. The next query starts a fresh worker. The supervisor strips provider credentials from the worker's environment, and text from the worker loses its control characters before the terminal shows it and never reaches a model.
+- **The model never decides.** It proposes poses. Every measured number comes from the verifier, and the campaign outcome comes from stored verdicts.
+- **Guards are mutation-tested.** The harness removes one guard at a time and requires a test to fail for each. It holds 284 mutants, and 1107 tests back them.
+- **Every verdict names its scope.** Each run prints what it checked and what it did not.
+
+`arena doctor` checks each capability this build advertises by doing it once: a kernel query, a failed-query report, a worker round trip, and a worker restart after `SIGKILL`. `--in-process` skips the worker for debugging.
+
+## The AI analyst
+
+The analyst is the second core part. A language model proposes poses to measure through three typed tools: describe the problem, evaluate up to eight scenarios, read stored evidence. The model proposes poses and writes a summary. Each measured number comes from the same verifier, and the campaign outcome comes from stored verdicts, not from the model's text, which is advisory and passes only a minimal screen. A budget caps tool calls, scenario evaluations, model requests and active time, and each model request has its own output-token cap. An analysis may cite only results whose kernel query completed.
+
+The analyst uses the core [Strands Agents SDK](https://strandsagents.com/docs/) (open source, from [AWS](https://aws.amazon.com/)) against [Groq](https://console.groq.com/docs) with one model, `qwen/qwen3.8-27b`, which Groq lists as a preview and may retire. Its dependencies sit in their own install group, so the verifier installs and runs without them:
+
+```sh
+uv sync --locked --group agents
+bash scripts/check-agents.sh
+# one real run: spends Groq quota (at most four model requests) and needs your own key
+GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --out runs/analyst-live.json
+```
+
+Status: built and tested against a scripted model and a faked HTTP wire. No live run has been recorded yet, so this README makes no claim about how often a model finds a failure, and none that it beats numerical search. The live-run command above writes a labelled record of one run next to a fixed grid-sweep baseline (`TOLERANCE_ARENA_REASONING_EFFORT` is optional).
+
+<details>
+<summary><b>All the commands</b></summary>
 
 ```sh
 uv sync --locked
@@ -91,40 +187,9 @@ uv sync --locked
 
 Write a negative value after an equals sign (`--offset-mm=-1.2`). In a comma list such as `--offsets-mm`, the same rule applies to the whole list.
 
-Exit status: `0` for `satisfied` or `no_failure_found`, `1` for `violated` or `failure_found`, `2` for everything else (invalid input, a failed kernel query, `indeterminate`, `inconclusive`, an unexpected error).
+Exit status: `0` for `satisfied` or `no_failure_found`, `1` for `violated` or `failure_found`, `2` for everything else (invalid input, a failed kernel query, `indeterminate`, `inconclusive`, an unexpected error), `130` after an interrupt.
 
-## How a verdict is decided
-
-Two numbers must agree before a pose counts as safe. The OCCT kernel measures the minimum distance between the two solids. An analytic formula that imports no CAD code computes the same distance. Let d_k be the kernel gap, d_o the formula gap, and c = 1.5 mm the requirement.
-
-| Condition | Verdict |
-|---|---|
-| \|d_k − d_o\| ≤ 1e-5 mm, d_k > c + 1e-5 mm and the solids are `separated` | `satisfied` |
-| \|d_k − d_o\| ≤ 1e-5 mm and d_k < c − 1e-5 mm | `violated` |
-| the kernel query failed, the numbers disagree, d_k is not a finite number, d_k lies within 1e-5 mm of c, or d_k is above that band and the solids are not `separated` | `indeterminate` |
-
-The tool never fills a missing kernel measurement with the formula. A disagreement between the two is a finding in its own right and shows up as a reason code.
-
-## A kernel crash cannot produce a verdict
-
-Each kernel query runs in a separate worker process under a 10 s deadline. A crash, a hang, a half-sent reply or an unparseable reply discards the worker and reports `indeterminate` with the reason code `kernel_query_failed` and a `worker_*` native error, exit 2. The next query starts a fresh worker. The supervisor strips provider credentials from the worker's environment, and text from the worker loses its control characters before the terminal shows it and never reaches a model.
-
-`arena doctor` checks each capability this build advertises by doing it once: a kernel query, a failed-query report, a worker round trip, and a worker restart after `SIGKILL`. `--in-process` skips the worker for debugging.
-
-## The AI analyst
-
-The analyst is the second core part. A language model proposes poses to measure through three typed tools: describe the problem, evaluate up to eight scenarios, read stored evidence. The model proposes poses and writes a summary. Each measured number comes from the same verifier, and the campaign outcome comes from stored verdicts, not from the model's text, which is advisory and passes only a minimal screen. A budget caps tool calls, scenario evaluations, model requests and active time, and each model request has its own output-token cap. An analysis may cite only results whose kernel query completed.
-
-The analyst uses the core Strands Agents SDK against Groq with one model, `qwen/qwen3.8-27b`, which Groq lists as a preview and may retire. Its dependencies sit in their own install group, so the verifier installs and runs without them:
-
-```sh
-uv sync --locked --group agents
-bash scripts/check-agents.sh
-# one real run: spends Groq quota (at most four model requests) and needs your own key
-GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --out runs/analyst-live.json
-```
-
-Status: built and tested against a scripted model and a faked HTTP wire. No live run has been recorded yet, so this README makes no claim about how often a model finds a failure, and none that it beats numerical search. The live-run command above writes a labelled record of one run next to a fixed grid-sweep baseline (`TOLERANCE_ARENA_REASONING_EFFORT` is optional).
+</details>
 
 ## How it is checked
 
@@ -135,25 +200,48 @@ bash scripts/check-agents.sh     # the analyst layer; needs the agents group
 .venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>
 ```
 
-The three gates run 627, 161 and 313 tests, 1101 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). The mutation harness removes one guard at a time and requires a test to fail for each. `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
+The three gates run 633, 161 and 313 tests, 1107 in all, and `check-agents.sh` fails if any collected test belongs to no gate. A git pre-push hook runs all three (`git config core.hooksPath .githooks`). `docs/progress.md` records what each command printed, the latest mutation run and what is still open.
 
-## Layout
+<details>
+<summary><b>Layout</b></summary>
 
-- `src/tolerance_arena/`: `oracle.py` (formula), `fixture.py` (solids), `native.py` (kernel query), `worker.py` (supervised CAD process), `verify.py` (verdict rules and sweep), `doctor.py` (capability check), `kernel_types.py` (types shared without the kernel), `cli.py`, and `agents/` (the optional analyst).
+- `src/tolerance_arena/`: `oracle.py` (formula), `fixture.py` (solids), `native.py` (kernel query), `worker.py` (supervised CAD process), `verify.py` (verdict rules and sweep), `doctor.py` (capability check), `kernel_types.py` (types shared without the kernel), `cli.py`, and `agents/` (the analyst).
 - `.kiro/`: steering files and the `clearance-verifier` spec (requirements, design, tasks). `AGENTS.md` indexes them.
-- `assets/`: logo and hackathon images, with the script that draws them.
+- `assets/`: logo, hackathon images and the gap figure, with the scripts that draw them.
 - `docs/`: the specification this work follows, plus the progress log, the development log, `KIRO_USAGE.md` and `use-cases.md` (notes from a web search).
 
-## What is built, and what is not
+</details>
 
-Built and measured: the fixture, the kernel measurement, the oracle, the supervised worker, the CLI and `arena doctor`. Built and tested offline only: the analyst.
+## What it will not claim
 
-Not built: motion search beyond a grid, replay of recorded failures, the AI repair proposal with its paired before and after comparison, a viewer, a hosted demo. The fixture is synthetic, one pair of cylinders. The tool checks one named pair at the poses you give it and nothing else.
+- It checks one named pair at the poses you give it and nothing else.
+- A search that finds nothing proves nothing about the poses it did not sample.
+- It makes no claim that the model beats numerical search, and no accuracy or speed claim until a recorded run measures one.
+- It does not certify a design.
 
-## How Kiro was used
+## Built with
 
-Kiro has run nothing on this repository yet. `docs/KIRO_USAGE.md` lists every Kiro activity as planned, and the `.kiro/` files are inputs prepared for it, not a record of Kiro sessions. The spec review, hooks, repair policy and the other Kiro-owned tasks are open in the issue tracker.
+| Part | What it does here |
+|---|---|
+| [Kiro](https://kiro.dev/) (from [AWS](https://aws.amazon.com/)) | IDE and CLI for specs, steering and hooks. See the next section for what has run. |
+| [Strands Agents SDK](https://strandsagents.com/docs/) | The agent loop of the analyst, used directly with no harness. |
+| [Groq](https://console.groq.com/docs) | The model endpoint, with `qwen/qwen3.8-27b` as the only allowed model. |
+| [Open CASCADE](https://occt3d.com/open-cascade-technology/index.html), [build123d](https://build123d.readthedocs.io/) and [OCP](https://github.com/CadQuery/OCP) | The solids and the minimum-distance query, [`BRepExtrema_DistShapeShape`](https://occt3d.com/dev/doc/refman/html/class_b_rep_extrema___dist_shape_shape.html). |
+| [uv](https://docs.astral.sh/uv/) and [Hypothesis](https://hypothesis.readthedocs.io/) | The locked environment and the property tests. |
+
+## How Kiro is used
+
+Kiro has run nothing on this repository yet. [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) is the log: each Kiro activity gets a row with its date, surface, version, command, output and result, and today every row reads `planned`. The `.kiro/` files are inputs prepared for Kiro, not a record of Kiro sessions.
+
+| Kiro feature | Planned use here | State |
+|---|---|---|
+| [Steering](https://kiro.dev/docs/steering/) | Seven files in `.kiro/steering/` carry the product, stack, structure, invariants, workflow and security rules. | ⬜ written, not yet read by Kiro |
+| [Specs](https://kiro.dev/docs/specs/) | The `clearance-verifier` spec (requirements, design, tasks) in `.kiro/specs/`, reviewed and extended in the IDE (#2, #27). | ⬜ planned |
+| [Correctness](https://kiro.dev/docs/specs/correctness/) | Property extraction from the requirements, with linked property tests (#2). | ⬜ planned |
+| [Hooks](https://kiro.dev/docs/hooks/) | The check scripts on a real event (#6). | ⬜ planned |
+| Custom agent and MCP server | A reviewer agent, and an MCP server that exposes the verifier (#5). | ⬜ planned |
+| Kiro CLI | Terminal implementation: the live analyst run, deploy and release (#4, #16 to #18, #22). | ⬜ planned |
 
 ## License
 
-European Union Public Licence, version 1.2 only (`EUPL-1.2`). The full text is in `LICENSE`.
+[European Union Public Licence, version 1.2 only](https://opensource.org/license/EUPL-1.2) (`EUPL-1.2`). The full text is in [`LICENSE`](LICENSE).

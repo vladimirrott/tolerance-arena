@@ -3,6 +3,7 @@
 | File | Use |
 |---|---|
 | `logo-dark.svg`, `logo-light.svg` | Wordmark with mark, transparent background, for light and dark pages. The top of the README picks one. |
+| `gap-light.svg`, `gap-dark.svg` | The gap against arm angle, drawn by `scripts/make_gap_plot.py` from the analytic oracle, for light and dark pages. |
 | `icon.svg` | The mark on a rounded tile, for an avatar or favicon. |
 | `social-preview.png` | 1280 x 640, the GitHub social preview (Settings, Social preview). |
 | `devpost-thumbnail.png` | 1500 x 1000, a 3:2 thumbnail for the Devpost project card (JPG, PNG or GIF, 5 MB at most). |
