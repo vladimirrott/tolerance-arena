@@ -15,6 +15,20 @@
         "submit_analysis"
       ],
       "disabledTools": []
+    },
+    "tolerance-arena-verify": {
+      "command": ".venv/bin/python",
+      "args": ["-m", "tolerance_arena.mcp_server"],
+      "env": {
+        "PYTHONPATH": "src"
+      },
+      "timeout": 120000,
+      "disabled": false,
+      "autoApprove": [
+        "verify_clearance",
+        "sweep_clearance"
+      ],
+      "disabledTools": []
     }
   }
 }

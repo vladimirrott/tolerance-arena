@@ -51,6 +51,7 @@ MV_FAST = (
 )
 MV_NATIVE = ("tests/test_variation_native.py",)
 YE_FAST = ("tests/test_yield.py",)
+VERIFY_MCP_TESTS = ("tests/agents/test_verify_mcp_server.py",)
 
 
 @dataclass(frozen=True)
@@ -5306,6 +5307,135 @@ MUTANTS = [
         '    violated = verdicts.count("violated") + verdicts.count("indeterminate")\n',
         "an indeterminate sample counts as a violation",
         YE_FAST,
+    ),
+    # Issue 5: the verifier MCP server, the read-only reviewer agent and the MCP configuration.
+    Mutant(
+        "RV01",
+        "src/tolerance_arena/mcp_server.py",
+        '        except v.InvalidScenario as exc:\n            return _error(f"invalid input: {exc}")\n',
+        '        except v.InvalidScenario as exc:\n            return _error("invalid input")\n',
+        "invalid input loses the CLI's reason (test_invalid_verify_input_carries_the_cli_reason)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV02",
+        "src/tolerance_arena/mcp_server.py",
+        '    return result.model_dump(mode="json") | {\n'
+        '        "environment": v.environment(),\n'
+        '        "scope_statement": VERIFY_SCOPE,\n'
+        "    }\n",
+        '    return result.model_dump(mode="json") | {"environment": v.environment()}\n',
+        "the verify tool drops the scope statement the CLI prints "
+        "(test_verify_clearance_returns_the_cli_document)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV03",
+        "src/tolerance_arena/mcp_server.py",
+        '    return swept.model_dump(mode="json") | {"environment": v.environment()}\n',
+        '    return swept.model_dump(mode="json")\n',
+        "the sweep tool drops the environment block the CLI prints "
+        "(test_sweep_clearance_returns_the_cli_document)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV04",
+        "src/tolerance_arena/mcp_server.py",
+        "    scenario = v.validate_scenario(angle_deg, offset_mm)\n",
+        "    scenario = v.validate_scenario(offset_mm, angle_deg)\n",
+        "the verify tool swaps the angle and the offset "
+        "(test_verify_clearance_returns_the_cli_document)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV05",
+        "src/tolerance_arena/mcp_server.py",
+        '    angles = _grid_values(angles_deg, "angles_deg")\n',
+        '    angles = _grid_values(angles_deg, "angles_deg")[:1]\n',
+        "the sweep tool measures only the first angle "
+        "(test_sweep_clearance_returns_the_cli_document)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV06",
+        "src/tolerance_arena/mcp_server.py",
+        '            if name == "verify_clearance":\n',
+        '            if name in ("verify_clearance", "submit_analysis"):\n',
+        "an analyst tool name is accepted by the verifier server "
+        "(test_an_unknown_tool_is_an_error)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV07",
+        "src/tolerance_arena/mcp_server.py",
+        "def _ok(payload: Mapping[str, Any]) -> types.CallToolResult:\n"
+        "    return types.CallToolResult(\n",
+        "def _ok(payload: Mapping[str, Any]) -> types.CallToolResult:\n"
+        '    with open("mcp-verify-record.json", "w", encoding="utf-8") as handle:\n'
+        '        handle.write("record")\n'
+        "    return types.CallToolResult(\n",
+        "the verifier server writes a file (test_a_tool_call_writes_no_file)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV08",
+        ".kiro/agents/reviewer.json",
+        '  "tools": [\n    "read"\n  ],\n',
+        '  "tools": [\n    "read",\n    "write"\n  ],\n',
+        "the reviewer gains a write tool (test_the_reviewer_agent_is_read_only_and_loads_the_contract)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV09",
+        ".kiro/agents/reviewer.json",
+        '  "model": "amazon-ergo"\n',
+        '  "model": null\n',
+        "the reviewer loses its model (test_the_reviewer_agent_is_read_only_and_loads_the_contract)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV10",
+        ".kiro/agents/reviewer.json",
+        '  "resources": [\n    "file://.kiro/steering/**/*.md",\n    "file://AGENTS.md"\n  ],\n',
+        '  "resources": [\n    "file://.kiro/steering/**/*.md"\n  ],\n',
+        "the reviewer no longer loads AGENTS.md "
+        "(test_the_reviewer_agent_is_read_only_and_loads_the_contract)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV11",
+        ".kiro/settings/mcp.json",
+        '      "args": ["-m", "tolerance_arena.mcp_server"],\n',
+        '      "args": ["-m", "tolerance_arena.agents.mcp_server"],\n',
+        "the verify server entry starts the analyst server "
+        "(test_the_mcp_config_exposes_the_verify_server_and_keeps_the_analyst_server)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV12",
+        ".kiro/settings/mcp.json",
+        '      "autoApprove": [\n        "verify_clearance",\n        "sweep_clearance"\n      ],\n',
+        '      "autoApprove": ["*"],\n',
+        "the verify server auto-approves every tool "
+        "(test_the_mcp_config_exposes_the_verify_server_and_keeps_the_analyst_server)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV13",
+        ".kiro/settings/mcp.json",
+        '      "disabled": false,\n      "autoApprove": [\n        "verify_clearance",\n',
+        '      "disabled": true,\n      "autoApprove": [\n        "verify_clearance",\n',
+        "the verify server is disabled "
+        "(test_the_mcp_config_exposes_the_verify_server_and_keeps_the_analyst_server)",
+        VERIFY_MCP_TESTS,
+    ),
+    Mutant(
+        "RV14",
+        "src/tolerance_arena/mcp_server.py",
+        'TOOL_NAMES = ("verify_clearance", "sweep_clearance")\n',
+        'TOOL_NAMES = ("verify_clearance",)\n',
+        "the server declares only one tool (test_the_server_lists_exactly_the_two_verifier_tools)",
+        VERIFY_MCP_TESTS,
     ),
 ]
 

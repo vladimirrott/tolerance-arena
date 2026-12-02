@@ -1,0 +1,36 @@
+{
+  "name": "reviewer",
+  "description": "Read-only reviewer for ToleranceArena: reads one diff file and reports findings, with no shell and no write tool.",
+  "prompt": "file://../../src/tolerance_arena/agents/prompts/reviewer.md",
+  "mcpServers": {},
+  "tools": [
+    "read"
+  ],
+  "toolAliases": {},
+  "allowedTools": [
+    "read"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://AGENTS.md"
+  ],
+  "toolsSettings": {},
+  "includeMcpJson": false,
+  "model": "amazon-ergo",
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:a491e259057c3401142cdb4355e2c5f8503003bce444a444fe1ffe204c5d33bd",
+    "source": "sha256:0564f50a4bfb6b3051a542f5007b71f52247b8e55ca3d17c560b4f5c8fdf8522"
+  }
+}
