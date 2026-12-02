@@ -318,8 +318,6 @@ def test_the_agent_file_lists_only_the_four_server_tools_and_the_mcp_server_auto
     assert set(agent["allowedTools"]) == expected
     assert not {"shell", "write", "read", "*", "@builtin"} & set(agent["tools"])
     assert "file://src/tolerance_arena/agents/prompts/failure_analyst.md" in agent["resources"]
-    assert "file://.kiro/steering/**/*.md" in agent["resources"]
-    assert "file://AGENTS.md" in agent["resources"]
     line = "the model-request count is not enforced here"
     assert line in agent["prompt"]
     assert "4 model requests" in (
@@ -331,6 +329,23 @@ def test_the_agent_file_lists_only_the_four_server_tools_and_the_mcp_server_auto
     assert server["autoApprove"] == list(TOOL_NAMES)
     assert server["args"] == ["-m", "tolerance_arena.agents.mcp_server"]
     assert not set(server["autoApprove"]) & {"shell", "write", "read", "*", "@builtin"}
+
+
+CONTRACT_PATHS = ("AGENTS.md", ".kiro/steering", ".kiro/specs", "docs")
+
+
+def reaches_contract(entry: str) -> bool:
+    """True when a ``file://`` resource reads the contract that states the planted pose."""
+    path = entry.removeprefix("file://")
+    return any(path == root or path.startswith(f"{root}/") for root in CONTRACT_PATHS)
+
+
+def test_the_agent_resources_cannot_reach_the_repository_contract():
+    # The steering files, the spec and docs/progress.md name the planted angle and offset. An
+    # analyst that loads them answers from repository text, so the run proves recall, not analysis.
+    agent = json.loads((ROOT / ".kiro/agents/analyst.json").read_text(encoding="utf-8"))
+    reached = [entry for entry in agent["resources"] if reaches_contract(entry)]
+    assert not reached, f"agent resources reach the repository contract: {reached}"
 
 
 # --- the provider environment -----------------------------------------------------------------

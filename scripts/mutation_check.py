@@ -1725,6 +1725,16 @@ MUTANTS = [
         MCP_TESTS,
     ),
     Mutant(
+        "AGM46",
+        ".kiro/agents/analyst.json",
+        '    "file://src/tolerance_arena/agents/prompts/failure_analyst.md"\n  ],',
+        '    "file://src/tolerance_arena/agents/prompts/failure_analyst.md",\n'
+        '    "file://AGENTS.md"\n  ],',
+        "the analyst resources read AGENTS.md, which states the planted pose "
+        "(test_the_agent_resources_cannot_reach_the_repository_contract)",
+        MCP_TESTS,
+    ),
+    Mutant(
         "AGR01",
         "src/tolerance_arena/agents/analyst.py",
         '                "provider_rate_limited",\n                error_code="http_429",\n',

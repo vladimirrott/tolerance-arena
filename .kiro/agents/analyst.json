@@ -34,8 +34,6 @@
     "@tolerance-arena-analyst/submit_analysis"
   ],
   "resources": [
-    "file://AGENTS.md",
-    "file://.kiro/steering/**/*.md",
     "file://src/tolerance_arena/agents/prompts/failure_analyst.md"
   ],
   "toolsSettings": {},
