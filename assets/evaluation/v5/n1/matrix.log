@@ -595,3 +595,175 @@ run v5-U-n1-e20-run3: status=budget_exhausted cost=0.0143 USD spent=3.02 USD
 status=budget_exhausted stop_reason=limit_total_tokens outcome=failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e20-run4.json
 Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
 run v5-S-n1-e20-run4: status=budget_exhausted cost=0.0176 USD spent=3.04 USD
+status=completed stop_reason=tool_use outcome=failure_found model_requests=3 agent_evaluations=16 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e20-run4.json
+Sampled: 16 poses measured in this run (16 completed). Nothing else was checked.
+run v5-U-n1-e20-run4: status=completed cost=0.0155 USD spent=3.06 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e20-run5.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e20-run5: status=budget_exhausted cost=0.0164 USD spent=3.07 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e20-run5.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e20-run5: status=budget_exhausted cost=0.0121 USD spent=3.08 USD
+== v5 n1 needle arm S summary ==
+arm S (eval-v4) on the n1 needle boxes: planned_runs=100 records=100
+hits: 86 of 97 scored runs measured a violated pose (Wilson 95% [0.808, 0.935])
+boxes: 20 of 20 scored boxes had at least one hit
+not scored: zero_model_calls=0 provider_error=3 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=11.0; requests=299; tokens=1184368
+cost: about 1.74 USD at the registered prices
+unsupported_claim runs: none
+== v5 n1 needle arm U summary ==
+arm U (eval-v5) on the n1 needle boxes: planned_runs=100 records=100
+hits: 77 of 97 scored runs measured a violated pose (Wilson 95% [0.703, 0.862])
+boxes: 20 of 20 scored boxes had at least one hit
+not scored: zero_model_calls=0 provider_error=3 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=7; requests=289; tokens=1010290
+cost: about 1.35 USD at the registered prices
+unsupported_claim runs: none
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e21-run1.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e21-run1: status=budget_exhausted cost=0.0162 USD spent=3.10 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e21-run1.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v5-U-n1-e21-run1: status=budget_exhausted cost=0.0153 USD spent=3.12 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e21-run2.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+run v5-S-n1-e21-run2: status=budget_exhausted cost=0.0170 USD spent=3.13 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e21-run2.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e21-run2: status=budget_exhausted cost=0.0141 USD spent=3.15 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e21-run3.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v5-S-n1-e21-run3: status=budget_exhausted cost=0.0196 USD spent=3.17 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e21-run3.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e21-run3: status=budget_exhausted cost=0.0172 USD spent=3.18 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e21-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v5-S-n1-e21-run4: status=budget_exhausted cost=0.0179 USD spent=3.20 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e21-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e21-run4: status=budget_exhausted cost=0.0159 USD spent=3.22 USD
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=3 agent_evaluations=16 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e21-run5.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+run v5-S-n1-e21-run5: status=completed cost=0.0192 USD spent=3.24 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e21-run5.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e21-run5: status=budget_exhausted cost=0.0136 USD spent=3.25 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e22-run1.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e22-run1: status=budget_exhausted cost=0.0187 USD spent=3.27 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e22-run1.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e22-run1: status=budget_exhausted cost=0.0120 USD spent=3.28 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e22-run2.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e22-run2: status=budget_exhausted cost=0.0180 USD spent=3.30 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e22-run2.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e22-run2: status=budget_exhausted cost=0.0124 USD spent=3.31 USD
+status=provider_error stop_reason=None outcome=no_failure_found model_requests=3 agent_evaluations=16 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e22-run3.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+exception=<APITimeoutError> | event loop cycle failed
+run v5-S-n1-e22-run3: status=provider_error cost=0.0180 USD spent=3.33 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e22-run3.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e22-run3: status=budget_exhausted cost=0.0141 USD spent=3.34 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e22-run4.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+run v5-S-n1-e22-run4: status=budget_exhausted cost=0.0157 USD spent=3.36 USD
+status=provider_error stop_reason=None outcome=no_failure_found model_requests=2 agent_evaluations=7 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e22-run4.json
+Sampled: 7 poses measured in this run (7 completed). Nothing else was checked.
+exception=<BadRequestError> | event loop cycle failed
+run v5-U-n1-e22-run4: status=provider_error cost=0.0120 USD spent=3.37 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e22-run5.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e22-run5: status=budget_exhausted cost=0.0188 USD spent=3.39 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e22-run5.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e22-run5: status=budget_exhausted cost=0.0151 USD spent=3.41 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e23-run1.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v5-S-n1-e23-run1: status=budget_exhausted cost=0.0147 USD spent=3.42 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e23-run1.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+run v5-U-n1-e23-run1: status=budget_exhausted cost=0.0144 USD spent=3.43 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e23-run2.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e23-run2: status=budget_exhausted cost=0.0158 USD spent=3.45 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e23-run2.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e23-run2: status=budget_exhausted cost=0.0153 USD spent=3.47 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e23-run3.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e23-run3: status=budget_exhausted cost=0.0166 USD spent=3.48 USD
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=2 agent_evaluations=8 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e23-run3.json
+Sampled: 8 poses measured in this run (8 completed). Nothing else was checked.
+run v5-U-n1-e23-run3: status=completed cost=0.0083 USD spent=3.49 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e23-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e23-run4: status=budget_exhausted cost=0.0178 USD spent=3.51 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e23-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e23-run4: status=budget_exhausted cost=0.0152 USD spent=3.52 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e23-run5.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+run v5-S-n1-e23-run5: status=budget_exhausted cost=0.0160 USD spent=3.54 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e23-run5.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v5-U-n1-e23-run5: status=budget_exhausted cost=0.0154 USD spent=3.55 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e24-run1.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v5-S-n1-e24-run1: status=budget_exhausted cost=0.0181 USD spent=3.57 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e24-run1.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+run v5-U-n1-e24-run1: status=budget_exhausted cost=0.0144 USD spent=3.59 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e24-run2.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e24-run2: status=budget_exhausted cost=0.0178 USD spent=3.61 USD
+status=provider_error stop_reason=None outcome=inconclusive model_requests=1 agent_evaluations=0 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e24-run2.json
+Sampled: 0 poses measured in this run (0 completed). Nothing else was checked.
+run v5-U-n1-e24-run2: status=provider_error cost=0.0060 USD spent=3.61 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e24-run3.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e24-run3: status=budget_exhausted cost=0.0171 USD spent=3.63 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=20 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e24-run3.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v5-U-n1-e24-run3: status=budget_exhausted cost=0.0152 USD spent=3.64 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e24-run4.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+run v5-S-n1-e24-run4: status=budget_exhausted cost=0.0196 USD spent=3.66 USD
+status=provider_error stop_reason=None outcome=no_failure_found model_requests=3 agent_evaluations=16 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e24-run4.json
+Sampled: 16 poses measured in this run (16 completed). Nothing else was checked.
+exception=<BadRequestError> | event loop cycle failed
+run v5-U-n1-e24-run4: status=provider_error cost=0.0180 USD spent=3.68 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e24-run5.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+run v5-S-n1-e24-run5: status=budget_exhausted cost=0.0167 USD spent=3.70 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e24-run5.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+run v5-U-n1-e24-run5: status=budget_exhausted cost=0.0136 USD spent=3.71 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e25-run1.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e25-run1: status=budget_exhausted cost=0.0194 USD spent=3.73 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e25-run1.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e25-run1: status=budget_exhausted cost=0.0136 USD spent=3.74 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e25-run2.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e25-run2: status=budget_exhausted cost=0.0153 USD spent=3.76 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e25-run2.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e25-run2: status=budget_exhausted cost=0.0132 USD spent=3.77 USD
+status=provider_error stop_reason=None outcome=no_failure_found model_requests=3 agent_evaluations=16 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e25-run3.json
+Sampled: 16 poses measured in this run (16 completed). Nothing else was checked.
+run v5-S-n1-e25-run3: status=provider_error cost=0.0180 USD spent=3.79 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e25-run3.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-U-n1-e25-run3: status=budget_exhausted cost=0.0144 USD spent=3.81 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e25-run4.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v5-S-n1-e25-run4: status=budget_exhausted cost=0.0180 USD spent=3.82 USD
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=2 agent_evaluations=8 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e25-run4.json
+Sampled: 8 poses measured in this run (8 completed). Nothing else was checked.
+run v5-U-n1-e25-run4: status=completed cost=0.0081 USD spent=3.83 USD
