@@ -2,14 +2,12 @@ import { Alert, Button, Header, SpaceBetween } from "@cloudscape-design/componen
 import { useCallback, useEffect, useState } from "react";
 import { formatNumber } from "../lib/formatNumber";
 import { parseManifest, type Manifest } from "../manifest/parseManifest";
-import { SceneCanvas } from "../scene/SceneCanvas";
 import type { SceneApi } from "../scene/createScene";
 import { useTheme } from "../theme/useTheme";
 import {
   ANALYST_FILE,
   fetchRecorded,
   POSE_MANIFEST_FILE,
-  recordedPieceUrl,
   SWEEP_FILE,
   VERIFY_FILE,
   type AnalystRecord,
@@ -17,6 +15,7 @@ import {
   type VerifyRecord,
 } from "./recorded";
 import { INSTALL_URL, REPO_URL } from "./links";
+import { DemoTour, Poster } from "./DemoTour";
 
 interface Loaded {
   manifest: Manifest;
@@ -102,19 +101,15 @@ export function DemoApp() {
         ToleranceArena demo
       </Header>
 
-      <aside role="note" aria-label="Recorded output notice" className="demo-note">
-        <strong>Recorded kernel output.</strong> This page replays results that the real CAD kernel
-        produced and the repository stores. It does not run a live verify, needs no API key and
-        sends nothing to a server. To measure a pose yourself, run <code>arena verify</code> on your
-        machine; the steps are in{" "}
-        <a href={INSTALL_URL}>docs/install.md</a>. The source is at{" "}
-        <a href={REPO_URL}>github.com/vladimirrott/tolerance-arena</a>.
-      </aside>
-
       {state.kind === "loading" && (
-        <div role="status" className="scene-status">
-          Loading recorded results...
-        </div>
+        <>
+          <div className="scene-frame tour-stage">
+            <Poster theme={theme.mode} />
+          </div>
+          <div role="status" className="scene-status">
+            Loading recorded results...
+          </div>
+        </>
       )}
       {state.kind === "error" && (
         <div role="alert">
@@ -130,8 +125,22 @@ export function DemoApp() {
           </Alert>
         </div>
       )}
+      {state.kind !== "ready" && <RecordedNotice />}
       {state.kind === "ready" && <Recording data={state.data} theme={theme.mode} onReady={onReady} onSceneError={onSceneError} />}
     </main>
+  );
+}
+
+function RecordedNotice() {
+  return (
+    <aside role="note" aria-label="Recorded output notice" className="demo-note">
+      <strong>Recorded kernel output.</strong> This page replays results that the real CAD kernel
+      produced and the repository stores. It does not run a live verify, needs no API key and
+      sends nothing to a server. To measure a pose yourself, run <code>arena verify</code> on your
+      machine; the steps are in{" "}
+      <a href={INSTALL_URL}>docs/install.md</a>. The source is at{" "}
+      <a href={REPO_URL}>github.com/vladimirrott/tolerance-arena</a>.
+    </aside>
   );
 }
 
@@ -147,6 +156,13 @@ function Recording({ data, theme, onReady, onSceneError }: RecordingProps) {
   const violated = verify.requirement_verdict === "violated";
   return (
     <SpaceBetween size="l">
+      <DemoTour
+        data={{ manifest, verify, sweep }}
+        theme={theme}
+        onReady={onReady}
+        onSceneError={onSceneError}
+      />
+      <RecordedNotice />
       <div role="alert">
         <Alert
           type={violated ? "error" : "info"}
@@ -156,19 +172,6 @@ function Recording({ data, theme, onReady, onSceneError }: RecordingProps) {
           the pin and the obstacle are {mm(verify.minimum_distance_mm)} apart. The requirement is at
           least {mm(verify.minimum_clearance_mm)}. Reason: {verify.reason_codes.join(", ") || "none"}.
         </Alert>
-      </div>
-      <div className="scene-frame">
-        <SceneCanvas
-          manifest={manifest}
-          pieceUrl={recordedPieceUrl}
-          theme={theme}
-          witnessPoints={verify.witness_points_mm}
-          minimumClearanceMm={verify.minimum_clearance_mm}
-          verdict={verify.requirement_verdict}
-          storedGap={{ distanceMm: verify.minimum_distance_mm, resultId: VERIFY_FILE }}
-          onReady={onReady}
-          onError={onSceneError}
-        />
       </div>
       <p className="panel-note">{verify.scope_statement}</p>
 

@@ -16,6 +16,7 @@ import { chooseQuality } from "./quality";
 import { createStudioEnvironment, createStudioLights } from "./lighting";
 import { createPostfx } from "./postfx";
 import { makeGhost } from "./ghost";
+import { pinPlacement, sweepBounds } from "./pinPose";
 import { makeGapLabel, type StoredGap } from "./gapLabel";
 
 export { SceneError };
@@ -26,6 +27,12 @@ export interface SceneApi {
   setWitnessPoints: (points: readonly Point3[] | null) => void;
   setStoredGap: (result: StoredGap | null) => void;
   setClearance: (minimumMm: number | null, verdict: string | null) => void;
+  /** Turn the pin to a recorded angle; the exported mesh holds `exportedAngleDeg`. Pass `redraw: false` when `seek` follows. */
+  setPinAngle: (angleDeg: number, exportedAngleDeg: number, redraw?: boolean) => void;
+  /** Frame the tour camera on the pin at every recorded angle, and let it push in toward the focus points without drawing them. */
+  setSweepAngles: (anglesDeg: readonly number[], exportedAngleDeg: number, focusPointsMm?: readonly Point3[] | null) => void;
+  /** Draw the tour camera at a clip time (the same call as `window.__arenaClip.seek`). */
+  seek: (ms: number) => void;
   dispose: () => void;
 }
 
@@ -235,8 +242,11 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
     labelRenderer?.render(scene, camera);
   };
   let tourWitness = centre.clone();
+  let tourCentre = centre.clone();
+  let tourFocus: THREE.Vector3 | null = null;
+  let tourSize = size;
   const clip = makeClip((ms) => {
-    const view = cameraAt(ms, centre.toArray() as [number, number, number], tourWitness.toArray() as [number, number, number], size);
+    const view = cameraAt(ms, tourCentre.toArray() as [number, number, number], tourWitness.toArray() as [number, number, number], tourSize);
     camera.position.fromArray(view.position);
     controls.target.fromArray(view.target);
     camera.lookAt(controls.target);
@@ -248,7 +258,30 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   controls.addEventListener("change", draw);
   draw();
 
+  const pinHolder = posed.pieces.get("pin")?.parent ?? null;
   return {
+    setPinAngle: (angleDeg, exportedAngleDeg, redraw = true) => {
+      if (!pinHolder) return;
+      pinHolder.matrix.copy(pinPlacement(angleDeg, exportedAngleDeg));
+      pinHolder.updateMatrixWorld(true);
+      if (redraw) draw();
+    },
+    setSweepAngles: (anglesDeg, exportedAngleDeg, focusPointsMm = null) => {
+      if (focusPointsMm?.length) {
+        tourFocus = new THREE.Vector3();
+        for (const point of focusPointsMm) tourFocus.add(new THREE.Vector3(...transformPoint(point, manifest.cadToView)));
+        tourFocus.multiplyScalar(1 / focusPointsMm.length);
+        tourWitness.copy(tourFocus);
+      }
+      const pin = posed.pieces.get("pin");
+      if (!pin) return;
+      const box = sweepBounds(new THREE.Box3().setFromObject(pin), anglesDeg, exportedAngleDeg).union(bounds);
+      box.getCenter(tourCentre);
+      tourSize = Math.max(box.getSize(new THREE.Vector3()).length(), 1e-4);
+    },
+    seek: (ms) => {
+      void clip.seek(ms);
+    },
     setStoredGap: (result) => {
       storedGap = result;
       refreshLabel();
@@ -281,7 +314,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
           if (mesh.isMesh) mesh.geometry.dispose();
         });
       }
-      if (!points) { labelPoints = []; refreshLabel(); tourWitness.copy(centre); draw(); return; }
+      if (!points) { labelPoints = []; refreshLabel(); tourWitness.copy(tourFocus ?? centre); draw(); return; }
       const transformed = points.map((point) => new THREE.Vector3(...transformPoint(point, manifest.cadToView)));
       labelPoints = transformed;
       refreshLabel();
