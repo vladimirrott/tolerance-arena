@@ -137,12 +137,18 @@ def test_the_tool_allowlist_holds_the_role_tools_and_the_output_tools():
             "propose_contributors",
             "OmissionSubmission",
             "FixtureProposal",
+            "describe_problem",
+            "propose_revision",
+            "RepairSubmission",
         }
     )
     assert provider.FAILURE_ANALYST_TOOL_NAMES == frozenset(
         {"evaluate_scenarios", "read_evidence", "FailureAnalysis"}
     )
     assert provider.OMISSION_TOOL_NAMES == frozenset({"propose_contributors", "OmissionSubmission"})
+    assert provider.REPAIR_TOOL_NAMES == frozenset(
+        {"describe_problem", "read_evidence", "propose_revision", "RepairSubmission"}
+    )
 
 
 @pytest.mark.parametrize(

@@ -59,6 +59,17 @@ class RepairModel(BaseModel):
         frozen=True, extra="forbid", revalidate_instances="always", strict=True
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def _json_lists_become_tuples(cls, data: object) -> object:
+        """JSON arrays are lists, while the strict model uses tuples for frozen sequences."""
+        if isinstance(data, dict):
+            return {
+                key: tuple(value) if isinstance(value, list) else value
+                for key, value in data.items()
+            }
+        return data
+
 
 class AllowedBinding(RepairModel):
     """One declared editable binding and its inclusive canonical range."""

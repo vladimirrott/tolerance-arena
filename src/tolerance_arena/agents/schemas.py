@@ -61,6 +61,16 @@ class FailureAnalysis(BaseModel):
         return ids
 
 
+class RepairSubmission(BaseModel):
+    """The repair role's terminal answer. The proposal itself is controller-validated."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    summary: Annotated[
+        str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+
+
 class GapAtPose(BaseModel):
     """The smallest measured gap of a run and the pose and result id it came from."""
 

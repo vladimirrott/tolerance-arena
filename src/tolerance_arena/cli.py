@@ -37,6 +37,7 @@ from tolerance_arena import (
 from tolerance_arena import ledger as ledger_mod
 from tolerance_arena import models as m
 from tolerance_arena import reduce as reduce_mod
+from tolerance_arena import repair as repair_mod
 from tolerance_arena import replay as replay_mod
 from tolerance_arena import search as search_mod
 from tolerance_arena import verify as v
@@ -113,7 +114,7 @@ def _parser() -> argparse.ArgumentParser:
         required=True,
         metavar=(
             "{verify,sweep,yield,doctor,fixture,validate-spec,fixture-from-prose,verify-fixture,"
-            "report,export-meshes,export-lattice,search,replay,omissions,reduce,assembly,serve}"
+            "report,export-meshes,export-lattice,search,replay,repair-replay,omissions,reduce,assembly,serve}"
         ),
     )
 
@@ -328,6 +329,14 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     exported.add_argument("--json", action="store_true", help="print the manifest as JSON")
+
+    repair_replay = commands.add_parser(
+        "repair-replay",
+        help="re-measure a repair comparison bundle offline and compare both designs",
+    )
+    repair_replay.add_argument("bundle", help="comparison bundle directory")
+    repair_replay.add_argument("--json", action="store_true", help="print one JSON document")
+    repair_replay.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
 
     omitted = commands.add_parser(
         "omissions", help="render or replay a stored omission report (no model)"
@@ -1218,6 +1227,60 @@ def _export_lattice(args: argparse.Namespace, measure: v.MeasureFn | None) -> in
     return code
 
 
+def _repair_replay_text(document: dict[str, object]) -> str:
+    return "\n".join(
+        [
+            f"ToleranceArena repair comparison replay: {document['comparison_id']}",
+            f"replay: {document['replay']}",
+            f"complete: {str(document['complete']).lower()}",
+            f"model_required: {str(document['model_required']).lower()}",
+            f"plan_hash: {document['plan_hash']}",
+            f"original_results: {document['original_results']}",
+            f"candidate_results: {document['candidate_results']}",
+            f"source_case_fixed: {str(document['source_case_fixed']).lower()}",
+            f"original_outcome: {document['original_outcome']}",
+            f"candidate_outcome: {document['candidate_outcome']}",
+            f"checked_pair: {PAIR_TEXT}",
+            f"scope: {document['scope_statement']}",
+        ]
+    )
+
+
+def _repair_replay_action(args: argparse.Namespace, measure: repair_mod.RepairMeasure) -> int:
+    try:
+        replay = repair_mod.replay_bundle(args.bundle, measure)
+    except (repair_mod.RepairError, OSError) as exc:
+        print(f"invalid comparison bundle: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    document = repair_mod.replay_document(replay)
+    if args.json:
+        _emit(document)
+    else:
+        print(_repair_replay_text(document))
+    return 0 if replay.matched and replay.complete else FAIL_CLOSED
+
+
+def _repair_replay(args: argparse.Namespace, measure: v.MeasureFn | None) -> int:
+    if measure is not None:
+        return _repair_replay_action(args, lambda scenario, radius: measure(scenario))
+    if args.in_process:
+        return _repair_replay_action(
+            args,
+            lambda scenario, radius: v.measure_scenario(scenario, nominal_radius_mm=radius),
+        )
+    worker = CadWorker()
+    try:
+        code = _repair_replay_action(
+            args,
+            lambda scenario, radius: worker.measure(scenario, nominal_radius_mm=radius),
+        )
+    except BaseException:
+        _close(worker, result_printed=False)
+        raise
+    _close(worker, result_printed=True)
+    return code
+
+
 def _serve(args: argparse.Namespace) -> int:
     if not 0 <= args.port <= 65535:
         print(f"invalid input: port must be 0 to 65535, got {args.port}", file=sys.stderr)
@@ -1264,6 +1327,8 @@ def _run(
         return _dispatch_measure(args, measure, lambda fn: _search(args, fn))
     if args.command == "replay":
         return _dispatch_measure(args, measure, lambda fn: _replay(args, fn))
+    if args.command == "repair-replay":
+        return _repair_replay(args, measure)
     if args.command == "omissions":
         return _omissions(args, measure)
     if args.command == "reduce":

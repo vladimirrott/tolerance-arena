@@ -23,7 +23,12 @@ from tolerance_arena.bindings import Variation, realize
 from tolerance_arena.fixture import build_realized
 from tolerance_arena.kernel_types import FixtureError, NativeMeasurement, NativeQueryError, Point
 from tolerance_arena.native import measure_distance
-from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM, reference_clearance_mm
+from tolerance_arena.oracle import (
+    ANGLE_RANGE_DEG,
+    OFFSET_RANGE_MM,
+    RADIUS_RANGE_MM,
+    reference_clearance_mm,
+)
 
 MINIMUM_CLEARANCE_MM = 1.5
 ORACLE_TOLERANCE_MM = 1e-5
@@ -156,6 +161,7 @@ class ClearanceResult(BaseModel):
     native_detail: str | None = None
     settings: Settings
     variation: Variation = Field(default_factory=Variation)
+    nominal_radius_mm: Finite = 46.0
 
     @model_validator(mode="after")
     def _fields_agree_with_each_other(self) -> ClearanceResult:
@@ -167,6 +173,7 @@ class ClearanceResult(BaseModel):
         reference = reference_clearance_mm(
             self.scenario.angle_deg,
             self.scenario.offset_mm,
+            nominal_radius_mm=self.nominal_radius_mm,
             coating_mm=self.variation.coating_mm,
             orbit_growth_mm=self.variation.orbit_growth_mm,
             angular_play_deg=self.variation.angular_play_deg,
@@ -319,9 +326,34 @@ def classify_clearance(
     return "indeterminate", ("relation_unclassified",)
 
 
-def measure_scenario(scenario: Scenario, variation: Variation | None = None) -> NativeMeasurement:
+def validate_nominal_radius(value: object) -> float:
+    """A finite design radius in the fixture's [46, 47] mm interval, or ``InvalidScenario``."""
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or not RADIUS_RANGE_MM[0] <= value <= RADIUS_RANGE_MM[1]
+    ):
+        raise InvalidScenario(
+            f"nominal radius must be a finite number from {RADIUS_RANGE_MM[0]} to "
+            f"{RADIUS_RANGE_MM[1]}, got {value!r}"
+        )
+    return float(value)
+
+
+def measure_scenario(
+    scenario: Scenario,
+    variation: Variation | None = None,
+    nominal_radius_mm: float = 46.0,
+) -> NativeMeasurement:
     """Build the two realized solids for ``scenario`` and measure them with the real kernel."""
-    realized = realize(scenario.angle_deg, scenario.offset_mm, variation)
+    radius = validate_nominal_radius(nominal_radius_mm)
+    realized = realize(
+        scenario.angle_deg,
+        scenario.offset_mm,
+        variation,
+        nominal_radius_mm=radius,
+    )
     pin, obstacle = build_realized(realized)
     return measure_distance(pin, obstacle)
 
@@ -342,6 +374,8 @@ def evaluate(
     measure: MeasureFn | None = None,
     settings: Settings | None = None,
     variation: Variation | None = None,
+    *,
+    nominal_radius_mm: float = 46.0,
 ) -> ClearanceResult:
     """Measure ``scenario`` and judge it. ``measure`` is the injection seam for failure tests.
 
@@ -349,16 +383,19 @@ def evaluate(
     query (``NativeQueryError``, which includes a failed reap, or ``FixtureError``) is an
     ``indeterminate`` result, never an exception and never a value taken from the oracle. The
     optional ``variation`` is part of the scenario inputs: it reaches the reference and, for the
-    default measure, the realized geometry.
+    default measure, the realized geometry. ``nominal_radius_mm`` selects the design revision;
+    the default is the original 46.0 mm design.
     """
     scenario = _revalidated(scenario)
     settings = settings or Settings()
     variation = variation if variation is not None else Variation()
+    nominal_radius = validate_nominal_radius(nominal_radius_mm)
     if not isinstance(variation, Variation):
         raise InvalidScenario(f"variation must be a Variation, got {type(variation).__name__}")
     reference = reference_clearance_mm(
         scenario.angle_deg,
         scenario.offset_mm,
+        nominal_radius_mm=nominal_radius,
         coating_mm=variation.coating_mm,
         orbit_growth_mm=variation.orbit_growth_mm,
         angular_play_deg=variation.angular_play_deg,
@@ -371,6 +408,7 @@ def evaluate(
         "reference_distance_mm": reference,
         "settings": settings,
         "variation": variation,
+        "nominal_radius_mm": nominal_radius,
     }
     failed: dict[str, Any] = {
         "minimum_distance_mm": None,
@@ -391,7 +429,9 @@ def evaluate(
 
     try:
         measurement = (
-            measure_scenario(scenario, variation) if measure is None else measure(scenario)
+            measure_scenario(scenario, variation, nominal_radius)
+            if measure is None
+            else measure(scenario)
         )
     except NativeQueryError as exc:
         return failure("kernel_query_failed", exc.reason_code, exc.detail)

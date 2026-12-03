@@ -36,7 +36,7 @@ from typing import Any, Protocol
 
 from tolerance_arena.bindings import Variation
 from tolerance_arena.kernel_types import FixtureError, NativeMeasurement, NativeQueryError, Point
-from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
+from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM, RADIUS_RANGE_MM
 
 MAX_DETAIL_CHARS = 300
 _MAX_REQUEST_BYTES = 4096
@@ -303,10 +303,13 @@ def _measure_handler(request: dict[str, Any]) -> dict[str, Any]:
     try:
         scenario = verify.validate_scenario(request.get("angle_deg"), request.get("offset_mm"))
         variation = Variation.from_mapping(request.get("variation", {}))
-        if variation == Variation():
+        nominal_radius = verify.validate_nominal_radius(request.get("nominal_radius_mm", 46.0))
+        if variation == Variation() and nominal_radius == 46.0:
             measurement = verify.measure_scenario(scenario)
-        else:
+        elif nominal_radius == 46.0:
             measurement = verify.measure_scenario(scenario, variation)
+        else:
+            measurement = verify.measure_scenario(scenario, variation, nominal_radius)
     except verify.InvalidScenario as exc:
         return {"ok": False, "kind": "invalid_request", "detail": str(exc)}
     except FixtureError as exc:
@@ -548,16 +551,22 @@ class CadWorker:
     # -- public --
 
     def measure(
-        self, scenario: ScenarioLike, variation: Variation | None = None
+        self,
+        scenario: ScenarioLike,
+        variation: Variation | None = None,
+        nominal_radius_mm: float = 46.0,
     ) -> NativeMeasurement:
         """Measure ``scenario`` in the worker, optionally with declared contributors.
 
+        ``nominal_radius_mm`` selects the design revision and defaults to the original 46.0 mm.
         Raises ``NativeQueryError`` (also ``SupervisorError``) or ``FixtureError``: what the
-        verifier already handles. A scenario outside the fixture domain, or a variation that is
-        not a ``Variation``, is refused with ``worker_invalid_request`` before any process starts.
+        verifier already handles. A scenario outside the fixture domain, an invalid variation or
+        an invalid nominal radius is refused with ``worker_invalid_request`` before any process
+        starts.
         """
         angle = _request_number("angle_deg", scenario.angle_deg, ANGLE_RANGE_DEG)
         offset = _request_number("offset_mm", scenario.offset_mm, OFFSET_RANGE_MM)
+        radius = _request_number("nominal_radius_mm", nominal_radius_mm, RADIUS_RANGE_MM)
         if variation is not None and not isinstance(variation, Variation):
             raise NativeQueryError(
                 "worker_invalid_request",
@@ -573,7 +582,12 @@ class CadWorker:
             assert conn is not None
             self._next_id += 1
             request_id = self._next_id
-            request: dict[str, object] = {"id": request_id, "angle_deg": angle, "offset_mm": offset}
+            request: dict[str, object] = {
+                "id": request_id,
+                "angle_deg": angle,
+                "offset_mm": offset,
+                "nominal_radius_mm": radius,
+            }
             if variation is not None:
                 request["variation"] = {
                     "coating_mm": variation.coating_mm,

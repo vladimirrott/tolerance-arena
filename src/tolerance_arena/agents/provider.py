@@ -47,7 +47,16 @@ ALLOWED_EFFORTS = frozenset({"none", "default", "low", "medium", "high"})
 FAILURE_ANALYST_TOOL_NAMES = frozenset({"evaluate_scenarios", "read_evidence", "FailureAnalysis"})
 OMISSION_TOOL_NAMES = frozenset({"propose_contributors", "OmissionSubmission"})
 FIXTURE_BUILDER_TOOL_NAMES = frozenset({"FixtureProposal"})
-ALLOWED_TOOL_NAMES = FAILURE_ANALYST_TOOL_NAMES | OMISSION_TOOL_NAMES | FIXTURE_BUILDER_TOOL_NAMES
+REPAIR_TOOL_NAMES = frozenset(
+    {"describe_problem", "read_evidence", "propose_revision", "RepairSubmission"}
+)
+ALLOWED_TOOL_NAMES = (
+    FAILURE_ANALYST_TOOL_NAMES
+    | OMISSION_TOOL_NAMES
+    | FIXTURE_BUILDER_TOOL_NAMES
+    | REPAIR_TOOL_NAMES
+)
+
 # An untested starting choice: a live smoke test tunes it.
 DEFAULT_REASONING_EFFORT = "low"
 # ``include_reasoning`` belongs to other Groq models, and Groq documents it as mutually exclusive

@@ -23,6 +23,7 @@ from tolerance_arena.oracle import (
     COATING_RANGE_MM,
     OFFSET_RANGE_MM,
     ORBIT_GROWTH_RANGE_MM,
+    RADIUS_RANGE_MM,
 )
 from tolerance_arena.units import UnitError, canonical_unit, parse_quantity
 
@@ -164,6 +165,7 @@ class RealizedFixture:
     cylinder_height_mm: float
     pin_transform: motion.Transform
     obstacle_transform: motion.Transform
+    nominal_obstacle_radius_mm: float = 46.0
 
 
 def _scenario_value(value: object, label: str, bounds: tuple[float, float]) -> float:
@@ -180,13 +182,21 @@ def realize(
     angle_deg: object,
     offset_mm: object,
     variation: Variation | None = None,
+    *,
+    nominal_radius_mm: object = 46.0,
 ) -> RealizedFixture:
-    """The realized geometry inputs for one scenario, after every cap has been checked."""
+    """The realized geometry inputs for one scenario, after every cap has been checked.
+
+    ``nominal_radius_mm`` is the design revision's obstacle placement radius. The realized
+    obstacle centre uses ``nominal_radius_mm + offset_mm``; the offset remains relative to the
+    selected design. The default is the original 46.0 mm design.
+    """
     variation = variation if variation is not None else Variation()
     if not isinstance(variation, Variation):
         raise BindingError(f"variation must be a Variation, got {type(variation).__name__}")
     angle = _scenario_value(angle_deg, "angle", ANGLE_RANGE_DEG)
     offset = _scenario_value(offset_mm, "offset", OFFSET_RANGE_MM)
+    nominal_radius = _scenario_value(nominal_radius_mm, "nominal obstacle radius", RADIUS_RANGE_MM)
     pin_angle = angle + variation.angular_play_deg
     if not ANGLE_RANGE_DEG[0] <= pin_angle <= ANGLE_RANGE_DEG[1]:
         raise BindingError(
@@ -195,7 +205,7 @@ def realize(
         )
     orbit = 40.0 + variation.orbit_growth_mm
     radius = 2.0 + variation.coating_mm
-    placement = 46.0 + offset
+    placement = nominal_radius + offset
     obstacle_angle = 45.0
     pin_transform = motion.rotation_about_axis((0.0, 0.0, 1.0), pin_angle).compose(
         motion.translation(orbit, 0.0, 0.0)
@@ -219,6 +229,7 @@ def realize(
         cylinder_height_mm=8.0,
         pin_transform=pin_transform,
         obstacle_transform=obstacle_transform,
+        nominal_obstacle_radius_mm=nominal_radius,
     )
 
 

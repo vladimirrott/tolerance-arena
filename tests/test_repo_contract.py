@@ -496,6 +496,7 @@ def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
         "local-api-viewer",
         "motion-variation",
         "repair-policy",
+        "repair-proposal",
         "search-replay",
         "step-assembly",
         "typed-verifier",

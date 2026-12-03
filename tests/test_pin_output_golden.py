@@ -5,6 +5,11 @@
 change. Every command runs with an analytic stand-in for the kernel, so the test is fast and
 deterministic: the measured gap is the oracle value. The search clock is fixed and the verifier
 versions are fixed, because latency and installed versions are not part of what must stay equal.
+
+Issue 16 added one field, ``nominal_radius_mm`` (46.0 by default), to the JSON documents of
+``verify`` and ``sweep`` so that a repair comparison records the radius it measured. The two stored
+outputs ``verify-nominal-json`` and ``sweep-json`` were regenerated for that field and differ from
+the earlier capture by that line only.
 """
 
 from __future__ import annotations
