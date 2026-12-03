@@ -7,7 +7,7 @@
 # collected test belongs to exactly one gate (fast, geometry, agents or install; the install tests
 # run only through scripts/check-install.sh, which the pre-push hook leaves out).
 # Lower MIN_TESTS only with a recorded reason: it is the guard against a silent drop in coverage.
-MIN_TESTS=464
+MIN_TESTS=487
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 export PYTHONDONTWRITEBYTECODE=1

@@ -900,6 +900,24 @@ def test_the_first_request_states_the_declared_ranges_requirement_and_budget_lim
         assert expected in text
 
 
+def test_the_first_message_asks_for_the_offset_as_signed_decimal_text():
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure())
+    text = first_user_text(gateway, Wire([text_response("done")]))
+    line = next(row for row in text.splitlines() if row.startswith("- offset_mm:"))
+    assert "-1.2 to 1.2 mm" in line and "signed decimal text" in line
+    angle = next(row for row in text.splitlines() if row.startswith("- angle_deg:"))
+    assert "text" not in angle
+
+
+def test_the_prompt_asks_for_the_offset_as_signed_decimal_text_and_the_angle_as_a_number():
+    prompt = load_prompt()
+    block = " ".join(
+        prompt.split("- `evaluate_scenarios`")[1].split("- `read_evidence`")[0].split()
+    )
+    assert "`offset_mm` as signed decimal text" in block
+    assert "`angle_deg` as a number" in block
+
+
 def test_the_first_message_is_rendered_from_gateway_describe_output(monkeypatch):
     calls = []
     original = Gateway.describe_problem

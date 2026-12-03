@@ -1100,3 +1100,168 @@ def test_the_notice_also_reaches_a_read_evidence_result_before_the_last_request(
     out = gateway.read_evidence({"ids": [measured["result_id"]]})
     assert out["requests_remaining"] == 1
     assert "final answer" in out["instruction"]
+
+
+# --- the offset arrives as signed decimal text (issue 58) -------------------------------------
+
+
+def offset_text(text):
+    return {"angle_deg": 45, "offset_mm": text}
+
+
+def test_a_signed_decimal_text_offset_reaches_the_verifier_as_the_number():
+    gateway, budget, measure = make()
+    row = evaluate(gateway, offset_text("-1.2"))["results"][0]
+    assert row["status"] == "evaluated"
+    assert row["offset_mm"] == -1.2 and type(row["offset_mm"]) is float
+    assert row["result_id"] == result_id(v.Scenario(angle_deg=45, offset_mm=-1.2))
+    assert [(s.angle_deg, s.offset_mm) for s in measure.calls] == [(45, -1.2)]
+    stored = gateway.measured()[0]
+    assert (stored["angle_deg"], stored["offset_mm"]) == (45, -1.2)
+    assert gateway.read_evidence({"ids": [row["result_id"]]})["evidence"][0]["scenario"] == {
+        "angle_deg": 45,
+        "offset_mm": -1.2,
+    }
+    assert budget.snapshot()["evaluation_credits"]["used"] == 1
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("0", 0.0),
+        ("-0", 0.0),
+        ("0.5", 0.5),
+        ("-0.5", -0.5),
+        ("1.2", 1.2),
+        ("-1.2", -1.2),
+        ("-1", -1.0),
+        ("00.5", 0.5),
+        ("-0.30000", -0.3),
+    ],
+)
+def test_every_signed_decimal_text_is_the_number_it_spells(text, number):
+    gateway, _, measure = make()
+    row = evaluate(gateway, offset_text(text))["results"][0]
+    assert row["status"] == "evaluated" and row["offset_mm"] == number
+    assert measure.calls[0].offset_mm == number
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1e-1",
+        "-1E0",
+        "1.2e0",
+        " -1.2",
+        "-1.2 ",
+        "- 1.2",
+        "-1.2\n",
+        "\n-1.2",
+        "nan",
+        "NaN",
+        "-nan",
+        "inf",
+        "-inf",
+        "Infinity",
+        "+1",
+        "+0.5",
+        "--1",
+        "1.2mm",
+        "-1.2 mm",
+        "-1.2.3",
+        ".5",
+        "-.5",
+        "5.",
+        "1,2",
+        "1_0",
+        "0x1",
+        "",
+        "-",
+        "text",
+        "\u0663",
+        "\uff11",
+        "\u22121.2",
+        "9" * 400,
+        "-1.3",
+        "1.2000001",
+    ],
+)
+def test_any_other_offset_text_is_refused_charged_and_never_measured(text):
+    gateway, budget, measure = make()
+    out = evaluate(gateway, offset_text(text), NOMINAL)
+    invalid, valid = out["results"]
+    assert invalid["status"] == "invalid" and invalid["problem"]
+    assert "result_id" not in invalid
+    assert valid["status"] == "evaluated"
+    assert len(measure.calls) == 1
+    assert budget.snapshot()["evaluation_credits"]["used"] == 2
+    assert budget.counters()["invalid_proposals"] == 1
+    assert gateway.measured()[0]["offset_mm"] == 0
+
+
+def test_the_refusal_of_a_text_names_the_pattern_and_not_a_python_error():
+    gateway, _, _ = make()
+    problem = evaluate(gateway, offset_text("1e-1"))["results"][0]["problem"]
+    assert "signed decimal" in problem
+    assert "Traceback" not in problem and "could not convert" not in problem
+
+
+@pytest.mark.parametrize("offset", [0, 1, -1, 0.5, -1.2, 1.2, -0.0])
+def test_a_finite_number_is_still_accepted_as_the_offset(offset):
+    gateway, _, measure = make()
+    row = evaluate(gateway, offset_text(offset))["results"][0]
+    assert row["status"] == "evaluated"
+    assert measure.calls[0].offset_mm == offset
+
+
+@pytest.mark.parametrize("offset", [True, False, None, [], {}, math.nan, math.inf, -math.inf])
+def test_a_non_number_non_text_offset_is_still_refused(offset):
+    gateway, _, measure = make()
+    row = evaluate(gateway, offset_text(offset))["results"][0]
+    assert row["status"] == "invalid"
+    assert measure.calls == []
+
+
+def test_the_angle_is_still_a_number_and_never_text():
+    gateway, _, measure = make()
+    row = evaluate(gateway, {"angle_deg": "45", "offset_mm": "-1.2"})["results"][0]
+    assert row["status"] == "invalid" and measure.calls == []
+
+
+def test_a_text_offset_and_the_same_number_are_one_pose_one_id_and_one_measurement():
+    gateway, budget, measure = make()
+    text, number = evaluate(gateway, offset_text("-1.2"), offset_text(-1.2))["results"]
+    assert text["result_id"] == number["result_id"]
+    assert (text["cache_hit"], number["cache_hit"]) == (False, True)
+    assert len(measure.calls) == 1
+    assert budget.snapshot()["evaluation_credits"]["used"] == 2
+
+
+def test_a_text_offset_outside_the_declared_box_is_refused_like_a_number():
+    gateway = Gateway(budget=Budget(), measure=never_measure, box=NARROW)
+    row = evaluate(gateway, offset_text("0.7"))["results"][0]
+    assert row["status"] == "invalid" and "box" in row["problem"]
+
+
+def test_a_batch_with_a_negative_text_offset_at_45_degrees_is_measured_end_to_end():
+    seen = []
+    oracle = OracleMeasure()
+
+    def stub(scenario):
+        seen.append((scenario.angle_deg, scenario.offset_mm))
+        return oracle(scenario)
+
+    gateway, _, _ = make(measure=stub)
+    batch = [
+        offset_text("-1.2"),
+        {"angle_deg": 30, "offset_mm": "-0.6"},
+        {"angle_deg": 60, "offset_mm": "-0.3"},
+        {"angle_deg": 75, "offset_mm": "-1.0"},
+    ]
+    out = evaluate(gateway, *batch)
+    assert [r["status"] for r in out["results"]] == ["evaluated"] * 4
+    assert seen == [(45, -1.2), (30, -0.6), (60, -0.3), (75, -1.0)]
+    assert out["results"][0]["verdict"] == "violated"
+    assert out["coverage"]["offset_mm"]["min"] == -1.2
+    assert out["coverage"]["offset_mm"]["unsampled_ends"] == ["high"]
+    assert gateway.outcome() == "failure_found"

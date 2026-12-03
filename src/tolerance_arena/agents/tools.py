@@ -17,7 +17,13 @@ from typing import Any, cast
 from strands.tools.tools import PythonAgentTool
 
 from tolerance_arena.agents.budget import BudgetLimits
-from tolerance_arena.agents.gateway import MAX_EVIDENCE_IDS, Gateway, ToolRejected, compact_json
+from tolerance_arena.agents.gateway import (
+    MAX_EVIDENCE_IDS,
+    OFFSET_TEXT_PATTERN,
+    Gateway,
+    ToolRejected,
+    compact_json,
+)
 from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
 
 _log = logging.getLogger(__name__)
@@ -62,10 +68,14 @@ def _specs() -> dict[str, dict[str, Any]]:
                 "description": "Arm angle of the pin in degrees.",
             },
             "offset_mm": {
-                "type": "number",
-                "minimum": OFFSET_RANGE_MM[0],
-                "maximum": OFFSET_RANGE_MM[1],
-                "description": "Radial shift of the obstacle in millimetres.",
+                "type": "string",
+                "pattern": OFFSET_TEXT_PATTERN,
+                "description": (
+                    "Radial shift of the obstacle in millimetres, written as signed decimal "
+                    f"text from {OFFSET_RANGE_MM[0]} to {OFFSET_RANGE_MM[1]}: an optional minus "
+                    'sign, digits and an optional fraction, for example "-1.2". No exponent, '
+                    "space, plus sign or unit."
+                ),
             },
         },
         "required": ["angle_deg", "offset_mm"],
@@ -75,7 +85,8 @@ def _specs() -> dict[str, dict[str, Any]]:
         "describe_problem": _spec(
             "describe_problem",
             "Read the fixture: units, parameter bounds, the clearance requirement and the "
-            "remaining budget. Takes no arguments.",
+            "remaining budget. Takes no arguments. Write offset_mm as signed decimal text in "
+            "evaluate_scenarios.",
             {"type": "object", "properties": {}, "additionalProperties": False},
         ),
         "evaluate_scenarios": _spec(

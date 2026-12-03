@@ -21,6 +21,7 @@ import copy
 import hashlib
 import json
 import math
+import re
 import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -44,6 +45,23 @@ def compact_json(payload: object) -> str:
 
 
 _SCENARIO_KEYS = frozenset({"angle_deg", "offset_mm"})
+
+# The offset is written as text because Groq drops the minus sign of a negative number in a tool
+# call for qwen/qwen3.8-27b (docs/groq-negative-number-defect.md). One pattern serves the tool
+# schema and the parser: an optional minus sign, ASCII digits and an optional fraction. No
+# exponent, space, plus sign, unit, nan or inf.
+OFFSET_TEXT_PATTERN = r"^-?[0-9]+(\.[0-9]+)?$"
+_OFFSET_TEXT = re.compile(OFFSET_TEXT_PATTERN)
+
+
+def parse_offset_text(text: str) -> float:
+    """The number a signed decimal text spells. Any other text raises ``InvalidScenario``."""
+    if _OFFSET_TEXT.fullmatch(text) is None:
+        raise v.InvalidScenario(
+            "offset_mm text must be signed decimal text: an optional minus sign, digits and an "
+            'optional fraction, such as "-1.2"'
+        )
+    return float(text)
 
 
 class InvalidBox(ValueError):
@@ -365,7 +383,10 @@ class Gateway:
     def _scenario(item: object) -> v.Scenario:
         if type(item) is not dict or set(item) != _SCENARIO_KEYS:
             raise v.InvalidScenario("a scenario is an object with exactly angle_deg and offset_mm")
-        return v.validate_scenario(item["angle_deg"], item["offset_mm"])
+        offset = item["offset_mm"]
+        if type(offset) is str:
+            offset = parse_offset_text(offset)
+        return v.validate_scenario(item["angle_deg"], offset)
 
     @staticmethod
     def _native_code(result: v.ClearanceResult) -> str | None:

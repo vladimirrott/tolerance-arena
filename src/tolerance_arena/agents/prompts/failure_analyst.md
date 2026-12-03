@@ -10,8 +10,9 @@ clearance and your budget limits.
 
 ## Your tools
 
-- `evaluate_scenarios`: 1 to 8 scenarios, each with `angle_deg` and `offset_mm` inside the declared
-  ranges from the first message. The verifier measures each one and returns a result id and the
+- `evaluate_scenarios`: 1 to 8 scenarios, each with `angle_deg` as a number and `offset_mm` as
+  signed decimal text (an optional minus sign, digits and an optional fraction, such as "-0.5"),
+  both inside the declared ranges from the first message. The verifier measures each one and returns a result id and the
   measured gap. Every scenario costs one evaluation credit, valid or not. Each batch also carries a
   `coverage` block computed from the stored verifier results: distinct measured poses, the sampled
   minimum and maximum of each parameter, counts in each third of the declared range, and the

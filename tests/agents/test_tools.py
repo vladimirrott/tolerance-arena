@@ -8,6 +8,7 @@ agent loop dispatches the tools and feeds their results back.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 from agent_helpers import OracleMeasure
@@ -15,9 +16,9 @@ from scripted import ScriptedModel, say, tool_call
 
 from tolerance_arena.agents.budget import Budget
 from tolerance_arena.agents.factory import build_role_agent
-from tolerance_arena.agents.gateway import Gateway, result_id
+from tolerance_arena.agents.gateway import OFFSET_TEXT_PATTERN, Gateway, result_id
 from tolerance_arena.agents.schemas import FailureAnalysis
-from tolerance_arena.agents.tools import build_domain_tools
+from tolerance_arena.agents.tools import _specs, build_domain_tools
 from tolerance_arena.verify import Scenario
 
 pytestmark = pytest.mark.agents
@@ -56,13 +57,68 @@ def test_the_failure_analyst_manifest_has_only_the_two_measurement_tools():
         item["properties"]["angle_deg"]["minimum"],
         item["properties"]["angle_deg"]["maximum"],
     ) == (0.0, 90.0)
-    assert (
-        item["properties"]["offset_mm"]["minimum"],
-        item["properties"]["offset_mm"]["maximum"],
-    ) == (-1.2, 1.2)
+    offset = item["properties"]["offset_mm"]
+    assert offset["type"] == "string"
+    assert offset["pattern"] == OFFSET_TEXT_PATTERN
+    assert not {"minimum", "maximum"} & set(offset)
+    assert item["properties"]["angle_deg"]["type"] == "number"
     assert specs["read_evidence"]["inputSchema"]["json"]["properties"]["ids"]["maxItems"] == 8
     assert "at most 8" in specs["read_evidence"]["description"]
     assert "1 to 8 scenarios" in specs["evaluate_scenarios"]["description"]
+
+
+def offset_schema():
+    gateway = Gateway(budget=Budget(), measure=OracleMeasure())
+    specs = {t.tool_spec["name"]: t.tool_spec for t in build_domain_tools(gateway)}
+    batch = specs["evaluate_scenarios"]["inputSchema"]["json"]
+    return batch["properties"]["scenarios"]["items"]["properties"]["offset_mm"]
+
+
+def test_the_offset_is_declared_as_signed_decimal_text_with_its_range_and_an_example():
+    offset = offset_schema()
+    assert offset["type"] == "string"
+    description = offset["description"]
+    assert 'for example "-1.2"' in description
+    assert "from -1.2 to 1.2" in description
+    assert "signed decimal text" in description
+    assert "millimetres" in description
+
+
+@pytest.mark.parametrize("text", ["-1.2", "0", "0.5", "-0", "12", "-0.30"])
+def test_the_declared_pattern_accepts_signed_decimal_text(text):
+    assert re.search(offset_schema()["pattern"], text)
+
+
+@pytest.mark.parametrize(
+    "text", ["1e-1", " -1.2", "-1.2 ", "nan", "+1", "1.2mm", ".5", "5.", "", "-", "\u0663"]
+)
+def test_the_declared_pattern_refuses_everything_else(text):
+    assert not re.search(offset_schema()["pattern"], text)
+
+
+def test_the_describe_declaration_names_the_offset_as_signed_decimal_text():
+    description = _specs()["describe_problem"]["description"]
+    assert "offset_mm" in description and "signed decimal text" in description
+
+
+def test_a_negative_offset_written_as_text_survives_the_real_tool_adapter():
+    batch = {"scenarios": [{"angle_deg": 45, "offset_mm": "-1.2"}]}
+    _, model, gateway, measure = run([tool_call("evaluate_scenarios", batch), say("done")])
+    status, text = tool_result_text(model, 1)
+    row = json.loads(text)["results"][0]
+    assert status == "success" and row["offset_mm"] == -1.2
+    assert row["result_id"] == ADVERSE_ID and row["verdict"] == "violated"
+    assert [s.offset_mm for s in measure.calls] == [-1.2]
+    assert gateway.evidence_ids() == {ADVERSE_ID}
+
+
+def test_a_refused_offset_text_comes_back_as_an_invalid_row_with_a_credit_spent():
+    batch = {"scenarios": [{"angle_deg": 45, "offset_mm": "-1.2e0"}]}
+    _, model, gateway, measure = run([tool_call("evaluate_scenarios", batch), say("done")])
+    body = json.loads(tool_result_text(model, 1)[1])
+    assert body["results"][0]["status"] == "invalid"
+    assert body["budget"]["evaluation_credits"]["used"] == 1
+    assert measure.calls == [] and gateway.evidence_ids() == frozenset()
 
 
 def test_the_evaluate_declaration_describes_the_coverage_block():

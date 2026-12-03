@@ -165,7 +165,7 @@ def render_problem_message(description: Mapping[str, Any]) -> str:
     lines = [
         "Declared problem for this run:",
         f"- angle_deg: {angle[0]} to {angle[1]} degrees",
-        f"- offset_mm: {offset[0]} to {offset[1]} mm",
+        f"- offset_mm: {offset[0]} to {offset[1]} mm, written as signed decimal text",
         f"- minimum_clearance_mm: {requirement['minimum_clearance_mm']} mm",
         "Budget limits:",
     ]
