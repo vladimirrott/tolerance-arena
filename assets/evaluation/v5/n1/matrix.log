@@ -278,3 +278,9 @@ run v5-S-n1-e10-run1: status=completed cost=0.0186 USD spent=1.43 USD
 status=completed stop_reason=tool_use outcome=failure_found model_requests=3 agent_evaluations=16 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e10-run1.json
 Sampled: 16 poses measured in this run (16 completed). Nothing else was checked.
 run v5-U-n1-e10-run1: status=completed cost=0.0152 USD spent=1.44 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-S-n1-e10-run2.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v5-S-n1-e10-run2: status=budget_exhausted cost=0.0163 USD spent=1.46 USD
+status=budget_exhausted stop_reason=limit_total_tokens outcome=failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v5/n1/.raw-v5-U-n1-e10-run2.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v5-U-n1-e10-run2: status=budget_exhausted cost=0.0127 USD spent=1.47 USD
