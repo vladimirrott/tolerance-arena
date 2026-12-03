@@ -37,6 +37,10 @@ A mechanical engineer or tolerance analyst opens a failing finding, moves the po
 
 The viewer presents the pin and obstacle as metal under studio lighting, with a soft shadow on a ground disc. A translucent shell shows the declared clearance around the obstacle, and the stored verdict sets its colour. Witness points and the gap ribbon identify the measured interval. Every displayed number keeps its result ID and unit, and the scope statement stays beside the result.
 
+## The demo tour
+
+The public demo opens on a 12 second tour of the recorded 0.8 mm failure: the pin sweeps the recorded passing poses, the search lands on the failing pose, the clearance shell turns to the violation colour, and the gap ribbon appears. The tour script (`web/src/demo/tourScript.ts`) reads only the recorded sweep and verify files, so no caption holds a number of its own. Every caption number carries its unit and the result ID of the file it comes from, and the scope statement of the verdict stays beside the verdict in the last caption and under the scrubber. A poster (a rendered still of the failing pose) paints before the three.js chunk loads. With `prefers-reduced-motion` the page shows the final frame and a Play tour button. Skip tour, Replay tour and Play tour are native buttons, Escape skips, the caption is a polite live region, and the scrubber over the recorded poses stays disabled until the tour ends or is skipped.
+
 ## Motion
 
 - A transition must show continuity or a state change. Decoration is dropped.
