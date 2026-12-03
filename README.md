@@ -324,7 +324,7 @@ The prose-to-fixture path has one completed live request on Groq (`assets/record
 
 ## How Kiro is used
 
-[`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) is the log. Each Kiro activity gets a row with its date, surface, version, command, output and result. It lists 42 rows at this commit: 35 `passed`, 4 `executed`, 1 `blocked` and 2 `planned`. The sessions ran Kiro CLI 3.8.1 and Kiro IDE 1.5.49 with the model `amazon-ergo`.
+[`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) is the log. Each Kiro activity gets a row with its date, surface, version, command, output and result. It lists 45 rows at this commit: 37 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`. The sessions ran Kiro CLI 3.8.1 and Kiro IDE 1.5.49 with the model `amazon-ergo`. The final review (issue 38) ran on `amazon-ergo` in Kiro CLI on 2026-12-03 and used CREDITS_DIFF credits.
 
 Kiro sessions implemented most of the work after the first verifier: bounded search and replay, the typed verifier, the analyst tuning and evaluation runner, the omission analyst, prose to fixture, counterexample reduction, the repair policy and proposal, the report, yield and mesh exports, the STEP assembly loader and assembly pipeline, the local API and the viewer with its design system. The first verifier, the supervised worker, `arena doctor` and the offline analyst, the three assembly families, joint placement, the STEP samples, the assembly export and viewer pose, the README media and the fixes after live runs were written outside Kiro. The development log, `docs/progress.md` and the usage log say so for each.
 
