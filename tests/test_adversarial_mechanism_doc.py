@@ -220,10 +220,7 @@ def difference_text(set_id: str, stratum: str) -> str:
     u = v5_tallies()[(set_id, stratum, "U")]
     difference, low, high = v5.newcombe_difference(s["k"], s["n"], u["k"], u["n"])
     rounded = report._rounded
-    return (
-        f"{rounded(difference):+.3f} (Newcombe 95% "
-        f"[{rounded(low):.3f}, {rounded(high):.3f}])"
-    )
+    return f"{rounded(difference):+.3f} (Newcombe 95% [{rounded(low):.3f}, {rounded(high):.3f}])"
 
 
 # --- the v4 records ------------------------------------------------------------------------------
@@ -248,9 +245,7 @@ def v4_data():
 
 
 def _v4_block(text: str, cell: str) -> str:
-    heading = next(
-        line for line in text.splitlines() if line.startswith(f"### v4 cell {cell}:")
-    )
+    heading = next(line for line in text.splitlines() if line.startswith(f"### v4 cell {cell}:"))
     return section(text, heading[4:], level=3)
 
 
@@ -417,10 +412,7 @@ def test_the_worker_deadline_and_the_spawn_start_the_page_names_are_the_code_val
 def test_the_sdk_caps_the_page_states_are_the_ones_in_analyst_py():
     source = read("src/tolerance_arena/agents/analyst.py")
     block = source.split("SDK_LIMITS = MappingProxyType(", 1)[1].split("\n)\n", 1)[0]
-    caps = {
-        key: value.strip()
-        for key, value in re.findall(r'"(\w+)": ([\w]+),', block)
-    }
+    caps = {key: value.strip() for key, value in re.findall(r'"(\w+)": ([\w]+),', block)}
     provider = read("src/tolerance_arena/agents/provider.py")
     max_output = re.search(r"^MAX_OUTPUT_TOKENS = (\d+)$", provider, flags=re.M)
     assert max_output is not None
@@ -553,7 +545,7 @@ def test_the_v5_report_prints_four_baselines_and_the_page_says_which_one_is_left
     for set_id, stratum in (("e1", "positive"), ("n1", "needle")):
         found = parse_baselines(v5_report_section(set_id, stratum))
         assert "differential evolution" not in found
-    assert "the v5 report prints four of the five" in page()
+    assert "the v5 report prints four of the five" in page().lower()
 
 
 def test_the_page_quotes_the_code_written_v5_sentences_word_for_word():
@@ -610,7 +602,12 @@ def test_the_page_quotes_the_v5_spend_and_the_not_scored_counts_by_cause():
     for tallied in v5_tallies().values():
         for cause, count in tallied["not_scored"].items():
             causes[cause] += count
-    assert causes == {"zero_model_calls": 0, "provider_error": 25, "rate_limit": 0, "runner_error": 0}
+    assert causes == {
+        "zero_model_calls": 0,
+        "provider_error": 25,
+        "rate_limit": 0,
+        "runner_error": 0,
+    }
     assert "25 of 800" in page()
     blocked = sum(1 for record in records if record["status"] == "unsupported_claim")
     assert blocked == 11
@@ -645,13 +642,13 @@ def test_the_page_quotes_the_runs_that_the_sdk_token_cap_stopped():
     for record in capped:
         by_arm[record["evaluation_cell"]["arm"]] += 1
     needle = (
-        f"{len(capped)} of {len(records)} v5 records carry status `budget_exhausted` and stop "
+        f"{len(capped)} of {len(records)} records carry status `budget_exhausted` and stop "
         "reason `limit_total_tokens`"
     )
     assert needle in page()
     assert f"{by_arm['S']} in arm S and {by_arm['U']} in arm U" in page()
     assert f"between {low} and {high} distinct poses" in page()
-    assert f"{at_most} of them {high}" in page()
+    assert f"{high} in {at_most} of them" in page()
     assert f"{min(tokens)} to {max(tokens)} total tokens" in page()
 
 
@@ -859,6 +856,106 @@ def test_the_page_quotes_the_request_counts_and_the_cost_of_the_live_runs():
     assert "about 1 USD" in page()
 
 
+# --- sentences the page repeats from its sources ------------------------------------------------
+
+# Each pair names a source file and a phrase. The phrase must stand in the source and in the
+# page, so a source that changes its wording or a page that drifts from it turns the test red.
+QUOTED = (
+    ("docs/analyst-evaluation.md", "intervals do not overlap"),
+    ("docs/analyst-evaluation.md", "limit_output_tokens"),
+    ("docs/analyst-evaluation.md", "the full box supports no capability claim"),
+    (
+        "docs/analyst-evaluation.md",
+        "the 8-point lattice and the declared 7 by 3 grid both miss the planted pose by design",
+    ),
+    (
+        "docs/analyst-evaluation.md",
+        "45 degrees is its midpoint, so any method that samples the edge midpoints finds the "
+        "planted 0.8 mm pose by construction",
+    ),
+    ("docs/analyst-evaluation-protocol.md", "no flag for old behaviour"),
+    ("docs/analyst-evaluation-protocol.md", "refuses an earlier record"),
+    ("docs/analyst-evaluation-protocol.md", "a needle box is oracle-positive"),
+    ("docs/analyst-evaluation-protocol.md", "a near-miss box is oracle-negative"),
+    ("docs/analyst-evaluation-protocol.md", "no development run saw"),
+    (
+        "docs/analyst-evaluation-protocol.md",
+        "runs on one box are not independent, and the wilson intervals treat them as independent",
+    ),
+    (
+        "docs/analyst-evaluation-protocol.md",
+        "its smallest gap sits mid-edge, where a pattern of corners and midpoints can miss",
+    ),
+    ("docs/analyst-evaluation-protocol.md", "names corners, edge midpoints or rings"),
+    (
+        "docs/analyst-evaluation-v5.md",
+        "the problem, the tools, the budget and the rules and leaves the choice of poses to the "
+        "model",
+    ),
+    (
+        "docs/evaluation-live.md",
+        "25 of the 30 model runs ended as `budget_exhausted` after the 4 allowed model requests, "
+        "4 as provider errors and 1 as `unsupported_claim`",
+    ),
+    ("docs/evaluation-live.md", "the stored gap reads 0.799999999999998"),
+    (
+        "docs/evaluation-live.md",
+        "a difference of two to four runs of 28 is the size of the noise",
+    ),
+    ("docs/evaluation-live.md", "the model fixes the source case less often than the optimizer"),
+    (
+        "docs/evaluation-live.md",
+        "the verifier confirms the flip in about two thirds of the variants",
+    ),
+    (
+        "docs/evaluation-live.md",
+        "random ranking raises one every time because it always names a contributor",
+    ),
+    (
+        "docs/evaluation-live-run3.md",
+        "the set cannot tell a model that reads the problem from one that always proposes coating",
+    ),
+    (
+        "docs/evaluation-live-run3.json",
+        "bisection on the obstacle radius from 46.0 to 47.0 mm",
+    ),
+    ("docs/groq-negative-number-defect.md", "costs one evaluation credit"),
+    ("src/tolerance_arena/agents/provider.py", "retire on short notice"),
+    ("src/tolerance_arena/agents/schemas.py", "a minimal screen, not a proof"),
+    ("scripts/analyst_eval.py", "can miss a claim"),
+)
+
+
+def squashed(text: str) -> str:
+    return " ".join(text.split()).lower()
+
+
+@pytest.mark.parametrize("source,phrase", QUOTED)
+def test_the_page_repeats_each_source_phrase_in_the_source_words(source, phrase):
+    assert phrase in squashed(read(source)), f"{source} no longer says {phrase!r}"
+    assert phrase in squashed(page()), f"the page no longer says {phrase!r}"
+
+
+def test_equality_with_the_best_baseline_rate_does_not_count_as_above_it():
+    evaluate = v4_data()["evaluate"]
+    v5 = load_module("analyst_eval_v5")
+    lower, _ = evaluate.wilson_95(47, 52)
+    claim = dict(model="m", effort="e", date="d", boxes=20)
+    assert not evaluate.claim_rule(47, 52, lower, **claim)["beats"]
+    assert evaluate.claim_rule(47, 52, lower - 0.001, **claim)["beats"]
+    assert "comparable to or lower" in v5.baseline_sentence("S", 47, 52, lower, "x")
+    assert "above the baselines" in v5.baseline_sentence("S", 47, 52, lower - 0.001, "x")
+    assert "equality does not count" in page()
+
+
+def test_the_v5_amendment_time_on_the_page_is_the_one_in_the_report():
+    match = re.search(
+        r"first commit of the amendment is (\S+?),", read("docs/analyst-evaluation-v5.md")
+    )
+    assert match is not None
+    assert match.group(1) in page()
+
+
 # --- reproduction --------------------------------------------------------------------------------
 
 
@@ -868,7 +965,18 @@ def test_the_reproduction_commands_are_the_ones_the_reports_print():
     assert v5_commands is not None
     for line in v5_commands.group(1).splitlines():
         assert line in reproduction, line
-    live = re.search(r"```sh\n(GROQ_API_KEY=\.\.\. .*?)\n```", read("docs/evaluation-live.md"), re.S)
+    v0_commands = re.search(r"```sh\n(.*?)```", read("docs/analyst-evaluation.md"), flags=re.S)
+    assert v0_commands is not None
+    first_two = v0_commands.group(1).splitlines()[:2]
+    assert first_two == [
+        ".venv/bin/python scripts/make_evaluation_report.py",
+        ".venv/bin/python -m pytest tests/test_evaluation_report.py -q",
+    ]
+    for line in first_two:
+        assert line in reproduction, line
+    live = re.search(
+        r"```sh\n(GROQ_API_KEY=\.\.\. .*?)\n```", read("docs/evaluation-live.md"), re.S
+    )
     assert live is not None
     assert live.group(1) in reproduction
     assert "answers a Mullvad exit address with HTTP 403" in read("docs/evaluation-live.md")
