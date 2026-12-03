@@ -491,6 +491,7 @@ def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
         "counterexample-reduction",
         "coverage-map",
         "fixture-from-prose",
+        "local-api-viewer",
         "motion-variation",
         "repair-policy",
         "search-replay",

@@ -7,17 +7,39 @@ import {
   SpaceBetween,
   TopNavigation,
 } from "@cloudscape-design/components";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ApiError,
+  artifactUrl,
+  createRun,
+  fetchRunManifest,
+  getFindings,
+  getStatus,
+  replayRun,
+  type Finding,
+  type Findings,
+  type ReplayResult,
+  type RunStatus,
+} from "./api/client";
 import { assetUrl } from "./lib/assetUrl";
 import { ManifestError, parseManifest, type Manifest } from "./manifest/parseManifest";
 import { SceneCanvas } from "./scene/SceneCanvas";
 import type { SceneApi } from "./scene/createScene";
+import type { Point3 } from "./scene/placePiece";
 import { useTheme } from "./theme/useTheme";
 
 type ViewState =
   | { kind: "loading" }
   | { kind: "error"; code: string; message: string }
   | { kind: "ready"; manifest: Manifest };
+
+type SceneSource = {
+  manifest: Manifest;
+  pieceUrl: (fileName: string) => string;
+  label: string;
+};
+
+const TERMINAL = new Set(["completed", "cancelled", "failed", "interrupted"]);
 
 class LoadError extends Error {
   readonly code: string;
@@ -33,6 +55,9 @@ function describeError(error: unknown): { code: string; message: string } {
   if (error instanceof ManifestError) {
     return { code: error.code, message: error.detail };
   }
+  if (error instanceof ApiError) {
+    return { code: error.code, message: error.message };
+  }
   if (error instanceof Error) {
     const code = (error as Error & { code?: unknown }).code;
     return {
@@ -43,14 +68,30 @@ function describeError(error: unknown): { code: string; message: string } {
   return { code: "manifest_unavailable", message: String(error) };
 }
 
-function number(value: number): string {
-  return String(value);
+function value(value: number | null, unit: string): string {
+  return value === null ? "none" : `${value} ${unit}`;
+}
+
+function verdictLabel(verdict: string | null): string {
+  return verdict ?? "none";
 }
 
 export function App() {
   const theme = useTheme();
   const [state, setState] = useState<ViewState>({ kind: "loading" });
   const [sceneApi, setSceneApi] = useState<SceneApi | null>(null);
+  const [scene, setScene] = useState<SceneSource | null>(null);
+  const [angle, setAngle] = useState("0");
+  const [offset, setOffset] = useState("0");
+  const [runId, setRunId] = useState<string | null>(null);
+  const [runStatus, setRunStatus] = useState<RunStatus | null>(null);
+  const [findings, setFindings] = useState<Findings | null>(null);
+  const [replay, setReplay] = useState<ReplayResult | null>(null);
+  const [witness, setWitness] = useState<readonly Point3[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [error, setError] = useState<{ code: string; message: string } | null>(null);
+  const startedAt = useRef<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,9 +111,16 @@ export function App() {
           throw new LoadError("manifest_invalid_json", "the manifest is not valid JSON");
         }
         const manifest = parseManifest(raw);
-        if (!cancelled) setState({ kind: "ready", manifest });
-      } catch (error) {
-        if (!cancelled) setState({ kind: "error", ...describeError(error) });
+        if (!cancelled) {
+          setState({ kind: "ready", manifest });
+          setScene({
+            manifest,
+            pieceUrl: (fileName: string) => assetUrl(`data/pose/${fileName}`),
+            label: "Exported sample pose",
+          });
+        }
+      } catch (caught) {
+        if (!cancelled) setState({ kind: "error", ...describeError(caught) });
       }
     };
     void load();
@@ -84,21 +132,122 @@ export function App() {
   const onReady = useCallback((api: SceneApi | null) => setSceneApi(api), []);
   const onSceneError = useCallback((code: string, message: string) => {
     setSceneApi(null);
+    setScene(null);
     setState({ kind: "error", code, message });
   }, []);
-  const pieceUrl = useCallback(
-    (fileName: string) => assetUrl(`data/pose/${fileName}`),
-    [],
-  );
 
-  const manifest = state.kind === "ready" ? state.manifest : null;
+  const loadRunScene = useCallback(async (status: RunStatus) => {
+    if (!status.artifacts.includes("mesh-manifest.json")) return;
+    const manifest = await fetchRunManifest(status.run_id);
+    setScene({
+      manifest,
+      pieceUrl: (fileName: string) => artifactUrl(status.run_id, fileName),
+      label: `Run ${status.run_id}`,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!runId) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      try {
+        const status = await getStatus(runId);
+        if (cancelled) return;
+        setRunStatus(status);
+        if (TERMINAL.has(status.status)) {
+          if (status.status === "completed") {
+            const found = await getFindings(runId);
+            if (cancelled) return;
+            setFindings(found);
+            const first: Finding | undefined = found.findings[0];
+            setWitness(first?.witness_points_mm ?? null);
+            await loadRunScene(status);
+          } else if (status.error) {
+            setError({ code: status.error.code, message: status.error.message });
+          }
+          setBusy(false);
+          if (startedAt.current !== null) {
+            setElapsed((Date.now() - startedAt.current) / 1000);
+          }
+          return;
+        }
+        timer = setTimeout(() => void poll(), 250);
+      } catch (caught) {
+        if (cancelled) return;
+        setError(describeError(caught));
+        setBusy(false);
+      }
+    };
+    void poll();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [runId, loadRunScene]);
+
+  useEffect(() => {
+    if (!busy || startedAt.current === null) return;
+    const timer = setInterval(() => {
+      if (startedAt.current !== null) {
+        setElapsed((Date.now() - startedAt.current) / 1000);
+      }
+    }, 200);
+    return () => clearInterval(timer);
+  }, [busy]);
+
+  const startRun = useCallback(async () => {
+    const angleDeg = Number(angle);
+    const offsetMm = Number(offset);
+    if (angle.trim() === "" || offset.trim() === "" || !Number.isFinite(angleDeg)) {
+      setError({ code: "invalid_pose", message: "angle and offset must be finite numbers" });
+      return;
+    }
+    if (!Number.isFinite(offsetMm)) {
+      setError({ code: "invalid_pose", message: "angle and offset must be finite numbers" });
+      return;
+    }
+    setError(null);
+    setFindings(null);
+    setReplay(null);
+    setWitness(null);
+    setRunStatus(null);
+    setBusy(true);
+    setElapsed(0);
+    startedAt.current = Date.now();
+    try {
+      const created = await createRun(angleDeg, offsetMm);
+      setRunId(created.run_id);
+    } catch (caught) {
+      setError(describeError(caught));
+      setBusy(false);
+    }
+  }, [angle, offset]);
+
+  const runReplay = useCallback(async () => {
+    if (!runId) return;
+    setError(null);
+    try {
+      setReplay(await replayRun(runId));
+    } catch (caught) {
+      setError(describeError(caught));
+    }
+  }, [runId]);
+
+  const manifest = scene?.manifest ?? null;
   const pose = manifest?.pose;
+  const firstFinding: Finding | undefined = findings?.findings[0];
+  const artifactNames = runStatus?.artifacts ?? [];
+  const fixture = runStatus?.fixture ?? null;
+
+  const statusLine = useMemo(() => {
+    if (!runStatus) return "No run yet";
+    return `Run ${runStatus.run_id}: ${runStatus.status}`;
+  }, [runStatus]);
 
   return (
     <div className="app-shell">
-      <TopNavigation
-        identity={{ href: "#", title: "ToleranceArena" }}
-      />
+      <TopNavigation identity={{ href: "#", title: "ToleranceArena" }} />
       <AppLayout
         navigationHide
         toolsHide
@@ -108,22 +257,19 @@ export function App() {
             header={
               <Header
                 variant="h1"
-                description="One exported pose. The viewer draws the manifest and never computes a verdict."
+                description="Run, inspect and replay measured evidence. The viewer draws the API result and never computes a verdict."
                 actions={
                   <SpaceBetween direction="horizontal" size="xs">
                     <Button onClick={theme.toggle}>
                       {theme.mode === "dark" ? "Use light theme" : "Use dark theme"}
                     </Button>
-                    <Button
-                      onClick={() => sceneApi?.resetCamera()}
-                      disabled={!sceneApi}
-                    >
+                    <Button onClick={() => sceneApi?.resetCamera()} disabled={!sceneApi}>
                       Reset camera
                     </Button>
                   </SpaceBetween>
                 }
               >
-                Exported pose
+                Evidence workbench
               </Header>
             }
           >
@@ -140,29 +286,186 @@ export function App() {
                   </Alert>
                 </div>
               )}
+              {error && (
+                <div role="alert">
+                  <Alert type="error" header={`Request failed: ${error.code}`}>
+                    {error.message}
+                  </Alert>
+                </div>
+              )}
+
+              <div className="panel">
+                <h2>Run a fixture pose</h2>
+                <div className="run-controls">
+                  <label>
+                    Angle (deg)
+                    <input
+                      aria-label="Angle (deg)"
+                      inputMode="decimal"
+                      value={angle}
+                      onChange={(event) => setAngle(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Offset (mm)
+                    <input
+                      aria-label="Offset (mm)"
+                      inputMode="decimal"
+                      value={offset}
+                      onChange={(event) => setOffset(event.target.value)}
+                    />
+                  </label>
+                  <Button variant="primary" onClick={() => void startRun()} disabled={busy}>
+                    {busy ? "Running..." : "Run verification"}
+                  </Button>
+                  <Button onClick={() => void runReplay()} disabled={!runId || busy}>
+                    Replay run
+                  </Button>
+                </div>
+                <div className="status-line" role="status">
+                  {statusLine}
+                  {busy ? ` (elapsed ${elapsed.toFixed(1)} s)` : ""}
+                </div>
+              </div>
+
+              <div className="panel">
+                <h2>Units and bounds</h2>
+                {fixture ? (
+                  <dl className="facts">
+                    <dt>Fixture</dt>
+                    <dd>{fixture.name}</dd>
+                    <dt>Checked pair</dt>
+                    <dd>{fixture.checked_pair.join(" / ")}</dd>
+                    <dt>Angle bounds</dt>
+                    <dd>
+                      {fixture.angle_bounds_deg[0]} to {fixture.angle_bounds_deg[1]} deg
+                    </dd>
+                    <dt>Offset bounds</dt>
+                    <dd>
+                      {fixture.offset_bounds_mm[0]} to {fixture.offset_bounds_mm[1]} mm
+                    </dd>
+                    <dt>Minimum clearance</dt>
+                    <dd>{fixture.minimum_clearance_mm} mm</dd>
+                    <dt>Kernel/oracle tolerance</dt>
+                    <dd>{fixture.oracle_tolerance_mm} mm</dd>
+                    <dt>Ambiguity band</dt>
+                    <dd>{fixture.ambiguity_band_mm} mm</dd>
+                    <dt>Units</dt>
+                    <dd>
+                      length {fixture.length_unit}, angle {fixture.angle_unit}
+                    </dd>
+                  </dl>
+                ) : (
+                  <p>Bounds: none. Start a run to read the fixture units and bounds.</p>
+                )}
+              </div>
+
               {manifest && (
                 <>
                   <div className="pose-line">
                     <span>Fixture: {pose?.fixture ?? "none"}</span>
                     <span>
-                      Pose:{" "}
-                      {pose
-                        ? `${number(pose.angleDeg)} deg, ${number(pose.offsetMm)} mm`
-                        : "none"}
+                      Pose: {pose ? `${value(pose.angleDeg, "deg")}, ${value(pose.offsetMm, "mm")}` : "none"}
                     </span>
                     <span>View unit: {manifest.viewFrame.unit}</span>
+                    <span>Scene: {scene?.label ?? "none"}</span>
                   </div>
                   <div className="scene-frame">
                     <SceneCanvas
                       manifest={manifest}
-                      pieceUrl={pieceUrl}
+                      pieceUrl={scene?.pieceUrl ?? (() => "")}
                       theme={theme.mode}
+                      witnessPoints={witness}
                       onReady={onReady}
                       onError={onSceneError}
                     />
                   </div>
                 </>
               )}
+
+              <div className="panel">
+                <h2>Findings</h2>
+                {findings ? (
+                  <SpaceBetween size="s">
+                    <div className="status-line">
+                      Conclusion: {verdictLabel(findings.conclusion)}
+                    </div>
+                    <div className="status-line">Scope: {findings.scope ?? "none"}</div>
+                    {findings.findings.length === 0 && <div>Findings: none</div>}
+                    {findings.findings.map((finding) => (
+                      <div className="finding" key={finding.result_id ?? "finding"}>
+                        <div>
+                          Verdict: <strong>{finding.verdict}</strong>
+                        </div>
+                        <div>
+                          Pose: {value(finding.scenario.angle_deg, "deg")},{" "}
+                          {value(finding.scenario.offset_mm, "mm")}
+                        </div>
+                        <div>
+                          Gap: {value(finding.distance_mm, "mm")} (threshold{" "}
+                          {value(finding.threshold_mm, "mm")})
+                        </div>
+                        <div>Reason codes: {finding.reason_codes.join(", ") || "none"}</div>
+                        <div>
+                          Witness points (mm):{" "}
+                          {finding.witness_points_mm
+                            ? finding.witness_points_mm
+                                .map((point) => `(${point.join(", ")})`)
+                                .join(" ")
+                            : "none"}
+                        </div>
+                        <div>Result ID: {finding.result_id ?? "none"}</div>
+                      </div>
+                    ))}
+                  </SpaceBetween>
+                ) : (
+                  <div>Findings: none</div>
+                )}
+                {firstFinding && (
+                  <div className="status-line">
+                    Selected result: {firstFinding.result_id ?? "none"}
+                  </div>
+                )}
+              </div>
+
+              {replay && (
+                <div className="panel">
+                  <h2>Replay</h2>
+                  <div>Replay: {replay.replay}</div>
+                  <div>
+                    Stored verdict: {replay.stored_verdict}; replayed verdict:{" "}
+                    {replay.replayed_verdict}
+                  </div>
+                  <div>
+                    Stored gap: {value(replay.stored_distance_mm, "mm")}; replayed gap:{" "}
+                    {value(replay.replayed_distance_mm, "mm")}
+                  </div>
+                  <div>
+                    Difference: {value(replay.distance_difference_mm, "mm")} (tolerance{" "}
+                    {value(replay.distance_tolerance_mm, "mm")})
+                  </div>
+                  <div>Result ID: {replay.result_id}</div>
+                </div>
+              )}
+
+              <div className="panel">
+                <h2>Export evidence</h2>
+                {runStatus && artifactNames.length > 0 ? (
+                  <div className="export-list">
+                    {artifactNames.map((name) => (
+                      <a
+                        key={name}
+                        href={artifactUrl(runStatus.run_id, name)}
+                        download={name}
+                      >
+                        Export {name}
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <div>Artifacts: none</div>
+                )}
+              </div>
             </SpaceBetween>
           </ContentLayout>
         }

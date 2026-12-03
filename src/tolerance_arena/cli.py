@@ -22,6 +22,7 @@ from typing import cast
 import yaml
 
 from tolerance_arena import (
+    api,
     bindings,
     doctor,
     evidence,
@@ -112,7 +113,7 @@ def _parser() -> argparse.ArgumentParser:
         required=True,
         metavar=(
             "{verify,sweep,yield,doctor,fixture,validate-spec,fixture-from-prose,verify-fixture,"
-            "report,export-meshes,export-lattice,search,replay,omissions,reduce,assembly}"
+            "report,export-meshes,export-lattice,search,replay,omissions,reduce,assembly,serve}"
         ),
     )
 
@@ -383,6 +384,30 @@ def _parser() -> argparse.ArgumentParser:
     dense.add_argument("--output", required=True, help="JSON file for the measured lattice")
     dense.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
     dense.add_argument("--json", action="store_true", help="print the lattice as JSON")
+
+    served = commands.add_parser(
+        "serve", help="serve the local API and the built web viewer on 127.0.0.1"
+    )
+    served.add_argument(
+        "run_dir",
+        nargs="?",
+        help="directory for run evidence (default: --run-dir or runs/api)",
+    )
+    served.add_argument(
+        "--run-dir",
+        dest="run_dir_option",
+        help="directory for run evidence (default: runs/api)",
+    )
+    served.add_argument(
+        "--port",
+        type=_integer,
+        default=api.DEFAULT_PORT,
+        help=f"loopback port (default: {api.DEFAULT_PORT})",
+    )
+    served.add_argument(
+        "--web-dir",
+        help="built web app directory (default: web/dist when it exists)",
+    )
     return parser
 
 
@@ -1193,6 +1218,22 @@ def _export_lattice(args: argparse.Namespace, measure: v.MeasureFn | None) -> in
     return code
 
 
+def _serve(args: argparse.Namespace) -> int:
+    if not 0 <= args.port <= 65535:
+        print(f"invalid input: port must be 0 to 65535, got {args.port}", file=sys.stderr)
+        return FAIL_CLOSED
+    run_dir = Path(args.run_dir_option or args.run_dir or "runs/api")
+    web_dir = Path(args.web_dir) if args.web_dir else None
+    if web_dir is None:
+        candidate = Path(__file__).resolve().parents[2] / "web" / "dist"
+        web_dir = candidate if candidate.is_dir() else None
+    try:
+        return api.serve(host=api.HOST, port=args.port, run_dir=run_dir, web_dir=web_dir)
+    except (OSError, ValueError) as exc:
+        print(f"error: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+
+
 def _run(
     args: argparse.Namespace,
     measure: v.MeasureFn | None,
@@ -1229,6 +1270,8 @@ def _run(
         return _dispatch_measure(args, measure, lambda fn: _reduce(args, fn))
     if args.command == "export-lattice":
         return _export_lattice(args, measure)
+    if args.command == "serve":
+        return _serve(args)
     if measure is not None:
         return _check(args, measure)
     if args.in_process:

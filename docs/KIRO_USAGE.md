@@ -22,8 +22,8 @@ State on 2026-12-02: nineteen Kiro CLI sessions (K08, issue 29, K09, issue 39, K
 | Mesh export (`arena export-meshes`) | `src/tolerance_arena/meshes.py`, `src/tolerance_arena/cli.py`, `tests/test_meshes.py`, `tests/test_meshes_native.py` | Kiro CLI, 2026-12-02 | yes, K30 |
 | Static web viewer and web gate | `web/`, `.kiro/specs/web-viewer/`, `scripts/check-web.sh` | Kiro IDE, 2026-12-02 | yes, K34 |
 | Spec: `step-assembly` and the STEP assembly loader (`arena assembly validate`, `inspect`) | `.kiro/specs/step-assembly/`, `src/tolerance_arena/assembly/{sidecar,step_import,cli}.py`, `tests/assembly/test_assembly_*.py`, `scripts/make_assembly_samples.py`, `fixtures/assembly/`, `docs/assembly-sidecar.md` | Kiro CLI, 2026-12-02 and 2026-12-03 (K39) | yes, K39 |
-
 | Measured lattice export (`arena export-lattice`) | `src/tolerance_arena/lattice.py`, `src/tolerance_arena/cli.py`, `tests/test_lattice.py`, `tests/test_lattice_native.py` | Kiro CLI, 2026-12-03 | yes, K33 |
+| Local API and evidence workbench | `src/tolerance_arena/api.py`, `web/`, `.kiro/specs/local-api-viewer/`, `scripts/evaluate_latency.py` | Kiro IDE, 2026-12-03 | yes, K41 |
 | Shared instructions | `AGENTS.md` | Claude Code, copied from spec section 12.3 | yes, K01 |
 | Hooks | `.kiro/hooks/stop-gate.json` (`Stop`, issue 39), `.kiro/hooks/tool-guard.json` (`PreToolUse`, issue 40), `.kiro/hooks/prompt-facts.json` (`UserPromptSubmit`, issue 42), `.kiro/hooks/engineering-checks.json` and `.kiro/hooks/task-validation.json` (`PostFileSave`, issue 6) | Kiro CLI, 2026-12-02 (first three); Kiro IDE, 2026-12-02 (issue 6) | yes, K09, K11 and K12; not yet for the two issue 6 files (K05 blocked) |
 | Custom agent `analyst` | `.kiro/agents/analyst.json` | Kiro CLI, 2026-12-02 (K10) | yes, `kiro-cli agent validate`, a leak probe and two Kiro-as-analyst runs |
@@ -143,6 +143,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K34 | Scaffold the static web viewer (React, TypeScript, Three.js, Cloudscape), typed manifest refusals, matrix-only placement, tokens, relative base, the web gate and the committed nominal pose | IDE | issue 49, WV-01 to WV-09 | passed |
 
 | K33 | Implement issue 48 (one JSON lattice of kernel-measured clearances and pin transforms for a server-free viewer), test first, three gates, 21 `LX` mutants, one full 91 by 49 export | CLI | issue 48 | passed |
+| K41 | Implement the local API and evidence viewer: stdlib loopback server, run registry, fixture and search runs, findings, replay, cancel, scoped artifacts, evaluate with limits, latency evidence, the web controls and units panel, witness markers, 22 `AP` mutants | IDE | issue 11, LAV-01 to LAV-13 | passed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
 
@@ -444,6 +445,8 @@ Integration of issue 50 (K39, Kiro CLI): the session's commit 53d49be was applie
 Integration of issue 48 (K33, Kiro CLI): the session's commit was applied as one net diff onto main. The conflicts were the imports, the subcommand list, the parser block and the dispatch of `src/tolerance_arena/cli.py` (resolved by hand, `export-lattice` added beside the other subcommands), the mutant list in `scripts/mutation_check.py` and the count lines in the docs (kept both sides). The three gates on the merged tree: `OK check-fast: 2692 tests passed, no native query issued`, `OK check-geometry: 338 native tests passed`, `OK check-agents: 437 tests passed; all 3467 collected tests belong to a gate`. The floors are now 2692, 338 and 437. The 21 `LX` mutants all ended killed on the merged tree (`mutants: 21  KILLED=21  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, control 45 passed before and after).
 
 Integration of issue 15 (K38, Kiro CLI): the session's commit was applied as one net diff onto main. The only conflicts were in `tests/test_evidence.py`, where the six new tests interleaved with the symlink tests that main had gained meanwhile; the file was rebuilt from main plus the six new tests, and `.venv/bin/python -m pytest -q tests/test_evidence.py` printed `25 passed`. The doc tables and the fast-gate floor merged by keeping both sides. The three gates on the merged tree: `OK check-fast: 2822 tests passed, no native query issued`, `OK check-geometry: 338 native tests passed`, `OK check-agents: 437 tests passed; all 3597 collected tests belong to a gate`. The floors are now 2822, 338 and 437. The 125 `GE` mutants ran in two chunks on the merged tree and all ended killed: `mutants: 59  KILLED=59  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` (control 66 passed before and after) and `mutants: 66  KILLED=66  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` (control 69 passed before and after).
+
+Integration of issue 11 (K41, Kiro IDE): the session's commit was applied as one net diff onto main. The conflicts were the imports, the subcommand list, the parser block and the dispatch of `src/tolerance_arena/cli.py` (resolved by hand, `serve` added beside the other subcommands), the spec list in `tests/test_repo_contract.py` (`local-api-viewer` sits after `fixture-from-prose`), the mutant list in `scripts/mutation_check.py` and the three docs. The session named its 22 mutants `AP01` to `AP22` and its scope constant `AP_TESTS`; the prefix `AP` is reserved for the issue 53 pipeline, so the integrator renamed them `VW01` to `VW22` and `VW_TESTS`. The K41 record above quotes the command the session ran, with its original `AP` pattern. The checks on the merged tree: `OK check-fast: 2854 tests passed, no native query issued`, `OK check-geometry: 339 native tests passed`, `OK check-agents: 437 tests passed; all 3630 collected tests belong to a gate`, `OK check-web: 55 tests passed, typecheck and build clean`, and the 22 `VW` mutants `mutants: 22  KILLED=22  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` (control 32 passed before and after). The floors are now 2854, 339 and 437.
 
 ## K24 evidence: issue 33 in Kiro CLI
 
@@ -760,3 +763,113 @@ OK check-agents: 411 tests passed; all 2015 collected tests belong to a gate
 - Gate output: `OK check-fast: 1477 tests passed, no native query issued`, `OK check-geometry: 194 native tests passed`, `OK check-agents: 411 tests passed; all 2082 collected tests belong to a gate`. The `MIN_TESTS` floors are 1477, 194 and 411.
 - Live check: issue 48 names no `kiro-cli chat --no-interactive` command, so no scratch-copy Kiro CLI run was made. This session itself is the Kiro CLI execution, as for K18 and K30.
 - Result: passed. The full export header and counts, the byte-identical tests, the native proof, 21 mutants and the three gates are the evidence. No provider call, no `GROQ_API_KEY`, no network and no environment read by the exporter.
+
+## K41 evidence: issue 11 in Kiro IDE
+
+- Date and tool: 2026-12-03, Kiro IDE 1.5.49, model amazon-ergo, baseline 045f52a on main.
+  Offline except `gh issue view 11`: no Groq call, no `GROQ_API_KEY`, no environment read, no
+  `npm install` and no `npm add`. `npm ci --ignore-scripts --offline` was not needed because
+  `web/node_modules` already matched the lockfile; `npm run typecheck`, `npm run build` and
+  `npm test` ran through `scripts/check-web.sh`.
+- Steering and spec: read `AGENTS.md`, all ten `.kiro/steering/*.md` files, `docs/progress.md`,
+  `src/tolerance_arena/omissions_api.py`, `verify.py`, `search.py`, `evidence.py`, `replay.py`,
+  `meshes.py`, `worker.py` and the issue 49 web scaffold. `design.md` loads for `web/**/*`.
+  `.kiro/specs/local-api-viewer/` holds LAV-01 to LAV-13, the design and LAV-T01 to LAV-T08.
+  `tests/test_repo_contract.py` registers the spec directory.
+- Decided reading: the issue says "FastAPI routes". The repo has no FastAPI in `uv.lock` and the
+  engine must install and run offline, so `src/tolerance_arena/api.py` is a standard library
+  `http.server.ThreadingHTTPServer` bound to `127.0.0.1` that calls framework-free handlers, the
+  shape `omissions_api.py` uses. No dependency changed in `pyproject.toml`, `uv.lock`,
+  `web/package.json` or `web/package-lock.json`. The route list, the evaluate route and the
+  acceptance criteria stay as the issue writes them. The two omission routes are mounted.
+- Correctness: reviewed the eight candidate properties in `design.md`. Kept 1, 2, 3, 5, 6, 7 and
+  8; rewrote 4 to name the typed verification and to state that a failed query returns
+  `indeterminate` with no distance rather than the oracle value; dropped none. The linked tests
+  are in `tests/test_api.py`, `tests/test_api_native.py`, `web/tests/workbench.test.tsx` and
+  `web/tests/witness.test.ts`. Limit: Kiro exposes no separate Correctness transcript or property
+  API to the agent, so this review is the record, not a captured IDE panel.
+- Test first: `tests/test_api.py` failed at collection with
+  `ImportError: cannot import name 'api' from 'tolerance_arena'` before the implementation. The
+  native test then failed only on a `vr-` prefix the real result ids do not carry, so the
+  assertion was corrected to the 64-character id. The web tests were integrated against the new
+  workbench and first failed on real faults, then passed: two malformed JSX whitespace
+  expressions, a missing `content={` brace, an App error path that left the old scene mounted,
+  a test that clicked no run button, and multiple matching text nodes. The primary action button
+  also had a white label on a light gray fill in the light theme; it now uses `--color-gap` with
+  the `--color-on-signal` contrast token.
+- API: `api.py` holds `ApiApp`, `RunRegistry`, the router, the handlers, the evaluate token
+  bucket and in-flight set, `make_server` and `serve`. `POST /api/v1/runs` runs `verify.evaluate`
+  for a fixture pose or `search.run_search` with `SearchSpace`, `SearchBudget` and `SearchLedger`
+  for a specification, and writes evidence through `evidence.write_bundle`. `GET status` and
+  `GET findings` read `run.json`, `result.json` or `ledger.json`. `POST replay` calls
+  `replay.replay_bundle` for a search bundle and the new `replay.replay_verification_result` for a
+  single verification; both share the one `_compare_measurement` rule. `POST cancel` sets the
+  `should_stop` event. Artifacts are listed plain names, no separator, no `..`, no symlink, and
+  the resolved path must stay inside the run directory. A restart marks a stale `running` run
+  `interrupted` and restores a completed result. `POST evaluate` validates before any query, uses
+  a per-client token bucket and one in-flight slot, and returns `evidence.typed_verification`.
+- Real HTTP proof: `arena serve --port 0 --run-dir runs/proof11` printed
+  `ToleranceArena local API on http://127.0.0.1:41009 (run directory runs/proof11)`. A first
+  attempt on port 8765 failed with `error: [Errno 98] Address already in use`; that failure is
+  recorded here, not hidden. With `curl` on loopback:
+  - `POST /api/v1/runs` with `{"kind":"verify","angle_deg":45,"offset_mm":-1.2}` returned 202
+    and `{"run_id":"run-61a9cefc0b3c","status":"running",...}`.
+  - `GET /api/v1/runs/run-61a9cefc0b3c/status` returned `"status":"completed"`,
+    `"verdict":"violated"`, `"conclusion":"failure_found"`, result id
+    `3574ba9393f6b03cdc3be186cac5b45a2992b853414be43c140398e239c898d7` and artifacts
+    `["mesh-manifest.json","obstacle.glb","pin.glb","result.json","run.json"]`.
+  - `GET .../findings` returned one finding with `"distance_mm":0.7999999999999959`,
+    `"threshold_mm":1.5`, witness points
+    `[[29.698484809834994,29.698484809834998,8.0],
+    [30.26417023478423,30.26417023478423,8.0]]`, reason `clearance_below_minimum` and the same
+    result id.
+  - `POST .../replay` returned `"replay":"match"`, `"stored_verdict":"violated"`,
+    `"replayed_verdict":"violated"`, `"distance_difference_mm":0.0`,
+    `"distance_tolerance_mm":1e-05` and `"numerical_match":true`.
+  - `GET .../artifacts/result.json` returned 200 `application/json` with the typed result.
+    `GET .../artifacts/mesh-manifest.json` returned pose `45.0` deg, `-1.2` mm, pieces `pin` and
+    `obstacle`, and `cad_to_view` as the single matrix.
+  - `POST /api/v1/evaluate` returned the same result id, `violated` and
+    `0.7999999999999959` mm. `angle_deg: 91` returned 422 `invalid_pose`.
+  - No response carried `Access-Control-Allow-Origin`. Foreign Host 403, foreign Origin 403, an
+    over-cap body 413, a known path with another method 405, invalid JSON 400, and an unknown run
+    404 were also exercised through the real server and in `tests/test_api.py`.
+- Latency: `scripts/evaluate_latency.py` starts the real server with a `CadWorker`, sends one
+  warm-up request, then 200 measured requests on one loopback HTTP/1.1 connection, alternating
+  (45 deg, 0 mm) and (45 deg, -1.2 mm). Two runs after `disable_nagle_algorithm = True`:
+  run 1 p50 20.888 ms, p95 31.416 ms, max 254.055 ms, min 15.201 ms, mean 23.116 ms, warm-up
+  4230.947 ms; run 2 p50 19.323 ms, p95 24.591 ms, max 229.584 ms, min 13.664 ms, mean
+  21.548 ms, warm-up 4273.185 ms. The first run before that socket setting had p50 61.761 ms,
+  which exposed the delayed-ACK pattern. No text claims live scrubbing.
+- Browser: Chrome 158.0.8127.107 loaded the built app from the same server. The CDP script set
+  1440 by 900 and 390 by 844, toggled both themes, waited for `data-ready="true"` and measured
+  `scrollWidth/innerWidth` 1425/1440 on desktop and 390/390 on phone, a 1280 by 558 desktop
+  canvas, a 350 by 506 phone canvas, and a focused canvas with `solid 2px`. All four captures had
+  the run, replay, units and export controls and `Findings: none`. Pillow measured dark desktop
+  1278 unique colours with 0 pure black and 0 pure white, light desktop 1372 with 0 and 0, dark
+  phone 1061 with 0 and 0, and light phone 1136 with 0 and 0. The image tool cannot render
+  screenshots, so the evidence is the CDP DOM and layout measurements and the pixel counts, not a
+  visual review. The screenshots, the CDP scripts and the Chrome profiles were removed after the
+  record.
+- Gates: `bash scripts/check-fast.sh` printed
+  `OK check-fast: 1772 tests passed, no native query issued`; `bash scripts/check-geometry.sh`
+  printed `OK check-geometry: 203 native tests passed`; `bash scripts/check-agents.sh` printed
+  `OK check-agents: 422 tests passed; all 2397 collected tests belong to a gate`; and
+  `bash scripts/check-web.sh` printed `OK check-web: 55 tests passed, typecheck and build clean`.
+  The `MIN_TESTS` floors are unchanged at 1740, 202 and 422, and the web count rose from 45 to 55.
+- Mutants: `VW01` to `VW22` cover artifact names and paths, Host, Origin, body cap, CORS, the
+  rate limit, one in-flight query, terminal cancel, restart reconciliation, findings, replay,
+  evaluate key strictness, loopback binding, token accounting, a failed query borrowing a
+  distance, stored findings, run validation and the evaluate error status. The fresh run
+  `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_11 --only 'AP[0-9]+' --python
+  "$PWD/.venv/bin/python"` printed `mutants: 22  KILLED=22  SURVIVED=0  CAPPED=0  INVALID=0
+  BROKEN=0`, `RESULT: every mutant killed, controls clean`, controls 32 passed before and after.
+  One earlier batch in a reused work directory reported `INVALID: VW10` and `SURVIVED: VW14`
+  and ended `NOT CLEAN`; that run is not the evidence, the fresh run is.
+- Result: passed. The spec, API, CLI, web controls, latency script, tests, 22 mutants, the real
+  HTTP run and this row are in the commit that contains it.
+- Limit: one fixture, one pair, two poses measured for latency. The viewer shows only stored
+  evidence and computes no verdict. The evaluate rate limit is per loopback peer, so all local
+  browser tabs share one client. A run thread cannot be resumed after a restart; a stale running
+  run is marked `interrupted`. The image tool could not render the screenshots, and no visual
+  review is claimed.

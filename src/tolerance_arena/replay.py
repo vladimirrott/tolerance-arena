@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from pydantic import ValidationError
 
@@ -226,6 +227,30 @@ def load_bundle(path: str | Path) -> ReplayedBundle:
     )
 
 
+def _compare_measurement(
+    stored_verdict: str,
+    stored_distance: float | None,
+    replayed: verify.ClearanceResult,
+    tolerance_mm: float,
+) -> tuple[str, float | None, float | None, bool, bool]:
+    """The one comparison rule: exact verdict, distance within the declared tolerance."""
+    replayed_distance = replayed.minimum_distance_mm
+    difference = (
+        abs(replayed_distance - stored_distance)
+        if replayed_distance is not None and stored_distance is not None
+        else None
+    )
+    numerical_match = difference is not None and difference <= tolerance_mm
+    verdict_match = replayed.requirement_verdict == stored_verdict
+    return (
+        replayed.requirement_verdict,
+        replayed_distance,
+        difference,
+        verdict_match,
+        numerical_match,
+    )
+
+
 def replay_bundle(
     path: str | Path,
     measure: verify.MeasureFn | None = None,
@@ -244,27 +269,117 @@ def replay_bundle(
     )
     replayed = verify.evaluate(scenario, measure, settings)
     constraint = bundle.result.constraints[0]
-    stored_distance = constraint.measured_distance_mm
-    replayed_distance = replayed.minimum_distance_mm
-    difference = (
-        abs(replayed_distance - stored_distance)
-        if replayed_distance is not None and stored_distance is not None
-        else None
+    replayed_verdict, replayed_distance, difference, verdict_match, numerical_match = (
+        _compare_measurement(
+            constraint.verdict,
+            constraint.measured_distance_mm,
+            replayed,
+            policy.distance_tolerance_mm,
+        )
     )
-    numerical_match = difference is not None and difference <= policy.distance_tolerance_mm
-    verdict_match = replayed.requirement_verdict == constraint.verdict
     return ReplayComparison(
         bundle=bundle,
         replayed=replayed,
         stored_verdict=constraint.verdict,
-        replayed_verdict=replayed.requirement_verdict,
-        stored_distance_mm=stored_distance,
+        replayed_verdict=cast(verify.Verdict, replayed_verdict),
+        stored_distance_mm=constraint.measured_distance_mm,
         replayed_distance_mm=replayed_distance,
         distance_difference_mm=difference,
         tolerance_mm=policy.distance_tolerance_mm,
         verdict_match=verdict_match,
         numerical_match=numerical_match,
     )
+
+
+@dataclass(frozen=True)
+class VerificationReplay:
+    """A stored typed result re-measured without a counterexample bundle."""
+
+    result_id: str
+    scenario_id: str
+    stored_verdict: str
+    replayed_verdict: str
+    stored_distance_mm: float | None
+    replayed_distance_mm: float | None
+    distance_difference_mm: float | None
+    tolerance_mm: float
+    verdict_match: bool
+    numerical_match: bool
+
+    @property
+    def matched(self) -> bool:
+        return self.verdict_match and self.numerical_match
+
+    @property
+    def reason(self) -> str:
+        if self.matched:
+            return "match"
+        if not self.verdict_match and not self.numerical_match:
+            return "verdict and numerical mismatch"
+        if not self.verdict_match:
+            return "verdict mismatch"
+        return "numerical mismatch"
+
+
+def replay_verification_result(
+    result: m.VerificationResult,
+    measure: verify.MeasureFn | None = None,
+    *,
+    tolerance_mm: float = evidence.REPLAY_TOLERANCE_MM,
+) -> VerificationReplay:
+    """Re-measure the scenario of one stored typed result with the same comparison rule.
+
+    A fixture verification is not a counterexample bundle, so there is no replay policy to
+    validate. The stored result still names its scenario and settings, and the verifier runs the
+    same way it does for ``arena verify``.
+    """
+    if len(result.constraints) != 1:
+        raise ReplayError("a verification result has exactly one constraint")
+    constraint = result.constraints[0]
+    settings = verify.Settings(
+        minimum_clearance_mm=result.query.settings.minimum_clearance_mm,
+        oracle_tolerance_mm=result.query.settings.oracle_tolerance_mm,
+        ambiguity_band_mm=result.query.settings.ambiguity_band_mm,
+    )
+    scenario = verify.validate_scenario(result.scenario.angle_deg, result.scenario.offset_mm)
+    replayed = verify.evaluate(scenario, measure, settings)
+    replayed_verdict, replayed_distance, difference, verdict_match, numerical_match = (
+        _compare_measurement(
+            constraint.verdict, constraint.measured_distance_mm, replayed, tolerance_mm
+        )
+    )
+    return VerificationReplay(
+        result_id=result.result_id,
+        scenario_id=result.scenario.scenario_id,
+        stored_verdict=constraint.verdict,
+        replayed_verdict=replayed_verdict,
+        stored_distance_mm=constraint.measured_distance_mm,
+        replayed_distance_mm=replayed_distance,
+        distance_difference_mm=difference,
+        tolerance_mm=tolerance_mm,
+        verdict_match=verdict_match,
+        numerical_match=numerical_match,
+    )
+
+
+def verification_replay_document(comparison: VerificationReplay) -> dict[str, object]:
+    """The JSON replay report for one stored verification."""
+    return {
+        "replay": comparison.reason,
+        "matched": comparison.matched,
+        "scenario_id": comparison.scenario_id,
+        "result_id": comparison.result_id,
+        "stored_verdict": comparison.stored_verdict,
+        "replayed_verdict": comparison.replayed_verdict,
+        "verdict_match": comparison.verdict_match,
+        "stored_distance_mm": comparison.stored_distance_mm,
+        "replayed_distance_mm": comparison.replayed_distance_mm,
+        "distance_difference_mm": comparison.distance_difference_mm,
+        "distance_tolerance_mm": comparison.tolerance_mm,
+        "numerical_match": comparison.numerical_match,
+        "checked_pair": list(verify.CHECKED_PAIR),
+        "scope": verify_scope_statement(),
+    }
 
 
 def comparison_document(comparison: ReplayComparison) -> dict[str, object]:

@@ -1,5 +1,7 @@
-import { Group, Matrix4, type Object3D } from "three";
+import { Group, Matrix4, Vector3, type Object3D } from "three";
 import type { Mat4 } from "../manifest/parseManifest";
+
+export type Point3 = readonly [number, number, number];
 
 /** The manifest matrix in Three.js order. Three stores a matrix column-major. */
 export function toMatrix4(matrix: Mat4): Matrix4 {
@@ -26,4 +28,10 @@ export function placePiece(object: Object3D, matrix: Mat4): Group {
   placed.matrixAutoUpdate = false;
   placed.add(object);
   return placed;
+}
+
+/** A CAD point in millimetres mapped to the view frame by the manifest matrix alone. */
+export function transformPoint(point: Point3, matrix: Mat4): [number, number, number] {
+  const transformed = new Vector3(point[0], point[1], point[2]).applyMatrix4(toMatrix4(matrix));
+  return [transformed.x, transformed.y, transformed.z];
 }

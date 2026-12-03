@@ -11,6 +11,7 @@
   --color-border: #2b333d;
   --color-gap: #4cc2ff;
   --color-violation: #ff7a70;
+  --color-on-signal: #101418;
 
   --scene-background: #101418;
   --scene-pin: #8fa8bd;
@@ -34,6 +35,7 @@
   --color-border: #d3d9df;
   --color-gap: #006a9e;
   --color-violation: #b3261e;
+  --color-on-signal: #fbfcfd;
 
   --scene-background: #eef1f4;
   --scene-pin: #5c7a92;

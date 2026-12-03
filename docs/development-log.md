@@ -159,3 +159,46 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 - Demo: the planted 45 degree, -1.2 mm search bundle reduced in 7 measured steps to -0.6 mm at 1.4 mm. The next smaller step -0.5 mm measured 1.5 mm and is `indeterminate` inside the ambiguity band. A fresh `arena replay` on the reduced bundle printed `replay: match`, `stored_distance_mm: 1.3999999999999948`, `distance_difference_mm: 0.0`, exit 1. Both outputs are quoted in K37.
 - Mutants and gates: 38 `CR` mutants, all killed, controls clean at 85 passed. `OK check-fast: 1621 tests passed, no native query issued`, `OK check-geometry: 201 native tests passed`, `OK check-agents: 411 tests passed; all 2233 collected tests belong to a gate`. The floors stay 1564, 198 and 411.
 - Failures: a stopped background child contaminated the first mutant batch; the final batch is clean. One draft left CR09 `BROKEN` with an `IndentationError` and CR10 `SURVIVED`; the rounding mutant now replaces the whole block and the callable test matches `measure must be callable`.
+
+## 2026-12-03: issue 11, the local API and evidence viewer (Kiro IDE)
+- Tool: Kiro IDE 1.5.49, model amazon-ergo, baseline 045f52a, offline except `gh issue view 11`.
+  Record: K41 in `docs/KIRO_USAGE.md`.
+- Spec: `.kiro/specs/local-api-viewer/` holds LAV-01 to LAV-13, the design and LAV-T01 to
+  LAV-T08. `tests/test_repo_contract.py` registers the directory. The design records the decided
+  reading of "FastAPI routes": a standard library `ThreadingHTTPServer` on `127.0.0.1` and
+  framework-free handlers, no new dependency.
+- Test first: `tests/test_api.py` failed at collection with
+  `ImportError: cannot import name 'api' from 'tolerance_arena'` before the module existed. The
+  web tests were then integrated against the new workbench and first failed on the syntax and
+  behaviour faults listed in K41, then passed. The native test failed before its first passing
+  run only on the result id prefix, which the model does not carry; the assertion was corrected to
+  the real id.
+- Implementation: `api.py` adds the run registry, fixture verification, bounded search through
+  `search.run_search`, findings from `result.json` or `ledger.json`, replay through
+  `replay.replay_bundle` and a new `replay.replay_verification_result` that shares the replay
+  comparison rule, cancellation through `should_stop`, scoped artifacts, restart recovery,
+  evaluate with a per-client token bucket and one in-flight query, the loopback server with Host
+  and Origin checks, a 256 KiB body cap and no CORS header, and static serving of `web/dist`.
+  `cli.py` adds `arena serve`. The web app adds the run, replay and export controls, the units and
+  bounds panel, same-origin API and artifact URLs, and witness markers placed by the manifest
+  matrix alone. No dependency changed.
+- Latency: 200 requests per run, one loopback client, nominal and near-failure poses. Two final
+  runs gave p50 20.888 ms and 19.323 ms, p95 31.416 ms and 24.591 ms, max 254.055 ms and
+  229.584 ms. The script is `scripts/evaluate_latency.py`. No live scrubbing claim is made.
+- Real proof: `arena serve --port 0 --run-dir runs/proof11` on `127.0.0.1:41009`; a fixture run
+  `run-61a9cefc0b3c`, status `completed`, one finding at 0.7999999999999959 mm against 1.5 mm,
+  replay `match` with distance difference 0.0, `result.json` and `mesh-manifest.json` artifacts,
+  and evaluate returning result id
+  `3574ba9393f6b03cdc3be186cac5b45a2992b853414be43c140398e239c898d7`. Port 8765 was already in
+  use and that failure is logged in K41.
+- Browser: Chrome 158 loaded the built app from the same server. CDP measured no horizontal
+  overflow at 1440 by 900 (1425/1440) and 390 by 844 (390/390), dark and light, a 350 by 506
+  phone canvas and a 1280 by 558 desktop canvas, and a 2 px focus outline. Pillow counted no pure
+  black or pure white pixels. The image tool cannot render screenshots.
+- Gates: `OK check-fast: 1772 tests passed, no native query issued`,
+  `OK check-geometry: 203 native tests passed`,
+  `OK check-agents: 422 tests passed; all 2397 collected tests belong to a gate`,
+  `OK check-web: 55 tests passed, typecheck and build clean`. Floors unchanged.
+- Mutants: 22 `AP` mutants, all killed, controls 32 passed before and after. An earlier batch in
+  a reused work directory ended `NOT CLEAN` with `INVALID: VW10` and `SURVIVED: VW14`; the fresh
+  `runs/mut_11` run is the evidence.

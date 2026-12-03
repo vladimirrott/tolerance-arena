@@ -3,11 +3,12 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Manifest, Piece } from "../manifest/parseManifest";
 import type { ThemeMode } from "../theme/useTheme";
-import { placePiece } from "./placePiece";
+import { placePiece, transformPoint, type Point3 } from "./placePiece";
 
 export interface SceneApi {
   resetCamera: () => void;
   setTheme: (mode: ThemeMode) => void;
+  setWitnessPoints: (points: readonly Point3[] | null) => void;
   dispose: () => void;
 }
 
@@ -55,6 +56,7 @@ function applySceneColors(
   sky: THREE.HemisphereLight,
   key: THREE.DirectionalLight,
   materials: Map<string, THREE.MeshStandardMaterial>,
+  witnessMaterial?: THREE.MeshStandardMaterial,
 ) {
   scene.background = new THREE.Color(token("--scene-background"));
   sky.color.set(token("--scene-sky"));
@@ -65,6 +67,7 @@ function applySceneColors(
       name === "pin" || name === "obstacle" ? `--scene-${name}` : "--scene-piece-other";
     material.color.set(token(tokenName));
   }
+  witnessMaterial?.color.set(token("--color-gap"));
 }
 
 /** Build the Three.js scene. The only piece transform is the manifest matrix. */
@@ -103,6 +106,16 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   root.name = "exported-pose";
   scene.add(root);
 
+  const witnessRoot = new THREE.Group();
+  witnessRoot.name = "witness-points";
+  scene.add(witnessRoot);
+  const witnessMaterial = new THREE.MeshStandardMaterial({
+    color: token("--color-gap"),
+    roughness: 0.5,
+    metalness: 0.0,
+  });
+  let markerRadius = 0.001;
+
   const loader = new GLTFLoader();
   for (const piece of manifest.pieces) {
     let object: THREE.Object3D;
@@ -131,6 +144,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   const bounds = new THREE.Box3().setFromObject(root);
   const centre = bounds.getCenter(new THREE.Vector3());
   const size = Math.max(bounds.getSize(new THREE.Vector3()).length(), 1e-4);
+  markerRadius = size * 0.012;
   const distance = size / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   const direction = new THREE.Vector3(1, 0.75, 1).normalize();
   const homePosition = centre.clone().addScaledVector(direction, distance * 1.5);
@@ -169,7 +183,24 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       controls.update();
     },
     setTheme: () => {
-      applySceneColors(scene, sky, key, materials);
+      applySceneColors(scene, sky, key, materials, witnessMaterial);
+    },
+    setWitnessPoints: (points: readonly Point3[] | null) => {
+      for (const child of [...witnessRoot.children]) {
+        witnessRoot.remove(child);
+        const mesh = child as THREE.Mesh;
+        if (mesh.isMesh) mesh.geometry.dispose();
+      }
+      if (!points) return;
+      for (const point of points) {
+        const marker = new THREE.Mesh(
+          new THREE.SphereGeometry(markerRadius, 16, 12),
+          witnessMaterial,
+        );
+        const [x, y, z] = transformPoint(point, manifest.cadToView);
+        marker.position.set(x, y, z);
+        witnessRoot.add(marker);
+      }
     },
     dispose: () => {
       renderer.setAnimationLoop(null);
@@ -179,6 +210,11 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
         const mesh = child as THREE.Mesh;
         if (mesh.isMesh) mesh.geometry.dispose();
       });
+      witnessRoot.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (mesh.isMesh) mesh.geometry.dispose();
+      });
+      witnessMaterial.dispose();
       for (const material of materials.values()) material.dispose();
       renderer.dispose();
     },

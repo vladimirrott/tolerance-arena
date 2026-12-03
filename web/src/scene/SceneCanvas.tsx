@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { Manifest } from "../manifest/parseManifest";
 import type { ThemeMode } from "../theme/useTheme";
 import { createScene, type SceneApi } from "./createScene";
+import type { Point3 } from "./placePiece";
 
 interface SceneCanvasProps {
   manifest: Manifest;
   pieceUrl: (fileName: string) => string;
   theme: ThemeMode;
+  witnessPoints?: readonly Point3[] | null;
   onReady: (api: SceneApi | null) => void;
   onError: (code: string, message: string) => void;
 }
@@ -15,6 +17,7 @@ export function SceneCanvas({
   manifest,
   pieceUrl,
   theme,
+  witnessPoints = null,
   onReady,
   onError,
 }: SceneCanvasProps) {
@@ -24,9 +27,11 @@ export function SceneCanvas({
   const readyRef = useRef(onReady);
   const errorRef = useRef(onError);
   const themeRef = useRef(theme);
+  const witnessRef = useRef(witnessPoints);
   readyRef.current = onReady;
   errorRef.current = onError;
   themeRef.current = theme;
+  witnessRef.current = witnessPoints;
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +47,7 @@ export function SceneCanvas({
         }
         apiRef.current = api;
         api.setTheme(themeRef.current);
+        api.setWitnessPoints?.(witnessRef.current);
         setReady(true);
         readyRef.current(api);
       })
@@ -70,6 +76,10 @@ export function SceneCanvas({
   useEffect(() => {
     apiRef.current?.setTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    apiRef.current?.setWitnessPoints?.(witnessPoints);
+  }, [witnessPoints]);
 
   return (
     <canvas

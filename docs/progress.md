@@ -21,10 +21,10 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 
 | Command | Result |
 |---|---|
-| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (218 files), `mypy --strict` clean (54 source files), 2822 passed, 388 deselected (2026-12-03, one run on the merged tree of issues 40, 42, 7, 6, 27, 43, 44, 41, 14, 8, 30, 31, 32, 33, 45, 12, 5, 34, 46, 9, 37, 22, 52, 51, 10, 23, 13, 35 phase 1, 56, 50, 48 and 15, plus the schema, unit, symlink, evaluation-runner and Hypothesis-deadline fixes) |
-| `bash scripts/check-geometry.sh` | exit 0: 338 native tests passed (2026-12-03, one run) |
-| `bash scripts/check-agents.sh` | exit 0: 437 passed (2026-12-03, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 3597 collected tests belong to one gate |
-| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 1345 mutants (125 new `GE` mutants of issue 15, 21 new `LX` mutants of issue 48, 47 new `SX` mutants of issue 50, 43 new `ST` mutants of issue 56, 7 new `EM` mutants of issue 35 and its runner fixes, 1 `CF` mutant,  27 new `FB` mutants of issue 23, 39 new `CR` mutants of issue 13, 66 new `PJ`, 44 new `AS` and 53 new `PI` mutants, 84 `FY` mutants of issue 52, 34 new `OM` mutants of issue 22, 17 new `CM` mutants of issue 37, 52 new `BS` mutants of issue 9, 22 new `FM`, `EA`, `BV` and `CS` mutants, 186 `AG` mutants, 19 `AGM` mutants, 14 `RP` mutants, 39 `MV` mutants and 405 others, including the 15 `PW` and 8 `KG` mutants, the 97 `TV`, 6 `IH` and 11 `SP` mutants and the 7 `AT`, 10 new `KH`, 16 `KF`, 17 `KP`, 8 `RQ`, 21 `YE`, 14 `RV`, 12 `TL` and 18 `MX` mutants). Full run of 2026-12-01 at 3bb0a44 over the first 273: 272 killed, 0 survived, 1 capped (`W10`), 0 invalid, 0 broken; control 1093 passed before and after. `W10` was then rescoped to one test and killed on its own in 3.5 s, and the 11 mutants added on 2026-12-02 (`F04`, `F05`, `C13` to `C16`, `AGP15` to `AGP19`) were killed in a separate run, controls clean. The 21 mutants added for issue 29 (`AGX29` to `AGX49`) were killed in a separate run on 2026-12-02, controls clean. The 25 mutants added for issue 39 (`KH01` to `KH25`) were killed in a separate run on 2026-12-02, controls clean. The 7 mutants added for issue 36 (`AT01` to `AT07`) were killed in a separate run on 2026-12-02, controls clean. The 60 mutants added for issues 23 and 13 (`FB01` to `FB22`, `CR01` to `CR38`) were killed in a separate run on 2026-12-03 on the merged tree, controls clean (314 passed before and after). The 6 mutants added with the review fixes (`FB23` to `FB27`, `CR39`) were killed in a second run, controls clean (104 passed before and after); the first run left `FB23` alive until the test gained a quote with no word after the number. The 4 `EM` mutants of issue 35 were killed in their own run on 2026-12-03 on the merged tree, controls clean (5 passed before and after). `EM05` to `EM07` (the runner fixes) and `CF01` (the Hypothesis profile) were killed in their own runs, controls clean (17 to 24 passed before and after). The 43 `ST` mutants of issue 56 were killed in one run on 2026-12-03 on the merged tree: `mutants: 43  KILLED=43  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean (107 passed before and after). No single run covers all 619 |
+| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (225 files), `mypy --strict` clean (55 source files), 2854 passed, 389 deselected (2026-12-03, one run on the merged tree of issues 40, 42, 7, 6, 27, 43, 44, 41, 14, 8, 30, 31, 32, 33, 45, 12, 5, 34, 46, 9, 37, 22, 52, 51, 10, 23, 13, 35 phase 1, 56, 50, 48, 15 and 11, plus the schema, unit, symlink, evaluation-runner and Hypothesis-deadline fixes) |
+| `bash scripts/check-geometry.sh` | exit 0: 339 native tests passed (2026-12-03, one run) |
+| `bash scripts/check-agents.sh` | exit 0: 437 passed (2026-12-03, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 3630 collected tests belong to one gate |
+| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 1367 mutants (22 new `VW` mutants of issue 11, 125 new `GE` mutants of issue 15, 21 new `LX` mutants of issue 48, 47 new `SX` mutants of issue 50, 43 new `ST` mutants of issue 56, 7 new `EM` mutants of issue 35 and its runner fixes, 1 `CF` mutant,  27 new `FB` mutants of issue 23, 39 new `CR` mutants of issue 13, 66 new `PJ`, 44 new `AS` and 53 new `PI` mutants, 84 `FY` mutants of issue 52, 34 new `OM` mutants of issue 22, 17 new `CM` mutants of issue 37, 52 new `BS` mutants of issue 9, 22 new `FM`, `EA`, `BV` and `CS` mutants, 186 `AG` mutants, 19 `AGM` mutants, 14 `RP` mutants, 39 `MV` mutants and 405 others, including the 15 `PW` and 8 `KG` mutants, the 97 `TV`, 6 `IH` and 11 `SP` mutants and the 7 `AT`, 10 new `KH`, 16 `KF`, 17 `KP`, 8 `RQ`, 21 `YE`, 14 `RV`, 12 `TL` and 18 `MX` mutants). Full run of 2026-12-01 at 3bb0a44 over the first 273: 272 killed, 0 survived, 1 capped (`W10`), 0 invalid, 0 broken; control 1093 passed before and after. `W10` was then rescoped to one test and killed on its own in 3.5 s, and the 11 mutants added on 2026-12-02 (`F04`, `F05`, `C13` to `C16`, `AGP15` to `AGP19`) were killed in a separate run, controls clean. The 21 mutants added for issue 29 (`AGX29` to `AGX49`) were killed in a separate run on 2026-12-02, controls clean. The 25 mutants added for issue 39 (`KH01` to `KH25`) were killed in a separate run on 2026-12-02, controls clean. The 7 mutants added for issue 36 (`AT01` to `AT07`) were killed in a separate run on 2026-12-02, controls clean. The 60 mutants added for issues 23 and 13 (`FB01` to `FB22`, `CR01` to `CR38`) were killed in a separate run on 2026-12-03 on the merged tree, controls clean (314 passed before and after). The 6 mutants added with the review fixes (`FB23` to `FB27`, `CR39`) were killed in a second run, controls clean (104 passed before and after); the first run left `FB23` alive until the test gained a quote with no word after the number. The 4 `EM` mutants of issue 35 were killed in their own run on 2026-12-03 on the merged tree, controls clean (5 passed before and after). `EM05` to `EM07` (the runner fixes) and `CF01` (the Hypothesis profile) were killed in their own runs, controls clean (17 to 24 passed before and after). The 43 `ST` mutants of issue 56 were killed in one run on 2026-12-03 on the merged tree: `mutants: 43  KILLED=43  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean (107 passed before and after). No single run covers all 619 |
 | `.venv/bin/python scripts/kernel_error_survey.py` | 37 angles x 25 offsets = 925 queries; largest kernel/oracle difference 8.882e-15 mm (at 70 deg, offset 0.3 mm); 8.12 s in all, about 8.8 ms per query including solid construction (one run) |
 | `.venv/bin/arena verify --angle-deg 45 --offset-mm 0` | gap 2 mm, relation `separated`, `satisfied`, exit 0 |
 | `.venv/bin/arena verify --angle-deg 45 --offset-mm=-1.2` | gap 0.8 mm, relation `separated`, `violated` (`clearance_below_minimum`), exit 1 |
@@ -33,7 +33,7 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 | `.venv/bin/arena sweep --angles-deg 0,30,45,60,90 --offsets-mm=-1.2` | `failure_found`, 1 violated point, smallest gap 0.8 mm, exit 1 |
 | `arena export-lattice` (default 91 by 49 grid) | 4459 cells in 333.816 s: 4388 `satisfied`, 70 `violated`, 1 `indeterminate`; header `input_sha256 b0ea8550906aec5a1c95a18b1c5d0220c57ec824c2a6db932625daea64b6fd8f`, file SHA-256 `d05537d30eb43136fca4f3e5667883cc404d505aa9421adfba8cc0b176179237` (2026-12-02, one run) |
 
-Test count: 3597 collected = 2822 selected by the fast gate (2822 passed) + 338 native tests + 437 selected by the agents gate (437 passed). Each gate prints its passed count and fails below a floor (2822, 338 and 437), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (1140 mutants, including `AT01` to `AT07`, `OM01` to `OM34`, `FY01` to `FY84`, `PJ`, `AS`, `PI`, `FB`, `CR`, `ST`, `SX`, `LX` and `GE`) and `--only '^AG'` (205 mutants, counted from the `MUTANTS` list on 2026-12-03; the earlier 433 and 186 were stale). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
+Test count: 3630 collected = 2854 selected by the fast gate (2854 passed) + 339 native tests + 437 selected by the agents gate (437 passed). Each gate prints its passed count and fails below a floor (2854, 339 and 437), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (1162 mutants, including `AT01` to `AT07`, `OM01` to `OM34`, `FY01` to `FY84`, `PJ`, `AS`, `PI`, `FB`, `CR`, `ST`, `SX`, `LX`, `GE` and `VW`) and `--only '^AG'` (205 mutants, counted from the `MUTANTS` list on 2026-12-03; the earlier 433 and 186 were stale). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
 
 ### The mutation check found real gaps
 
@@ -44,7 +44,7 @@ The harness copies the tree, applies one mutant at a time, reads the edit back a
 - **First agent batch (2026-11-28).** 77 mutants: 75 killed, 2 survived (`AGT05` and `AGF12`). `AGT05` only echoed the model's own call back, which leaks nothing, so a mutant that sends `str(exc)` to the model replaced it. That is the leak the adapter exists to prevent. `AGF12` (prompt caching switched on) proved equivalent and was removed.
 - **Next batch (2026-11-28).** 33 mutants: 3 survived (`C12`, `AGA01`, `AGA12`). Each got a test, and the rerun killed all three (see the defects below).
 - **Full run (2026-11-28).** 235 mutants: 4 survived (`V10`, `V11`, `W18`, `AGP13`) and 1 was capped (`W10`, the query deadline replaced by an hour). The run log is the source for these counts; the run was not repeated for this file.
-- **Current harness (2026-11-30).** 1345 mutants, the length of `MUTANTS` in `scripts/mutation_check.py`. 273 of them existed for the full run on 2026-12-01, and 11 came with the drift audit of 2026-12-02. The full run (tree 3bb0a44, about 2 h 10 min) killed 272, left no survivor and capped one: `W10` (the query deadline replaced by an hour) hit the 300 s cap, as it had on 2026-11-28. The cause was the harness, not the test: `W10` ran the whole suite with `--maxfail=4`, and every hang test waits out its 25 s alarm first. `W10` now runs only `test_a_query_waits_for_its_own_deadline_not_a_longer_one`, which records the timeout passed to `_receive` and fails on 3600. Run alone with `--only '^W10$'` it is killed, control passed before and after. No full run has been repeated on the rescoped harness, so the kills of those 273 rest on two runs, and the 11 later mutants on a third. The 25 `KH` mutants added for issue 39 on 2026-12-02 were killed in their own run, controls clean, and the 21 `AGX` mutants of issue 29 in another. The 7 `AT` mutants of issue 36 were killed in their own run on 2026-12-02, controls clean. The 34 `OM` mutants of issue 22 were killed in their own run on 2026-12-02, controls clean. The 84 `FY` mutants of issue 52 were killed in their own run on 2026-12-02, controls clean. The 66 `PJ`, 44 `AS` and 53 `PI` mutants of issues 51 and 10 were killed in a separate run on 2026-12-02, controls clean. The 22 `FB` mutants of issue 23 and the 38 `CR` mutants of issue 13 were killed in a separate run on 2026-12-03, controls clean.
+- **Current harness (2026-11-30).** 1367 mutants, the length of `MUTANTS` in `scripts/mutation_check.py`. 273 of them existed for the full run on 2026-12-01, and 11 came with the drift audit of 2026-12-02. The full run (tree 3bb0a44, about 2 h 10 min) killed 272, left no survivor and capped one: `W10` (the query deadline replaced by an hour) hit the 300 s cap, as it had on 2026-11-28. The cause was the harness, not the test: `W10` ran the whole suite with `--maxfail=4`, and every hang test waits out its 25 s alarm first. `W10` now runs only `test_a_query_waits_for_its_own_deadline_not_a_longer_one`, which records the timeout passed to `_receive` and fails on 3600. Run alone with `--only '^W10$'` it is killed, control passed before and after. No full run has been repeated on the rescoped harness, so the kills of those 273 rest on two runs, and the 11 later mutants on a third. The 25 `KH` mutants added for issue 39 on 2026-12-02 were killed in their own run, controls clean, and the 21 `AGX` mutants of issue 29 in another. The 7 `AT` mutants of issue 36 were killed in their own run on 2026-12-02, controls clean. The 34 `OM` mutants of issue 22 were killed in their own run on 2026-12-02, controls clean. The 84 `FY` mutants of issue 52 were killed in their own run on 2026-12-02, controls clean. The 66 `PJ`, 44 `AS` and 53 `PI` mutants of issues 51 and 10 were killed in a separate run on 2026-12-02, controls clean. The 22 `FB` mutants of issue 23 and the 38 `CR` mutants of issue 13 were killed in a separate run on 2026-12-03, controls clean.
 
 ### Guard coverage for models, motion, search, ledger, evidence and replay (issue 15)
 
@@ -403,3 +403,97 @@ Written in a Kiro CLI session (K39, evidence in `docs/KIRO_USAGE.md`) and integr
 Test count: 3420 collected = 2649 fast + 334 native + 437 agents. The floors in `check-fast.sh` and `check-geometry.sh` rise from 2323 and 303 to 2649 and 334; `check-agents.sh` stays at 437. The 45th mutant the session wrote (`SX44`, `allow_nan=False` in the JSON output) was removed: `_finite` turns every non-finite solid value into `null` first, so no input reaches that guard, and the guard stays in the code.
 
 Post-merge fix to the validate text output (implemented outside Kiro): the assembly id, the sidecar file name in the source line and each part file name now pass through `printable_ascii`, so a file name holding an escape sequence no longer reaches the terminal (the JSON output was already safe). Two tests drive it with an escape byte in a part file name and in the sidecar file name. Mutants `SX46` to `SX48` cover the three fields: `mutants: 3  KILLED=3  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`, control 929 passed before and after.
+
+## Local API and evidence viewer (issue 11)
+
+2026-12-03, Kiro IDE 1.5.49, model amazon-ergo, baseline 045f52a, offline except
+`gh issue view 11`. Spec: `.kiro/specs/local-api-viewer/`, LAV-01 to LAV-13 and LAV-T01 to
+LAV-T08. Record: K41 in `docs/KIRO_USAGE.md`.
+
+The issue says "FastAPI routes". The decided reading is a standard library
+`http.server.ThreadingHTTPServer` bound to `127.0.0.1` that calls framework-free handlers, the
+shape `omissions_api.py` already uses, so no dependency is added to `pyproject.toml`, `uv.lock`,
+`web/package.json` or `web/package-lock.json`. `src/tolerance_arena/api.py` holds the router,
+handlers, run registry and server. `arena serve` takes a port and a run directory. The run
+directory is the only store: `run.json`, `result.json`, `ledger.json`, `bundle/` and `meshes/`.
+A restart rebuilds the run list from it. The two omission routes are mounted.
+
+### Evaluate latency over real HTTP
+
+`scripts/evaluate_latency.py` starts the real server with a `CadWorker`, opens one loopback
+HTTP/1.1 connection and alternates the nominal pose (45 deg, 0 mm) and the near-failure pose
+(45 deg, -1.2 mm). One warm-up request starts the worker and is not counted. Two final runs of
+200 requests each, after `disable_nagle_algorithm = True` removed a 40 ms delayed-ACK pattern:
+
+| Run | p50 (ms) | p95 (ms) | max (ms) | min (ms) | mean (ms) | warm-up (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 20.888 | 31.416 | 254.055 | 15.201 | 23.116 | 4230.947 |
+| 2 | 19.323 | 24.591 | 229.584 | 13.664 | 21.548 | 4273.185 |
+
+Command: `.venv/bin/python scripts/evaluate_latency.py --requests 200 --output
+runs/evaluate-latency.json` (run 2 wrote `runs/evaluate-latency-2.json`). The report is JSON and
+the script refuses fewer than 200 requests. No text claims live scrubbing: issue 26 owns the
+motion layer, and this is the measurement that issue requires first.
+
+### Real HTTP proof
+
+`arena serve --port 0 --run-dir runs/proof11` printed
+`ToleranceArena local API on http://127.0.0.1:41009 (run directory runs/proof11)`. A first
+attempt on port 8765 failed with `error: [Errno 98] Address already in use`; it is logged as a
+failure, not hidden. Through `curl` on loopback:
+
+- `POST /api/v1/runs` with `{"kind":"verify","angle_deg":45,"offset_mm":-1.2}` returned 202 and
+  `run-61a9cefc0b3c`.
+- `GET /api/v1/runs/run-61a9cefc0b3c/status` returned `status: completed`, `verdict: violated`,
+  `conclusion: failure_found`, result id
+  `3574ba9393f6b03cdc3be186cac5b45a2992b853414be43c140398e239c898d7`, and the five artifacts
+  `mesh-manifest.json`, `obstacle.glb`, `pin.glb`, `result.json`, `run.json`.
+- `GET .../findings` returned one finding: `distance_mm: 0.7999999999999959`,
+  `threshold_mm: 1.5`, witness points
+  `[29.698484809834994, 29.698484809834998, 8.0]` and
+  `[30.26417023478423, 30.26417023478423, 8.0]`, reason `clearance_below_minimum`, and the
+  same result id.
+- `POST .../replay` returned `replay: match`, `stored_verdict: violated`,
+  `replayed_verdict: violated`, `distance_difference_mm: 0.0`,
+  `distance_tolerance_mm: 1e-05`, `numerical_match: true`.
+- `GET .../artifacts/result.json` returned 200 `application/json` with the typed result.
+  `GET .../artifacts/mesh-manifest.json` returned the pose `45.0` deg, `-1.2` mm, pieces `pin`
+  and `obstacle`, and the one matrix
+  `[[0.001,0,0,0],[0,0,0.001,0],[0,-0.001,0,0],[0,0,0,1]]`.
+- `POST /api/v1/evaluate` with the same pose returned the same result id, verdict `violated` and
+  gap `0.7999999999999959` mm. An out-of-bounds `angle_deg: 91` returned 422 `invalid_pose`.
+- No response carried `Access-Control-Allow-Origin`. A foreign Host and a foreign Origin each
+  returned 403, a body over the cap returned 413 and a known path with another method returned
+  405, in `tests/test_api.py`.
+
+### Headless Chrome and CDP
+
+Chrome 158.0.8127.107 loaded `http://127.0.0.1:41009/` from the same server. A CDP script
+(`runs/cdp_proof11.mjs`, removed after the record) set 1440 by 900 and 390 by 844, toggled both
+themes, waited for `data-ready="true"` and measured:
+
+| Viewport | Theme | `scrollWidth` / `innerWidth` | Canvas | Focus |
+|---|---|---:|---:|---|
+| 1440 by 900 | dark | 1425 / 1440 | 1280 by 558 | canvas focused, `solid 2px` |
+| 1440 by 900 | light | 1425 / 1440 | 1280 by 558 | canvas focused, `solid 2px` |
+| 390 by 844 | dark | 390 / 390 | 350 by 506 | canvas focused, `solid 2px` |
+| 390 by 844 | light | 390 / 390 | 350 by 506 | canvas focused, `solid 2px` |
+
+All four captures had the run, replay, units and export controls and `Findings: none`. Pillow
+measured the PNGs: dark desktop 1278 unique colours, light desktop 1372, dark phone 1061, light
+phone 1136, with zero pure black and zero pure white pixels. The image tool cannot render
+screenshots, so the evidence is the CDP DOM and layout measurements and these pixel counts, not a
+visual review. The screenshots were removed after the record.
+
+### Gates and mutants
+
+- `bash scripts/check-fast.sh`: `OK check-fast: 1772 tests passed, no native query issued`.
+- `bash scripts/check-geometry.sh`: `OK check-geometry: 203 native tests passed`.
+- `bash scripts/check-agents.sh`: `OK check-agents: 422 tests passed; all 2397 collected tests
+  belong to a gate`.
+- `bash scripts/check-web.sh`: `OK check-web: 55 tests passed, typecheck and build clean`, up from
+  the issue 49 baseline of 45. The floor is unchanged.
+- `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_11 --only 'AP[0-9]+' --python
+  "$PWD/.venv/bin/python"`: `mutants: 22  KILLED=22  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`,
+  controls 32 passed before and after. An earlier batch in a reused work directory ended
+  `NOT CLEAN` and reported `INVALID: VW10` and `SURVIVED: VW14`; the fresh run is the evidence.
