@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: EUPL-1.2
-"""Per-clip GIF options of scripts/readme-media/build.sh: `# colors`, `# fps`, `# width`, `# max-bytes`.
+"""Per-clip GIF options of build.sh: `# colors`, `# fps`, `# width`, `# max-bytes`.
 
 The option reader is `options.sh FILE KEY`. It prints the declared value or the default (the value
 the clips used before the options existed) and refuses a value outside its range. The last tests run
@@ -17,7 +17,13 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 OPTIONS = ROOT / "scripts" / "readme-media" / "options.sh"
-DEFAULTS = {"colors": "64", "fps": "12", "width": "960", "max-bytes": "3000000", "mp4-max-bytes": "0"}
+DEFAULTS = {
+    "colors": "64",
+    "fps": "12",
+    "width": "960",
+    "max-bytes": "3000000",
+    "mp4-max-bytes": "0",
+}
 VALID = {"colors": 192, "fps": 15, "width": 960, "max-bytes": 9_000_000, "mp4-max-bytes": 6_000_000}
 LIMITS = {
     "colors": (2, 256),
@@ -103,7 +109,9 @@ def _scratch_tree(tmp_path: Path, header: str) -> Path:
     media.mkdir(parents=True)
     for name in ("build.sh", "options.sh", "flashes.awk"):
         shutil.copy2(ROOT / "scripts" / "readme-media" / name, media / name)
-    (media / "demo.record.sh").write_text(f"#!/usr/bin/env bash\n# needs: ffmpeg\n{header}\nexit 1\n")
+    (media / "demo.record.sh").write_text(
+        f"#!/usr/bin/env bash\n# needs: ffmpeg\n{header}\nexit 1\n"
+    )
     (media / "demo.expect").write_text("anything\n")
     bin_dir = tree / ".venv" / "bin"
     bin_dir.mkdir(parents=True)
@@ -141,7 +149,9 @@ def _clip_tree(tmp_path: Path, header: str, seconds: int = 2) -> Path:
         f"# length: {seconds}\n# needs: ffmpeg\n{header}\n"
         "set -euo pipefail\n"
         'echo anything > "$RM_TEXT"\n'
-        f'ffmpeg -v error -y -f lavfi -i color=c=0x101418:s=320x240:r=15:d={seconds + 1} -pix_fmt yuv420p "$RM_MASTER"\n'
+        "ffmpeg -v error -y -f lavfi "
+        f"-i color=c=0x101418:s=320x240:r=15:d={seconds + 1} "
+        '-pix_fmt yuv420p "$RM_MASTER"\n'
     )
     return tree
 
@@ -160,15 +170,29 @@ def _build(tree: Path) -> subprocess.CompletedProcess[str]:
 
 def _probe(path: Path, *entries: str) -> list[str]:
     result = subprocess.run(
-        ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries",
-         "stream=" + ",".join(entries), "-of", "csv=p=0", str(path)],
-        capture_output=True, text=True, check=True,
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-count_frames",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=" + ",".join(entries),
+            "-of",
+            "csv=p=0",
+            str(path),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
     )
     return result.stdout.strip().split(",")
 
 
 needs_ffmpeg = pytest.mark.skipif(
-    shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None, reason="needs ffmpeg and ffprobe"
+    shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,
+    reason="needs ffmpeg and ffprobe",
 )
 
 
@@ -185,7 +209,9 @@ def test_the_options_shape_the_gif_width_and_frame_rate(tmp_path: Path) -> None:
 
 
 @needs_ffmpeg
-def test_the_default_gif_keeps_twelve_frames_per_second_and_960_pixels_at_most(tmp_path: Path) -> None:
+def test_the_default_gif_keeps_twelve_frames_per_second_and_960_pixels_at_most(
+    tmp_path: Path,
+) -> None:
     tree = _clip_tree(tmp_path, "")
     result = _build(tree)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -214,7 +240,9 @@ def test_a_clip_that_declares_an_mp4_limit_gets_an_mp4_within_it(tmp_path: Path)
 
 
 @needs_ffmpeg
-def test_a_clip_without_an_mp4_limit_gets_no_mp4_and_a_too_small_limit_is_refused(tmp_path: Path) -> None:
+def test_a_clip_without_an_mp4_limit_gets_no_mp4_and_a_too_small_limit_is_refused(
+    tmp_path: Path,
+) -> None:
     plain = _clip_tree(tmp_path / "a", "")
     assert _build(plain).returncode == 0
     assert not (plain / "assets" / "media" / "demo.mp4").exists()

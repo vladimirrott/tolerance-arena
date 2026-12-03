@@ -51,7 +51,8 @@ def _tour_constants() -> dict[str, int]:
     beats = {
         name: (int(start), int(end))
         for name, start, end in re.findall(
-            r'name: "(\w+)", startMs: (\d+), endMs: (\d+|TOUR_DURATION_MS)', text.replace("TOUR_DURATION_MS", "12000")
+            r'name: "(\w+)", startMs: (\d+), endMs: (\d+|TOUR_DURATION_MS)',
+            text.replace("TOUR_DURATION_MS", "12000"),
         )
     }
     return {"sweep_end": beats["sweep"][1], "gap_start": beats["gap"][0], "tour_end": 12000}
@@ -60,12 +61,18 @@ def _tour_constants() -> dict[str, int]:
 def test_the_timeline_loads_and_names_the_three_results(timeline) -> None:
     assert [step["id"] for step in timeline["steps"]] == ["sweep", "search", "replay"]
     results = [step["result"] for step in timeline["steps"]]
-    assert results == ["campaign_conclusion: no_failure_found", "conclusion: failure_found", "replay: match"]
+    assert results == [
+        "campaign_conclusion: no_failure_found",
+        "conclusion: failure_found",
+        "replay: match",
+    ]
 
 
 def test_every_command_is_a_real_arena_command_with_at_most_a_head_pipe(timeline) -> None:
     for step in timeline["steps"]:
-        match = re.fullmatch(r"arena (\w+)( [A-Za-z0-9_.,=:/+@%-]+)*( \| grep -E '[a-z_|^()]+')?", step["command"])
+        match = re.fullmatch(
+            r"arena (\w+)( [A-Za-z0-9_.,=:/+@%-]+)*( \| grep -E '[a-z_|^()]+')?", step["command"]
+        )
         assert match and match.group(1) in HERO_COMMANDS, step["command"]
 
 
@@ -88,17 +95,23 @@ def test_each_result_prints_after_its_command_and_the_viewer_moves_then(ht, time
     events = ht.step_times(timeline)
     term = timeline["terminal"]
     for step, event in zip(timeline["steps"], events, strict=True):
-        typed = len(step["command"]) * (term["typing_ms"] + term["typing_overhead_ms"]) + term["enter_delay_ms"]
+        typed = (
+            len(step["command"]) * (term["typing_ms"] + term["typing_overhead_ms"])
+            + term["enter_delay_ms"]
+        )
         assert event["result_ms"] - event["start_ms"] == typed
         assert event["end_ms"] >= event["result_ms"] + step["viewer_glide_ms"]
     assert events[0]["start_ms"] == term["recording_lead_ms"] + term["pre_roll_ms"]
-    for before, after in zip(events, events[1:]):
+    for before, after in zip(events, events[1:], strict=False):
         assert after["start_ms"] == before["end_ms"]
 
 
 def _tape_result_times(tape: str, timeline) -> list[int]:
     """Replay the tape: the shown time at which each Show runs (the output is on screen then)."""
-    typing = int(re.search(r"Set TypingSpeed (\d+)ms", tape).group(1)) + timeline["terminal"]["typing_overhead_ms"]
+    typing = (
+        int(re.search(r"Set TypingSpeed (\d+)ms", tape).group(1))
+        + timeline["terminal"]["typing_overhead_ms"]
+    )
     now = 0
     hidden = False
     times = []
@@ -134,7 +147,20 @@ def test_the_tape_declares_nothing_the_other_clips_do_not(ht, timeline) -> None:
     tape = ht.tape(timeline)
     for line in tape.splitlines():
         directive = re.split(r"[@+ ]", line, maxsplit=1)[0]
-        assert directive in {"", "#", "Require", "Output", "Set", "Sleep", "Type", "Enter", "Hide", "Show", "Wait", "Ctrl"}, line
+        assert directive in {
+            "",
+            "#",
+            "Require",
+            "Output",
+            "Set",
+            "Sleep",
+            "Type",
+            "Enter",
+            "Hide",
+            "Show",
+            "Wait",
+            "Ctrl",
+        }, line
 
 
 def test_the_schedule_starts_at_the_first_pose_and_ends_on_the_last(ht, timeline) -> None:
@@ -151,7 +177,11 @@ def test_the_schedule_never_goes_back_and_holds_still_until_a_result_prints(ht, 
     events = ht.step_times(timeline)
     for event, step in zip(events, timeline["steps"], strict=True):
         before = [row["tour_ms"] for row in rows if row["video_ms"] < event["result_ms"]]
-        after = [row["tour_ms"] for row in rows if row["video_ms"] >= event["result_ms"] + step["viewer_glide_ms"]]
+        after = [
+            row["tour_ms"]
+            for row in rows
+            if row["video_ms"] >= event["result_ms"] + step["viewer_glide_ms"]
+        ]
         assert max(before) < step["viewer_to_tour_ms"]
         assert min(after) >= step["viewer_to_tour_ms"]
 
@@ -222,7 +252,11 @@ def test_the_schedule_follows_measured_result_times(ht, timeline) -> None:
     first = timeline["steps"][0]
     # Still at the first pose until the measured result, moving right after it.
     assert max(r["tour_ms"] for r in rows if r["video_ms"] < measured[0]) == 0
-    assert any(0 < r["tour_ms"] < first["viewer_to_tour_ms"] for r in rows if measured[0] <= r["video_ms"] < measured[0] + first["viewer_glide_ms"])
+    assert any(
+        0 < r["tour_ms"] < first["viewer_to_tour_ms"]
+        for r in rows
+        if measured[0] <= r["video_ms"] < measured[0] + first["viewer_glide_ms"]
+    )
     assert len(rows) == len(ht.schedule(timeline))
     assert rows[-1]["tour_ms"] == 12000
 
@@ -255,7 +289,7 @@ def pixels():
 
 
 def _poster_regions(timeline, width: int, height: int):
-    """The viewer half of the poster (right of the terminal pane, below the title bar), upper 60 %."""
+    """The viewer half of the poster (right of the terminal pane, below the bar), upper 60 %."""
     term = timeline["terminal"]
     pane = round(width * term["width"] / (term["width"] + 840))
     bar = round(height * 32 / 720)
@@ -263,7 +297,9 @@ def _poster_regions(timeline, width: int, height: int):
     return (pane, bar, width, stage_bottom), (0, bar, pane, height)
 
 
-def test_the_poster_shows_the_violation_colour_in_the_viewer_and_not_in_the_terminal(pixels, timeline) -> None:
+def test_the_poster_shows_the_violation_colour_in_the_viewer_and_not_in_the_terminal(
+    pixels, timeline
+) -> None:
     poster = ROOT / "assets" / "media" / "hero.png"
     width, height, _, _ = pixels.read_png(poster)
     viewer, terminal = _poster_regions(timeline, width, height)
@@ -280,7 +316,12 @@ def test_the_pixel_counter_sees_red_and_ignores_the_orange_obstacle(pixels, tmp_
         raw = row * 20
 
         def chunk(kind: bytes, body: bytes) -> bytes:
-            return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+            return (
+                struct.pack(">I", len(body))
+                + kind
+                + body
+                + struct.pack(">I", zlib.crc32(kind + body))
+            )
 
         data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 20, 20, 8, 2, 0, 0, 0))
         path.write_bytes(data + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
@@ -318,19 +359,33 @@ def _browser_tools() -> tuple[str, str] | None:
     import shutil
     import subprocess
 
-    browser = next((shutil.which(name) for name in ("google-chrome", "chromium", "chromium-browser") if shutil.which(name)), None)
+    browser = next(
+        (
+            shutil.which(name)
+            for name in ("google-chrome", "chromium", "chromium-browser")
+            if shutil.which(name)
+        ),
+        None,
+    )
     node = shutil.which("node")
     npm = shutil.which("npm")
     if not (browser and node and npm) or not (ROOT / "web" / "node_modules").is_dir():
         return None
-    root = subprocess.run([npm, "root", "-g"], capture_output=True, text=True, check=False).stdout.strip()
+    root = subprocess.run(
+        [npm, "root", "-g"], capture_output=True, text=True, check=False
+    ).stdout.strip()
     if not root or not (Path(root) / "playwright").is_dir():
         return None
     return browser, root
 
 
-@pytest.mark.skipif(_browser_tools() is None, reason="needs node, the playwright module, web/node_modules and a Chromium browser")
-def test_the_recorder_draws_the_violation_colour_at_the_last_time_and_not_at_the_third_second(pixels, tmp_path: Path) -> None:
+@pytest.mark.skipif(
+    _browser_tools() is None,
+    reason="needs node, the playwright module, web/node_modules and a Chromium browser",
+)
+def test_the_recorder_draws_the_violation_colour_at_the_last_time_and_not_at_the_third_second(
+    pixels, tmp_path: Path
+) -> None:
     import os
     import shutil
     import subprocess
@@ -340,21 +395,51 @@ def test_the_recorder_draws_the_violation_colour_at_the_last_time_and_not_at_the
     demo = tmp_path / "demo"
     env = {**os.environ, "NODE_PATH": node_path, "CHROMIUM_PATH": browser}
     build = subprocess.run(
-        [npx, "--no-install", "vite", "build", "--config", "vite.demo.config.ts", "--outDir", str(demo), "--emptyOutDir"],
-        cwd=ROOT / "web", env=env, capture_output=True, text=True, timeout=120, check=False,
+        [
+            npx,
+            "--no-install",
+            "vite",
+            "build",
+            "--config",
+            "vite.demo.config.ts",
+            "--outDir",
+            str(demo),
+            "--emptyOutDir",
+        ],
+        cwd=ROOT / "web",
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
     )
     assert build.returncode == 0, build.stdout + build.stderr
     seen = {}
     for tour_ms in (3000, 12000):
         out = tmp_path / f"t{tour_ms}"
         run = subprocess.run(
-            ["node", str(MEDIA / "hero-frames.cjs"), "--dist", str(demo), "--only-tour-ms", str(tour_ms), "--out", str(out)],
-            env=env, capture_output=True, text=True, timeout=180, check=False,
+            [
+                "node",
+                str(MEDIA / "hero-frames.cjs"),
+                "--dist",
+                str(demo),
+                "--only-tour-ms",
+                str(tour_ms),
+                "--out",
+                str(out),
+            ],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
         )
         assert run.returncode == 0, run.stdout + run.stderr
         width, height, _, _ = pixels.read_png(out / "viewer.png")
         # The stage of the page: above the caption, scrubber and ticks.
-        seen[tour_ms] = pixels.count_violation(out / "viewer.png", (0, 0, width, round(height * 0.62)))
+        seen[tour_ms] = pixels.count_violation(
+            out / "viewer.png", (0, 0, width, round(height * 0.62))
+        )
     assert seen[12000] >= 700, seen
     assert seen[3000] * 10 < seen[12000], seen
 

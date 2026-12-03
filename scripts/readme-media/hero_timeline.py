@@ -33,7 +33,8 @@ MAX_DRIFT_MS = 1500
 THEME = (
     '{ "name": "tolerance-arena", "black": "#101418", "red": "#ff7a70", "green": "#a7b0ba", '
     '"yellow": "#a7b0ba", "blue": "#4cc2ff", "magenta": "#a7b0ba", "cyan": "#4cc2ff", '
-    '"white": "#e6eaef", "brightBlack": "#2b333d", "brightRed": "#ff7a70", "brightGreen": "#a7b0ba", '
+    '"white": "#e6eaef", "brightBlack": "#2b333d", "brightRed": "#ff7a70", '
+    '"brightGreen": "#a7b0ba", '
     '"brightYellow": "#a7b0ba", "brightBlue": "#4cc2ff", "brightMagenta": "#a7b0ba", '
     '"brightCyan": "#4cc2ff", "brightWhite": "#e6eaef", "background": "#101418", '
     '"foreground": "#e6eaef", "selection": "#2b333d", "cursor": "#e6eaef" }'
@@ -45,7 +46,12 @@ class TimelineError(ValueError):
 
 
 def _int(value: Any, label: str, low: int, high: int | None = None) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < low or (high is not None and value > high):
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or value < low
+        or (high is not None and value > high)
+    ):
         bound = f"at least {low}" if high is None else f"from {low} to {high}"
         raise TimelineError(f"{label} must be a whole number {bound}, got {value!r}")
     return value
@@ -58,8 +64,24 @@ def load_timeline(path: Path) -> dict[str, Any]:
     terminal = data.get("terminal")
     if not isinstance(terminal, dict):
         raise TimelineError("terminal settings are missing")
-    for key in ("width", "height", "padding", "font_size", "columns", "typing_ms", "typing_overhead_ms", "recording_lead_ms", "enter_delay_ms", "pre_roll_ms", "clear_ms"):
-        _int(terminal.get(key), f"terminal.{key}", 0 if key in ("pre_roll_ms", "typing_overhead_ms", "recording_lead_ms") else 1)
+    for key in (
+        "width",
+        "height",
+        "padding",
+        "font_size",
+        "columns",
+        "typing_ms",
+        "typing_overhead_ms",
+        "recording_lead_ms",
+        "enter_delay_ms",
+        "pre_roll_ms",
+        "clear_ms",
+    ):
+        _int(
+            terminal.get(key),
+            f"terminal.{key}",
+            0 if key in ("pre_roll_ms", "typing_overhead_ms", "recording_lead_ms") else 1,
+        )
     steps = data.get("steps")
     if not isinstance(steps, list) or not steps:
         raise TimelineError("steps must list at least one step")
@@ -68,14 +90,20 @@ def load_timeline(path: Path) -> dict[str, Any]:
         for key in ("id", "command", "result"):
             if not isinstance(step.get(key), str) or not step[key]:
                 raise TimelineError(f"a step needs a text {key}: {step!r}")
-        target = _int(step.get("viewer_to_tour_ms"), f"{step['id']}.viewer_to_tour_ms", 0, TOUR_END_MS)
+        target = _int(
+            step.get("viewer_to_tour_ms"), f"{step['id']}.viewer_to_tour_ms", 0, TOUR_END_MS
+        )
         if target < previous:
-            raise TimelineError(f"{step['id']}: the viewer would go back from {previous} to {target} ms")
+            raise TimelineError(
+                f"{step['id']}: the viewer would go back from {previous} to {target} ms"
+            )
         previous = target
         glide = _int(step.get("viewer_glide_ms"), f"{step['id']}.viewer_glide_ms", 1)
         hold = _int(step.get("hold_ms"), f"{step['id']}.hold_ms", 1)
         if hold < glide:
-            raise TimelineError(f"{step['id']}: hold_ms {hold} is shorter than the viewer glide {glide} ms")
+            raise TimelineError(
+                f"{step['id']}: hold_ms {hold} is shorter than the viewer glide {glide} ms"
+            )
     return data
 
 
@@ -87,7 +115,8 @@ def step_times(timeline: dict[str, Any]) -> list[dict[str, int]]:
     events = []
     last = len(timeline["steps"]) - 1
     for index, step in enumerate(timeline["steps"]):
-        # vhs adds about typing_overhead_ms to each typed key and the recording starts the lead before the first key (both measured on vhs recordings).
+        # vhs adds about typing_overhead_ms to each typed key, and the recording starts the lead
+        # before the first key (both measured on vhs recordings).
         typed = len(step["command"]) * (term["typing_ms"] + term["typing_overhead_ms"])
         result = now + typed + term["enter_delay_ms"]
         end = result + step["hold_ms"] + (term["clear_ms"] if index < last else 0)
@@ -150,7 +179,8 @@ def results_from_bursts(times_s: list[float], steps: int, gap_s: float = 0.35) -
     """The time (ms) each result appeared, from the times at which the terminal picture changed.
 
     The picture changes in a burst when a result prints and in another when the next command clears
-    the screen; the last step does not clear. A recording with any other number of bursts is refused.
+    the screen; the last step does not clear. A recording with another number of bursts is
+    refused.
     """
     bursts: list[list[float]] = []
     for time in sorted(times_s):
@@ -159,11 +189,15 @@ def results_from_bursts(times_s: list[float], steps: int, gap_s: float = 0.35) -
         else:
             bursts.append([time])
     if len(bursts) != 2 * steps - 1:
-        raise TimelineError(f"the terminal picture changed in {len(bursts)} bursts, expected {2 * steps - 1}")
+        raise TimelineError(
+            f"the terminal picture changed in {len(bursts)} bursts, expected {2 * steps - 1}"
+        )
     return [round(bursts[2 * index][0] * 1000) for index in range(steps)]
 
 
-def _keyframes(timeline: dict[str, Any], results_ms: list[int] | None = None) -> list[tuple[int, int]]:
+def _keyframes(
+    timeline: dict[str, Any], results_ms: list[int] | None = None
+) -> list[tuple[int, int]]:
     steps = timeline["steps"]
     if results_ms is None:
         results_ms = [event["result_ms"] for event in step_times(timeline)]
@@ -190,20 +224,24 @@ def tour_ms(timeline: dict[str, Any], video_ms: float, results_ms: list[int] | N
     points = _keyframes(timeline, results_ms)
     if video_ms <= points[0][0]:
         return points[0][1]
-    for (t0, p0), (t1, p1) in zip(points, points[1:]):
+    for (t0, p0), (t1, p1) in zip(points, points[1:], strict=False):
         if video_ms < t1:
             return round(p0 + (p1 - p0) * (video_ms - t0) / (t1 - t0))
     return points[-1][1]
 
 
 def schedule(timeline: dict[str, Any], results_ms: list[int] | None = None) -> list[dict[str, int]]:
-    """One row per frame. `results_ms` are the measured times the results appeared on screen; without
+    """One row per frame. `results_ms` are the measured times the results appeared; without
     them the nominal times of the timeline apply."""
     fps = timeline["fps"]
     frames = math.ceil(total_ms(timeline) * fps / 1000)
     _keyframes(timeline, results_ms)
     return [
-        {"frame": n, "video_ms": round(n * 1000 / fps), "tour_ms": tour_ms(timeline, n * 1000 / fps, results_ms)}
+        {
+            "frame": n,
+            "video_ms": round(n * 1000 / fps),
+            "tour_ms": tour_ms(timeline, n * 1000 / fps, results_ms),
+        }
         for n in range(frames)
     ]
 
@@ -218,7 +256,18 @@ def measure(timeline: dict[str, Any], video: Path) -> list[int]:
     A result more than MAX_DRIFT_MS from its nominal time means the shell ran at another speed.
     """
     run = subprocess.run(
-        ["ffmpeg", "-v", "info", "-i", str(video), "-vf", "select='gt(scene,0.01)',showinfo", "-f", "null", "-"],
+        [
+            "ffmpeg",
+            "-v",
+            "info",
+            "-i",
+            str(video),
+            "-vf",
+            "select='gt(scene,0.01)',showinfo",
+            "-f",
+            "null",
+            "-",
+        ],
         capture_output=True,
         text=True,
         check=False,
@@ -227,13 +276,19 @@ def measure(timeline: dict[str, Any], video: Path) -> list[int]:
     results = results_from_bursts(times, len(timeline["steps"]))
     for step, nominal, found in zip(timeline["steps"], step_times(timeline), results, strict=True):
         if abs(found - nominal["result_ms"]) > MAX_DRIFT_MS:
-            raise TimelineError(f"{step['id']}: the result appeared at {found} ms, the timeline says {nominal['result_ms']} ms")
+            raise TimelineError(
+                f"{step['id']}: the result appeared at {found} ms, "
+                f"the timeline says {nominal['result_ms']} ms"
+            )
     return results
 
 
 def main(argv: list[str]) -> int:
     if len(argv) < 3 or argv[1] not in {"tape", "schedule", "length", "expect", "measure"}:
-        print("usage: hero_timeline.py tape|schedule|length|expect TIMELINE [--results-ms A,B,C]", file=sys.stderr)
+        print(
+            "usage: hero_timeline.py tape|schedule|length|expect TIMELINE [--results-ms A,B,C]",
+            file=sys.stderr,
+        )
         print("       hero_timeline.py measure TIMELINE VIDEO", file=sys.stderr)
         return 2
     try:
@@ -255,7 +310,9 @@ def main(argv: list[str]) -> int:
     if argv[1] == "tape":
         sys.stdout.write(tape(timeline))
     elif argv[1] == "schedule":
-        json.dump({"fps": timeline["fps"], "total_ms": total_ms(timeline), "frames": rows}, sys.stdout)
+        json.dump(
+            {"fps": timeline["fps"], "total_ms": total_ms(timeline), "frames": rows}, sys.stdout
+        )
         sys.stdout.write("\n")
     elif argv[1] == "length":
         print(f"{total_ms(timeline) / 1000:g}")

@@ -243,11 +243,13 @@ def declared_length(root: Path, name: str) -> float | None:
 
 
 def declared_max_bytes(root: Path, name: str) -> int:
-    """The byte limit a clip file declares with `# max-bytes: N` (at most 9 000 000), else the default."""
+    """The byte limit a clip file declares with `# max-bytes: N` (up to 9 000 000), else 3 MB."""
     for suffix in (".tape", ".record.sh"):
         path = root / CLIP_DIR / f"{name}{suffix}"
         if path.is_file():
-            found = re.search(r"^#\s*max-bytes:\s*(\d+)\s*$", path.read_text(encoding="utf-8"), re.MULTILINE)
+            found = re.search(
+                r"^#\s*max-bytes:\s*(\d+)\s*$", path.read_text(encoding="utf-8"), re.MULTILINE
+            )
             if found:
                 return min(int(found.group(1)), MAX_DECLARED_GIF_BYTES)
     return MAX_GIF_BYTES

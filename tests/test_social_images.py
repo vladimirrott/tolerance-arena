@@ -46,6 +46,8 @@ def test_the_script_names_both_images_and_the_sizes_it_captures() -> None:
 
 
 def test_the_script_refuses_an_unknown_argument() -> None:
-    result = subprocess.run(["bash", str(SCRIPT), "--nope"], capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        ["bash", str(SCRIPT), "--nope"], capture_output=True, text=True, check=False
+    )
     assert result.returncode == 2
     assert "unknown argument" in result.stderr
