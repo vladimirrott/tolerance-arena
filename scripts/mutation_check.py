@@ -69,6 +69,7 @@ FB_FAST = ("tests/test_prose_fixture.py", "tests/test_prose_cli.py")
 FB_NATIVE = (*FB_FAST, "tests/test_prose_fixture_native.py")
 FB_AGENTS = ("tests/agents/test_fixture_builder.py",)
 FB_LIVE = ("tests/test_fixture_live_run.py",)
+OL_LIVE = ("tests/test_omission_live_run.py",)
 CR_REDUCE = ("tests/test_reduce.py",)
 CR_REPLAY = ("tests/test_reduce.py", "tests/test_replay.py")
 ST_SCOPE = ("tests/assembly/test_assembly_sample_truth.py",)
@@ -8786,6 +8787,84 @@ MUTANTS = [
         '"detail": type(exc.__cause__).__name__})',
         "a failed live run records a class name that names nothing",
         FB_LIVE,
+    ),
+    # Issue 4 amendment: the omission live runner. Each mutant removes one rule the live test
+    # needs: the credential hygiene, the exclusive record, the schema and tool-call accounting,
+    # the measured result ids, the stored search box and the exit status.
+    Mutant(
+        "OL01",
+        "scripts/omission_live_run.py",
+        "    os.environ.pop(_KEY_VARIABLE, None)",
+        '    os.environ.pop("UNUSED_VARIABLE", None)',
+        "the key stays in the environment for the CAD worker",
+        OL_LIVE,
+    ),
+    Mutant(
+        "OL02",
+        "scripts/omission_live_run.py",
+        "    record = scrub(record, [settings.api_key])",
+        "    record = dict(record, api_key=settings.api_key)",
+        "the record writes the provider key",
+        OL_LIVE,
+    ),
+    Mutant(
+        "OL03",
+        "scripts/omission_live_run.py",
+        "        settings = read_groq_settings(env)",
+        '        settings = read_groq_settings({**env, "GROQ_API_KEY": "unused"})',
+        "the script starts without a key",
+        OL_LIVE,
+    ),
+    Mutant(
+        "OL04",
+        "scripts/omission_live_run.py",
+        '    handle = path.open("x", encoding="utf-8")',
+        '    handle = path.open("w", encoding="utf-8")',
+        "an existing record is overwritten",
+        OL_LIVE,
+    ),
+    Mutant(
+        "OL05",
+        "scripts/omission_live_run.py",
+        '    return all(call["status"] == "success" for call in submissions)',
+        "    return True",
+        "every structured reply is reported as schema-valid",
+        OL_LIVE,
+    ),
+    Mutant(
+        "OL06",
+        "scripts/omission_live_run.py",
+        '                calls.append({"name": name, "status": block.get("status")})',
+        '                calls.append({"name": name, "status": "success"})',
+        "every tool call is reported as a success",
+        OL_LIVE,
+    ),
+    Mutant(
+        "OL07",
+        "scripts/omission_live_run.py",
+        "    return sorted(ids)",
+        "    return []",
+        "the record names no measured result",
+        OL_LIVE,
+    ),
+    Mutant(
+        "OL08",
+        "scripts/omission_live_run.py",
+        "    box = omissions.SearchBox(\n"
+        "        angle_deg=(space.angle_min_deg, space.angle_max_deg),\n"
+        "        offset_mm=(space.offset_min_mm, space.offset_max_mm),\n"
+        "    )",
+        "    box = omissions.SearchBox()",
+        "the run searches the fixture bounds, not the stored search box",
+        OL_LIVE,
+    ),
+    Mutant(
+        "OL09",
+        "scripts/omission_live_run.py",
+        '    completed = run.status == "completed" and calls_ok and valid is True',
+        "    completed = True",
+        "a failed live run exits as a success",
+        OL_LIVE,
     ),
     # counterexample reduction (issue 13)
     Mutant(
