@@ -18,6 +18,7 @@
 - [Analyst evaluation protocol](analyst-evaluation-protocol.md)
 - [Analyst evaluation rungs](analyst-evaluation-rungs.md)
 - [Live planted-case evaluation](evaluation-live.md)
+- [Adaptive no-model baselines](analyst-baselines-adaptive.md)
 
 # Assembly and viewer
 
