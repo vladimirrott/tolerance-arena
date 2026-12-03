@@ -487,6 +487,18 @@ def test_result_design_scenario_and_constraint_count_are_bound_to_the_bundle(tmp
         replay.replay_bundle(bundle, no_kernel)
 
 
+def test_verification_replay_refuses_a_result_with_two_constraints(tmp_path):
+    bundle = make_bundle(tmp_path / "verification")
+    result = replay.load_bundle(bundle).result
+    document = result.model_dump(mode="json")
+    extra = dict(document["constraints"][0])
+    extra["requirement_id"] = "extra"
+    document["constraints"].append(extra)
+    multi = m.VerificationResult.model_validate({**document, "result_id": ""})
+    with pytest.raises(replay.ReplayError, match="exactly one constraint"):
+        replay.replay_verification_result(multi, no_kernel)
+
+
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [

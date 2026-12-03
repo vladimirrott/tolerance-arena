@@ -64,7 +64,10 @@ def test_whole_domain_stays_above_0_8_mm_and_reaches_it_at_45_deg():
 def test_property_the_gap_never_shrinks_when_the_obstacle_moves_outward(q_deg, first, second):
     """Property 7: at a fixed angle the centre distance grows with the offset (1e-9 mm slack)."""
     inner, outer = sorted((first, second))
-    assert reference_clearance_mm(q_deg, inner) <= reference_clearance_mm(q_deg, outer) + 1e-9
+    inner_gap = reference_clearance_mm(q_deg, inner)
+    outer_gap = reference_clearance_mm(q_deg, outer)
+    # Two offsets 5e-15 mm apart can differ by one ulp in the other direction.
+    assert inner_gap <= outer_gap or math.isclose(inner_gap, outer_gap, rel_tol=0.0, abs_tol=1e-12)
 
 
 @pytest.mark.parametrize(

@@ -367,6 +367,8 @@ def test_an_honest_sweep_round_trips():
         {"sampled": False},
         {"scope_statement": ""},
         {"scope_statement": "All poses were checked."},
+        # It has the word the next guard needs, so only the prefix guard can refuse it.
+        {"scope_statement": "Grid spacing was checked."},
         {"minimum_measured_distance_mm": 9.0},
         {"checked_pair": ["pin", "pin"]},
     ],
