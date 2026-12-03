@@ -142,7 +142,7 @@ async function main() {
         return caption.scrollHeight > caption.clientHeight + 1;
       });
       if (clipped) throw new Error(`the caption does not fit its strip at frame ${row.frame}`);
-      await page.screenshot({ path: path.join(out, name), type: 'png', clip: { x: 0, y: 0, width, height } });
+      await page.screenshot({ path: path.join(out, name), type: 'png', timeout: 120000, clip: { x: 0, y: 0, width, height } });
       written += 1;
     }
     if (errors.length) throw new Error(`the page reported an error: ${errors[0]}`);
