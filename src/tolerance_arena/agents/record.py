@@ -172,6 +172,7 @@ def run_record(
         "status": run.status,
         "stop_reason": run.stop_reason,
         "error_code": run.error_code,
+        "detail": run.detail,
         "rate_limit": run.rate_limit,
         "outcome": run.outcome,
         "outcome_scope": outcome_scope(measured),

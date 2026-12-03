@@ -12083,6 +12083,21 @@ MUTANTS = [
 
 MUTANTS.extend(
     [
+        # live-run record: a provider error keeps its HTTP status, code and message
+        Mutant(
+            "RD01",
+            "src/tolerance_arena/agents/record.py",
+            '        "detail": run.detail,\n',
+            '        "detail": None,\n',
+            "the record drops the provider error detail (test_a_provider_error_keeps_its_http_status_code_and_message_in_the_record)",
+            ("tests/agents/test_record.py",),
+        ),
+    ]
+)
+
+
+MUTANTS.extend(
+    [
         # issue 15: guards of models, motion, search, ledger, evidence and replay
         Mutant(
             "GE01",

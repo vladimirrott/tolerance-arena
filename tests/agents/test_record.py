@@ -681,3 +681,21 @@ def test_the_harness_summary_counts_a_repeated_pose_once():
     summary = record["harness_summary"]
     assert summary["poses_measured"] == 1
     assert summary["violated_result_ids"] == sorted([ADVERSE_ID, "res-1111111111111111"])
+
+
+def test_a_provider_error_keeps_its_http_status_code_and_message_in_the_record():
+    failing = httpx2.Response(
+        400,
+        json={"error": {"message": "Failed to call a function.", "code": "tool_use_failed"}},
+    )
+    record = record_for(Wire([tool_call_response("evaluate_scenarios", ADVERSE), failing]))
+    assert record["status"] == "provider_error"
+    assert record["detail"] is not None
+    assert "http_400" in record["detail"] and "tool_use_failed" in record["detail"]
+    assert "Failed to call a function." in record["detail"]
+    assert KEY not in json.dumps(record, allow_nan=False)
+
+
+def test_a_completed_run_records_no_detail():
+    record = record_for(completed_wire())
+    assert record["status"] == "completed" and record["detail"] is None
