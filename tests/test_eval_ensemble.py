@@ -183,3 +183,120 @@ def test_the_committed_ensemble_is_what_the_script_writes_for_its_seed():
     ensemble = GEN.load(ENSEMBLE)
     assert ensemble["seed"] == 20261204
     assert len(ensemble["boxes"]) == 40
+
+
+@pytest.mark.parametrize(
+    "box",
+    [
+        (0.0, 20.0, 0.0, 1.0),
+        (44.9, 45.1, -1.2, -1.1),
+        (20.0, 70.0, -0.6, 0.5),
+    ],
+)
+def test_violated_share_matches_independent_lattice(box):
+    from tolerance_arena.oracle import reference_clearance_mm
+
+    a0, a1, o0, o1 = box
+    count = sum(
+        reference_clearance_mm(
+            a0 + (a1 - a0) * (i + 0.5) / 400,
+            o0 + (o1 - o0) * (j + 0.5) / 400,
+            46.0,
+        )
+        < 1.5 - 1e-5
+        for i in range(400)
+        for j in range(400)
+    )
+    share = GEN.violated_share(box)
+    assert share == count / 160000
+    if box[1] == 20.0:
+        assert share == 0.0
+    if box[0] == 44.9:
+        assert share > 0.99
+
+
+def test_needle_predicate_edges():
+    assert GEN.is_needle((0.0, 90.0, -1.2, 1.2), 1.0, 0.02)
+    assert not GEN.is_needle((0.0, 90.0, -1.2, 1.2), 1.0, 0.020001)
+    assert not GEN.is_needle((45.0, 90.0, -1.2, 1.2), 1.0, 0.01)
+    assert not GEN.is_needle((0.0, 45.0, -1.2, 1.2), 1.0, 0.01)
+    assert GEN.is_needle((44.999, 45.001, -1.2, 1.2), 1.0, 0.01)
+    assert not GEN.is_needle((0.0, 90.0, -1.2, 1.2), 1.5, 0.01)
+
+
+def test_near_miss_predicate_edges():
+    assert GEN.is_near_miss(1.5 + 0.15)
+    assert not GEN.is_near_miss(1.5 + 0.150001)
+    assert not GEN.is_near_miss(1.5 + 1e-5)
+    assert GEN.is_near_miss(1.5 + 2e-5)
+
+
+def test_needle_generation_seed_and_overwrite(tmp_path, capsys):
+    first = tmp_path / "first.json"
+    second = tmp_path / "second.json"
+    other = tmp_path / "other.json"
+    for path, seed in [(first, "12"), (second, "12"), (other, "13")]:
+        assert GEN.main(["--kind", "needle", "--seed", seed, "--out", str(path)]) == 0
+    assert first.read_bytes() == second.read_bytes()
+    assert first.read_bytes() != other.read_bytes()
+    ensemble = GEN.load(first)
+    assert sum(e["kind"] == "needle" for e in ensemble["boxes"]) == 20
+    assert sum(e["kind"] == "near_miss" for e in ensemble["boxes"]) == 20
+    before = first.read_bytes()
+    assert GEN.main(["--kind", "needle", "--out", str(first)]) == 2
+    assert first.read_bytes() == before
+    assert "never overwritten" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "field,value", [("label", "negative"), ("kind", "near_miss"), ("oracle_min_gap_mm", 3.0)]
+)
+def test_load_rejects_corrupt_needle_entry(tmp_path, field, value):
+    import json
+
+    entry = {
+        "id": "e01",
+        "label": "positive",
+        "kind": "needle",
+        "box": [0.0, 90.0, -0.51, 1.0],
+        "oracle_min_gap_mm": GEN.box_gap_floor([0.0, 90.0, -0.51, 1.0]),
+    }
+    entry[field] = value
+    path = tmp_path / "ensemble.json"
+    path.write_text(json.dumps({"boxes": [entry]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="regenerate"):
+        GEN.load(path)
+
+
+def test_committed_needle_ensemble_matches_generator(tmp_path):
+    out = tmp_path / "needle.json"
+    assert GEN.main(["--kind", "needle", "--seed", "20261206", "--out", str(out)]) == 0
+    assert out.read_bytes() == (ROOT / "assets/evaluation/v5/needle-ensemble.json").read_bytes()
+    entries = GEN.load(out)["boxes"]
+    assert sum(entry["kind"] == "needle" for entry in entries) == 20
+    assert sum(entry["kind"] == "near_miss" for entry in entries) == 20
+
+
+def test_needle_mutant_scope_does_not_require_git_repository():
+    spec = importlib.util.spec_from_file_location(
+        "mutation_check", ROOT / "scripts/mutation_check.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    import sys
+
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    assert not module.requires_git_repository(("tests/test_eval_ensemble.py",))
+    assert module.requires_git_repository(("tests/test_repo_contract.py",))
+
+
+def test_load_rejects_missing_kind_in_needle_file(tmp_path):
+    import json
+
+    entry = {"id": "e01", "label": "positive", "box": [0.0, 90.0, -0.51, 1.0]}
+    entry["oracle_min_gap_mm"] = GEN.box_gap_floor(entry["box"])
+    path = tmp_path / "ensemble.json"
+    path.write_text(json.dumps({"violated_share_lattice": "400 by 400", "boxes": [entry]}))
+    with pytest.raises(ValueError, match="regenerate"):
+        GEN.load(path)

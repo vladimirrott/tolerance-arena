@@ -14528,7 +14528,7 @@ MUTANTS.extend(
         Mutant(
             "V456",
             "scripts/make_eval_ensemble.py",
-            '        if label_for(floor) != entry["label"] or floor != entry["oracle_min_gap_mm"]:\n',
+            '        if label != entry["label"] or floor != entry["oracle_min_gap_mm"] or not kind_valid:\n',
             "        if False:\n",
             "load accepts a label that the oracle contradicts",
             V4_ENSEMBLE_TESTS,
@@ -14536,8 +14536,8 @@ MUTANTS.extend(
         Mutant(
             "V457",
             "scripts/make_eval_ensemble.py",
-            "    rng = random.Random(seed)\n",
-            "    rng = random.Random(SEED)\n",
+            "    rng = random.Random(seed)\n    wanted =",
+            "    rng = random.Random(SEED)\n    wanted =",
             "the generator ignores its seed",
             V4_ENSEMBLE_TESTS,
         ),
@@ -14989,6 +14989,49 @@ MUTANTS.extend(
 )
 
 
+MUTANTS.extend(
+    [
+        Mutant(
+            "NE01",
+            "scripts/make_eval_ensemble.py",
+            "and share <= 0.02",
+            "and share < 0.02",
+            "exclude the share boundary",
+            ("tests/test_eval_ensemble.py::test_needle_predicate_edges",),
+        ),
+        Mutant(
+            "NE02",
+            "scripts/make_eval_ensemble.py",
+            "box[0] < OBSTACLE_ANGLE_DEG < box[1]",
+            "box[0] <= OBSTACLE_ANGLE_DEG <= box[1]",
+            "include angle boundaries",
+            ("tests/test_eval_ensemble.py::test_needle_predicate_edges",),
+        ),
+        Mutant(
+            "NE03",
+            "scripts/make_eval_ensemble.py",
+            "floor_mm <= REQUIREMENT_MM + 0.15",
+            "floor_mm < REQUIREMENT_MM + 0.15",
+            "exclude the near-miss boundary",
+            ("tests/test_eval_ensemble.py::test_near_miss_predicate_edges",),
+        ),
+        Mutant(
+            "NE04",
+            "scripts/make_eval_ensemble.py",
+            " or not kind_valid:",
+            ":",
+            "ignore the kind check",
+            ("tests/test_eval_ensemble.py::test_load_rejects_corrupt_needle_entry",),
+        ),
+    ]
+)
+
+
+def requires_git_repository(scope: tuple[str, ...]) -> bool:
+    """Skip repository setup only for the independent ensemble tests."""
+    return any(not item.split("::", 1)[0] == "tests/test_eval_ensemble.py" for item in scope)
+
+
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -15085,6 +15128,12 @@ def main() -> int:
         print(f"!! --only {args.only!r} selects no mutant", file=sys.stderr)
         return 2
     control_scope = tuple(sorted({path for m in chosen for path in m.scope}))
+    if requires_git_repository(control_scope):
+        git_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        subprocess.run(["git", "init", "-q", str(tree)], env=git_env, check=True)
+        if not (tree / ".git").is_dir():
+            print(f"!! no repository created in {tree}", file=sys.stderr)
+            return 2
     state, summary, failing, baseline = run_suite(tree, control_scope, args.python)
     print(f"control before: {state} ({summary}) scope={' '.join(control_scope)}", flush=True)
     if state != "PASS" or not baseline:

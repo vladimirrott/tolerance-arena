@@ -1052,3 +1052,8 @@ Eight of the 92 mutants survived the first run, each a guard that no test pinned
 
 Codex CLI, model gpt-6.1-terra, medium effort, continued issue 60 and checked the README opening and Kiro evidence.
 `bash scripts/check-docs.sh` refused the in-repository temporary directory; `bash scripts/check-fast.sh` ended `!! pytest exited 1` (3862 passed, 7 failed: six socket permission errors and one Unix socket path too long). The README media tests printed `177 passed`; order and count mutations each failed and the restored structure test passed.
+
+## Needle ensemble (issue 63, in progress)
+
+Codex CLI, model gpt-6.1-terra, medium effort, continued issue 63; focused tests reported 29 passed and the NE mutation run killed 4 of 4.
+`bash scripts/check-fast.sh` ended `!! pytest exited 1`: 3874 passed and 7 failed because the environment refused sockets; the gate remains pending.

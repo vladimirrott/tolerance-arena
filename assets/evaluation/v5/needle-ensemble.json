@@ -1,0 +1,492 @@
+{
+ "seed": 20261206,
+ "requirement_mm": 1.5,
+ "ambiguity_band_mm": 1e-05,
+ "radius_mm": 46.0,
+ "positives": 20,
+ "negatives": 20,
+ "generator": "scripts/make_eval_ensemble.py",
+ "violated_share_lattice": "400 by 400 cell centres; gap < requirement_mm - ambiguity_band_mm",
+ "boxes": [
+  {
+   "id": "e01",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    1.7,
+    83.9,
+    -0.546,
+    0.96
+   ],
+   "oracle_min_gap_mm": 1.4540000000000006
+  },
+  {
+   "id": "e02",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    20.2,
+    87.5,
+    -0.571,
+    0.77
+   ],
+   "oracle_min_gap_mm": 1.4290000000000047
+  },
+  {
+   "id": "e03",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    11.4,
+    85.5,
+    -0.578,
+    0.54
+   ],
+   "oracle_min_gap_mm": 1.4219999999999997
+  },
+  {
+   "id": "e04",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    8.0,
+    80.8,
+    -0.555,
+    0.61
+   ],
+   "oracle_min_gap_mm": 1.4450000000000003
+  },
+  {
+   "id": "e05",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    22.5,
+    89.6,
+    -0.564,
+    1.0
+   ],
+   "oracle_min_gap_mm": 1.435999999999999
+  },
+  {
+   "id": "e06",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    17.8,
+    72.8,
+    -0.554,
+    0.64
+   ],
+   "oracle_min_gap_mm": 1.445999999999998
+  },
+  {
+   "id": "e07",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    4.1,
+    82.3,
+    -0.512,
+    0.59
+   ],
+   "oracle_min_gap_mm": 1.4879999999999978
+  },
+  {
+   "id": "e08",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    8.8,
+    65.0,
+    -0.539,
+    1.19
+   ],
+   "oracle_min_gap_mm": 1.4609999999999959
+  },
+  {
+   "id": "e09",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    5.7,
+    69.6,
+    -0.534,
+    1.19
+   ],
+   "oracle_min_gap_mm": 1.4660000000000046
+  },
+  {
+   "id": "e10",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    12.9,
+    87.2,
+    -0.576,
+    1.03
+   ],
+   "oracle_min_gap_mm": 1.4240000000000004
+  },
+  {
+   "id": "e11",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    7.4,
+    83.4,
+    -0.582,
+    0.95
+   ],
+   "oracle_min_gap_mm": 1.4179999999999984
+  },
+  {
+   "id": "e12",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    1.8,
+    76.9,
+    -0.54,
+    0.88
+   ],
+   "oracle_min_gap_mm": 1.4600000000000026
+  },
+  {
+   "id": "e13",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    22.6,
+    82.3,
+    -0.53,
+    0.58
+   ],
+   "oracle_min_gap_mm": 1.4699999999999962
+  },
+  {
+   "id": "e14",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    11.8,
+    76.0,
+    -0.591,
+    1.01
+   ],
+   "oracle_min_gap_mm": 1.4089999999999971
+  },
+  {
+   "id": "e15",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    0.8,
+    79.2,
+    -0.598,
+    0.54
+   ],
+   "oracle_min_gap_mm": 1.4020000000000028
+  },
+  {
+   "id": "e16",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    5.0,
+    76.8,
+    -0.528,
+    1.12
+   ],
+   "oracle_min_gap_mm": 1.4720000000000022
+  },
+  {
+   "id": "e17",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    2.9,
+    66.4,
+    -0.591,
+    1.12
+   ],
+   "oracle_min_gap_mm": 1.4089999999999971
+  },
+  {
+   "id": "e18",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    16.7,
+    87.7,
+    -0.527,
+    0.57
+   ],
+   "oracle_min_gap_mm": 1.4729999999999999
+  },
+  {
+   "id": "e19",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    11.1,
+    80.8,
+    -0.587,
+    1.17
+   ],
+   "oracle_min_gap_mm": 1.4129999999999985
+  },
+  {
+   "id": "e20",
+   "label": "positive",
+   "kind": "needle",
+   "box": [
+    6.0,
+    74.7,
+    -0.587,
+    0.93
+   ],
+   "oracle_min_gap_mm": 1.4129999999999985
+  },
+  {
+   "id": "e21",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    24.1,
+    77.3,
+    -0.422,
+    0.76
+   ],
+   "oracle_min_gap_mm": 1.5780000000000038
+  },
+  {
+   "id": "e22",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    5.4,
+    74.6,
+    -0.463,
+    1.06
+   ],
+   "oracle_min_gap_mm": 1.5370000000000017
+  },
+  {
+   "id": "e23",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    13.9,
+    71.0,
+    -0.393,
+    0.86
+   ],
+   "oracle_min_gap_mm": 1.607000000000001
+  },
+  {
+   "id": "e24",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    14.7,
+    68.5,
+    -0.383,
+    1.13
+   ],
+   "oracle_min_gap_mm": 1.617
+  },
+  {
+   "id": "e25",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    9.5,
+    83.4,
+    -0.41,
+    0.53
+   ],
+   "oracle_min_gap_mm": 1.5900000000000034
+  },
+  {
+   "id": "e26",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    10.0,
+    78.0,
+    -0.395,
+    0.9
+   ],
+   "oracle_min_gap_mm": 1.604999999999996
+  },
+  {
+   "id": "e27",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    9.3,
+    82.5,
+    -0.427,
+    1.14
+   ],
+   "oracle_min_gap_mm": 1.5729999999999995
+  },
+  {
+   "id": "e28",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    8.2,
+    79.0,
+    -0.361,
+    0.85
+   ],
+   "oracle_min_gap_mm": 1.639000000000003
+  },
+  {
+   "id": "e29",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    13.4,
+    74.0,
+    -0.384,
+    0.81
+   ],
+   "oracle_min_gap_mm": 1.6160000000000023
+  },
+  {
+   "id": "e30",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    12.8,
+    81.5,
+    -0.423,
+    0.91
+   ],
+   "oracle_min_gap_mm": 1.5769999999999964
+  },
+  {
+   "id": "e31",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    1.4,
+    89.4,
+    -0.468,
+    0.94
+   ],
+   "oracle_min_gap_mm": 1.5319999999999983
+  },
+  {
+   "id": "e32",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    19.2,
+    85.3,
+    -0.415,
+    0.65
+   ],
+   "oracle_min_gap_mm": 1.584999999999999
+  },
+  {
+   "id": "e33",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    1.6,
+    66.9,
+    -0.407,
+    1.03
+   ],
+   "oracle_min_gap_mm": 1.5930000000000017
+  },
+  {
+   "id": "e34",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    6.1,
+    69.2,
+    -0.474,
+    0.61
+   ],
+   "oracle_min_gap_mm": 1.526000000000006
+  },
+  {
+   "id": "e35",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    5.0,
+    73.1,
+    -0.406,
+    1.14
+   ],
+   "oracle_min_gap_mm": 1.5939999999999994
+  },
+  {
+   "id": "e36",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    3.2,
+    79.5,
+    -0.374,
+    0.72
+   ],
+   "oracle_min_gap_mm": 1.6260000000000003
+  },
+  {
+   "id": "e37",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    12.1,
+    79.3,
+    -0.369,
+    0.7
+   ],
+   "oracle_min_gap_mm": 1.6310000000000002
+  },
+  {
+   "id": "e38",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    0.7,
+    89.2,
+    -0.456,
+    0.62
+   ],
+   "oracle_min_gap_mm": 1.543999999999997
+  },
+  {
+   "id": "e39",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    4.2,
+    88.2,
+    -0.403,
+    1.09
+   ],
+   "oracle_min_gap_mm": 1.597000000000003
+  },
+  {
+   "id": "e40",
+   "label": "negative",
+   "kind": "near_miss",
+   "box": [
+    15.9,
+    86.4,
+    -0.454,
+    1.02
+   ],
+   "oracle_min_gap_mm": 1.546000000000003
+  }
+ ]
+}

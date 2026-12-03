@@ -84,6 +84,22 @@ def box_gap_floor(box: Sequence[float]) -> float:
     return gap_mm(nearest, offset_low)
 
 
+def violated_share(box: Sequence[float]) -> float:
+    """Fraction of the 400 by 400 cell-centre lattice below the violation threshold."""
+    a0, a1, o0, o1 = box
+    count = sum(
+        reference_clearance_mm(
+            a0 + (a1 - a0) * (i + 0.5) / 400,
+            o0 + (o1 - o0) * (j + 0.5) / 400,
+            RADIUS_MM,
+        )
+        < REQUIREMENT_MM - AMBIGUITY_BAND_MM
+        for i in range(400)
+        for j in range(400)
+    )
+    return count / 160000
+
+
 def label_for(floor_mm: float) -> str | None:
     """``positive``, ``negative`` or ``None`` for a box inside the ambiguity band."""
     if floor_mm < REQUIREMENT_MM - AMBIGUITY_BAND_MM:
@@ -91,6 +107,18 @@ def label_for(floor_mm: float) -> str | None:
     if floor_mm > REQUIREMENT_MM + AMBIGUITY_BAND_MM:
         return "negative"
     return None
+
+
+def is_needle(box: Sequence[float], floor_mm: float, share: float) -> bool:
+    """Check the positive floor, interior angle and lattice share of a needle box."""
+    return (
+        label_for(floor_mm) == "positive" and box[0] < OBSTACLE_ANGLE_DEG < box[1] and share <= 0.02
+    )
+
+
+def is_near_miss(floor_mm: float) -> bool:
+    """Check the negative floor and upper gap limit of a near-miss box."""
+    return label_for(floor_mm) == "negative" and floor_mm <= REQUIREMENT_MM + 0.15
 
 
 def draw_box(rng: random.Random) -> Box:
@@ -150,6 +178,55 @@ def generate(
     }
 
 
+def generate_needle(seed: int, positives: int, negatives: int) -> dict[str, Any]:
+    """Draw narrow positive and near-miss boxes using the analytic oracle."""
+    if positives < 1 or negatives < 1:
+        raise ValueError("an ensemble needs at least one positive and one negative box")
+    rng = random.Random(seed)
+    boxes: list[dict[str, Any]] = []
+    for kind, count in (("needle", positives), ("near_miss", negatives)):
+        for _ in range(count):
+            for _ in range(MAX_DRAWS):
+                low = rng.uniform(-0.60, -0.51) if kind == "needle" else rng.uniform(-0.49, -0.35)
+                box = (
+                    snap(rng.uniform(0, 25), *ANGLE_RANGE_DEG, 1),
+                    snap(rng.uniform(65, 90), *ANGLE_RANGE_DEG, 1),
+                    snap(low, *OFFSET_RANGE_MM, 3),
+                    snap(rng.uniform(0.5, 1.2), *OFFSET_RANGE_MM, 2),
+                )
+                floor = box_gap_floor(box)
+                if kind == "needle":
+                    valid = is_needle(box, floor, violated_share(box))
+                else:
+                    valid = is_near_miss(floor)
+                if valid:
+                    boxes.append(
+                        {
+                            "id": f"e{len(boxes) + 1:02d}",
+                            "label": label_for(floor),
+                            "kind": kind,
+                            "box": list(box),
+                            "oracle_min_gap_mm": floor,
+                        }
+                    )
+                    break
+            else:
+                raise RuntimeError(f"{MAX_DRAWS} draws could not produce {kind}")
+    return {
+        "seed": seed,
+        "requirement_mm": REQUIREMENT_MM,
+        "ambiguity_band_mm": AMBIGUITY_BAND_MM,
+        "radius_mm": RADIUS_MM,
+        "positives": positives,
+        "negatives": negatives,
+        "generator": "scripts/make_eval_ensemble.py",
+        "violated_share_lattice": (
+            "400 by 400 cell centres; gap < requirement_mm - ambiguity_band_mm"
+        ),
+        "boxes": boxes,
+    }
+
+
 def render(ensemble: dict[str, Any]) -> str:
     """The file's exact text: sorted keys, one box per object, a final newline."""
     return json.dumps(ensemble, indent=1, allow_nan=False) + "\n"
@@ -160,7 +237,16 @@ def load(path: Path) -> dict[str, Any]:
     ensemble = json.loads(Path(path).read_text(encoding="utf-8"))
     for entry in ensemble["boxes"]:
         floor = box_gap_floor(entry["box"])
-        if label_for(floor) != entry["label"] or floor != entry["oracle_min_gap_mm"]:
+        label = label_for(floor)
+        kind = (
+            entry.get("kind") if "violated_share_lattice" in ensemble else entry.get("kind", label)
+        )
+        kind_valid = (
+            (kind in ("positive", "negative") and kind == label)
+            or (kind == "needle" and is_needle(entry["box"], floor, violated_share(entry["box"])))
+            or (kind == "near_miss" and is_near_miss(floor))
+        )
+        if label != entry["label"] or floor != entry["oracle_min_gap_mm"] or not kind_valid:
             raise ValueError(f"box {entry['id']} no longer matches the oracle: regenerate it")
     return dict(ensemble)
 
@@ -170,13 +256,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--positives", type=int, default=POSITIVES)
     parser.add_argument("--negatives", type=int, default=NEGATIVES)
+    parser.add_argument("--kind", choices=["needle"], default=None)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.out.exists():
         print(f"!! {args.out} exists: the registered ensemble is never overwritten")
         return 2
     try:
-        text = render(generate(args.seed, args.positives, args.negatives))
+        ensemble = (
+            generate_needle(args.seed, args.positives, args.negatives)
+            if args.kind == "needle"
+            else generate(args.seed, args.positives, args.negatives)
+        )
+        text = render(ensemble)
     except (ValueError, RuntimeError) as exc:
         print(f"!! {exc}")
         return 2
