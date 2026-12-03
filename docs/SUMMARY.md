@@ -15,8 +15,11 @@
 
 # Evidence and evaluation
 
+- [The adversarial mechanism](adversarial-mechanism.md)
 - [Analyst evaluation protocol](analyst-evaluation-protocol.md)
 - [Analyst evaluation rungs](analyst-evaluation-rungs.md)
+- [Analyst evaluation](analyst-evaluation.md)
+- [Analyst evaluation, rung v5](analyst-evaluation-v5.md)
 - [Live planted-case evaluation](evaluation-live.md)
 
 # Assembly and viewer
