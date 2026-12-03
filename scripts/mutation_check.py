@@ -15598,9 +15598,9 @@ MUTANTS.extend(
         Mutant(
             "HC08",
             HC_HELPER,
-            "    frames = math.ceil(total_ms(timeline) * fps / 1000)\n",
-            "    frames = int(total_ms(timeline) * fps / 1000)\n",
-            "the schedule drops the last partial frame",
+            "    return -(-end // 200) * 200\n",
+            "    return end\n",
+            "the clip length stops being a whole number of frames",
             HC_CLIP,
         ),
         Mutant(
