@@ -57,7 +57,6 @@ Seen on 2026-11-28 with `--version`. Installed is not used.
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18, K21, K22, K23, K24 and K30 (3.7.0 was the version when this table was first written) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18, K21, K22, K23, K24 and K29 (3.7.0 was the version when this table was first written) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18, K21, K22, K23, K24, K28, K30 and K38 (3.7.0 was the version when this table was first written) |
-
 | Kiro IDE | 1.5.49 | yes, K01, K02, K03, K06 (issue 2), K13 (issue 36), K14 (issue 7), K15 (issue 27) and K19 (issue 8) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17, K18 and K25 (3.7.0 was the version when this table was first written) |
 | Kiro CLI | 3.8.1 | yes, K08, K09, K10, K11, K12, K16, K17 and K20 (3.7.0 was the version when this table was first written) |
@@ -131,17 +130,12 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Result: passed. Limit: the reviewer reads a diff and cannot run tests, so its findings are triage input, not verdicts. The two guard findings and the model finding stay open for their owning issues. The first hand-written agent config needed `--agent-engine v2`; the universal config loads in the default engine, and both runs are recorded here.
 
 | K28 | Implement issue 34 (the registered analyst evaluation protocol and the offline runner that tallies recorded runs), test first, three gates, 12 `TL` mutants; the smoke run is pending the owner's authorization | CLI | AT-T06, AT-06, issue 34 | executed |
-
 | K30 | Implement issue 46 (one binary glTF per piece of a measured pose plus a JSON manifest with one CAD-to-view conversion), test first, three gates, 18 `MX` mutants | CLI | issue 46 | passed |
 | K36 | Implement issue 10 (the repair-policy spec, policy and design-revision hashes, candidate validation, the frozen proposal boundary, apply/undo), test first, three gates, 53 `PI` mutants | IDE | issue 10, RPL-T01 to RPL-T08, RPL-01 to RPL-08 | passed |
-
 | K35 | Implement issue 23 (prose to the validated fixture, a kernel-measured echo and a confirmation gate), test first, spec and Correctness review, three gates, 21 `FB` mutants; the live script is written and not run | IDE | FP-T01 to FP-T07, issue 23 | passed |
-
 | K31 | Implement issue 37 (the coverage map): spec, figure generator, eight SVGs and recorded inputs in the IDE; README figure and caption, assets README, three gates, 17 `CM` mutants and the commit in the CLI | IDE and CLI | issue 37, CM-01 to CM-05 | passed |
 | K29 | Implement issue 22 (the omission analyst: closed-vocabulary proposal validator, bounded contributor runner, ranked `arena omissions` report, minimal API route, offline replay and adoption), test first, three gates, 34 `OM` mutants | CLI | issue 22 | passed |
-
 | K34 | Scaffold the static web viewer (React, TypeScript, Three.js, Cloudscape), typed manifest refusals, matrix-only placement, tokens, relative base, the web gate and the committed nominal pose | IDE | issue 49, WV-01 to WV-09 | passed |
-
 | K33 | Implement issue 48 (one JSON lattice of kernel-measured clearances and pin transforms for a server-free viewer), test first, three gates, 21 `LX` mutants, one full 91 by 49 export | CLI | issue 48 | passed |
 | K41 | Implement the local API and evidence viewer: stdlib loopback server, run registry, fixture and search runs, findings, replay, cancel, scoped artifacts, evaluate with limits, latency evidence, the web controls and units panel, witness markers, 22 `AP` mutants | IDE | issue 11, LAV-01 to LAV-13 | passed |
 
