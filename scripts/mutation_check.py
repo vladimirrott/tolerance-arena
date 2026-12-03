@@ -9109,6 +9109,22 @@ MUTANTS = [
         "the runner follows the venv interpreter symlink and loses the project packages",
         ("tests/test_analyst_eval.py",),
     ),
+    Mutant(
+        "EM06",
+        "scripts/analyst_eval.py",
+        '                cell={**result, "rung": args.rung},',
+        "                cell=result,",
+        "the cell report has no rung name and the run ends on a KeyError",
+        ("tests/test_analyst_eval.py",),
+    ),
+    Mutant(
+        "CF01",
+        "tests/conftest.py",
+        'settings.load_profile("arena")',
+        "pass",
+        "the suite keeps the 200 ms Hypothesis deadline that fails under load",
+        ("tests/test_agent_network_guard.py",),
+    ),
 ]
 
 

@@ -70,3 +70,10 @@ def test_the_guard_is_back_after_an_opted_out_test():
 
 def test_a_test_outside_tests_agents_is_not_marked_agents(request):
     assert request.node.get_closest_marker("agents") is None
+
+
+def test_property_tests_run_without_a_per_example_deadline():
+    # Under load the 200 ms default failed test_reduce on 2026-12-03 with "Unreliable test timings".
+    from hypothesis import settings
+
+    assert settings.default.deadline is None

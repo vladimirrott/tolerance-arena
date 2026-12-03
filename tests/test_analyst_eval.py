@@ -389,12 +389,13 @@ def test_export_tree_is_a_git_archive_without_git_metadata(tmp_path):
     assert not (destination / ".git").exists()
 
 
-def test_main_keeps_the_venv_interpreter_path_and_does_not_follow_its_symlink(
-    tmp_path, monkeypatch
+def test_main_keeps_the_venv_interpreter_path_and_prints_the_cell_report(
+    tmp_path, monkeypatch, capsys
 ):
-    # The first real matrix start on 2026-12-03 ran the rung with the base interpreter that
-    # .venv/bin/python points to, which has none of the project's packages: the smoke run died
-    # with "No module named 'tolerance_arena'". The path must reach the child as written.
+    # The first real matrix starts on 2026-12-03 failed twice in main(): the runner followed the
+    # symlink of .venv/bin/python to a base interpreter with none of the project packages ("No
+    # module named 'tolerance_arena'"), and then the report raised KeyError: 'rung'. Both ran
+    # past every unit test because no test drove main().
     evaluate = load_eval()
     real = tmp_path / "real" / "python3"
     real.parent.mkdir()
@@ -403,10 +404,26 @@ def test_main_keeps_the_venv_interpreter_path_and_does_not_follow_its_symlink(
     link.parent.mkdir(parents=True)
     link.symlink_to(real)
     seen: dict[str, object] = {}
+    record = _record(
+        "completed",
+        model_requests=2,
+        verdicts=("violated",),
+        started_at="2026-12-02T12:00:00Z",
+    )
 
     def fake_run_cell(**kwargs):
         seen.update(kwargs)
-        return {"scored": 1, "records": [], "replacements": 0}
+        return {
+            "rung_sha": "abc123",
+            "box": kwargs["box_name"],
+            "effort": kwargs["effort"],
+            "runs": kwargs["runs"],
+            "attempts": 1,
+            "replacements": 0,
+            "records": [record],
+            "scored": 1,
+            "protocol_committed_at": kwargs["protocol_committed_at"],
+        }
 
     class FakeWorker:
         measure = None
@@ -417,16 +434,38 @@ def test_main_keeps_the_venv_interpreter_path_and_does_not_follow_its_symlink(
         def __exit__(self, *exc):
             return False
 
-    monkeypatch.setattr(evaluate, "protocol_commit_time", lambda *a, **k: None)
+    stub = type(sys)("worker_stub")
+    stub.CadWorker = FakeWorker
+    monkeypatch.setitem(sys.modules, "tolerance_arena.worker", stub)
+    monkeypatch.setattr(
+        evaluate,
+        "protocol_commit_time",
+        lambda *a, **k: evaluate.parse_timestamp("2026-12-02T00:00:00Z"),
+    )
     monkeypatch.setattr(evaluate, "export_tree", lambda *a, **k: "abc123")
     monkeypatch.setattr(evaluate, "run_cell", fake_run_cell)
-    monkeypatch.setattr(evaluate, "median_agent_evaluations", lambda records: 0)
-    monkeypatch.setattr(evaluate, "grid_baseline", lambda *a, **k: {})
-    monkeypatch.setattr(evaluate, "format_report", lambda **k: "report")
-    monkeypatch.setitem(sys.modules, "tolerance_arena.worker", type(sys)("worker_stub"))
-    sys.modules["tolerance_arena.worker"].CadWorker = FakeWorker
+    monkeypatch.setattr(
+        evaluate,
+        "grid_baseline",
+        lambda *a, **k: {"evaluations": 21, "found_violation": True, "smallest_gap_mm": 0.8},
+    )
+    monkeypatch.setattr(
+        evaluate,
+        "random_baseline",
+        lambda *a, **k: {"k": 1, "n": 2, "evaluations_per_seed": 2, "wilson_95": (0.1, 0.9)},
+    )
     code = evaluate.main(
-        ["--rung", "abc", "--out-dir", str(tmp_path / "out"), "--python", str(link), "--runs", "1"]
+        [
+            "--rung",
+            "eval-v3",
+            "--out-dir",
+            str(tmp_path / "out"),
+            "--python",
+            str(link),
+            "--runs",
+            "1",
+        ]
     )
     assert code == 0
     assert seen["python"] == link
+    assert "cell: rung=eval-v3 box=full effort=low planned_runs=1" in capsys.readouterr().out

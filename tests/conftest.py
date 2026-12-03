@@ -16,8 +16,15 @@ from __future__ import annotations
 import socket
 
 import pytest
+from hypothesis import settings
 
 _INTERNET = (socket.AF_INET, socket.AF_INET6)
+
+# A property test that gets a slice of a loaded machine can overrun Hypothesis' 200 ms default and
+# fail as "Unreliable test timings" with nothing wrong in the code. The gates run beside other
+# jobs, so no test carries a per-example deadline.
+settings.register_profile("arena", deadline=None)
+settings.load_profile("arena")
 
 
 def pytest_configure(config: pytest.Config) -> None:

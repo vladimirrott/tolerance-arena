@@ -601,7 +601,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         print(
             format_report(
-                cell={**result, "replacements": result["replacements"]},
+                cell={**result, "rung": args.rung},
                 records=result["records"],
                 grid=grid,
                 random_result=random_result,
