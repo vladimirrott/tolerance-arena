@@ -18,6 +18,7 @@ import json
 import math
 import platform
 import re
+import unicodedata
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
@@ -356,6 +357,7 @@ class RepairResult(RepairModel):
             scenario=self.scenario,
             verifier=self.verifier,
             settings=self.clearance.settings,
+            nominal_radius_mm=self.clearance.nominal_radius_mm,
         )
         if self.evaluation_key != expected_key:
             raise ValueError("evaluation_key does not match the result inputs")
@@ -382,7 +384,10 @@ class SourceCase(RepairModel):
         return self
 
 
-_NUMBER_TOKEN = re.compile(r"(?<![\w.])[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?(?![\w.])")
+_NUMBER_TOKEN = re.compile(
+    r"(?:(?<![\w.])[+-])?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?",
+    re.ASCII,
+)
 _RESULT_ID_IN_TEXT = re.compile(r"\bres-[0-9a-f]{16}\b")
 
 
@@ -442,7 +447,10 @@ def validate_explanation_numbers(
     """Require cited ids to be approved and every prose number to be a stored number.
 
     Evidence ids are removed before numbers are read, so their hexadecimal digits are not prose.
-    A proposed value is a separate typed field, not a number the model may smuggle into prose.
+    A number is read wherever its ASCII digits sit, so `9.9mm` and `gap9.9` count. A non-ASCII
+    numeral (a full-width digit, a superscript, a fraction glyph) is refused, since the reader
+    cannot tell what it stands for. A number spelled out in words is not read: the check is a
+    guard on digits, and the proposed value is a separate typed field, not prose.
     """
     if not evidence_ids:
         raise InvalidProposal("unknown_evidence_id: an explanation cites no result id")
@@ -452,6 +460,12 @@ def validate_explanation_numbers(
         raise InvalidProposal(
             f"unknown_evidence_id: cited ids that no approved source result carries: {unknown}"
         )
+    for char in text:
+        if ord(char) > 127 and unicodedata.category(char) in {"Nd", "Nl", "No"}:
+            raise InvalidProposal(
+                f"unsupported_number: {char!r} is a non-ASCII numeral that the number check "
+                "cannot read"
+            )
     allowed: set[Decimal] = set()
     for key in evidence_ids:
         allowed |= _stored_numbers(evidence_document(known[key]))
@@ -470,6 +484,7 @@ def evaluation_key(
     scenario: verify.Scenario,
     verifier: Sequence[m.VersionFact],
     settings: verify.Settings,
+    nominal_radius_mm: float,
 ) -> str:
     return hashing.canonical_sha256(
         {
@@ -482,6 +497,7 @@ def evaluation_key(
             },
             "verifier": tuple(verifier),
             "settings": settings,
+            "nominal_radius_mm": nominal_radius_mm + 0.0,
         }
     )
 
@@ -534,6 +550,7 @@ def evaluate_design(
         scenario=checked_scenario,
         verifier=facts,
         settings=settings,
+        nominal_radius_mm=radius,
     )
     return RepairResult(
         result_id=result_id_for(key),
@@ -1595,6 +1612,12 @@ def _validate_loaded(comparison: RepairComparison) -> None:
     )
     if len(comparison.paired_validation.pairs) != expected_pairs:
         raise InvalidPlan("the pair rows do not match the stored results")
+    for result, design in _stored_results(comparison):
+        if result.clearance.nominal_radius_mm != _design_radius(design):
+            raise InvalidPlan(
+                "a stored result was measured at a nominal radius that its design revision "
+                "does not carry"
+            )
 
 
 def load_bundle(directory: str | Path) -> LoadedComparison:
@@ -1685,6 +1708,34 @@ def _check_replay(
     )
 
 
+def _design_radius(design: repair_policy.RepairRevision) -> float:
+    radius = design.value_of(DEFAULT_BINDING_ID)
+    if radius is None:
+        raise InvalidPlan("a design revision carries no obstacle placement radius")
+    return verify.validate_nominal_radius(radius)
+
+
+def _stored_results(
+    comparison: RepairComparison,
+) -> list[tuple[RepairResult, repair_policy.RepairRevision]]:
+    """Every stored result with the design revision it claims to measure."""
+    original = comparison.original
+    candidate = comparison.candidate.revision
+    stored = [(comparison.source.result, original)]
+    screening = comparison.source_case_comparison
+    stored.append((screening.original_result, original))
+    if screening.candidate_result is not None:
+        stored.append((screening.candidate_result, candidate))
+    stored += [(result, original) for result in comparison.paired_validation.original.results]
+    stored += [(result, candidate) for result in comparison.paired_validation.candidate.results]
+    for pair in comparison.paired_validation.pairs:
+        if pair.original_result is not None:
+            stored.append((pair.original_result, original))
+        if pair.candidate_result is not None:
+            stored.append((pair.candidate_result, candidate))
+    return stored
+
+
 def _replay_one(
     stored: RepairResult,
     *,
@@ -1694,7 +1745,7 @@ def _replay_one(
 ) -> RepairResult:
     return evaluate_design(
         stored.scenario,
-        stored.clearance.nominal_radius_mm,
+        _design_radius(design),
         policy=comparison.policy,
         design=design,
         comparison_case_id=stored.comparison_case_id,

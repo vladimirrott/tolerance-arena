@@ -3,9 +3,19 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from pydantic import ValidationError
-from test_repair import SOURCE_ID, SOURCE_SCENARIO, DesignOracle, make_campaign, propose
+from test_repair import (
+    SOURCE_ID,
+    SOURCE_SCENARIO,
+    DesignOracle,
+    compared,
+    make_campaign,
+    propose,
+    reseal_bundle,
+)
 
 from tolerance_arena import bindings, repair, repair_policy, verify
 
@@ -389,3 +399,120 @@ def test_no_failure_found_needs_at_least_one_completed_evaluation():
     assert repair.design_outcome((), 0) == "inconclusive"
     campaign, _ = make_campaign()
     assert repair.design_outcome((campaign.source.result,), 0) == "failure_found"
+
+
+def test_the_evaluation_key_separates_two_nominal_radii():
+    campaign, _ = make_campaign()
+    result = campaign.source.result
+    common = {
+        "policy_hash": result.policy_hash,
+        "design_revision_id": result.design_revision_id,
+        "design_hash": result.design_hash,
+        "scenario": result.scenario,
+        "verifier": result.verifier,
+        "settings": result.clearance.settings,
+    }
+    assert repair.evaluation_key(**common, nominal_radius_mm=46.0) != repair.evaluation_key(
+        **common, nominal_radius_mm=44.0
+    )
+
+
+def test_an_explanation_number_glued_to_a_unit_or_a_letter_is_still_read():
+    campaign, _ = make_campaign()
+    result = campaign.source.result
+    stored = result.clearance.minimum_distance_mm
+    repair.validate_explanation_numbers(f"the gap is {stored}mm", (result.result_id,), (result,))
+    for text in ("the gap is 9.9mm", "gap9.9", "the gap is 9.9mm.", "(9.9mm)", "x=9.9mm"):
+        with pytest.raises(repair.InvalidProposal, match="unsupported_number"):
+            repair.validate_explanation_numbers(text, (result.result_id,), (result,))
+
+
+def test_an_explanation_with_a_non_ascii_digit_is_refused():
+    campaign, _ = make_campaign()
+    result = campaign.source.result
+    for text in (
+        "the gap is \uff19.\uff19 mm",
+        "the gap is \u0669 mm",
+        "the gap is 9\u0660 mm",
+        "the gap is \u00bd mm",
+        "the gap is 9\u00b2 mm",
+    ):
+        with pytest.raises(repair.InvalidProposal, match="unsupported_number"):
+            repair.validate_explanation_numbers(text, (result.result_id,), (result,))
+
+
+def _reseal_result_at_radius(result: dict, radius: float) -> None:
+    """Rewrite one stored result so that it is internally consistent at another radius."""
+    scenario = verify.Scenario.model_validate(result["scenario"])
+    settings = verify.Settings.model_validate(result["clearance"]["settings"])
+    forged = verify.evaluate(
+        scenario,
+        lambda item: DesignOracle()(item, radius),
+        settings,
+        nominal_radius_mm=radius,
+    )
+    result["clearance"] = json.loads(forged.model_dump_json())
+    key = repair.evaluation_key(
+        policy_hash=result["policy_hash"],
+        design_revision_id=result["design_revision_id"],
+        design_hash=result["design_hash"],
+        scenario=scenario,
+        verifier=tuple(repair.m.VersionFact.model_validate(item) for item in result["verifier"]),
+        settings=settings,
+        nominal_radius_mm=radius,
+    )
+    result["evaluation_key"] = key
+    result["result_id"] = repair.result_id_for(key)
+
+
+def test_a_bundle_result_measured_at_another_radius_than_its_design_is_rejected(tmp_path):
+    campaign, measure = make_campaign()
+    campaign = compared(campaign, measure=measure)
+    directory = tmp_path / "comparison"
+    repair.write_bundle(directory, campaign)
+    reseal_bundle(
+        directory,
+        mutate=lambda document: _reseal_result_at_radius(
+            document["paired_validation"]["pairs"][0]["candidate_result"], 46.9
+        ),
+    )
+    with pytest.raises(repair.InvalidPlan, match="nominal radius"):
+        repair.load_bundle(directory)
+
+
+def test_a_paired_result_measured_at_another_radius_than_the_original_is_rejected(tmp_path):
+    campaign, measure = make_campaign()
+    campaign = compared(campaign, measure=measure)
+    directory = tmp_path / "comparison"
+    repair.write_bundle(directory, campaign)
+    reseal_bundle(
+        directory,
+        mutate=lambda document: _reseal_result_at_radius(
+            document["paired_validation"]["pairs"][0]["original_result"], 46.9
+        ),
+    )
+    with pytest.raises(repair.InvalidPlan, match="nominal radius"):
+        repair.load_bundle(directory)
+
+
+def test_a_replay_measures_at_the_design_radius_not_the_stored_one():
+    campaign, measure = make_campaign()
+    campaign = compared(campaign, measure=measure)
+    candidate = campaign.candidate.revision
+    stored = campaign.source_screening.candidate_result
+    forged = stored.model_copy(
+        update={"clearance": stored.clearance.model_copy(update={"nominal_radius_mm": 46.9})}
+    )
+    oracle = DesignOracle()
+    comparison = type("Holder", (), {"policy": campaign.policy})()
+    repair._replay_one(forged, comparison=comparison, design=candidate, measure=oracle)
+    expected = candidate.value_of(repair.DEFAULT_BINDING_ID)
+    assert [call[2] for call in oracle.calls] == [expected]
+    assert expected != 46.9
+
+
+def test_a_design_without_an_obstacle_radius_is_refused_as_an_invalid_plan():
+    campaign, _ = make_campaign()
+    bare = campaign.original.model_copy(update={"parameters": ()})
+    with pytest.raises(repair.InvalidPlan, match="no obstacle placement radius"):
+        repair._design_radius(bare)

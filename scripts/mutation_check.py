@@ -11784,6 +11784,82 @@ MUTANTS = [
         "HTTP 429 is no longer reported as provider_rate_limited",
         REPAIR_ROLE,
     ),
+    Mutant(
+        "RP68",
+        "src/tolerance_arena/repair.py",
+        "        _design_radius(design),\n        policy=comparison.policy,\n",
+        "        stored.clearance.nominal_radius_mm,\n        policy=comparison.policy,\n",
+        "a replay measures at the radius the stored result claims instead of the design radius",
+        REPAIR_FAST,
+    ),
+    Mutant(
+        "RP69",
+        "src/tolerance_arena/repair.py",
+        "        if result.clearance.nominal_radius_mm != _design_radius(design):\n",
+        "        if False:\n",
+        "a stored result measured at another radius than its design is accepted on load",
+        REPAIR_FAST,
+    ),
+    Mutant(
+        "RP70",
+        "src/tolerance_arena/repair.py",
+        '            "nominal_radius_mm": nominal_radius_mm + 0.0,\n',
+        "",
+        "the evaluation key no longer separates two nominal radii",
+        REPAIR_FAST,
+    ),
+    Mutant(
+        "RP71",
+        "src/tolerance_arena/repair.py",
+        "    for pair in comparison.paired_validation.pairs:\n"
+        "        if pair.original_result is not None:\n"
+        "            stored.append((pair.original_result, original))\n",
+        "    for pair in ():\n"
+        "        if pair.original_result is not None:\n"
+        "            stored.append((pair.original_result, original))\n",
+        "the radius check skips the paired rows",
+        REPAIR_FAST,
+    ),
+    Mutant(
+        "RP72",
+        "src/tolerance_arena/repair.py",
+        "            stored.append((pair.candidate_result, candidate))\n",
+        "            stored.append((pair.candidate_result, original))\n",
+        "a paired candidate result is checked against the original design radius",
+        REPAIR_FAST,
+    ),
+    Mutant(
+        "RP73",
+        "src/tolerance_arena/repair.py",
+        '    r"(?:(?<![\\w.])[+-])?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?",\n',
+        '    r"(?<![\\w.])[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?(?![\\w.])",\n',
+        "an explanation number glued to a unit or a letter is not read",
+        REPAIR_FAST,
+    ),
+    Mutant(
+        "RP74",
+        "src/tolerance_arena/repair.py",
+        '        if ord(char) > 127 and unicodedata.category(char) in {"Nd", "Nl", "No"}:\n',
+        "        if False:\n",
+        "a non-ASCII numeral in an explanation is not refused",
+        REPAIR_FAST,
+    ),
+    Mutant(
+        "RP75",
+        "src/tolerance_arena/repair.py",
+        '        if ord(char) > 127 and unicodedata.category(char) in {"Nd", "Nl", "No"}:\n',
+        '        if ord(char) > 127 and unicodedata.category(char) in {"Nd", "Nl"}:\n',
+        "a superscript or fraction numeral in an explanation is not refused",
+        REPAIR_FAST,
+    ),
+    Mutant(
+        "RP76",
+        "src/tolerance_arena/repair.py",
+        '    if radius is None:\n        raise InvalidPlan("a design revision carries no obstacle placement radius")\n',
+        "",
+        "a design revision without a radius no longer stops a replay",
+        REPAIR_FAST,
+    ),
 ]
 
 
