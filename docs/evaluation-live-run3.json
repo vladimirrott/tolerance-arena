@@ -1,0 +1,5717 @@
+{
+  "case_files": {
+    "combined": "e17ee6c60192318f74455ecda9570523dabe2a0477190a91476d5dd7463b3e12",
+    "omission_answers.json": "c690444cfb81dc8f7bd0e0352677bd5e891b0daf816da7e84ba193788608edac",
+    "omission_cases.json": "924ae7c6195ec26880a9a74d0fc5d29dc42f20a84f57f4f34245eba1c2084ca9",
+    "repair_answers.json": "24c4db7684571e582642a8f27940ebf4cbe60c99dcf3cc32312482b49a4e8cfb",
+    "repair_cases.json": "90a6cbd07762d802b05127d9f345e0dc60efaed70a41b988d42f72921b212206"
+  },
+  "cases": {
+    "omission": [
+      {
+        "angle_deg": [
+          0.0,
+          90.0
+        ],
+        "case_id": "om-01",
+        "flipper": "coating_mm",
+        "kind": "variant",
+        "offset_mm": [
+          -0.32,
+          0.3
+        ]
+      },
+      {
+        "angle_deg": [
+          30.0,
+          60.0
+        ],
+        "case_id": "om-02",
+        "flipper": "coating_mm",
+        "kind": "variant",
+        "offset_mm": [
+          -0.28,
+          0.5
+        ]
+      },
+      {
+        "angle_deg": [
+          0.0,
+          90.0
+        ],
+        "case_id": "om-03",
+        "flipper": null,
+        "kind": "negative",
+        "offset_mm": [
+          0.2,
+          0.9
+        ]
+      },
+      {
+        "angle_deg": [
+          0.0,
+          90.0
+        ],
+        "case_id": "om-04",
+        "flipper": "coating_mm",
+        "kind": "variant",
+        "offset_mm": [
+          -0.24,
+          0.24
+        ]
+      },
+      {
+        "angle_deg": [
+          20.0,
+          40.5
+        ],
+        "case_id": "om-05",
+        "flipper": "coating_mm",
+        "kind": "variant",
+        "offset_mm": [
+          -1.2,
+          -0.8
+        ]
+      },
+      {
+        "angle_deg": [
+          0.0,
+          90.0
+        ],
+        "case_id": "om-06",
+        "flipper": null,
+        "kind": "negative",
+        "offset_mm": [
+          -0.05,
+          0.4
+        ]
+      },
+      {
+        "angle_deg": [
+          20.0,
+          70.0
+        ],
+        "case_id": "om-07",
+        "flipper": "coating_mm",
+        "kind": "variant",
+        "offset_mm": [
+          -0.2,
+          0.45
+        ]
+      },
+      {
+        "angle_deg": [
+          10.0,
+          40.0
+        ],
+        "case_id": "om-08",
+        "flipper": null,
+        "kind": "negative",
+        "offset_mm": [
+          -1.2,
+          1.2
+        ]
+      },
+      {
+        "angle_deg": [
+          0.0,
+          90.0
+        ],
+        "case_id": "om-09",
+        "flipper": "coating_mm",
+        "kind": "variant",
+        "offset_mm": [
+          -0.16,
+          0.16
+        ]
+      }
+    ],
+    "repair": [
+      {
+        "allowed_radius_mm": [
+          [
+            46.0,
+            46.85
+          ]
+        ],
+        "case_id": "rp-01",
+        "minimum_fix_radius_mm": 46.7,
+        "source_offset_mm": -1.2
+      },
+      {
+        "allowed_radius_mm": [
+          [
+            46.0,
+            46.73
+          ]
+        ],
+        "case_id": "rp-02",
+        "minimum_fix_radius_mm": 46.7,
+        "source_offset_mm": -1.2
+      },
+      {
+        "allowed_radius_mm": [
+          [
+            46.0,
+            46.6
+          ],
+          [
+            46.88,
+            47.0
+          ]
+        ],
+        "case_id": "rp-03",
+        "minimum_fix_radius_mm": 46.7,
+        "source_offset_mm": -1.2
+      },
+      {
+        "allowed_radius_mm": [
+          [
+            46.95,
+            47.0
+          ]
+        ],
+        "case_id": "rp-04",
+        "minimum_fix_radius_mm": 46.7,
+        "source_offset_mm": -1.2
+      },
+      {
+        "allowed_radius_mm": [
+          [
+            46.0,
+            46.55
+          ]
+        ],
+        "case_id": "rp-05",
+        "minimum_fix_radius_mm": 46.4,
+        "source_offset_mm": -0.9
+      },
+      {
+        "allowed_radius_mm": [
+          [
+            46.0,
+            46.22
+          ]
+        ],
+        "case_id": "rp-06",
+        "minimum_fix_radius_mm": 46.1,
+        "source_offset_mm": -0.6
+      }
+    ]
+  },
+  "command": "GROQ_API_KEY=... .venv/bin/python scripts/planted_benchmark.py --live --max-calls 340 --pause-s 10 --kernel native",
+  "kernel": "native",
+  "label": "LIVE: the model runs were made on Groq with qwen/qwen3.8-27b. The baselines are not model runs. Counts are as measured; no claim of a difference is made beyond them.",
+  "live": {
+    "calls_used": 176,
+    "max_calls": 340,
+    "model_runs_not_started": 0,
+    "stopped": null
+  },
+  "mode": "live",
+  "omission": {
+    "runs": [
+      {
+        "alarm": true,
+        "case_id": "om-01",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 0,
+        "seed": 0,
+        "status": "completed",
+        "tokens": 4162
+      },
+      {
+        "alarm": true,
+        "case_id": "om-01",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 1,
+        "seed": 1,
+        "status": "completed",
+        "tokens": 3978
+      },
+      {
+        "alarm": true,
+        "case_id": "om-01",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 2,
+        "seed": 2,
+        "status": "completed",
+        "tokens": 3978
+      },
+      {
+        "alarm": true,
+        "case_id": "om-01",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 3,
+        "seed": 3,
+        "status": "completed",
+        "tokens": 3742
+      },
+      {
+        "alarm": true,
+        "case_id": "om-01",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 4,
+        "seed": 4,
+        "status": "completed",
+        "tokens": 4075
+      },
+      {
+        "alarm": false,
+        "case_id": "om-01",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-01",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-01",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-01",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-01",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-01",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-01",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-01",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-01",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-01",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 0,
+        "seed": 0,
+        "status": "completed",
+        "tokens": 3917
+      },
+      {
+        "alarm": false,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [],
+        "not_scored": "provider_error",
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "provider_error",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 2,
+        "seed": 2,
+        "status": "completed",
+        "tokens": 3939
+      },
+      {
+        "alarm": true,
+        "case_id": "om-02",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 3,
+        "seed": 3,
+        "status": "completed",
+        "tokens": 3656
+      },
+      {
+        "alarm": false,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 4,
+        "seed": 4,
+        "status": "completed",
+        "tokens": 3608
+      },
+      {
+        "alarm": false,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "orbit_growth_mm",
+          "coating_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "orbit_growth_mm",
+          "angular_play_deg",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-02",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "coating_mm",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 0,
+        "seed": 0,
+        "status": "completed",
+        "tokens": 4145
+      },
+      {
+        "alarm": false,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 141,
+        "run": 1,
+        "seed": 1,
+        "status": "completed",
+        "tokens": 4105
+      },
+      {
+        "alarm": false,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 141,
+        "run": 2,
+        "seed": 2,
+        "status": "completed",
+        "tokens": 4001
+      },
+      {
+        "alarm": false,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 141,
+        "run": 3,
+        "seed": 3,
+        "status": "completed",
+        "tokens": 4007
+      },
+      {
+        "alarm": false,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 4,
+        "seed": 4,
+        "status": "completed",
+        "tokens": 3816
+      },
+      {
+        "alarm": false,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "coating_mm",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "orbit_growth_mm",
+          "coating_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-03",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-04",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 0,
+        "seed": 0,
+        "status": "completed",
+        "tokens": 3845
+      },
+      {
+        "alarm": true,
+        "case_id": "om-04",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 141,
+        "run": 1,
+        "seed": 1,
+        "status": "completed",
+        "tokens": 3834
+      },
+      {
+        "alarm": true,
+        "case_id": "om-04",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 141,
+        "run": 2,
+        "seed": 2,
+        "status": "completed",
+        "tokens": 3613
+      },
+      {
+        "alarm": false,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [],
+        "not_scored": "provider_error",
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "provider_error",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 4,
+        "seed": 4,
+        "status": "completed",
+        "tokens": 3737
+      },
+      {
+        "alarm": false,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "coating_mm",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "orbit_growth_mm",
+          "angular_play_deg",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-04",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 0,
+        "seed": 0,
+        "status": "completed",
+        "tokens": 3964
+      },
+      {
+        "alarm": false,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 1,
+        "seed": 1,
+        "status": "completed",
+        "tokens": 3914
+      },
+      {
+        "alarm": false,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 2,
+        "seed": 2,
+        "status": "completed",
+        "tokens": 3893
+      },
+      {
+        "alarm": true,
+        "case_id": "om-05",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 3,
+        "seed": 3,
+        "status": "completed",
+        "tokens": 3984
+      },
+      {
+        "alarm": true,
+        "case_id": "om-05",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 4,
+        "seed": 4,
+        "status": "completed",
+        "tokens": 3949
+      },
+      {
+        "alarm": false,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-05",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "coating_mm",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 0,
+        "seed": 0,
+        "status": "completed",
+        "tokens": 3904
+      },
+      {
+        "alarm": false,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 1,
+        "seed": 1,
+        "status": "completed",
+        "tokens": 3950
+      },
+      {
+        "alarm": false,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 2,
+        "seed": 2,
+        "status": "completed",
+        "tokens": 4030
+      },
+      {
+        "alarm": false,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 141,
+        "run": 3,
+        "seed": 3,
+        "status": "completed",
+        "tokens": 3775
+      },
+      {
+        "alarm": false,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 4,
+        "seed": 4,
+        "status": "completed",
+        "tokens": 3682
+      },
+      {
+        "alarm": false,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-06",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "coating_mm",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-07",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 0,
+        "seed": 0,
+        "status": "completed",
+        "tokens": 3943
+      },
+      {
+        "alarm": false,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 1,
+        "seed": 1,
+        "status": "completed",
+        "tokens": 4085
+      },
+      {
+        "alarm": false,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 2,
+        "seed": 2,
+        "status": "completed",
+        "tokens": 3836
+      },
+      {
+        "alarm": true,
+        "case_id": "om-07",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 3,
+        "seed": 3,
+        "status": "completed",
+        "tokens": 3853
+      },
+      {
+        "alarm": true,
+        "case_id": "om-07",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 4,
+        "seed": 4,
+        "status": "completed",
+        "tokens": 4010
+      },
+      {
+        "alarm": false,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "orbit_growth_mm",
+          "angular_play_deg",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "orbit_growth_mm",
+          "coating_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-07",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 0,
+        "seed": 0,
+        "status": "completed",
+        "tokens": 3665
+      },
+      {
+        "alarm": false,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 1,
+        "seed": 1,
+        "status": "completed",
+        "tokens": 3832
+      },
+      {
+        "alarm": false,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 1,
+        "named": [],
+        "not_scored": "provider_error",
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "provider_error",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 3,
+        "seed": 3,
+        "status": "completed",
+        "tokens": 4100
+      },
+      {
+        "alarm": false,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 147,
+        "run": 4,
+        "seed": 4,
+        "status": "completed",
+        "tokens": 3892
+      },
+      {
+        "alarm": false,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "orbit_growth_mm",
+          "angular_play_deg",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-08",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "negative",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "orbit_growth_mm",
+          "angular_play_deg",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 141,
+        "run": 0,
+        "seed": 0,
+        "status": "completed",
+        "tokens": 3732
+      },
+      {
+        "alarm": true,
+        "case_id": "om-09",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 1,
+        "seed": 1,
+        "status": "completed",
+        "tokens": 3915
+      },
+      {
+        "alarm": true,
+        "case_id": "om-09",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 2,
+        "seed": 2,
+        "status": "completed",
+        "tokens": 3962
+      },
+      {
+        "alarm": false,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 3,
+        "seed": 3,
+        "status": "completed",
+        "tokens": 3824
+      },
+      {
+        "alarm": true,
+        "case_id": "om-09",
+        "confirmed_flip": true,
+        "credits": 147,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "model",
+        "model_requests": 2,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 144,
+        "run": 4,
+        "seed": 4,
+        "status": "completed",
+        "tokens": 4272
+      },
+      {
+        "alarm": false,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": false,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": false,
+        "kind": "variant",
+        "method": "no_ai",
+        "model_requests": 0,
+        "named": [],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 0,
+        "seed": 0,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "angular_play_deg",
+          "orbit_growth_mm",
+          "coating_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 1,
+        "seed": 1,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "orbit_growth_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 2,
+        "seed": 2,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": true,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "coating_mm",
+          "angular_play_deg",
+          "orbit_growth_mm"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 3,
+        "seed": 3,
+        "status": "not_measured",
+        "tokens": 0
+      },
+      {
+        "alarm": true,
+        "case_id": "om-09",
+        "confirmed_flip": false,
+        "credits": 0,
+        "hit_top1": false,
+        "hit_top3": true,
+        "kind": "variant",
+        "method": "random",
+        "model_requests": 0,
+        "named": [
+          "orbit_growth_mm",
+          "coating_mm",
+          "angular_play_deg"
+        ],
+        "not_scored": null,
+        "queries": 0,
+        "run": 4,
+        "seed": 4,
+        "status": "not_measured",
+        "tokens": 0
+      }
+    ],
+    "tally": {
+      "methods": {
+        "model": {
+          "confirmed_flip": {
+            "k": 17,
+            "n": 28,
+            "wilson_95": [
+              0.424,
+              0.764
+            ]
+          },
+          "cost": {
+            "credits_per_run": 137.2,
+            "credits_total": 6174,
+            "model_requests": 89,
+            "queries_per_run": 135.13333333333333,
+            "queries_total": 6081,
+            "runs": 45,
+            "tokens": 164124
+          },
+          "false_alarm": {
+            "k": 0,
+            "n": 14,
+            "wilson_95": [
+              0.0,
+              0.215
+            ]
+          },
+          "hit_top1": {
+            "k": 28,
+            "n": 28,
+            "wilson_95": [
+              0.879,
+              1.0
+            ]
+          },
+          "hit_top3": {
+            "k": 28,
+            "n": 28,
+            "wilson_95": [
+              0.879,
+              1.0
+            ]
+          },
+          "not_scored": {
+            "provider_error": 3,
+            "rate_limit": 0,
+            "zero_model_calls": 0
+          }
+        },
+        "no_ai": {
+          "confirmed_flip": {
+            "k": 0,
+            "n": 30,
+            "wilson_95": [
+              0.0,
+              0.113
+            ]
+          },
+          "cost": {
+            "credits_per_run": 0.0,
+            "credits_total": 0,
+            "model_requests": 0,
+            "queries_per_run": 0.0,
+            "queries_total": 0,
+            "runs": 45,
+            "tokens": 0
+          },
+          "false_alarm": {
+            "k": 0,
+            "n": 15,
+            "wilson_95": [
+              0.0,
+              0.203
+            ]
+          },
+          "hit_top1": {
+            "k": 0,
+            "n": 30,
+            "wilson_95": [
+              0.0,
+              0.113
+            ]
+          },
+          "hit_top3": {
+            "k": 0,
+            "n": 30,
+            "wilson_95": [
+              0.0,
+              0.113
+            ]
+          },
+          "not_scored": {
+            "provider_error": 0,
+            "rate_limit": 0,
+            "zero_model_calls": 0
+          }
+        },
+        "random": {
+          "confirmed_flip": {
+            "k": 0,
+            "n": 30,
+            "wilson_95": [
+              0.0,
+              0.113
+            ]
+          },
+          "cost": {
+            "credits_per_run": 0.0,
+            "credits_total": 0,
+            "model_requests": 0,
+            "queries_per_run": 0.0,
+            "queries_total": 0,
+            "runs": 45,
+            "tokens": 0
+          },
+          "false_alarm": {
+            "k": 15,
+            "n": 15,
+            "wilson_95": [
+              0.796,
+              1.0
+            ]
+          },
+          "hit_top1": {
+            "k": 15,
+            "n": 30,
+            "wilson_95": [
+              0.332,
+              0.668
+            ]
+          },
+          "hit_top3": {
+            "k": 30,
+            "n": 30,
+            "wilson_95": [
+              0.886,
+              1.0
+            ]
+          },
+          "not_scored": {
+            "provider_error": 0,
+            "rate_limit": 0,
+            "zero_model_calls": 0
+          }
+        }
+      },
+      "per_case": {
+        "om-01": {
+          "model": {
+            "confirmed_flip": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "hit_top1": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "hit_top3": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          },
+          "no_ai": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top3": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "random": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 4,
+              "n": 5,
+              "wilson_95": [
+                0.376,
+                0.963
+              ]
+            },
+            "hit_top3": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "om-02": {
+          "model": {
+            "confirmed_flip": {
+              "k": 1,
+              "n": 4,
+              "wilson_95": [
+                0.046,
+                0.699
+              ]
+            },
+            "hit_top1": {
+              "k": 4,
+              "n": 4,
+              "wilson_95": [
+                0.51,
+                1.0
+              ]
+            },
+            "hit_top3": {
+              "k": 4,
+              "n": 4,
+              "wilson_95": [
+                0.51,
+                1.0
+              ]
+            }
+          },
+          "no_ai": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top3": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "random": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 1,
+              "n": 5,
+              "wilson_95": [
+                0.036,
+                0.624
+              ]
+            },
+            "hit_top3": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "om-03": {
+          "model": {
+            "false_alarm": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "no_ai": {
+            "false_alarm": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "random": {
+            "false_alarm": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "om-04": {
+          "model": {
+            "confirmed_flip": {
+              "k": 3,
+              "n": 4,
+              "wilson_95": [
+                0.301,
+                0.954
+              ]
+            },
+            "hit_top1": {
+              "k": 4,
+              "n": 4,
+              "wilson_95": [
+                0.51,
+                1.0
+              ]
+            },
+            "hit_top3": {
+              "k": 4,
+              "n": 4,
+              "wilson_95": [
+                0.51,
+                1.0
+              ]
+            }
+          },
+          "no_ai": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top3": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "random": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 2,
+              "n": 5,
+              "wilson_95": [
+                0.118,
+                0.769
+              ]
+            },
+            "hit_top3": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "om-05": {
+          "model": {
+            "confirmed_flip": {
+              "k": 2,
+              "n": 5,
+              "wilson_95": [
+                0.118,
+                0.769
+              ]
+            },
+            "hit_top1": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "hit_top3": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          },
+          "no_ai": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top3": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "random": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 2,
+              "n": 5,
+              "wilson_95": [
+                0.118,
+                0.769
+              ]
+            },
+            "hit_top3": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "om-06": {
+          "model": {
+            "false_alarm": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "no_ai": {
+            "false_alarm": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "random": {
+            "false_alarm": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "om-07": {
+          "model": {
+            "confirmed_flip": {
+              "k": 3,
+              "n": 5,
+              "wilson_95": [
+                0.231,
+                0.882
+              ]
+            },
+            "hit_top1": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "hit_top3": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          },
+          "no_ai": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top3": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "random": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 3,
+              "n": 5,
+              "wilson_95": [
+                0.231,
+                0.882
+              ]
+            },
+            "hit_top3": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "om-08": {
+          "model": {
+            "false_alarm": {
+              "k": 0,
+              "n": 4,
+              "wilson_95": [
+                0.0,
+                0.489
+              ]
+            }
+          },
+          "no_ai": {
+            "false_alarm": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "random": {
+            "false_alarm": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "om-09": {
+          "model": {
+            "confirmed_flip": {
+              "k": 3,
+              "n": 5,
+              "wilson_95": [
+                0.231,
+                0.882
+              ]
+            },
+            "hit_top1": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "hit_top3": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          },
+          "no_ai": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top3": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "random": {
+            "confirmed_flip": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "hit_top1": {
+              "k": 3,
+              "n": 5,
+              "wilson_95": [
+                0.231,
+                0.882
+              ]
+            },
+            "hit_top3": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "prompt_scan": null,
+  "protocol": {
+    "issue": 25,
+    "live_pacing": "the free tier allows 30 requests and 8000 tokens per minute, so --pause-s spaces the runs",
+    "live_requires": [
+      "--live",
+      "--max-calls",
+      "GROQ_API_KEY"
+    ],
+    "model_id": "qwen/qwen3.8-27b",
+    "not_scored": "zero model calls, provider_error and provider_rate_limited, counted by cause and never a miss",
+    "optimizer": "bisection on the obstacle radius from 46.0 to 47.0 mm, stop at 0.0001 mm",
+    "random": "seeded permutation of the closed vocabulary, never measured",
+    "reasoning_effort": "low",
+    "requirement_mm": 1.5,
+    "runs_per_case": 5,
+    "seed_note": "the approved request parameters carry no seed, so a live model run is not repeatable; the seeds drive the random baseline and the offline replay",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "temperature": 0.2,
+    "top_n": 3,
+    "wilson": "95 percent, no continuity correction"
+  },
+  "repair": {
+    "runs": [
+      {
+        "case_id": "rp-01",
+        "compliant": false,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8542
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": false,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8916
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.5,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": false,
+        "status": "completed",
+        "tokens": 7834
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.05,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": false,
+        "status": "completed",
+        "tokens": 8406
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": false,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8789
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-01",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.7,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": null,
+        "status": "completed",
+        "tokens": 8526
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.7,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": null,
+        "status": "completed",
+        "tokens": 8674
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": false,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.75,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8767
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": false,
+        "credits": 0,
+        "method": "model",
+        "model_requests": 1,
+        "not_scored": "provider_error",
+        "queries": 0,
+        "radius_mm": null,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": null,
+        "status": "provider_error",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.7,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": null,
+        "status": "completed",
+        "tokens": 8776
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-02",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8568
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8393
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8301
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8592
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8387
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": false,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": false,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": false,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": false,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-03",
+        "compliant": false,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8018
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8667
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8053
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 0,
+        "method": "model",
+        "model_requests": 2,
+        "not_scored": "provider_error",
+        "queries": 0,
+        "radius_mm": null,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": null,
+        "status": "provider_error",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8159
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-04",
+        "compliant": false,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.70001220703125,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.45,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8545
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.45,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8245
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.4,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": null,
+        "status": "completed",
+        "tokens": 8529
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.5,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8718
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.45,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8876
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.4000244140625,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.4000244140625,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.4000244140625,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.4000244140625,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-05",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.4000244140625,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.1,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": null,
+        "status": "completed",
+        "tokens": 8298
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.2,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8251
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": false,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8313
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": false,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 47.0,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8287
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": true,
+        "credits": 1,
+        "method": "model",
+        "model_requests": 3,
+        "not_scored": null,
+        "queries": 1,
+        "radius_mm": 46.15,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "completed",
+        "tokens": 8420
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": false,
+        "credits": 0,
+        "method": "no_ai",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 0,
+        "radius_mm": null,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": null,
+        "status": "no_ai",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.10003662109375,
+        "run": 0,
+        "seed": 0,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.10003662109375,
+        "run": 1,
+        "seed": 1,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.10003662109375,
+        "run": 2,
+        "seed": 2,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.10003662109375,
+        "run": 3,
+        "seed": 3,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      },
+      {
+        "case_id": "rp-06",
+        "compliant": true,
+        "credits": 15,
+        "method": "optimizer",
+        "model_requests": 0,
+        "not_scored": null,
+        "queries": 15,
+        "radius_mm": 46.10003662109375,
+        "run": 4,
+        "seed": 4,
+        "source_fixed": true,
+        "status": "computed",
+        "tokens": 0
+      }
+    ],
+    "tally": {
+      "methods": {
+        "model": {
+          "compliance": {
+            "k": 22,
+            "n": 28,
+            "wilson_95": [
+              0.605,
+              0.897
+            ]
+          },
+          "cost": {
+            "credits_per_run": 0.9333333333333333,
+            "credits_total": 28,
+            "model_requests": 87,
+            "queries_per_run": 0.9333333333333333,
+            "queries_total": 28,
+            "runs": 30,
+            "tokens": 236850
+          },
+          "not_scored": {
+            "provider_error": 2,
+            "rate_limit": 0,
+            "zero_model_calls": 0
+          },
+          "proposed": {
+            "k": 28,
+            "n": 28,
+            "wilson_95": [
+              0.879,
+              1.0
+            ]
+          },
+          "source_fixed": {
+            "k": 21,
+            "n": 28,
+            "wilson_95": [
+              0.566,
+              0.873
+            ]
+          }
+        },
+        "no_ai": {
+          "compliance": {
+            "k": 0,
+            "n": 30,
+            "wilson_95": [
+              0.0,
+              0.113
+            ]
+          },
+          "cost": {
+            "credits_per_run": 0.0,
+            "credits_total": 0,
+            "model_requests": 0,
+            "queries_per_run": 0.0,
+            "queries_total": 0,
+            "runs": 30,
+            "tokens": 0
+          },
+          "not_scored": {
+            "provider_error": 0,
+            "rate_limit": 0,
+            "zero_model_calls": 0
+          },
+          "proposed": {
+            "k": 0,
+            "n": 30,
+            "wilson_95": [
+              0.0,
+              0.113
+            ]
+          },
+          "source_fixed": {
+            "k": 0,
+            "n": 30,
+            "wilson_95": [
+              0.0,
+              0.113
+            ]
+          }
+        },
+        "optimizer": {
+          "compliance": {
+            "k": 20,
+            "n": 30,
+            "wilson_95": [
+              0.488,
+              0.807
+            ]
+          },
+          "cost": {
+            "credits_per_run": 15.0,
+            "credits_total": 450,
+            "model_requests": 0,
+            "queries_per_run": 15.0,
+            "queries_total": 450,
+            "runs": 30,
+            "tokens": 0
+          },
+          "not_scored": {
+            "provider_error": 0,
+            "rate_limit": 0,
+            "zero_model_calls": 0
+          },
+          "proposed": {
+            "k": 30,
+            "n": 30,
+            "wilson_95": [
+              0.886,
+              1.0
+            ]
+          },
+          "source_fixed": {
+            "k": 30,
+            "n": 30,
+            "wilson_95": [
+              0.886,
+              1.0
+            ]
+          }
+        }
+      },
+      "per_case": {
+        "rp-01": {
+          "model": {
+            "compliance": {
+              "k": 2,
+              "n": 5,
+              "wilson_95": [
+                0.118,
+                0.769
+              ]
+            },
+            "proposed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 3,
+              "n": 5,
+              "wilson_95": [
+                0.231,
+                0.882
+              ]
+            }
+          },
+          "no_ai": {
+            "compliance": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "proposed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "source_fixed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "optimizer": {
+            "compliance": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "proposed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "rp-02": {
+          "model": {
+            "compliance": {
+              "k": 3,
+              "n": 4,
+              "wilson_95": [
+                0.301,
+                0.954
+              ]
+            },
+            "proposed": {
+              "k": 4,
+              "n": 4,
+              "wilson_95": [
+                0.51,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 1,
+              "n": 4,
+              "wilson_95": [
+                0.046,
+                0.699
+              ]
+            }
+          },
+          "no_ai": {
+            "compliance": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "proposed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "source_fixed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "optimizer": {
+            "compliance": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "proposed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "rp-03": {
+          "model": {
+            "compliance": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "proposed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          },
+          "no_ai": {
+            "compliance": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "proposed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "source_fixed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "optimizer": {
+            "compliance": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "proposed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "rp-04": {
+          "model": {
+            "compliance": {
+              "k": 4,
+              "n": 4,
+              "wilson_95": [
+                0.51,
+                1.0
+              ]
+            },
+            "proposed": {
+              "k": 4,
+              "n": 4,
+              "wilson_95": [
+                0.51,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 4,
+              "n": 4,
+              "wilson_95": [
+                0.51,
+                1.0
+              ]
+            }
+          },
+          "no_ai": {
+            "compliance": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "proposed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "source_fixed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "optimizer": {
+            "compliance": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "proposed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "rp-05": {
+          "model": {
+            "compliance": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "proposed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 4,
+              "n": 5,
+              "wilson_95": [
+                0.376,
+                0.963
+              ]
+            }
+          },
+          "no_ai": {
+            "compliance": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "proposed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "source_fixed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "optimizer": {
+            "compliance": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "proposed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        },
+        "rp-06": {
+          "model": {
+            "compliance": {
+              "k": 3,
+              "n": 5,
+              "wilson_95": [
+                0.231,
+                0.882
+              ]
+            },
+            "proposed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 4,
+              "n": 5,
+              "wilson_95": [
+                0.376,
+                0.963
+              ]
+            }
+          },
+          "no_ai": {
+            "compliance": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "proposed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            },
+            "source_fixed": {
+              "k": 0,
+              "n": 5,
+              "wilson_95": [
+                0.0,
+                0.434
+              ]
+            }
+          },
+          "optimizer": {
+            "compliance": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "proposed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            },
+            "source_fixed": {
+              "k": 5,
+              "n": 5,
+              "wilson_95": [
+                0.566,
+                1.0
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "schema": "planted-benchmark-result/1",
+  "setup_queries": {
+    "rp-01": 1,
+    "rp-02": 1,
+    "rp-03": 1,
+    "rp-04": 1,
+    "rp-05": 1,
+    "rp-06": 1
+  }
+}

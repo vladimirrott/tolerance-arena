@@ -139,9 +139,9 @@ State on 2026-12-03, from the [progress log](progress.md) at commit `0e5f062`. T
 | Seeded search with a credit ledger, an evidence bundle and offline replay | Built, measured. [Progress](progress.md), issue 9. |
 | Counterexample reduction (`arena reduce`) | Built, measured. [Development log](development-log.md), issue 13. |
 | AI analyst: Strands Agents SDK on Groq, model `qwen/qwen3.8-27b` | Built, tested offline, 160 registered live runs, no claim of an advantage over a grid. [Progress](progress.md), analyst section, and the [evaluation protocol](analyst-evaluation-protocol.md). |
-| Omission analyst (`arena omissions`) | Built, tested offline, one live run on the fixture and two live planted-case runs. [Live evaluation](evaluation-live.md), [Kiro usage log](KIRO_USAGE.md), K29. |
+| Omission analyst (`arena omissions`) | Built, tested offline, one live run on the fixture and three live planted-case runs. [Live evaluation](evaluation-live.md), [Kiro usage log](KIRO_USAGE.md), K29. |
 | Prose to fixture (`arena fixture-from-prose`) | Built, one live request recorded. [Progress](progress.md), issue 23. |
-| AI repair proposal with a paired before and after replay (`arena repair-replay`) | Built, tested offline, two live planted-case runs, the first one poor. [Live evaluation](evaluation-live.md), [Progress](progress.md), issue 16. |
+| AI repair proposal with a paired before and after replay (`arena repair-replay`) | Built, tested offline, three live planted-case runs, the first one poor. [Live evaluation](evaluation-live.md), [Progress](progress.md), issue 16. |
 | STEP assemblies: sidecar, families, pose measurement, export, pipeline commands | Built, measured. [Assembly sidecar](assembly-sidecar.md), [families](assembly-families.md), [export and viewer](assembly-viewer.md). |
 | Local API and web viewer (`arena serve`) | Built, measured. [Progress](progress.md), issues 11 and 26. |
 | Hosted demo | Built. A replay of recorded kernel output on GitHub Pages. |
