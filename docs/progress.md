@@ -21,10 +21,10 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 
 | Command | Result |
 |---|---|
-| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (218 files), `mypy --strict` clean (54 source files), 2692 passed, 388 deselected (2026-12-03, one run on the merged tree of issues 40, 42, 7, 6, 27, 43, 44, 41, 14, 8, 30, 31, 32, 33, 45, 12, 5, 34, 46, 9, 37, 22, 52, 51, 10, 23, 13, 35 phase 1, 56, 50 and 48, plus the schema, unit, symlink, evaluation-runner and Hypothesis-deadline fixes) |
+| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (218 files), `mypy --strict` clean (54 source files), 2822 passed, 388 deselected (2026-12-03, one run on the merged tree of issues 40, 42, 7, 6, 27, 43, 44, 41, 14, 8, 30, 31, 32, 33, 45, 12, 5, 34, 46, 9, 37, 22, 52, 51, 10, 23, 13, 35 phase 1, 56, 50, 48 and 15, plus the schema, unit, symlink, evaluation-runner and Hypothesis-deadline fixes) |
 | `bash scripts/check-geometry.sh` | exit 0: 338 native tests passed (2026-12-03, one run) |
-| `bash scripts/check-agents.sh` | exit 0: 437 passed (2026-12-03, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 3467 collected tests belong to one gate |
-| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 1220 mutants (21 new `LX` mutants of issue 48, 47 new `SX` mutants of issue 50, 43 new `ST` mutants of issue 56, 7 new `EM` mutants of issue 35 and its runner fixes, 1 `CF` mutant,  27 new `FB` mutants of issue 23, 39 new `CR` mutants of issue 13, 66 new `PJ`, 44 new `AS` and 53 new `PI` mutants, 84 `FY` mutants of issue 52, 34 new `OM` mutants of issue 22, 17 new `CM` mutants of issue 37, 52 new `BS` mutants of issue 9, 22 new `FM`, `EA`, `BV` and `CS` mutants, 186 `AG` mutants, 19 `AGM` mutants, 14 `RP` mutants, 39 `MV` mutants and 405 others, including the 15 `PW` and 8 `KG` mutants, the 97 `TV`, 6 `IH` and 11 `SP` mutants and the 7 `AT`, 10 new `KH`, 16 `KF`, 17 `KP`, 8 `RQ`, 21 `YE`, 14 `RV`, 12 `TL` and 18 `MX` mutants). Full run of 2026-12-01 at 3bb0a44 over the first 273: 272 killed, 0 survived, 1 capped (`W10`), 0 invalid, 0 broken; control 1093 passed before and after. `W10` was then rescoped to one test and killed on its own in 3.5 s, and the 11 mutants added on 2026-12-02 (`F04`, `F05`, `C13` to `C16`, `AGP15` to `AGP19`) were killed in a separate run, controls clean. The 21 mutants added for issue 29 (`AGX29` to `AGX49`) were killed in a separate run on 2026-12-02, controls clean. The 25 mutants added for issue 39 (`KH01` to `KH25`) were killed in a separate run on 2026-12-02, controls clean. The 7 mutants added for issue 36 (`AT01` to `AT07`) were killed in a separate run on 2026-12-02, controls clean. The 60 mutants added for issues 23 and 13 (`FB01` to `FB22`, `CR01` to `CR38`) were killed in a separate run on 2026-12-03 on the merged tree, controls clean (314 passed before and after). The 6 mutants added with the review fixes (`FB23` to `FB27`, `CR39`) were killed in a second run, controls clean (104 passed before and after); the first run left `FB23` alive until the test gained a quote with no word after the number. The 4 `EM` mutants of issue 35 were killed in their own run on 2026-12-03 on the merged tree, controls clean (5 passed before and after). `EM05` to `EM07` (the runner fixes) and `CF01` (the Hypothesis profile) were killed in their own runs, controls clean (17 to 24 passed before and after). The 43 `ST` mutants of issue 56 were killed in one run on 2026-12-03 on the merged tree: `mutants: 43  KILLED=43  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean (107 passed before and after). No single run covers all 619 |
+| `bash scripts/check-agents.sh` | exit 0: 437 passed (2026-12-03, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 3597 collected tests belong to one gate |
+| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 1345 mutants (125 new `GE` mutants of issue 15, 21 new `LX` mutants of issue 48, 47 new `SX` mutants of issue 50, 43 new `ST` mutants of issue 56, 7 new `EM` mutants of issue 35 and its runner fixes, 1 `CF` mutant,  27 new `FB` mutants of issue 23, 39 new `CR` mutants of issue 13, 66 new `PJ`, 44 new `AS` and 53 new `PI` mutants, 84 `FY` mutants of issue 52, 34 new `OM` mutants of issue 22, 17 new `CM` mutants of issue 37, 52 new `BS` mutants of issue 9, 22 new `FM`, `EA`, `BV` and `CS` mutants, 186 `AG` mutants, 19 `AGM` mutants, 14 `RP` mutants, 39 `MV` mutants and 405 others, including the 15 `PW` and 8 `KG` mutants, the 97 `TV`, 6 `IH` and 11 `SP` mutants and the 7 `AT`, 10 new `KH`, 16 `KF`, 17 `KP`, 8 `RQ`, 21 `YE`, 14 `RV`, 12 `TL` and 18 `MX` mutants). Full run of 2026-12-01 at 3bb0a44 over the first 273: 272 killed, 0 survived, 1 capped (`W10`), 0 invalid, 0 broken; control 1093 passed before and after. `W10` was then rescoped to one test and killed on its own in 3.5 s, and the 11 mutants added on 2026-12-02 (`F04`, `F05`, `C13` to `C16`, `AGP15` to `AGP19`) were killed in a separate run, controls clean. The 21 mutants added for issue 29 (`AGX29` to `AGX49`) were killed in a separate run on 2026-12-02, controls clean. The 25 mutants added for issue 39 (`KH01` to `KH25`) were killed in a separate run on 2026-12-02, controls clean. The 7 mutants added for issue 36 (`AT01` to `AT07`) were killed in a separate run on 2026-12-02, controls clean. The 60 mutants added for issues 23 and 13 (`FB01` to `FB22`, `CR01` to `CR38`) were killed in a separate run on 2026-12-03 on the merged tree, controls clean (314 passed before and after). The 6 mutants added with the review fixes (`FB23` to `FB27`, `CR39`) were killed in a second run, controls clean (104 passed before and after); the first run left `FB23` alive until the test gained a quote with no word after the number. The 4 `EM` mutants of issue 35 were killed in their own run on 2026-12-03 on the merged tree, controls clean (5 passed before and after). `EM05` to `EM07` (the runner fixes) and `CF01` (the Hypothesis profile) were killed in their own runs, controls clean (17 to 24 passed before and after). The 43 `ST` mutants of issue 56 were killed in one run on 2026-12-03 on the merged tree: `mutants: 43  KILLED=43  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean (107 passed before and after). No single run covers all 619 |
 | `.venv/bin/python scripts/kernel_error_survey.py` | 37 angles x 25 offsets = 925 queries; largest kernel/oracle difference 8.882e-15 mm (at 70 deg, offset 0.3 mm); 8.12 s in all, about 8.8 ms per query including solid construction (one run) |
 | `.venv/bin/arena verify --angle-deg 45 --offset-mm 0` | gap 2 mm, relation `separated`, `satisfied`, exit 0 |
 | `.venv/bin/arena verify --angle-deg 45 --offset-mm=-1.2` | gap 0.8 mm, relation `separated`, `violated` (`clearance_below_minimum`), exit 1 |
@@ -33,7 +33,7 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 | `.venv/bin/arena sweep --angles-deg 0,30,45,60,90 --offsets-mm=-1.2` | `failure_found`, 1 violated point, smallest gap 0.8 mm, exit 1 |
 | `arena export-lattice` (default 91 by 49 grid) | 4459 cells in 333.816 s: 4388 `satisfied`, 70 `violated`, 1 `indeterminate`; header `input_sha256 b0ea8550906aec5a1c95a18b1c5d0220c57ec824c2a6db932625daea64b6fd8f`, file SHA-256 `d05537d30eb43136fca4f3e5667883cc404d505aa9421adfba8cc0b176179237` (2026-12-02, one run) |
 
-Test count: 3467 collected = 2692 selected by the fast gate (2692 passed) + 338 native tests + 437 selected by the agents gate (437 passed). Each gate prints its passed count and fails below a floor (2692, 338 and 437), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (1015 mutants, including `AT01` to `AT07`, `OM01` to `OM34`, `FY01` to `FY84`, `PJ`, `AS`, `PI`, `FB`, `CR`, `ST`, `SX` and `LX`) and `--only '^AG'` (205 mutants, counted from the `MUTANTS` list on 2026-12-03; the earlier 433 and 186 were stale). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
+Test count: 3597 collected = 2822 selected by the fast gate (2822 passed) + 338 native tests + 437 selected by the agents gate (437 passed). Each gate prints its passed count and fails below a floor (2822, 338 and 437), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (1140 mutants, including `AT01` to `AT07`, `OM01` to `OM34`, `FY01` to `FY84`, `PJ`, `AS`, `PI`, `FB`, `CR`, `ST`, `SX`, `LX` and `GE`) and `--only '^AG'` (205 mutants, counted from the `MUTANTS` list on 2026-12-03; the earlier 433 and 186 were stale). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
 
 ### The mutation check found real gaps
 
@@ -44,7 +44,141 @@ The harness copies the tree, applies one mutant at a time, reads the edit back a
 - **First agent batch (2026-11-28).** 77 mutants: 75 killed, 2 survived (`AGT05` and `AGF12`). `AGT05` only echoed the model's own call back, which leaks nothing, so a mutant that sends `str(exc)` to the model replaced it. That is the leak the adapter exists to prevent. `AGF12` (prompt caching switched on) proved equivalent and was removed.
 - **Next batch (2026-11-28).** 33 mutants: 3 survived (`C12`, `AGA01`, `AGA12`). Each got a test, and the rerun killed all three (see the defects below).
 - **Full run (2026-11-28).** 235 mutants: 4 survived (`V10`, `V11`, `W18`, `AGP13`) and 1 was capped (`W10`, the query deadline replaced by an hour). The run log is the source for these counts; the run was not repeated for this file.
-- **Current harness (2026-11-30).** 1220 mutants, the length of `MUTANTS` in `scripts/mutation_check.py`. 273 of them existed for the full run on 2026-12-01, and 11 came with the drift audit of 2026-12-02. The full run (tree 3bb0a44, about 2 h 10 min) killed 272, left no survivor and capped one: `W10` (the query deadline replaced by an hour) hit the 300 s cap, as it had on 2026-11-28. The cause was the harness, not the test: `W10` ran the whole suite with `--maxfail=4`, and every hang test waits out its 25 s alarm first. `W10` now runs only `test_a_query_waits_for_its_own_deadline_not_a_longer_one`, which records the timeout passed to `_receive` and fails on 3600. Run alone with `--only '^W10$'` it is killed, control passed before and after. No full run has been repeated on the rescoped harness, so the kills of those 273 rest on two runs, and the 11 later mutants on a third. The 25 `KH` mutants added for issue 39 on 2026-12-02 were killed in their own run, controls clean, and the 21 `AGX` mutants of issue 29 in another. The 7 `AT` mutants of issue 36 were killed in their own run on 2026-12-02, controls clean. The 34 `OM` mutants of issue 22 were killed in their own run on 2026-12-02, controls clean. The 84 `FY` mutants of issue 52 were killed in their own run on 2026-12-02, controls clean. The 66 `PJ`, 44 `AS` and 53 `PI` mutants of issues 51 and 10 were killed in a separate run on 2026-12-02, controls clean. The 22 `FB` mutants of issue 23 and the 38 `CR` mutants of issue 13 were killed in a separate run on 2026-12-03, controls clean.
+- **Current harness (2026-11-30).** 1345 mutants, the length of `MUTANTS` in `scripts/mutation_check.py`. 273 of them existed for the full run on 2026-12-01, and 11 came with the drift audit of 2026-12-02. The full run (tree 3bb0a44, about 2 h 10 min) killed 272, left no survivor and capped one: `W10` (the query deadline replaced by an hour) hit the 300 s cap, as it had on 2026-11-28. The cause was the harness, not the test: `W10` ran the whole suite with `--maxfail=4`, and every hang test waits out its 25 s alarm first. `W10` now runs only `test_a_query_waits_for_its_own_deadline_not_a_longer_one`, which records the timeout passed to `_receive` and fails on 3600. Run alone with `--only '^W10$'` it is killed, control passed before and after. No full run has been repeated on the rescoped harness, so the kills of those 273 rest on two runs, and the 11 later mutants on a third. The 25 `KH` mutants added for issue 39 on 2026-12-02 were killed in their own run, controls clean, and the 21 `AGX` mutants of issue 29 in another. The 7 `AT` mutants of issue 36 were killed in their own run on 2026-12-02, controls clean. The 34 `OM` mutants of issue 22 were killed in their own run on 2026-12-02, controls clean. The 84 `FY` mutants of issue 52 were killed in their own run on 2026-12-02, controls clean. The 66 `PJ`, 44 `AS` and 53 `PI` mutants of issues 51 and 10 were killed in a separate run on 2026-12-02, controls clean. The 22 `FB` mutants of issue 23 and the 38 `CR` mutants of issue 13 were killed in a separate run on 2026-12-03, controls clean.
+
+### Guard coverage for models, motion, search, ledger, evidence and replay (issue 15)
+
+Added on 2026-12-03 by Kiro CLI on amazon-ergo, baseline d9c7e9c, offline except `gh issue view 15`. The 125 `GE` mutants cover guards in `models.py`, `motion.py`, `search.py`, `ledger.py`, `evidence.py` and `replay.py`. The inherited batch left 8 survivors, 2 invalid patterns and 1 broken mutant. This continuation repaired the GE68 and GE76 indentation patterns and the GE78 conditional expression, and added or corrected tests for GE40, GE50, GE55, GE61, GE63, GE68, GE69, GE71 and GE72. GE40 isolates the finding canonical-JSON check from the state seal. GE50 asserts the finite-bound reason with NaN and infinity. GE55 passes an invalid `Scenario` instance back through validation. GE63 forces a cache miss so the confirmation guard is reached. GE68 pins the explicit finding branch independently of the aggregate fallback. GE69 cancels after one satisfied evaluation. GE71 checks the persisted status after wall-time exhaustion. GE72 removes the terminal-ledger guard rather than disabling the status write.
+
+Final command: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_15 --only 'GE[0-9]+' --python "$PWD/.venv/bin/python"`. It printed `control before: PASS (135 passed)`, `mutants: 125  KILLED=125  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `control after: PASS (135 passed)` and `RESULT: every mutant killed, controls clean`. The table names the test the harness reported for each kill. Parametrized node suffixes are shortened to the test function.
+
+| Module | Guard | Mutant id | Killing test |
+|---|---|---|---|
+| `motion` | non-iterable transform vector accepted | GE01 | `tests/test_motion.py::test_transform_vectors_must_be_non_text_iterables` |
+| `motion` | wrong-length transform vector accepted | GE02 | `tests/test_motion.py::test_transform_vectors_must_have_the_declared_length` |
+| `motion` | compose accepts a non-transform child | GE03 | `tests/test_motion.py::test_compose_refuses_a_non_transform_child` |
+| `motion` | empty or non-text joint identity accepted | GE04 | `tests/test_motion.py::test_joint_identity_fields_are_non_empty_strings` |
+| `motion` | non-text joint kind accepted | GE05 | `tests/test_motion.py::test_joint_kind_and_fixed_transform_are_typed` |
+| `motion` | non-transform fixed joint accepted | GE06 | `tests/test_motion.py::test_joint_kind_and_fixed_transform_are_typed` |
+| `motion` | non-transform joint frames accepted | GE07 | `tests/test_motion.py::test_revolute_joint_refuses_non_transform_frames` |
+| `motion` | non-iterable joint limits accepted | GE08 | `tests/test_motion.py::test_revolute_joint_limits_need_a_non_text_pair` |
+| `motion` | three joint limits accepted | GE09 | `tests/test_motion.py::test_revolute_joint_limits_need_a_non_text_pair` |
+| `motion` | non-iterable joint axis accepted | GE10 | `tests/test_motion.py::test_revolute_joint_axis_must_be_an_iterable` |
+| `motion` | empty kinematic tree accepted | GE11 | `tests/test_motion.py::test_kinematic_tree_construction_guards` |
+| `motion` | non-transform world accepted | GE12 | `tests/test_motion.py::test_kinematic_tree_construction_guards` |
+| `motion` | empty or non-text root accepted | GE13 | `tests/test_motion.py::test_kinematic_tree_construction_guards` |
+| `motion` | non-Joint tree member accepted | GE14 | `tests/test_motion.py::test_kinematic_tree_construction_guards` |
+| `motion` | empty or non-text occurrence accepted | GE15 | `tests/test_motion.py::test_kinematic_tree_occurrences_are_non_empty_strings_and_contain_the_root` |
+| `motion` | root outside occurrences accepted | GE16 | `tests/test_motion.py::test_kinematic_tree_occurrences_are_non_empty_strings_and_contain_the_root` |
+| `motion` | root as child accepted | GE17 | `tests/test_motion.py::test_kinematic_tree_refuses_the_root_as_a_child` |
+| `motion` | disconnected occurrence accepted | GE18 | `tests/test_motion.py::test_kinematic_tree_refuses_a_disconnected_joint` |
+| `motion` | non-mapping joint positions accepted | GE19 | `tests/test_motion.py::test_pose_requires_a_mapping_of_joint_positions` |
+| `motion` | non-mapping fixed transform overrides accepted | GE20 | `tests/test_motion.py::test_fixed_transform_overrides_must_be_a_mapping` |
+| `motion` | non-transform fixed override accepted | GE21 | `tests/test_motion.py::test_each_fixed_transform_override_must_be_a_transform` |
+| `ledger` | evaluation without scenario or one credit accepted | GE22 | `tests/test_ledger.py::test_ledger_entry_shape_guards_reject_inconsistent_entries` |
+| `ledger` | cache hit with native query accepted | GE23 | `tests/test_ledger.py::test_ledger_entry_shape_guards_reject_inconsistent_entries` |
+| `ledger` | non-cache evaluation without native query accepted | GE24 | `tests/test_ledger.py::test_ledger_entry_shape_guards_reject_inconsistent_entries` |
+| `ledger` | retry cache-hit entry accepted | GE25 | `tests/test_ledger.py::test_ledger_entry_shape_guards_reject_inconsistent_entries` |
+| `ledger` | rejected, finding or status entry spends resources | GE26 | `tests/test_ledger.py::test_ledger_entry_shape_guards_reject_inconsistent_entries` |
+| `ledger` | rejection without reason accepted | GE27 | `tests/test_ledger.py::test_ledger_entry_shape_guards_reject_inconsistent_entries` |
+| `ledger` | finding without scenario accepted | GE28 | `tests/test_ledger.py::test_ledger_entry_shape_guards_reject_inconsistent_entries` |
+| `ledger` | unknown terminal status entry accepted | GE29 | `tests/test_ledger.py::test_ledger_entry_shape_guards_reject_inconsistent_entries` |
+| `ledger` | multiple terminal status entries accepted | GE30 | `tests/test_ledger.py::test_ledger_state_rejects_two_terminal_status_entries` |
+| `ledger` | ledger status inconsistent with its entry accepted | GE31 | `tests/test_ledger.py::test_ledger_state_status_matches_the_status_entry` |
+| `ledger` | creating over an existing ledger resets it | GE32 | `tests/test_ledger.py::test_create_never_resets_an_existing_ledger` |
+| `ledger` | unreadable ledger escapes as a raw exception | GE33 | `tests/test_ledger.py::test_open_failures_are_ledger_errors` |
+| `ledger` | ledger reopened with a different budget accepted | GE34 | `tests/test_ledger.py::test_reopen_refuses_a_different_budget` |
+| `ledger` | non-cache reservation without native query accepted | GE35 | `tests/test_ledger.py::test_a_non_cache_reservation_must_include_a_native_query` |
+| `ledger` | completion of missing sequence accepted | GE36 | `tests/test_ledger.py::test_completion_sequence_must_name_an_existing_entry` |
+| `ledger` | terminal ledger accepts rejected request entries | GE37 | `tests/test_ledger.py::test_terminal_ledger_refuses_rejections_and_findings` |
+| `ledger` | terminal ledger accepts findings | GE38 | `tests/test_ledger.py::test_terminal_ledger_refuses_rejections_and_findings` |
+| `ledger` | finding without scenario key accepted | GE39 | `tests/test_ledger.py::test_a_finding_needs_a_scenario_key_and_canonical_json` |
+| `ledger` | finding outside canonical JSON accepted | GE40 | `tests/test_ledger.py::test_a_finding_needs_a_scenario_key_and_canonical_json` |
+| `ledger` | unknown terminal status accepted | GE41 | `tests/test_ledger.py::test_unknown_terminal_status_is_refused` |
+| `ledger` | repeating terminal status adds an entry or fails | GE42 | `tests/test_ledger.py::test_setting_the_same_terminal_status_is_idempotent` |
+| `ledger` | cache lookup ignores completed results | GE43 | `tests/test_ledger.py::test_cache_lookup_skips_an_incomplete_reservation` |
+| `ledger` | in-memory ledger writes to a missing path | GE44 | `tests/test_ledger.py::test_in_memory_writes_need_no_filesystem_path` |
+| `search` | boolean or non-numeric wall time accepted | GE45 | `tests/test_search.py::test_wall_time_must_be_a_non_boolean_number` |
+| `search` | non-boolean polish flag accepted | GE46 | `tests/test_search.py::test_polish_must_be_a_boolean` |
+| `search` | largest declared seed rejected | GE47 | `tests/test_search.py::test_seed_and_retry_upper_bounds_are_inclusive` |
+| `search` | largest declared retry count rejected | GE48 | `tests/test_search.py::test_seed_and_retry_upper_bounds_are_inclusive` |
+| `search` | boolean or non-numeric search bound accepted | GE49 | `tests/test_search.py::test_search_space_rejects_non_numeric_and_non_finite_bounds` |
+| `search` | non-finite search bound accepted | GE50 | `tests/test_search.py::test_search_space_rejects_non_numeric_and_non_finite_bounds` |
+| `search` | search space reads a non-spec object | GE51 | `tests/test_search.py::test_search_space_needs_a_mechanism_spec_with_one_joint_and_uncertainty` |
+| `search` | search space accepts extra uncertainty dimensions | GE52 | `tests/test_search.py::test_search_space_needs_a_mechanism_spec_with_one_joint_and_uncertainty` |
+| `search` | scenario outside declared search bounds accepted | GE53 | `tests/test_search.py::test_scenario_checks_declared_space_bounds_after_global_validation` |
+| `search` | scenario mapping treated as a scenario instance | GE54 | `tests/test_search.py::test_contains_accepts_only_a_validated_scenario_instance` |
+| `search` | invalid scenario mapping escapes containment check | GE55 | `tests/test_search.py::test_contains_accepts_only_a_validated_scenario_instance` |
+| `search` | evaluator accepts a non-callable measure | GE56 | `tests/test_search.py::test_the_evaluator_and_search_require_a_callable_measure` |
+| `search` | unknown evaluation phase accepted | GE57 | `tests/test_search.py::test_an_unknown_evaluation_phase_is_refused_before_a_charge` |
+| `search` | invalid scenario escapes as a raw validation error | GE58 | `tests/test_search.py::test_an_invalid_scenario_is_rejected_and_spends_nothing` |
+| `search` | cache miss treated as a cached result | GE59 | `tests/test_search.py::test_a_cache_hit_spends_a_credit_and_makes_no_native_call` |
+| `search` | duplicate diagnostic points consume the strategy budget | GE60 | `tests/test_search.py::test_degenerate_diagnostics_still_fill_the_proposed_scope_once` |
+| `search` | repeated candidate appears more than once in scope | GE61 | `tests/test_search.py::test_a_repeated_candidate_appears_once_in_the_proposed_scope` |
+| `search` | every candidate gets a confirmation | GE62 | `tests/test_search.py::test_only_a_violated_candidate_gets_a_confirmation` |
+| `search` | same unconfirmed candidate is confirmed repeatedly | GE63 | `tests/test_search.py::test_a_repeated_unconfirmed_candidate_is_not_confirmed_twice` |
+| `search` | unaffordable confirmation is not counted as unconfirmed | GE64 | `tests/test_search.py::test_a_confirmation_refused_by_the_budget_counts_as_unconfirmed` |
+| `search` | polish flag ignored | GE65 | `tests/test_search.py::test_polish_false_disables_the_polishing_phase` |
+| `search` | zero planned Sobol points raises instead of drawing one unused point | GE66 | `tests/test_search.py::test_zero_planned_sobol_points_use_a_defined_empty_draw` |
+| `search` | differential evolution starts with no remaining budget | GE67 | `tests/test_search.py::test_differential_evolution_does_not_start_after_diagnostics_fill_the_budget` |
+| `search` | confirmed finding omitted from conclusion | GE68 | `tests/test_search.py::test_a_confirmed_finding_does_not_use_the_aggregate_fallback` |
+| `search` | cancelled search without unconfirmed candidates reads as a clean campaign | GE69 | `tests/test_search.py::test_cancellation_after_a_satisfied_evaluation_is_inconclusive` |
+| `search` | cancelled search persists completed instead | GE70 | `tests/test_search.py::test_cancellation_before_the_first_evaluation_is_inconclusive` |
+| `search` | exhausted search persists completed instead | GE71 | `tests/test_search.py::test_wall_time_exhaustion_stops_the_search` |
+| `search` | cancelled status written to an already terminal ledger | GE72 | `tests/test_search.py::test_an_already_terminal_ledger_is_not_overwritten_by_cancellation` |
+| `search` | completed search leaves the ledger running | GE73 | `tests/test_search.py::test_exhausted_and_completed_searches_persist_their_terminal_status` |
+| `search` | unrelated SciPy failure swallowed as budget exhaustion | GE74 | `tests/test_search.py::test_an_unrelated_scipy_runtime_error_is_not_swallowed` |
+| `search` | backward clock produces negative latency | GE75 | `tests/test_search.py::test_latency_is_never_negative_when_a_clock_moves_backwards` |
+| `evidence` | bundle writer accepts extra uncertainty dimensions | GE76 | `tests/test_evidence.py::test_scenario_document_requires_one_joint_and_one_uncertainty` |
+| `evidence` | failed query exported as completed typed result | GE77 | `tests/test_evidence.py::test_typed_verification_marks_failed_kernel_queries` |
+| `evidence` | fixture failure exported as kernel query failure | GE78 | `tests/test_evidence.py::test_typed_verification_distinguishes_fixture_failures` |
+| `evidence` | bundle path that is a file accepted | GE79 | `tests/test_evidence.py::test_a_bundle_path_that_is_a_file_is_refused` |
+| `evidence` | typed non-violation exported as a counterexample | GE80 | `tests/test_evidence.py::test_write_bundle_rechecks_the_typed_verdict` |
+| `evidence` | unreadable evidence JSON escapes as a raw exception | GE81 | `tests/test_evidence.py::test_load_json_fails_closed_for_missing_malformed_and_non_object_files` |
+| `evidence` | non-object evidence JSON accepted | GE82 | `tests/test_evidence.py::test_load_json_fails_closed_for_missing_malformed_and_non_object_files` |
+| `replay` | missing bundle directory reads as a missing manifest | GE83 | `tests/test_replay.py::test_a_missing_bundle_directory_is_rejected` |
+| `replay` | missing manifest reported as malformed rather than absent | GE84 | `tests/test_replay.py::test_a_missing_or_malformed_manifest_is_rejected` |
+| `replay` | malformed manifest escapes the replay error type | GE85 | `tests/test_replay.py::test_a_missing_or_malformed_manifest_is_rejected` |
+| `replay` | missing evidence file read instead of rejected | GE86 | `tests/test_replay.py::test_a_missing_bundle_file_is_rejected` |
+| `replay` | stale scenario escapes as a raw model error | GE87 | `tests/test_replay.py::test_a_scenario_outside_the_declared_bounds_is_rejected` |
+| `replay` | result may belong to another design | GE88 | `tests/test_replay.py::test_result_design_scenario_and_constraint_count_are_bound_to_the_bundle` |
+| `replay` | result may carry another scenario | GE89 | `tests/test_replay.py::test_result_design_scenario_and_constraint_count_are_bound_to_the_bundle` |
+| `replay` | counterexample result with extra constraints accepted | GE90 | `tests/test_replay.py::test_result_design_scenario_and_constraint_count_are_bound_to_the_bundle` |
+| `replay` | counterexample may belong to another design | GE91 | `tests/test_replay.py::test_counterexample_cross_references_are_bound` |
+| `replay` | counterexample may cite another scenario | GE92 | `tests/test_replay.py::test_counterexample_cross_references_are_bound` |
+| `replay` | counterexample specification hash not bound to manifest | GE93 | `tests/test_replay.py::test_counterexample_cross_references_are_bound` |
+| `replay` | counterexample scenario hash not bound to manifest | GE94 | `tests/test_replay.py::test_counterexample_cross_references_are_bound` |
+| `replay` | manifest policy hash not bound to specification | GE95 | `tests/test_replay.py::test_every_manifest_reference_is_bound_to_the_bundle` |
+| `replay` | manifest design hash not bound to design | GE96 | `tests/test_replay.py::test_every_manifest_reference_is_bound_to_the_bundle` |
+| `replay` | manifest scenario id not bound to scenario | GE97 | `tests/test_replay.py::test_every_manifest_reference_is_bound_to_the_bundle` |
+| `replay` | manifest result id not bound to result | GE98 | `tests/test_replay.py::test_every_manifest_reference_is_bound_to_the_bundle` |
+| `replay` | manifest counterexample id not bound to counterexample | GE99 | `tests/test_replay.py::test_every_manifest_reference_is_bound_to_the_bundle` |
+| `replay` | counterexample expected verdict not bound to result | GE100 | `tests/test_replay.py::test_expected_verdict_is_bound_to_the_result` |
+| `replay` | counterexample expected distance not bound to result | GE101 | `tests/test_replay.py::test_expected_distance_is_bound_to_the_result` |
+| `replay` | any mismatch reads as a matched replay | GE102 | `tests/test_replay.py::test_replay_reason_and_matched_cover_each_mismatch_combination` |
+| `replay` | mismatch reported as a match reason | GE103 | `tests/test_replay.py::test_replay_reason_and_matched_cover_each_mismatch_combination` |
+| `replay` | combined mismatch reported as verdict-only | GE104 | `tests/test_replay.py::test_replay_reason_and_matched_cover_each_mismatch_combination` |
+| `replay` | verdict mismatch reported as numerical-only | GE105 | `tests/test_replay.py::test_replay_reason_and_matched_cover_each_mismatch_combination` |
+| `replay` | failed replay subtraction instead of no numerical match | GE106 | `tests/test_replay.py::test_a_replayed_failed_query_has_no_numerical_match` |
+| `models` | non-text geometry parameter name accepted | GE107 | `tests/test_model_guards.py::test_a_geometry_parameter_name_must_be_text` |
+| `models` | non-text binding id accepted by the mapping normalizer | GE108 | `tests/test_model_guards.py::test_a_binding_mapping_needs_text_ids_and_mapping_bodies` |
+| `models` | non-mapping binding body accepted by the normalizer | GE109 | `tests/test_model_guards.py::test_a_binding_mapping_needs_text_ids_and_mapping_bodies` |
+| `models` | empty occurrence name accepted in a scope | GE110 | `tests/test_model_guards.py::test_a_scope_pair_cannot_have_an_empty_occurrence` |
+| `models` | angle binding unit not normalized | GE111 | `tests/test_model_guards.py::test_binding_unit_normalization_falls_back_to_angle_units` |
+| `models` | design from a stale template version accepted | GE112 | `tests/test_model_guards.py::test_verifiable_design_checks_the_template_version_separately` |
+| `models` | scenario bound to another design accepted | GE113 | `tests/test_model_guards.py::test_verifiable_scenario_checks_the_design_hash_separately` |
+| `models` | unsafe or malformed YAML escapes as a raw parser error | GE114 | `tests/test_models.py::test_yaml_is_loaded_safely_and_json_is_accepted` |
+| `models` | non-UTF-8 specification escapes as a raw decode error | GE115 | `tests/test_model_guards.py::test_a_non_utf8_spec_file_is_refused` |
+| `models` | invalid specification escapes as a raw validation error | GE116 | `tests/test_models.py::test_bad_documents_are_refused` |
+| `models` | units normalizer accepts a non-mapping | GE117 | `tests/test_model_guards.py::test_model_normalizers_reject_non_mapping_input` |
+| `models` | geometry parameter normalizer accepts a non-mapping | GE118 | `tests/test_model_guards.py::test_model_normalizers_reject_non_mapping_input` |
+| `models` | binding normalizer accepts a non-mapping | GE119 | `tests/test_model_guards.py::test_model_normalizers_reject_non_mapping_input` |
+| `models` | frame normalizer accepts a non-mapping | GE120 | `tests/test_model_guards.py::test_model_normalizers_reject_non_mapping_input` |
+| `models` | joint normalizer accepts a non-mapping | GE121 | `tests/test_model_guards.py::test_model_normalizers_reject_non_mapping_input` |
+| `models` | uncertainty normalizer accepts a non-mapping | GE122 | `tests/test_model_guards.py::test_model_normalizers_reject_non_mapping_input` |
+| `models` | requirement normalizer accepts a non-mapping | GE123 | `tests/test_model_guards.py::test_model_normalizers_reject_non_mapping_input` |
+| `models` | editable parameter normalizer accepts a non-mapping | GE124 | `tests/test_model_guards.py::test_model_normalizers_reject_non_mapping_input` |
+| `models` | mechanism spec normalizer accepts a non-mapping | GE125 | `tests/test_model_guards.py::test_model_normalizers_reject_non_mapping_input` |
 
 ## Supervised worker and `arena doctor` (issue 3, closed)
 

@@ -272,3 +272,111 @@ def test_non_unit_joint_frames_and_reversed_limits_are_rejected():
 def test_an_empty_tree_is_rejected():
     with pytest.raises(MotionError):
         KinematicTree([], occurrences=("base",))
+
+
+# --- guard-level mutation coverage (issue 15) -------------------------------------------------
+
+
+def tree_joint(joint_id="hinge", parent="base", child="pin"):
+    return RevoluteJoint(joint_id, parent, child, limits_deg=(-180.0, 180.0))
+
+
+def test_transform_vectors_must_be_non_text_iterables():
+    with pytest.raises(MotionError, match="finite numbers"):
+        Transform(translation_mm=3)
+
+
+def test_transform_vectors_must_have_the_declared_length():
+    with pytest.raises(MotionError, match="4 finite numbers"):
+        Transform(rotation_xyzw=(0.0, 0.0, 1.0))
+    with pytest.raises(MotionError, match="3 finite numbers"):
+        Transform(translation_mm=(1.0, 2.0))
+
+
+def test_compose_refuses_a_non_transform_child():
+    with pytest.raises(MotionError, match="child"):
+        Transform().compose(object())
+
+
+@pytest.mark.parametrize("field", ["id", "parent", "child"])
+@pytest.mark.parametrize("value", ["", 3, None])
+def test_joint_identity_fields_are_non_empty_strings(field, value):
+    values = {"id": "joint", "parent": "base", "child": "pin", field: value}
+    with pytest.raises(MotionError, match=field):
+        motion.Joint(kind="fixed", transform=Transform(), **values)
+
+
+def test_joint_kind_and_fixed_transform_are_typed():
+    with pytest.raises(MotionError, match="kind"):
+        motion.Joint(id="joint", kind=3, parent="base", child="pin")
+    with pytest.raises(MotionError, match="fixed transform"):
+        FixedJoint("joint", "base", "pin", object())
+
+
+def test_revolute_joint_refuses_non_transform_frames():
+    with pytest.raises(MotionError, match="frames"):
+        RevoluteJoint("joint", "base", "pin", parent_frame=object())
+    with pytest.raises(MotionError, match="frames"):
+        RevoluteJoint("joint", "base", "pin", child_frame=object())
+
+
+def test_revolute_joint_limits_need_a_non_text_pair():
+    with pytest.raises(MotionError, match="limits_deg"):
+        RevoluteJoint("joint", "base", "pin", limits_deg="0,90")
+    with pytest.raises(MotionError, match="limits_deg"):
+        RevoluteJoint("joint", "base", "pin", limits_deg=3)
+    with pytest.raises(MotionError, match="limits_deg"):
+        RevoluteJoint("joint", "base", "pin", limits_deg=(0.0, 45.0, 90.0))
+
+
+def test_revolute_joint_axis_must_be_an_iterable():
+    with pytest.raises(MotionError, match="axis"):
+        RevoluteJoint("joint", "base", "pin", axis=3)
+
+
+def test_kinematic_tree_construction_guards():
+    with pytest.raises(MotionError, match="at least one joint"):
+        KinematicTree([])
+    with pytest.raises(MotionError, match="world"):
+        KinematicTree([tree_joint()], world=object())
+    with pytest.raises(MotionError, match="root"):
+        KinematicTree([tree_joint()], root="")
+    with pytest.raises(MotionError, match="must be a Joint"):
+        KinematicTree([object()])
+
+
+def test_kinematic_tree_occurrences_are_non_empty_strings_and_contain_the_root():
+    with pytest.raises(MotionError, match="occurrences"):
+        KinematicTree([tree_joint()], occurrences=["base", "pin", ""])
+    with pytest.raises(MotionError, match="root"):
+        KinematicTree([tree_joint()], occurrences=["pin"])
+
+
+def test_kinematic_tree_refuses_the_root_as_a_child():
+    joint = FixedJoint("bad", "link", "base", Transform())
+    with pytest.raises(MotionError, match="root"):
+        KinematicTree([joint])
+
+
+def test_kinematic_tree_refuses_a_disconnected_joint():
+    joints = [tree_joint(), FixedJoint("orphan", "link", "tool", Transform())]
+    with pytest.raises(MotionError, match="cannot be reached"):
+        KinematicTree(joints)
+
+
+def test_pose_requires_a_mapping_of_joint_positions():
+    tree = KinematicTree([tree_joint()])
+    with pytest.raises(MotionError, match="mapping"):
+        tree.pose([])
+
+
+def test_fixed_transform_overrides_must_be_a_mapping():
+    tree = KinematicTree([FixedJoint("fixed", "base", "pin", Transform())])
+    with pytest.raises(MotionError, match="mapping"):
+        tree.pose({}, fixed_transforms=[])
+
+
+def test_each_fixed_transform_override_must_be_a_transform():
+    tree = KinematicTree([FixedJoint("fixed", "base", "pin", Transform())])
+    with pytest.raises(MotionError, match="fixed transform 'fixed' must be a Transform"):
+        tree.pose({}, fixed_transforms={"fixed": object()})

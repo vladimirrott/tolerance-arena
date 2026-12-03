@@ -34,12 +34,20 @@ class CountingKernel:
 
 
 def run(
-    budget, *, seed=7, strategy="seeded", kernel=None, ledger=None, should_stop=None, clock=None
+    budget,
+    *,
+    seed=7,
+    strategy="seeded",
+    kernel=None,
+    ledger=None,
+    should_stop=None,
+    clock=None,
+    space=None,
 ):
     book = ledger or lg.SearchLedger.in_memory(budget)
     outcome = s.run_search(
         s.SearchBudget(max_evaluations=budget, seed=seed, strategy=strategy),
-        s.SearchSpace(),
+        space or s.SearchSpace(),
         book,
         kernel or perfect_kernel,
         should_stop=should_stop,
@@ -227,6 +235,16 @@ def test_cancellation_before_the_first_evaluation_is_inconclusive():
     assert book.status == "cancelled"
 
 
+def test_cancellation_after_a_satisfied_evaluation_is_inconclusive():
+    stops = iter([False, True])
+    outcome, book = run(10, seed=1, should_stop=lambda: next(stops))
+    assert outcome.status == "cancelled"
+    assert outcome.evaluations == 1
+    assert outcome.unconfirmed_violations == 0
+    assert outcome.conclusion == "inconclusive"
+    assert book.status == "cancelled"
+
+
 def test_a_cancelled_search_keeps_its_confirmed_findings(tmp_path):
     path = tmp_path / "ledger.json"
     book = lg.SearchLedger.create(path, 50)
@@ -271,6 +289,7 @@ def test_wall_time_exhaustion_stops_the_search():
     )
     assert outcome.status == "exhausted"
     assert outcome.stop_reason == "wall_time"
+    assert book.status == "exhausted"
 
 
 def test_latency_is_recorded_over_several_seeds():
@@ -443,3 +462,254 @@ def test_wall_time_inside_scipy_is_a_result_not_an_exception():
     )
     assert outcome.status == "exhausted"
     assert outcome.stop_reason == "wall_time"
+
+
+# --- guard-level mutation coverage (issue 15) -------------------------------------------------
+
+
+@pytest.mark.parametrize("seconds", [True, False, "1", object()])
+def test_wall_time_must_be_a_non_boolean_number(seconds):
+    with pytest.raises(ValueError, match="must be a number"):
+        s.SearchBudget(max_evaluations=10, seed=1, max_wall_time_s=seconds)
+
+
+def test_polish_must_be_a_boolean():
+    with pytest.raises(ValueError, match="polish"):
+        s.SearchBudget(max_evaluations=10, seed=1, polish=1)
+
+
+def test_seed_and_retry_upper_bounds_are_inclusive():
+    assert s.SearchBudget(max_evaluations=10, seed=0xFFFFFFFF).seed == 0xFFFFFFFF
+    assert (
+        s.SearchBudget(max_evaluations=10, seed=1, retries=s.MAX_RETRIES).retries == s.MAX_RETRIES
+    )
+    with pytest.raises(ValueError):
+        s.SearchBudget(max_evaluations=10, seed=0x100000000)
+    with pytest.raises(ValueError):
+        s.SearchBudget(max_evaluations=10, seed=1, retries=s.MAX_RETRIES + 1)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"angle_min_deg": True}, "must be numbers"),
+        ({"angle_min_deg": "0"}, "must be numbers"),
+        ({"offset_max_mm": float("inf")}, "must be finite"),
+        ({"offset_min_mm": float("nan")}, "must be finite"),
+        ({"offset_min_mm": "-1"}, "must be numbers"),
+    ],
+)
+def test_search_space_rejects_non_numeric_and_non_finite_bounds(kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        s.SearchSpace(**kwargs)
+
+
+def test_search_space_needs_a_mechanism_spec_with_one_joint_and_uncertainty():
+    with pytest.raises(ValueError, match="MechanismSpec"):
+        s.SearchSpace.from_spec(object())
+    document = m.fixture_document()
+    second = dict(document["uncertainties"][0])
+    second["id"] = "second"
+    document["uncertainties"].append(second)
+    spec = m.parse_spec_document(document)
+    with pytest.raises(ValueError, match="exactly one"):
+        s.SearchSpace.from_spec(spec)
+
+
+def test_scenario_checks_declared_space_bounds_after_global_validation():
+    space = s.SearchSpace(angle_min_deg=10.0, angle_max_deg=20.0)
+    with pytest.raises(verify.InvalidScenario, match="outside the search bounds"):
+        space.scenario(45.0, 0.0)
+
+
+def test_contains_accepts_only_a_validated_scenario_instance():
+    space = s.SearchSpace()
+    scenario = verify.validate_scenario(45.0, -1.2)
+    assert space.contains(scenario)
+    assert not space.contains(scenario.model_dump())
+    invalid = scenario.model_copy(update={"angle_deg": float("nan")})
+    assert isinstance(invalid, verify.Scenario)
+    assert not space.contains(invalid)
+
+
+def test_the_evaluator_and_search_require_a_callable_measure():
+    book = lg.SearchLedger.in_memory(2)
+    with pytest.raises(ValueError, match="callable"):
+        s.SearchEvaluator(book, object())
+    with pytest.raises(ValueError, match="callable"):
+        s.run_search(s.SearchBudget(max_evaluations=2, seed=1), s.SearchSpace(), book, object())
+
+
+def test_an_unknown_evaluation_phase_is_refused_before_a_charge():
+    book = lg.SearchLedger.in_memory(2)
+    evaluator = s.SearchEvaluator(book, perfect_kernel)
+    with pytest.raises(ValueError, match="phase"):
+        evaluator.evaluate(verify.validate_scenario(45.0, 0.0), phase="unknown")
+    assert book.counters().evaluation_credits == 0
+
+
+def test_degenerate_diagnostics_still_fill_the_proposed_scope_once():
+    space = s.SearchSpace(
+        angle_min_deg=45.0,
+        angle_max_deg=45.0,
+        offset_min_mm=0.0,
+        offset_max_mm=1.2,
+    )
+    outcome, _ = run(10, seed=1, strategy="seeded", space=space)
+    assert len(outcome.scenarios) == len(set(outcome.scenarios)) == 10
+
+
+def test_a_repeated_unconfirmed_candidate_is_not_confirmed_twice(monkeypatch):
+    calls = {"count": 0}
+    space = s.SearchSpace(
+        angle_min_deg=45.0,
+        angle_max_deg=45.0,
+        offset_min_mm=-1.2,
+        offset_max_mm=-1.2,
+    )
+
+    def conflicting(scenario):
+        calls["count"] += 1
+        return measurement(0.8 if calls["count"] % 2 else 2.0)
+
+    book = lg.SearchLedger.in_memory(6)
+    # A normal cache hit returns the later confirmation. Force a miss so the candidate repeats.
+    monkeypatch.setattr(book, "cached_result", lambda key: None)
+    outcome, _ = run(6, seed=1, strategy="seeded", kernel=conflicting, ledger=book, space=space)
+    assert outcome.findings == ()
+    assert outcome.unconfirmed_violations == 1
+    assert book.counters().confirmation_queries == 1
+
+
+def test_a_confirmation_refused_by_the_budget_counts_as_unconfirmed():
+    space = s.SearchSpace(
+        angle_min_deg=45.0,
+        angle_max_deg=45.0,
+        offset_min_mm=-1.2,
+        offset_max_mm=-1.2,
+    )
+    outcome, book = run(1, seed=1, strategy="seeded", kernel=perfect_kernel, space=space)
+    assert outcome.status == "exhausted"
+    assert outcome.unconfirmed_violations == 1
+    assert outcome.conclusion == "inconclusive"
+    assert book.counters().confirmation_queries == 0
+
+
+def test_polish_false_disables_the_polishing_phase():
+    book = lg.SearchLedger.in_memory(60)
+    outcome = s.run_search(
+        s.SearchBudget(max_evaluations=60, seed=5, strategy="differential-evolution", polish=False),
+        s.SearchSpace(),
+        book,
+        perfect_kernel,
+    )
+    assert outcome.polishing_evaluations == 0
+    assert outcome.sequence["polish"] == "none"
+
+
+def test_exhausted_and_completed_searches_persist_their_terminal_status():
+    exhausted, exhausted_book = run(2, seed=1)
+    assert exhausted.status == "exhausted"
+    assert exhausted_book.status == "exhausted"
+    completed, completed_book = run(
+        5,
+        seed=1,
+        space=s.SearchSpace(
+            angle_min_deg=0.0,
+            angle_max_deg=0.0,
+            offset_min_mm=0.0,
+            offset_max_mm=0.0,
+        ),
+    )
+    assert completed.status == "completed"
+    assert completed_book.status == "completed"
+
+
+def test_an_already_terminal_ledger_is_not_overwritten_by_cancellation():
+    book = lg.SearchLedger.in_memory(10)
+
+    def stop_and_terminate():
+        if book.status == "running":
+            book.set_status("exhausted")
+        return True
+
+    outcome, _ = run(10, seed=1, ledger=book, should_stop=stop_and_terminate)
+    assert outcome.status == "cancelled"
+    assert book.status == "exhausted"
+
+
+def test_an_unrelated_scipy_runtime_error_is_not_swallowed(monkeypatch):
+    def fail(*args, **kwargs):
+        raise RuntimeError("unrelated optimizer failure")
+
+    monkeypatch.setattr("scipy.optimize.differential_evolution", fail)
+    with pytest.raises(RuntimeError, match="unrelated optimizer failure"):
+        run(20, seed=1, strategy="differential-evolution")
+
+
+def test_latency_is_never_negative_when_a_clock_moves_backwards():
+    ticks = iter([10.0, 9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.0])
+    book = lg.SearchLedger.in_memory(2)
+    outcome = s.run_search(
+        s.SearchBudget(max_evaluations=2, seed=1),
+        s.SearchSpace(),
+        book,
+        perfect_kernel,
+        clock=lambda: next(ticks),
+    )
+    assert outcome.latency_s == 0.0
+
+
+def test_zero_planned_sobol_points_use_a_defined_empty_draw():
+    space = s.SearchSpace(
+        angle_min_deg=0.0,
+        angle_max_deg=0.0,
+        offset_min_mm=0.0,
+        offset_max_mm=0.0,
+    )
+    book = lg.SearchLedger.in_memory(1)
+    outcome = s.run_search(
+        s.SearchBudget(max_evaluations=1, seed=1, strategy="sobol"),
+        space,
+        book,
+        perfect_kernel,
+    )
+    assert outcome.sequence["base2"] == 0
+    assert outcome.sequence["drawn"] == 1
+    assert outcome.sequence["used"] == 0
+
+
+def test_differential_evolution_does_not_start_after_diagnostics_fill_the_budget():
+    book = lg.SearchLedger.in_memory(10)
+    outcome = s.run_search(
+        s.SearchBudget(max_evaluations=10, seed=1, strategy="differential-evolution"),
+        s.SearchSpace(),
+        book,
+        perfect_kernel,
+    )
+    assert book.counters().evaluation_credits == 10
+    assert outcome.sequence == {"kind": "python_random", "seed": 1}
+
+
+def test_only_a_violated_candidate_gets_a_confirmation():
+    outcome, book = run(1, seed=1)
+    assert outcome.unconfirmed_violations == 0
+    assert book.counters().confirmation_queries == 0
+
+
+def test_a_repeated_candidate_appears_once_in_the_proposed_scope():
+    space = s.SearchSpace(
+        angle_min_deg=45.0,
+        angle_max_deg=45.0,
+        offset_min_mm=-1.2,
+        offset_max_mm=-1.2,
+    )
+    outcome, _ = run(6, seed=1, strategy="seeded", space=space)
+    assert outcome.scenarios == ((45.0, -1.2),)
+
+
+def test_a_confirmed_finding_does_not_use_the_aggregate_fallback(monkeypatch):
+    monkeypatch.setattr(s.verify, "aggregate_conclusion", lambda verdicts: "no_failure_found")
+    outcome, _ = run(6, seed=1, strategy="seeded")
+    assert outcome.findings
+    assert outcome.conclusion == "failure_found"

@@ -205,3 +205,107 @@ def test_a_bundle_refuses_a_dangling_symlink_too(tmp_path):
             command="arena search",
         )
     assert not target.exists()
+
+
+# --- guard-level mutation coverage (issue 15) -------------------------------------------------
+
+
+def test_scenario_document_requires_one_joint_and_one_uncertainty():
+    document = m.fixture_document()
+    second = dict(document["uncertainties"][0])
+    second["id"] = "second"
+    document["uncertainties"].append(second)
+    spec = m.parse_spec_document(document)
+    scenario = verify.validate_scenario(45.0, -1.2)
+    with pytest.raises(evidence.EvidenceError, match="one joint and one uncertainty"):
+        evidence.scenario_document_for(spec, scenario)
+
+
+def test_typed_verification_marks_failed_kernel_queries():
+    from tolerance_arena.kernel_types import NativeQueryError
+
+    def broken(scenario):
+        raise NativeQueryError("worker_timeout", "injected")
+
+    spec = m.fixture_spec()
+    scenario = verify.validate_scenario(45.0, -1.2)
+    typed_scenario = m.parse_scenario_document(spec, m.fixture_scenario_document())
+    failed = verify.evaluate(scenario, broken)
+    result = evidence.typed_verification(spec, typed_scenario, failed)
+    assert result.execution == "failed"
+    assert result.query.kernel_status == "kernel_query_failed"
+    assert result.query.native_error == "worker_timeout"
+
+
+def test_typed_verification_distinguishes_fixture_failures():
+    from tolerance_arena.kernel_types import NativeQueryError
+
+    def broken(scenario):
+        raise NativeQueryError("fixture_invalid", "injected")
+
+    spec = m.fixture_spec()
+    typed_scenario = m.parse_scenario_document(spec, m.fixture_scenario_document())
+    failed = verify.evaluate(verify.validate_scenario(45.0, -1.2), broken)
+    fixture_failed = failed.model_copy(
+        update={
+            "native_error": "fixture_check_failed",
+            "reason_codes": ("fixture_check_failed",),
+        }
+    )
+    result = evidence.typed_verification(spec, typed_scenario, fixture_failed)
+    assert result.execution == "failed"
+    assert result.query.kernel_status == "fixture_check_failed"
+
+
+def test_a_bundle_path_that_is_a_file_is_refused(tmp_path):
+    spec = m.fixture_spec()
+    outcome = make_outcome()
+    finding = outcome.findings[0]
+    target = tmp_path / "bundle"
+    target.write_text("not a directory", encoding="utf-8")
+    with pytest.raises(evidence.EvidenceError, match="not a directory"):
+        evidence.write_bundle(
+            target,
+            spec=spec,
+            scenario_document=evidence.scenario_document_for(spec, finding.scenario),
+            clearance=finding.result,
+            outcome=outcome,
+            command="arena search",
+        )
+
+
+def test_write_bundle_rechecks_the_typed_verdict(tmp_path, monkeypatch):
+    spec = m.fixture_spec()
+    outcome = make_outcome()
+    finding = outcome.findings[0]
+    satisfied = verify.evaluate(verify.validate_scenario(45.0, 0.0), perfect_kernel)
+    satisfied_typed = evidence.typed_verification(
+        spec,
+        m.parse_scenario_document(
+            spec,
+            {
+                "joint_positions_deg": {"arm_hinge": 45.0},
+                "deviations_mm": {"placement_error": 0.0},
+            },
+        ),
+        satisfied,
+    )
+    monkeypatch.setattr(evidence, "typed_verification", lambda *args, **kwargs: satisfied_typed)
+    with pytest.raises(evidence.EvidenceError, match="confirmed violation"):
+        evidence.write_bundle(
+            tmp_path / "bundle",
+            spec=spec,
+            scenario_document=evidence.scenario_document_for(spec, finding.scenario),
+            clearance=finding.result,
+            outcome=outcome,
+            command="arena search",
+        )
+
+
+@pytest.mark.parametrize("content", [None, b"{", b"\xff", b"[]"])
+def test_load_json_fails_closed_for_missing_malformed_and_non_object_files(tmp_path, content):
+    path = tmp_path / "document.json"
+    if content is not None:
+        path.write_bytes(content)
+    with pytest.raises(evidence.EvidenceError):
+        evidence.load_json(path)

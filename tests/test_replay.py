@@ -412,3 +412,191 @@ def test_a_replay_policy_that_moves_the_requirement_is_rejected(tmp_path):
     reseal_manifest(directory, **manifest)
     with pytest.raises(replay.ReplayError, match="specification requirement changed"):
         replay.replay_bundle(directory, no_kernel)
+
+
+# --- guard-level mutation coverage (issue 15) -------------------------------------------------
+
+
+def reseal_counterexample(directory: Path, change) -> None:
+    path = directory / evidence.COUNTEREXAMPLE_FILE
+    document = json.loads(path.read_text(encoding="utf-8"))
+    change(document)
+    counterexample = evidence.Counterexample.model_validate({**document, "counterexample_id": ""})
+    path.write_bytes(hashing.canonical_bytes(counterexample))
+    manifest_path = directory / evidence.MANIFEST_FILE
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["files"][evidence.COUNTEREXAMPLE_FILE] = hashlib.sha256(path.read_bytes()).hexdigest()
+    manifest["counterexample_id"] = counterexample.counterexample_id
+    reseal_manifest(directory, **manifest)
+
+
+def reseal_result(directory: Path, change) -> None:
+    path = directory / evidence.RESULT_FILE
+    document = json.loads(path.read_text(encoding="utf-8"))
+    change(document)
+    result = m.VerificationResult.model_validate({**document, "result_id": ""})
+    path.write_bytes(hashing.canonical_bytes(result))
+    manifest_path = directory / evidence.MANIFEST_FILE
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["files"][evidence.RESULT_FILE] = hashlib.sha256(path.read_bytes()).hexdigest()
+    reseal_manifest(directory, **manifest)
+
+
+def test_a_missing_or_malformed_manifest_is_rejected(tmp_path):
+    bundle = make_bundle(tmp_path)
+    manifest_path = bundle / evidence.MANIFEST_FILE
+    manifest_path.unlink()
+    with pytest.raises(replay.ReplayError, match="is missing from the bundle"):
+        replay.replay_bundle(bundle, no_kernel)
+
+    bundle = make_bundle(tmp_path / "second")
+    (bundle / evidence.MANIFEST_FILE).write_text("[]", encoding="utf-8")
+    with pytest.raises(replay.ReplayError, match="manifest.json"):
+        replay.replay_bundle(bundle, no_kernel)
+
+
+def test_result_design_scenario_and_constraint_count_are_bound_to_the_bundle(tmp_path):
+    bundle = make_bundle(tmp_path / "design")
+    reseal_result(bundle, lambda document: document.update({"design_hash": "0" * 64}))
+    with pytest.raises(replay.ReplayError, match="result.json design hash"):
+        replay.replay_bundle(bundle, no_kernel)
+
+    bundle = make_bundle(tmp_path / "scenario")
+    other = m.parse_scenario_document(
+        m.fixture_spec(),
+        {
+            "joint_positions_deg": {"arm_hinge": 45.0},
+            "deviations_mm": {"placement_error": 0.0},
+        },
+    )
+    reseal_result(
+        bundle, lambda document: document.update({"scenario": other.model_dump(mode="json")})
+    )
+    with pytest.raises(replay.ReplayError, match="result.json scenario"):
+        replay.replay_bundle(bundle, no_kernel)
+
+    bundle = make_bundle(tmp_path / "constraints")
+
+    def add_constraint(document):
+        extra = dict(document["constraints"][0])
+        extra["requirement_id"] = "extra"
+        document["constraints"].append(extra)
+
+    reseal_result(bundle, add_constraint)
+    with pytest.raises(replay.ReplayError, match="exactly one constraint"):
+        replay.replay_bundle(bundle, no_kernel)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("design_hash", "0" * 64, "counterexample design hash"),
+        ("scenario_id", "scenario-other", "counterexample scenario id"),
+        ("specification_sha256", "0" * 64, "counterexample specification hash"),
+        ("scenario_sha256", "0" * 64, "counterexample scenario hash"),
+    ],
+)
+def test_counterexample_cross_references_are_bound(tmp_path, field, value, message):
+    bundle = make_bundle(tmp_path)
+    reseal_counterexample(bundle, lambda document: document.update({field: value}))
+    with pytest.raises(replay.ReplayError, match=message):
+        replay.replay_bundle(bundle, no_kernel)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("policy_hash", "0" * 64),
+        ("design_hash", "0" * 64),
+        ("scenario_id", "scenario-other"),
+        ("result_id", "0" * 64),
+        ("counterexample_id", "cx-other"),
+    ],
+)
+def test_every_manifest_reference_is_bound_to_the_bundle(tmp_path, field, value):
+    bundle = make_bundle(tmp_path)
+    manifest_path = bundle / evidence.MANIFEST_FILE
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest[field] = value
+    reseal_manifest(bundle, **manifest)
+    with pytest.raises(replay.ReplayError, match="references"):
+        replay.replay_bundle(bundle, no_kernel)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("command", "arena verify"),
+        ("fixture", "another_fixture"),
+        ("template_id", "another-template"),
+        ("template_version", "0.0"),
+        ("policy_hash", "0" * 64),
+        ("design_hash", "0" * 64),
+        ("scenario_id", "scenario-other"),
+        ("result_id", "0" * 64),
+        ("minimum_clearance_mm", 2.0),
+        ("oracle_tolerance_mm", 2e-5),
+        ("ambiguity_band_mm", 2e-5),
+        ("distance_tolerance_mm", 2e-5),
+    ],
+)
+def test_every_replay_policy_field_is_checked_against_this_build(tmp_path, field, value):
+    bundle = make_bundle(tmp_path)
+
+    def change(document):
+        document["replay"][field] = value
+
+    reseal_counterexample(bundle, change)
+    with pytest.raises(replay.ReplayError, match="stale replay policy"):
+        replay.replay_bundle(bundle, no_kernel)
+
+
+def test_expected_verdict_is_bound_to_the_result(tmp_path):
+    bundle = make_bundle(tmp_path)
+    reseal_counterexample(
+        bundle, lambda document: document["replay"].update({"expected_verdict": "satisfied"})
+    )
+    with pytest.raises(replay.ReplayError, match="expected verdict"):
+        replay.replay_bundle(bundle, no_kernel)
+
+
+def test_expected_distance_is_bound_to_the_result(tmp_path):
+    bundle = make_bundle(tmp_path)
+    reseal_counterexample(
+        bundle, lambda document: document["replay"].update({"expected_distance_mm": 0.9})
+    )
+    with pytest.raises(replay.ReplayError, match="expected distance"):
+        replay.replay_bundle(bundle, no_kernel)
+
+
+def test_replay_reason_and_matched_cover_each_mismatch_combination(tmp_path):
+    from dataclasses import replace
+
+    real = replay.replay_bundle(make_bundle(tmp_path), perfect_kernel)
+    cases = [
+        (True, True, True, "match"),
+        (False, True, False, "verdict mismatch"),
+        (True, False, False, "numerical mismatch"),
+        (False, False, False, "verdict and numerical mismatch"),
+    ]
+    for verdict_match, numerical_match, matched, reason in cases:
+        comparison = replace(
+            real,
+            verdict_match=verdict_match,
+            numerical_match=numerical_match,
+        )
+        assert comparison.matched is matched
+        assert comparison.reason == reason
+
+
+def test_a_replayed_failed_query_has_no_numerical_match(tmp_path):
+    from tolerance_arena.kernel_types import NativeQueryError
+
+    def broken(scenario):
+        raise NativeQueryError("worker_timeout", "injected")
+
+    comparison = replay.replay_bundle(make_bundle(tmp_path), broken)
+    assert comparison.replayed_distance_mm is None
+    assert comparison.distance_difference_mm is None
+    assert not comparison.numerical_match
+    assert not comparison.matched

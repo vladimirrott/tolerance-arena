@@ -283,3 +283,140 @@ def test_a_terminal_status_cannot_be_changed(tmp_path):
     book.set_status("completed")
     with pytest.raises(lg.SearchStopped):
         book.set_status("cancelled")
+
+
+# --- guard-level mutation coverage (issue 15) -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"seq": 1, "kind": "evaluation", "scenario_key": None, "credits": 1, "native_queries": 1},
+        {"seq": 1, "kind": "evaluation", "scenario_key": "a", "credits": 0, "native_queries": 1},
+        {
+            "seq": 1,
+            "kind": "evaluation",
+            "scenario_key": "a",
+            "credits": 1,
+            "native_queries": 1,
+            "cache_hit": True,
+        },
+        {"seq": 1, "kind": "evaluation", "scenario_key": "a", "credits": 1, "native_queries": 0},
+        {
+            "seq": 1,
+            "kind": "evaluation",
+            "scenario_key": "a",
+            "credits": 1,
+            "native_queries": 0,
+            "cache_hit": True,
+            "retry": True,
+        },
+        {"seq": 1, "kind": "rejected", "credits": 1, "native_queries": 0, "detail": "bad"},
+        {"seq": 1, "kind": "rejected", "credits": 0, "native_queries": 0},
+        {"seq": 1, "kind": "finding", "credits": 0, "native_queries": 0},
+        {
+            "seq": 1,
+            "kind": "status",
+            "credits": 0,
+            "native_queries": 0,
+            "detail": "running",
+        },
+    ],
+)
+def test_ledger_entry_shape_guards_reject_inconsistent_entries(entry):
+    with pytest.raises(ValueError):
+        lg.LedgerEntry.model_validate(entry)
+
+
+def test_ledger_state_rejects_two_terminal_status_entries():
+    entries = [
+        lg.LedgerEntry(seq=1, kind="status", credits=0, native_queries=0, detail="completed"),
+        lg.LedgerEntry(seq=2, kind="status", credits=0, native_queries=0, detail="cancelled"),
+    ]
+    with pytest.raises(ValueError, match="more than one"):
+        lg.LedgerState(budget=1, entries=tuple(entries), status="completed")
+
+
+def test_ledger_state_status_matches_the_status_entry():
+    with pytest.raises(ValueError, match="does not match"):
+        lg.LedgerState(budget=1, status="completed")
+
+
+def test_create_never_resets_an_existing_ledger(tmp_path):
+    path = tmp_path / "ledger.json"
+    lg.SearchLedger.create(path, 2)
+    with pytest.raises(lg.LedgerError, match="already exists"):
+        lg.SearchLedger.create(path, 2)
+
+
+@pytest.mark.parametrize("content", [None, b"{", b"[]", b"\xff"])
+def test_open_failures_are_ledger_errors(tmp_path, content):
+    path = tmp_path / "ledger.json"
+    if content is not None:
+        path.write_bytes(content)
+    with pytest.raises(lg.LedgerError):
+        lg.SearchLedger.open(path)
+
+
+def test_a_non_cache_reservation_must_include_a_native_query(tmp_path):
+    book = make_ledger(tmp_path)
+    with pytest.raises(lg.LedgerError, match="must reserve a native query"):
+        book.reserve_evaluation("a", native=False, cache_hit=False)
+
+
+def test_completion_sequence_must_name_an_existing_entry(tmp_path):
+    book = make_ledger(tmp_path)
+    seq = book.reserve_evaluation("a")
+    with pytest.raises(lg.LedgerError, match="no ledger entry"):
+        book.complete(0, {"verdict": "satisfied"})
+    with pytest.raises(lg.LedgerError, match="no ledger entry"):
+        book.complete(seq + 1, {"verdict": "satisfied"})
+
+
+def test_terminal_ledger_refuses_rejections_and_findings(tmp_path):
+    book = make_ledger(tmp_path)
+    book.set_status("completed")
+    with pytest.raises(lg.SearchStopped):
+        book.reject("bad", "invalid")
+    with pytest.raises(lg.SearchStopped):
+        book.record_finding({"scenario_key": "a"})
+
+
+def test_a_finding_needs_a_scenario_key_and_canonical_json(tmp_path, monkeypatch):
+    book = make_ledger(tmp_path)
+    with pytest.raises(lg.LedgerError, match="scenario_key"):
+        book.record_finding({})
+    # The state seal also rechecks JSON. Isolate the finding guard so this test pins its own check.
+    monkeypatch.setattr(book, "_rebuild", lambda **changes: None)
+    with pytest.raises(TypeError, match="canonical JSON"):
+        book.record_finding({"scenario_key": "a", "bad": object()})
+
+
+def test_unknown_terminal_status_is_refused(tmp_path):
+    book = make_ledger(tmp_path)
+    with pytest.raises(lg.LedgerError, match="unknown terminal status"):
+        book.set_status("running")
+
+
+def test_setting_the_same_terminal_status_is_idempotent(tmp_path):
+    book = make_ledger(tmp_path)
+    book.set_status("completed")
+    count = len(book.entries())
+    book.set_status("completed")
+    assert len(book.entries()) == count
+
+
+def test_cache_lookup_skips_an_incomplete_reservation(tmp_path):
+    book = make_ledger(tmp_path)
+    done = book.reserve_evaluation("same")
+    book.complete(done, {"verdict": "violated"})
+    book.reserve_evaluation("same")
+    assert book.cached_result("same") == {"verdict": "violated"}
+
+
+def test_in_memory_writes_need_no_filesystem_path():
+    book = lg.SearchLedger.in_memory(2)
+    seq = book.reserve_evaluation("a")
+    book.complete(seq, {"verdict": "satisfied"})
+    assert book.path is None
+    assert book.counters().evaluation_credits == 1

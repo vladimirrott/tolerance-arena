@@ -483,3 +483,136 @@ def test_the_mapping_and_sequence_helpers_name_the_problem():
     with pytest.raises(models.InvalidSpec) as caught:
         models._sequence("abc", "origin_mm")
     assert "must be a list" in str(caught.value)
+
+
+# --- issue 15: guards not covered by the typed-verifier mutants -------------------------------
+
+
+def test_a_geometry_parameter_name_must_be_text():
+    doc = fixture_document()
+    doc["geometry"]["parameters"][3] = 4.0
+    with pytest.raises(models.InvalidSpec, match="not text"):
+        models.parse_spec_document(doc)
+
+
+@pytest.mark.parametrize("bindings", [{3: {}}, {"broken": 3}])
+def test_a_binding_mapping_needs_text_ids_and_mapping_bodies(bindings):
+    doc = fixture_document()
+    doc["bindings"] = bindings
+    with pytest.raises(models.InvalidSpec, match="bindings must map an id to a binding object"):
+        models.parse_spec_document(doc)
+
+
+def test_a_scope_pair_cannot_have_an_empty_occurrence():
+    with pytest.raises(ValidationError, match="non-empty"):
+        models.Scope(
+            kind="pair",
+            checked_pair=("", "obstacle"),
+            sampled=True,
+            statement=models.PAIR_SCOPE_STATEMENT,
+        )
+
+
+def test_binding_unit_normalization_falls_back_to_angle_units():
+    binding = models.Binding(
+        id="angular_play",
+        kind="template_parameter",
+        parameter="angular_play_deg",
+        unit="deg",
+    )
+    assert binding.unit == "deg"
+
+
+def test_verifiable_design_checks_the_template_version_separately():
+    spec = models.fixture_spec()
+    scenario = models.parse_scenario_document(spec, models.fixture_scenario_document())
+    design = models.DesignRevision.from_spec(spec)
+    changed = design.model_copy(update={"template_version": "0.0"})
+    with pytest.raises(models.UnsupportedSpec, match="template"):
+        models.require_verifiable(spec, changed, scenario)
+
+
+def test_verifiable_scenario_checks_the_design_hash_separately():
+    spec = models.fixture_spec()
+    scenario = models.parse_scenario_document(spec, models.fixture_scenario_document())
+    design = models.DesignRevision.from_spec(spec)
+    changed = scenario.model_copy(update={"design_hash": "0" * 64})
+    with pytest.raises(models.InvalidSpec, match="different specification or design"):
+        models.require_verifiable(spec, design, changed)
+
+
+def test_a_non_utf8_spec_file_is_refused(tmp_path):
+    path = tmp_path / "bad.yaml"
+    path.write_bytes(b"\xff")
+    with pytest.raises(models.InvalidSpec, match="UTF-8"):
+        models.load_spec(path)
+
+
+@pytest.mark.parametrize(
+    ("model", "document"),
+    [
+        (models.Units, {"length": "mm", "input_angle": "deg"}),
+        (models.GeometryParameters, dict(models.FIXTURE_PARAMETERS)),
+        (
+            models.Binding,
+            {
+                "id": "binding",
+                "kind": "template_parameter",
+                "parameter": "angular_play_deg",
+                "unit": "deg",
+            },
+        ),
+        (
+            models.Frame,
+            {
+                "origin_mm": (0.0, 0.0, 0.0),
+                "orientation_quaternion_xyzw": (0.0, 0.0, 0.0, 1.0),
+            },
+        ),
+        (
+            models.Joint,
+            {
+                "id": "arm_hinge",
+                "type": "revolute",
+                "parent": "base",
+                "child": "pin",
+                "parent_frame": {
+                    "origin_mm": (0.0, 0.0, 0.0),
+                    "orientation_quaternion_xyzw": (0.0, 0.0, 0.0, 1.0),
+                },
+                "child_frame": {
+                    "origin_mm": (0.0, 0.0, 0.0),
+                    "orientation_quaternion_xyzw": (0.0, 0.0, 0.0, 1.0),
+                },
+                "axis": (0.0, 0.0, 1.0),
+                "limits_deg": (0.0, 90.0),
+            },
+        ),
+        (
+            models.Uncertainty,
+            {
+                "id": "placement_error",
+                "target": "obstacle_placement_radius",
+                "kind": "bounded_offset",
+                "bounds": (-1.2, 1.2),
+            },
+        ),
+        (
+            models.Requirement,
+            {
+                "id": "clearance",
+                "type": "minimum_clearance",
+                "occurrences": ("pin", "obstacle"),
+                "minimum_mm": 1.5,
+            },
+        ),
+        (
+            models.EditableParameter,
+            {"target": "obstacle_placement_radius", "bounds": (46.0, 47.0)},
+        ),
+        (models.MechanismSpec, fixture_document()),
+    ],
+)
+def test_model_normalizers_reject_non_mapping_input(model, document):
+    with pytest.raises(ValidationError):
+        model.model_validate(list(document.items()))
