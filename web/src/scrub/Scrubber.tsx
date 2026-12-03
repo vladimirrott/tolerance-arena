@@ -11,6 +11,10 @@ interface ScrubberProps {
   evaluate?: EvaluateFn;
   onPoseChange?: (pose: Pose) => void;
   initialPose?: Pose;
+  /** A pose to jump to, as if it had been dragged there (for example a clicked gap map cell).
+   * A new object, even with the same values, jumps again: the scrubber does not try to tell a
+   * repeated pose from an unchanged prop. `null` or `undefined` jumps nowhere. */
+  jumpTo?: Pose | null;
 }
 
 function number(value: number): string {
