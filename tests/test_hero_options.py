@@ -17,13 +17,14 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 OPTIONS = ROOT / "scripts" / "readme-media" / "options.sh"
-DEFAULTS = {"colors": "64", "fps": "12", "width": "960", "max-bytes": "3000000"}
-VALID = {"colors": 192, "fps": 15, "width": 960, "max-bytes": 9_000_000}
+DEFAULTS = {"colors": "64", "fps": "12", "width": "960", "max-bytes": "3000000", "mp4-max-bytes": "0"}
+VALID = {"colors": 192, "fps": 15, "width": 960, "max-bytes": 9_000_000, "mp4-max-bytes": 6_000_000}
 LIMITS = {
     "colors": (2, 256),
     "fps": (1, 15),
     "width": (1, 1600),
     "max-bytes": (1, 9_000_000),
+    "mp4-max-bytes": (0, 6_000_000),
 }
 
 
@@ -115,7 +116,8 @@ def _scratch_tree(tmp_path: Path, header: str) -> Path:
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="the build looks for ffmpeg first")
 @pytest.mark.parametrize("key", sorted(LIMITS))
 def test_the_build_refuses_a_bad_option_before_it_records(tmp_path: Path, key: str) -> None:
-    tree = _scratch_tree(tmp_path, f"# length: 5\n# {key}: 0")
+    bad = LIMITS[key][1] + 1
+    tree = _scratch_tree(tmp_path, f"# length: 5\n# {key}: {bad}")
     result = subprocess.run(
         ["bash", str(tree / "scripts" / "readme-media" / "build.sh"), "--only", "demo"],
         cwd=tree,
@@ -126,5 +128,5 @@ def test_the_build_refuses_a_bad_option_before_it_records(tmp_path: Path, key: s
         check=False,
     )
     assert result.returncode == 1, (result.stdout, result.stderr)
-    assert f"invalid {key}: 0" in result.stderr, result.stderr
+    assert f"invalid {key}: {bad}" in result.stderr, result.stderr
     assert "record.sh failed" not in result.stderr, "the build recorded before it read the option"

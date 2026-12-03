@@ -16,6 +16,8 @@
 #   # fps: N         frames per second, 1 to 15 (default 12)
 #   # width: N       GIF width in pixels, 1 to 1600 (default 960)
 #   # max-bytes: N   the build refuses a GIF over N bytes, 1 to 9000000 (default 3000000)
+#   # mp4-max-bytes: N   also keep assets/media/NAME.mp4, an H.264 copy of the clip of at most N
+#                      bytes, 0 to 6000000 (default 0: no MP4)
 # A value out of range makes the build refuse the clip before it records anything.
 #
 # Every GIF is also read for flashing (scripts/readme-media/flashes.awk): the build refuses a clip
@@ -59,6 +61,7 @@ GIF_MAX_WIDTH=960
 GIF_FPS=12
 GIF_COLORS=64
 GIF_MAX_BYTES=3000000
+MP4_MAX_BYTES=0
 BROWSERS=(google-chrome chromium chromium-browser chrome)
 
 keep_master=0
@@ -336,6 +339,20 @@ make_gif() {
     ffmpeg -v error -y -sseof -0.5 -i "$master" -an -frames:v 1 -vf "$scale" -update 1 "$poster" || return 1
 }
 
+# A crisp copy of the master for the README link under the GIF: H.264, the GIF's width and length,
+# yuv420p so every player reads it. The build refuses it over the limit the clip declares.
+make_mp4() {
+    local master="$1" mp4="$2" length="$3" max="$4" crf
+    # Raise the CRF until the file fits: the first size that fits is the best quality that fits.
+    for crf in 20 22 24 26 28 30; do
+        ffmpeg -v error -y -i "$master" -an -t "$length" -vf "scale='min($GIF_MAX_WIDTH*2,iw)':-2:flags=lanczos" \
+            -c:v libx264 -preset slow -crf "$crf" -pix_fmt yuv420p -movflags +faststart "$mp4" || return 1
+        [ "$(wc -c < "$mp4")" -le "$max" ] && return 0
+    done
+    fail "$(basename "$mp4") is $(wc -c < "$mp4") bytes at CRF 30, over the $max this clip allows ('# mp4-max-bytes: N')"
+    return 1
+}
+
 # No flashing faster than 3 Hz: flashes.awk reads the mean luma of every frame of the finished GIF.
 flash_check() {
     local gif="$1" out rc
@@ -363,6 +380,7 @@ for name in "${clips[@]}"; do
     GIF_FPS="$(bash "$ROOT/$SRC/options.sh" "$clip_file" fps)" || { failed=1; continue; }
     GIF_MAX_WIDTH="$(bash "$ROOT/$SRC/options.sh" "$clip_file" width)" || { failed=1; continue; }
     GIF_MAX_BYTES="$(bash "$ROOT/$SRC/options.sh" "$clip_file" max-bytes)" || { failed=1; continue; }
+    MP4_MAX_BYTES="$(bash "$ROOT/$SRC/options.sh" "$clip_file" mp4-max-bytes)" || { failed=1; continue; }
     WORK="$ROOT/$STATE/work/$name"
     tmp="$ROOT/$STATE/tmp/$name"
     rm -rf "$WORK" "$tmp"
@@ -395,6 +413,10 @@ for name in "${clips[@]}"; do
         continue
     fi
     flash_check "$tmp/$name.gif" || { fail "$name flashes faster than 3 Hz, or the flash check read no frame"; failed=1; continue; }
+    if [ "$MP4_MAX_BYTES" -gt 0 ]; then
+        make_mp4 "$tmp/master.mp4" "$tmp/$name.mp4" "$(clip_length "$name")" "$MP4_MAX_BYTES" || { fail "no MP4 for $name"; failed=1; continue; }
+        mv -f "$tmp/$name.mp4" "$OUT/$name.mp4"
+    fi
     mv -f "$tmp/$name.gif" "$OUT/$name.gif"
     mv -f "$tmp/$name.png" "$OUT/$name.png"
     if [ "$keep_master" -eq 1 ]; then
