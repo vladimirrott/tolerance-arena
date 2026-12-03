@@ -62,7 +62,7 @@ For the Frankenstein category, ToleranceArena stitches a CAD kernel, a language-
 - **Power and skill:** Kiro CLI installed 1 Power and activated its 1 skill to guide verification ([K16](docs/KIRO_USAGE.md#k16-evidence-issue-43-in-kiro-cli)).
 - **IDE and CLI:** Kiro IDE 1.5.49 built the viewer and design work ([K34](docs/KIRO_USAGE.md#k34-evidence-issue-49-in-kiro-ide), [K41](docs/KIRO_USAGE.md#k41-evidence-issue-11-in-kiro-ide)); Kiro CLI 3.8.1 built backend features ([K10](docs/KIRO_USAGE.md#k10-evidence-issue-41-in-kiro-cli)).
 
-The [usage log](docs/KIRO_USAGE.md) records 49 rows: 41 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 29 CLI rows, 18 IDE rows and 2 IDE and CLI rows.
+The [usage log](docs/KIRO_USAGE.md) records 50 rows: 42 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 30 CLI rows, 18 IDE rows and 2 IDE and CLI rows.
 
 The first verifier, supervised worker, `arena doctor` and offline analyst predate the Kiro sessions and were written by Claude Code.
 
@@ -260,6 +260,7 @@ Run `arena COMMAND --help` for flags.
 | `serve` | Local API and evidence viewer on 127.0.0.1 |
 | `omissions`, `repair-replay` | Render or replay a stored omission report or repair comparison, with no model |
 | `fixture-from-prose`, `verify-fixture` | Build the fixture from a text description (calls a model), then verify it after a confirmation hash |
+| `fixture-from-sketch` | Read one dimensioned sketch (PNG or JPEG) into text with one vision request, then use the prose path unchanged (calls a model); see [docs/sketch-input.md](docs/sketch-input.md) |
 
 Write a negative value after an equals sign (`--offset-mm=-1.2`). In a comma list such as `--offsets-mm`, the same rule applies to the whole list.
 
@@ -302,6 +303,7 @@ The fixture has two parameters and a known answer, 0.8 mm at 45 degrees and -1.2
 | AI failure analyst ([Strands Agents SDK](https://strandsagents.com/docs/) on [Groq](https://console.groq.com/docs)) | `scripts/analyst_live_run.py` | built, tested offline, 160 registered live runs, no claim of an advantage over a grid |
 | Omission analyst | `arena omissions` (renders and replays a stored report) | built, tested offline, three live planted-case runs |
 | Prose to fixture | `arena fixture-from-prose`, `arena verify-fixture` | built, tested offline, one live request recorded |
+| Sketch to fixture | `arena fixture-from-sketch`, then `arena verify-fixture` | built, tested offline; the live gate read 5 of 5 clean sketches and 2 defective ones ended in a question ([record](docs/sketch-live-gate/README.md)); no end-to-end live run of the shipped command is recorded |
 | AI repair proposal with a frozen paired comparison | `arena repair-replay` | built, tested offline, three live planted-case runs, the first one poor |
 | Planted-case benchmark of the omission and repair roles | `scripts/planted_benchmark.py` | built, offline run committed, three live runs recorded |
 | Hosted demo (a replay of recorded output) | GitHub Pages | built |

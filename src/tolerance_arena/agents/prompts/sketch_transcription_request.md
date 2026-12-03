@@ -1,0 +1,1 @@
+This image is a dimensioned engineering sketch. Transcribe every dimension label and every note exactly as written, one per line, in plain text. Copy the words and the numbers exactly. Do not add, guess or convert any value. If a label is unreadable, write: unreadable label.

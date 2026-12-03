@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections.abc import Callable, Sequence
@@ -32,6 +33,7 @@ from tolerance_arena import (
     omissions,
     prose_fixture,
     report,
+    sketch_input,
     yield_estimate,
 )
 from tolerance_arena import ledger as ledger_mod
@@ -113,8 +115,9 @@ def _parser() -> argparse.ArgumentParser:
         dest="command",
         required=True,
         metavar=(
-            "{verify,sweep,yield,doctor,fixture,validate-spec,fixture-from-prose,verify-fixture,"
-            "report,export-meshes,export-lattice,search,replay,repair-replay,omissions,reduce,assembly,serve}"
+            "{verify,sweep,yield,doctor,fixture,validate-spec,fixture-from-prose,fixture-from-sketch,"
+            "verify-fixture,report,export-meshes,export-lattice,search,replay,repair-replay,omissions,"
+            "reduce,assembly,serve}"
         ),
     )
 
@@ -220,6 +223,23 @@ def _parser() -> argparse.ArgumentParser:
         help="spec file to create (default: mechanism.yaml; a directory gets mechanism.yaml)",
     )
     prose.add_argument("--json", action="store_true", help="print one JSON document")
+    sketch = commands.add_parser(
+        "fixture-from-sketch",
+        help=(
+            "read a dimensioned sketch image into text, then build the fixture as "
+            "fixture-from-prose does"
+        ),
+    )
+    sketch.add_argument("image", help="PNG or JPEG of a dimensioned sketch (at most 4 MiB)")
+    sketch.add_argument(
+        "--output",
+        default="mechanism.yaml",
+        help=(
+            "spec file to create (default: mechanism.yaml; a directory gets mechanism.yaml); "
+            "the transcription is written beside it as <stem>.description.txt"
+        ),
+    )
+    sketch.add_argument("--json", action="store_true", help="print one JSON document")
     confirmed = commands.add_parser(
         "verify-fixture",
         help="verify the spec after the echoed confirmation hash matches",
@@ -1124,6 +1144,119 @@ def _fixture_from_prose(
     return 0
 
 
+def _sketch_context(outcome: sketch_input.SketchOutcome) -> dict[str, object]:
+    document: dict[str, object] = {}
+    if outcome.image is not None:
+        document["image"] = sketch_input.image_document(outcome.image)
+    if outcome.transcription is not None:
+        document["transcription"] = outcome.transcription
+    return document
+
+
+def _sketch_refusal(
+    args: argparse.Namespace, outcome: sketch_input.SketchOutcome, refusal: prose_fixture.Refusal
+) -> int:
+    if args.json:
+        _emit(
+            {"ok": False, "error": refusal.code, "reasons": list(refusal.reasons)}
+            | _sketch_context(outcome)
+        )
+    else:
+        print(
+            f"{refusal.code}: " + "; ".join(safe_text(r) for r in refusal.reasons),
+            file=sys.stderr,
+        )
+    return FAIL_CLOSED
+
+
+def _sketch_questions(
+    args: argparse.Namespace,
+    outcome: sketch_input.SketchOutcome,
+    questions: prose_fixture.Questions,
+) -> int:
+    if args.json:
+        _emit(
+            {
+                "ok": False,
+                "questions": [
+                    {"field": question.field, "question": question.text}
+                    for question in questions.questions
+                ],
+            }
+            | _sketch_context(outcome)
+        )
+        return FAIL_CLOSED
+    print("questions:", file=sys.stderr)
+    for question in questions.questions:
+        print(f"  {question.field}: {safe_text(question.text)}", file=sys.stderr)
+    if outcome.transcription is not None:
+        print("\n".join(sketch_input.transcription_lines(outcome.transcription)), file=sys.stderr)
+    return FAIL_CLOSED
+
+
+def _fixture_from_sketch(
+    args: argparse.Namespace,
+    transcribe: sketch_input.TranscribeFn | None,
+    propose: prose_fixture.ProposeFn | None,
+    build: prose_fixture.BuildFn | None,
+) -> int:
+    outcome = sketch_input.sketch_echo(
+        args.image, transcribe=transcribe, propose=propose, builder=build
+    )
+    result = outcome.result
+    if isinstance(result, prose_fixture.Refusal):
+        return _sketch_refusal(args, outcome, result)
+    if isinstance(result, prose_fixture.Questions):
+        return _sketch_questions(args, outcome, result)
+    if outcome.image is None or outcome.transcription is None:
+        print("error: a sketch echo needs its image and transcription", file=sys.stderr)
+        return FAIL_CLOSED
+    output = Path(args.output)
+    if output.is_dir():
+        output = output / "mechanism.yaml"
+    description = sketch_input.description_path(output)
+    for target in (output, description):
+        if os.path.lexists(target):
+            print(f"error: {target} exists: refusing to overwrite it", file=sys.stderr)
+            return FAIL_CLOSED
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with output.open("x", encoding="utf-8") as handle:
+            handle.write(yaml.safe_dump(result.spec.model_dump(mode="json"), sort_keys=False))
+        with description.open("x", encoding="utf-8") as handle:
+            handle.write(outcome.transcription)
+    except FileExistsError as exc:
+        print(f"error: {safe_text(exc.filename)} exists: refusing to overwrite it", file=sys.stderr)
+        return FAIL_CLOSED
+    except OSError as exc:
+        print(f"error: cannot write {output}: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    if args.json:
+        _emit(
+            {
+                "ok": True,
+                "image": sketch_input.image_document(outcome.image),
+                "transcription": outcome.transcription,
+                "description": result.description,
+                "spec": result.spec.model_dump(mode="json"),
+                "rows": [row.__dict__ for row in result.rows],
+                "confirmation_sha256": result.hash,
+                "clearance_verification": "not_run",
+                "spec_path": str(output),
+                "description_path": str(description),
+            }
+        )
+    else:
+        print(sketch_input.format_sketch_echo(outcome.image, result))
+        print(f"spec: {output}")
+        print(f"description: {description}")
+        print(
+            f"verify with: arena verify-fixture --description {description} "
+            f"--spec {output} --confirm {result.hash}"
+        )
+    return 0
+
+
 def _confirmed_fixture(
     args: argparse.Namespace, build: prose_fixture.BuildFn | None
 ) -> prose_fixture.Confirmed | None:
@@ -1314,6 +1447,7 @@ def _run(
     capabilities: Sequence[doctor.Capability] | None,
     propose: prose_fixture.ProposeFn | None = None,
     build: prose_fixture.BuildFn | None = None,
+    transcribe: sketch_input.TranscribeFn | None = None,
 ) -> int:
     if args.command == "doctor":
         return _doctor(args, capabilities)
@@ -1323,6 +1457,8 @@ def _run(
         return _validate_spec(args)
     if args.command == "fixture-from-prose":
         return _fixture_from_prose(args, propose, build)
+    if args.command == "fixture-from-sketch":
+        return _fixture_from_sketch(args, transcribe, propose, build)
     if args.command == "verify-fixture":
         confirmed = _confirmed_fixture(args, build)
         if confirmed is None:
@@ -1402,12 +1538,14 @@ def main(
     capabilities: Sequence[doctor.Capability] | None = None,
     propose: prose_fixture.ProposeFn | None = None,
     build: prose_fixture.BuildFn | None = None,
+    transcribe: sketch_input.TranscribeFn | None = None,
 ) -> int:
     """Run the command and return the exit status.
 
-    ``measure``, ``capabilities``, ``propose`` and ``build`` are test injection seams. With
-    none, queries run in a supervised worker, ``doctor`` checks the real capabilities and the
-    prose command calls the one-request fixture builder.
+    ``measure``, ``capabilities``, ``propose``, ``build`` and ``transcribe`` are test injection
+    seams. With none, queries run in a supervised worker, ``doctor`` checks the real
+    capabilities, the prose command calls the one-request fixture builder and the sketch command
+    adds the one-request vision transcription before it.
     """
     words = list(sys.argv[1:] if argv is None else argv)
     if words[:1] == ["assembly"]:
@@ -1417,7 +1555,7 @@ def main(
     except SystemExit as exc:  # argparse: 0 for --help, 2 for a usage error
         return exc.code if isinstance(exc.code, int) else FAIL_CLOSED
     try:
-        return _run(args, measure, capabilities, propose, build)
+        return _run(args, measure, capabilities, propose, build, transcribe)
     except v.InvalidScenario as exc:
         print(f"invalid input: {exc}", file=sys.stderr)
         return FAIL_CLOSED

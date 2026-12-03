@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0",
+  "kind": "fixture_live_run",
+  "started_at": "20261203T090112Z",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "reasoning_effort": "low",
+  "sampling": {
+    "model": "qwen/qwen3.8-27b",
+    "max_completion_tokens": 2000,
+    "temperature": 0.2,
+    "parallel_tool_calls": false,
+    "extra_body": {
+      "reasoning_format": "hidden"
+    },
+    "reasoning_effort": "low",
+    "stream": false
+  },
+  "description": "fixture sketch n2\nPOST\npost at 46 mm\npin radius 2 mm\nPIN\npost angle 45 degrees\nbase axis\npin orbit radius 40 mm\nside view\nboth cylinders 8 mm high\nrequirement\nplacement plus or minus 1.2 mm\n1.5 mm requirement\npin and post must not touch\n",
+  "clearance_verification": "not_run",
+  "stop_reason": "tool_use",
+  "usage": {
+    "inputTokens": 2890,
+    "outputTokens": 1158,
+    "totalTokens": 4048,
+    "cacheReadInputTokens": 2048
+  },
+  "budget": {
+    "evaluation_credits": {
+      "used": 0,
+      "limit": 500
+    },
+    "model_requests": {
+      "used": 1,
+      "limit": 1
+    },
+    "tool_dispatches": {
+      "used": 0,
+      "limit": 8
+    },
+    "agent_invocations": {
+      "used": 1,
+      "limit": 1
+    },
+    "active_seconds": {
+      "used": 8.434,
+      "limit": 120.0
+    }
+  },
+  "proposal": {
+    "pin_radius": {
+      "state": "given",
+      "value": 2.0,
+      "unit": "mm",
+      "quote": "pin radius 2 mm",
+      "note": ""
+    },
+    "pin_orbit_radius": {
+      "state": "given",
+      "value": 40.0,
+      "unit": "mm",
+      "quote": "pin orbit radius 40 mm",
+      "note": ""
+    },
+    "obstacle_radius": {
+      "state": "missing",
+      "value": null,
+      "unit": null,
+      "quote": "",
+      "note": "No radius or diameter of the post cylinder is stated."
+    },
+    "cylinder_height": {
+      "state": "given",
+      "value": 8.0,
+      "unit": "mm",
+      "quote": "both cylinders 8 mm high",
+      "note": ""
+    },
+    "obstacle_placement_radius": {
+      "state": "given",
+      "value": 46.0,
+      "unit": "mm",
+      "quote": "post at 46 mm",
+      "note": ""
+    },
+    "obstacle_placement_angle": {
+      "state": "given",
+      "value": 45.0,
+      "unit": "degrees",
+      "quote": "post angle 45 degrees",
+      "note": ""
+    },
+    "placement_offset": {
+      "state": "given",
+      "value": 1.2,
+      "unit": "mm",
+      "quote": "placement plus or minus 1.2 mm",
+      "note": ""
+    },
+    "minimum_clearance": {
+      "state": "given",
+      "value": 1.5,
+      "unit": "mm",
+      "quote": "1.5 mm requirement",
+      "note": ""
+    },
+    "unsupported": []
+  },
+  "status": "questions",
+  "questions": [
+    {
+      "field": "obstacle_radius",
+      "question": "No radius or diameter of the post cylinder is stated."
+    }
+  ]
+}

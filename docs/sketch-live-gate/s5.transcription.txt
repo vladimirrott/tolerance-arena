@@ -1,0 +1,15 @@
+fixture sketch s5
+post radius 3 mm
+POST
+post at 47 mm
+pin radius 2.5 mm
+PIN
+post angle 15 degrees
+base axis
+pin orbit radius 41 mm
+side view
+both cylinders 12 mm high
+requirement
+placement plus or minus 0.5 mm
+1.8 mm requirement
+pin and post must not touch

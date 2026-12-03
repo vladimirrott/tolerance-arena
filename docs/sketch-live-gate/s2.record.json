@@ -1,0 +1,237 @@
+{
+  "schema_version": "1.0",
+  "kind": "fixture_live_run",
+  "started_at": "20261203T090032Z",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "reasoning_effort": "low",
+  "sampling": {
+    "model": "qwen/qwen3.8-27b",
+    "max_completion_tokens": 2000,
+    "temperature": 0.2,
+    "parallel_tool_calls": false,
+    "extra_body": {
+      "reasoning_format": "hidden"
+    },
+    "reasoning_effort": "low",
+    "stream": false
+  },
+  "description": "fixture sketch s2\npost radius 0.2 cm\nPOST\npost at 4.6 cm\npin radius 0.25 cm\nPIN\nbase axis\npost angle 60 degrees\npin orbit radius 4 cm\nside view\nboth cylinders 0.8 cm high\nrequirement\nplacement plus or minus 0.1 cm\n0.15 cm requirement\npin and post must not touch\n",
+  "clearance_verification": "not_run",
+  "stop_reason": "tool_use",
+  "usage": {
+    "inputTokens": 2904,
+    "outputTokens": 1135,
+    "totalTokens": 4039
+  },
+  "budget": {
+    "evaluation_credits": {
+      "used": 0,
+      "limit": 500
+    },
+    "model_requests": {
+      "used": 1,
+      "limit": 1
+    },
+    "tool_dispatches": {
+      "used": 0,
+      "limit": 8
+    },
+    "agent_invocations": {
+      "used": 1,
+      "limit": 1
+    },
+    "active_seconds": {
+      "used": 3.532,
+      "limit": 120.0
+    }
+  },
+  "proposal": {
+    "pin_radius": {
+      "state": "given",
+      "value": 0.25,
+      "unit": "cm",
+      "quote": "pin radius 0.25 cm",
+      "note": ""
+    },
+    "pin_orbit_radius": {
+      "state": "given",
+      "value": 4.0,
+      "unit": "cm",
+      "quote": "pin orbit radius 4 cm",
+      "note": ""
+    },
+    "obstacle_radius": {
+      "state": "given",
+      "value": 0.2,
+      "unit": "cm",
+      "quote": "post radius 0.2 cm",
+      "note": ""
+    },
+    "cylinder_height": {
+      "state": "given",
+      "value": 0.8,
+      "unit": "cm",
+      "quote": "both cylinders 0.8 cm high",
+      "note": ""
+    },
+    "obstacle_placement_radius": {
+      "state": "given",
+      "value": 4.6,
+      "unit": "cm",
+      "quote": "post at 4.6 cm",
+      "note": ""
+    },
+    "obstacle_placement_angle": {
+      "state": "given",
+      "value": 60.0,
+      "unit": "degrees",
+      "quote": "post angle 60 degrees",
+      "note": ""
+    },
+    "placement_offset": {
+      "state": "given",
+      "value": 0.1,
+      "unit": "cm",
+      "quote": "placement plus or minus 0.1 cm",
+      "note": ""
+    },
+    "minimum_clearance": {
+      "state": "given",
+      "value": 0.15,
+      "unit": "cm",
+      "quote": "0.15 cm requirement",
+      "note": ""
+    },
+    "unsupported": []
+  },
+  "spec": {
+    "schema_version": "1.0",
+    "project_id": "prose-fixture",
+    "units": {
+      "length": "mm",
+      "input_angle": "deg"
+    },
+    "geometry": {
+      "source": "trusted_template",
+      "template_id": "rotating_pin_v1",
+      "template_version": "1.0",
+      "parameters": {
+        "pin_orbit_radius_mm": 40.0,
+        "pin_radius_mm": 2.5,
+        "obstacle_radius_mm": 2.0,
+        "cylinder_height_mm": 8.0,
+        "obstacle_placement_radius_mm": 46.0,
+        "obstacle_placement_angle_deg": 60.0
+      }
+    },
+    "bindings": [
+      {
+        "id": "obstacle_placement_radius",
+        "kind": "template_parameter",
+        "parameter": "obstacle_placement_radius_mm",
+        "unit": "mm"
+      }
+    ],
+    "joints": [
+      {
+        "id": "arm_hinge",
+        "type": "revolute",
+        "parent": "base",
+        "child": "pin",
+        "parent_frame": {
+          "origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orientation_quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "child_frame": {
+          "origin_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orientation_quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "limits_deg": [
+          0.0,
+          90.0
+        ]
+      }
+    ],
+    "uncertainties": [
+      {
+        "id": "placement_error",
+        "target": "obstacle_placement_radius",
+        "kind": "bounded_offset",
+        "bounds": [
+          -1.0,
+          1.0
+        ]
+      }
+    ],
+    "requirements": [
+      {
+        "id": "pin_obstacle_clearance",
+        "type": "minimum_clearance",
+        "occurrences": [
+          "pin",
+          "obstacle"
+        ],
+        "minimum_mm": 1.5
+      }
+    ],
+    "allowed_contacts": [],
+    "design_space": {
+      "editable_parameters": [
+        {
+          "target": "obstacle_placement_radius",
+          "bounds": [
+            46.0,
+            47.0
+          ]
+        }
+      ],
+      "immutable_parameters": [
+        "pin_orbit_radius_mm",
+        "pin_radius_mm",
+        "obstacle_radius_mm",
+        "cylinder_height_mm",
+        "obstacle_placement_angle_deg"
+      ]
+    },
+    "search": {
+      "strategy": "differential_evolution",
+      "seed": 42,
+      "max_evaluations": 500,
+      "max_wall_time_s": 120.0
+    }
+  },
+  "measured": {
+    "pin_radius_mm": 2.5,
+    "pin_orbit_radius_mm": 40.0,
+    "obstacle_radius_mm": 2.0,
+    "cylinder_height_mm": 8.0,
+    "obstacle_placement_radius_mm": 46.0,
+    "obstacle_placement_angle_deg": 59.99999999999999
+  },
+  "status": "completed",
+  "echo_sha256": "430f0c641f6e"
+}

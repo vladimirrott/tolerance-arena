@@ -17,7 +17,10 @@ in a mock run, but nothing supports that, so the hook and the transport stay on 
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
+import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -28,6 +31,7 @@ import httpx2
 import openai
 from strands.models.openai import OpenAIModel
 
+from tolerance_arena import sketch_input
 from tolerance_arena.agents.budget import Budget, BudgetExhausted
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
@@ -74,6 +78,10 @@ _REFUSED_BODY_KEYS = frozenset(
 _REFUSED_MESSAGE_KEYS = frozenset({"name", "reasoning_content", "reasoning"})
 MAX_OUTPUT_TOKENS = 2000
 MAX_INPUT_BYTES = 64 * 1024  # spec 8.6: the assembled input of one request
+# The one vision request of the sketch step (issue 24) carries an image of at most
+# ``sketch_input.MAX_IMAGE_BYTES``, which base64 grows by a third. The bound holds that image and
+# the two text parts, and stays under Groq's 20 MB request limit for an image request.
+MAX_IMAGE_REQUEST_BYTES = 6 * 1024 * 1024
 # Spec 8.8: the provider answers in one piece. UI progress comes from controller events instead.
 STREAM = False
 # Sent with every request and copied into the run record. ``extra_body`` is the OpenAI client's
@@ -91,6 +99,22 @@ SAMPLING: Mapping[str, Any] = MappingProxyType(
         "extra_body": MappingProxyType({"reasoning_format": "hidden"}),
     }
 )
+# The sketch step's one vision request (issue 24): a plain-text transcription, so temperature is 0
+# and the request carries no tool and no tool parameter. Everything else is the approved set.
+VISION_TEMPERATURE = 0.0
+VISION_SAMPLING: Mapping[str, Any] = MappingProxyType(
+    {
+        "max_completion_tokens": MAX_OUTPUT_TOKENS,
+        "temperature": VISION_TEMPERATURE,
+        "extra_body": MappingProxyType({"reasoning_format": "hidden"}),
+    }
+)
+_VISION_BODY_KEYS = frozenset(
+    {"model", "messages", "stream", "reasoning_effort"}
+    | (VISION_SAMPLING.keys() - {"extra_body"})
+    | VISION_SAMPLING["extra_body"].keys()
+)
+_DATA_URL = re.compile(r"data:image/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})")
 # The parameters the admission hook accepts besides the model and the messages: what the model
 # object sends, written the way they appear in the request body.
 _BODY_KEYS = frozenset(
@@ -188,6 +212,13 @@ def model_params(settings: GroqSettings) -> dict[str, Any]:
     return {**_fixed_params(), "reasoning_effort": settings.reasoning_effort}
 
 
+def vision_model_params(settings: GroqSettings) -> dict[str, Any]:
+    """The ``params`` of the vision model: temperature 0 and the approved reasoning parameters."""
+    params = {key: value for key, value in VISION_SAMPLING.items() if key != "extra_body"}
+    params["extra_body"] = dict(VISION_SAMPLING["extra_body"])
+    return {**params, "reasoning_effort": settings.reasoning_effort}
+
+
 def sampling_for(settings: GroqSettings | None) -> dict[str, Any]:
     """What one request carries, for the run record. Without settings the effort is ``None``."""
     return {
@@ -213,10 +244,10 @@ def _check_endpoint(request: httpx2.Request) -> None:
         )
 
 
-def _parse_body(request: httpx2.Request) -> dict[str, Any]:
-    if len(request.content) > MAX_INPUT_BYTES:
+def _parse_body(request: httpx2.Request, limit: int = MAX_INPUT_BYTES) -> dict[str, Any]:
+    if len(request.content) > limit:
         raise AdmissionDenied(
-            "input_too_large", f"the request is over {MAX_INPUT_BYTES} bytes: nothing was sent"
+            "input_too_large", f"the request is over {limit} bytes: nothing was sent"
         )
     try:
         body = json.loads(request.content)
@@ -238,16 +269,19 @@ def _check_model(body: Mapping[str, Any]) -> None:
         raise AdmissionDenied("model_not_allowed", "the request names a model that is not allowed")
 
 
-def _check_parameters(body: Mapping[str, Any], settings: GroqSettings | None) -> None:
-    unknown = sorted(set(body) - _BODY_KEYS)
+def _check_parameters(
+    body: Mapping[str, Any], settings: GroqSettings | None, *, vision: bool = False
+) -> None:
+    sampling = VISION_SAMPLING if vision else SAMPLING
+    unknown = sorted(set(body) - (_VISION_BODY_KEYS if vision else _BODY_KEYS))
     if unknown:
         raise AdmissionDenied(
             "unsupported_parameter", f"parameters outside the approved set: {unknown}"
         )
     expected: dict[str, Any] = {
-        key: value for key, value in SAMPLING.items() if key != "extra_body"
+        key: value for key, value in sampling.items() if key != "extra_body"
     }
-    expected.update(SAMPLING["extra_body"])
+    expected.update(sampling["extra_body"])
     expected["stream"] = STREAM
     if settings is not None:
         expected["reasoning_effort"] = settings.reasoning_effort
@@ -309,8 +343,77 @@ def _check_messages(body: Mapping[str, Any]) -> None:
             raise AdmissionDenied("unsupported_parameter", f"Groq refuses message fields: {bad}")
 
 
-def _check_body(request: httpx2.Request, settings: GroqSettings | None = None) -> None:
-    body = _parse_body(request)
+def _refuse_images(body: Mapping[str, Any]) -> None:
+    """Only the vision profile may carry an image; every other request is text."""
+    for message in body.get("messages", ()):
+        content = message.get("content") if isinstance(message, dict) else None
+        blocks = content if isinstance(content, list) else ()
+        if any(isinstance(b, dict) and b.get("type") == "image_url" for b in blocks):
+            raise AdmissionDenied(
+                "image_not_allowed", "an image is allowed only in the sketch vision request"
+            )
+
+
+def _text_within_bound(value: Any) -> bool:
+    return isinstance(value, str) and len(value.encode("utf-8")) <= MAX_INPUT_BYTES
+
+
+def _check_image_url(image_url: Any) -> None:
+    if not isinstance(image_url, dict) or set(image_url) != {"url"}:
+        raise AdmissionDenied(
+            "image_not_allowed", "an image block holds one url and no other field"
+        )
+    url = image_url["url"]
+    match = _DATA_URL.fullmatch(url) if isinstance(url, str) else None
+    if match is None:
+        raise AdmissionDenied(
+            "image_not_allowed", "the image must be a base64 PNG or JPEG data URL"
+        )
+    try:
+        data = base64.b64decode(match[2], validate=True)
+    except binascii.Error as exc:
+        raise AdmissionDenied("image_not_allowed", "the image is not valid base64") from exc
+    if len(data) > sketch_input.MAX_IMAGE_BYTES or sketch_input.detect_format(data) != match[1]:
+        raise AdmissionDenied(
+            "image_not_allowed",
+            f"the image is over {sketch_input.MAX_IMAGE_BYTES} bytes "
+            f"or is not the {match[1]} it claims",
+        )
+
+
+def _check_vision_messages(body: Mapping[str, Any]) -> None:
+    """One optional system text, then one user message of one text block and one image block."""
+    messages = body.get("messages")
+    shape = "the vision request is an optional system text and one user text-and-image message"
+    if not isinstance(messages, list) or not 1 <= len(messages) <= 2:
+        raise AdmissionDenied("unsupported_parameter", shape)
+    *system, last = messages
+    for message in messages:
+        if not isinstance(message, dict) or set(message) != {"role", "content"}:
+            raise AdmissionDenied("unsupported_parameter", shape)
+    if system and (system[0]["role"] != "system" or not _text_within_bound(system[0]["content"])):
+        raise AdmissionDenied("unsupported_parameter", shape)
+    content = last["content"]
+    if last["role"] != "user" or not isinstance(content, list) or len(content) != 2:
+        raise AdmissionDenied("unsupported_parameter", shape)
+    text, image = content
+    if (
+        not isinstance(text, dict)
+        or set(text) != {"type", "text"}
+        or text["type"] != "text"
+        or not _text_within_bound(text["text"])
+        or not isinstance(image, dict)
+        or set(image) != {"type", "image_url"}
+        or image["type"] != "image_url"
+    ):
+        raise AdmissionDenied("unsupported_parameter", shape)
+    _check_image_url(image["image_url"])
+
+
+def _check_body(
+    request: httpx2.Request, settings: GroqSettings | None = None, *, vision: bool = False
+) -> None:
+    body = _parse_body(request, MAX_IMAGE_REQUEST_BYTES if vision else MAX_INPUT_BYTES)
     if "response_format" in body and body.get("tools"):
         raise AdmissionDenied(
             "response_format_with_tools",
@@ -322,25 +425,33 @@ def _check_body(request: httpx2.Request, settings: GroqSettings | None = None) -
             "unsupported_parameter", f"Groq refuses these parameters: {refused or ['n']}"
         )
     _check_model(body)
-    _check_parameters(body, settings)
+    _check_parameters(body, settings, vision=vision)
+    if vision:
+        _check_messages(body)
+        _check_vision_messages(body)
+        return
     _check_tools(body)
     _check_messages(body)
+    _refuse_images(body)
 
 
 def admission_hook(
-    budget: Budget, settings: GroqSettings | None = None
+    budget: Budget, settings: GroqSettings | None = None, *, vision: bool = False
 ) -> Callable[[httpx2.Request], Awaitable[None]]:
     """An async request hook: check the request, then reserve one model request, or raise.
 
     With ``settings`` the hook also pins the reasoning effort of this run. Without them it accepts
     any allowlisted effort. The model has one allowlisted value, so it needs no pin.
+
+    ``vision=True`` admits the sketch step's one request instead: temperature 0, no tool and one
+    PNG or JPEG data URL, under its own size bound. The default profile refuses every image.
     """
 
     async def admit(request: httpx2.Request) -> None:
         for name in _FOREIGN_HEADERS:
             request.headers.pop(name, None)
         _check_endpoint(request)
-        _check_body(request, settings)
+        _check_body(request, settings, vision=vision)
         try:
             budget.reserve_model_request()
         except BudgetExhausted as exc:
@@ -353,17 +464,45 @@ def admission_hook(
     return admit
 
 
+class VisionOpenAIModel(OpenAIModel):
+    """``OpenAIModel`` with the two request changes an image block needs, and nothing more.
+
+    Strands' own image block carries a ``format`` key beside the URL, which the Groq documentation
+    does not show, so this builder sends the documented ``{"url": data URL}`` only. An empty tool
+    list is dropped from the body: the vision request has no tool and no ``tools`` field.
+    """
+
+    @classmethod
+    def format_request_message_content(cls, content: Any, **kwargs: Any) -> dict[str, Any]:
+        if "image" in content:
+            mime = {"png": "image/png", "jpeg": "image/jpeg"}.get(content["image"]["format"])
+            if mime is None:
+                raise TypeError("only png and jpeg images are sent")
+            data = base64.b64encode(content["image"]["source"]["bytes"]).decode("ascii")
+            return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}"}}
+        return super().format_request_message_content(content, **kwargs)
+
+    def format_request(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        request = super().format_request(*args, **kwargs)
+        if not request.get("tools"):
+            request.pop("tools", None)
+        return request
+
+
 @asynccontextmanager
 async def groq_model(
     *,
     settings: GroqSettings,
     budget: Budget,
     transport: httpx2.AsyncBaseTransport | None = None,
+    vision: bool = False,
 ) -> AsyncIterator[OpenAIModel]:
     """A Groq model with zero retries, no redirects and every request admitted by ``budget``.
 
-    ``transport`` exists for tests; production uses the default network transport with zero
-    transport retries. The caller owns the clients for the life of the ``async with`` block.
+    ``vision`` selects the sketch step's profile: its model builds the image block and its hook
+    admits that one request shape. ``transport`` exists for tests; production uses the default
+    network transport with zero transport retries. The caller owns the clients for the life of
+    the ``async with`` block.
     """
     timeout = httpx2.Timeout(20.0, connect=5.0, read=20.0, write=10.0, pool=5.0)
     async with httpx2.AsyncClient(
@@ -371,7 +510,7 @@ async def groq_model(
         timeout=timeout,
         follow_redirects=False,
         trust_env=False,
-        event_hooks={"request": [admission_hook(budget, settings)]},
+        event_hooks={"request": [admission_hook(budget, settings, vision=vision)]},
     ) as http_client:
         async with openai.AsyncOpenAI(
             api_key=settings.api_key,
@@ -380,9 +519,10 @@ async def groq_model(
             timeout=timeout,
             http_client=http_client,
         ) as client:
-            yield OpenAIModel(
+            model_class = VisionOpenAIModel if vision else OpenAIModel
+            yield model_class(
                 client=client,
                 model_id=settings.model_id,
                 stream=STREAM,
-                params=model_params(settings),
+                params=vision_model_params(settings) if vision else model_params(settings),
             )

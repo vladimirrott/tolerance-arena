@@ -665,13 +665,14 @@ def _printable(text: object) -> str:
     return "".join(char if 0x20 <= ord(char) < 0x7F else "?" for char in str(text))
 
 
-def format_echo(echo: Echo) -> str:
-    """The terminal echo. It states that no clearance verification ran."""
-    lines = [
-        "ToleranceArena fixture from prose: rotating_pin_v1",
-        f"description: {_printable(echo.description)}",
-        f"{'field':30} {'spec':>12} {'measured':>12}  quoted phrase",
-    ]
+def printable(text: object) -> str:
+    """``text`` as printable ASCII: anything else, a newline included, becomes ``?``."""
+    return _printable(text)
+
+
+def echo_table_lines(echo: Echo) -> list[str]:
+    """The field table, the confirmation hash and the not-run line, shared by both echoes."""
+    lines = [f"{'field':30} {'spec':>12} {'measured':>12}  quoted phrase"]
     for row in echo.rows:
         measured = "-" if row.measured_value is None else f"{row.measured_value:.9g}"
         lines.append(
@@ -679,6 +680,16 @@ def format_echo(echo: Echo) -> str:
         )
     lines.append(f"confirmation_sha256: {echo.hash}")
     lines.append("clearance verification: not run")
+    return lines
+
+
+def format_echo(echo: Echo) -> str:
+    """The terminal echo. It states that no clearance verification ran."""
+    lines = [
+        "ToleranceArena fixture from prose: rotating_pin_v1",
+        f"description: {_printable(echo.description)}",
+        *echo_table_lines(echo),
+    ]
     return "\n".join(lines)
 
 

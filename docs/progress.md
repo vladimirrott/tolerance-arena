@@ -46,6 +46,27 @@ The harness copies the tree, applies one mutant at a time, reads the edit back a
 - **Full run (2026-11-28).** 235 mutants: 4 survived (`V10`, `V11`, `W18`, `AGP13`) and 1 was capped (`W10`, the query deadline replaced by an hour). The run log is the source for these counts; the run was not repeated for this file.
 - **Current harness (2026-12-03).** 1785 mutants, the length of `MUTANTS` in `scripts/mutation_check.py`. 273 of them existed for the full run on 2026-12-01, and 11 came with the drift audit of 2026-12-02. The full run (tree 3bb0a44, about 2 h 10 min) killed 272, left no survivor and capped one: `W10` (the query deadline replaced by an hour) hit the 300 s cap, as it had on 2026-11-28. The cause was the harness, not the test: `W10` ran the whole suite with `--maxfail=4`, and every hang test waits out its 25 s alarm first. `W10` now runs only `test_a_query_waits_for_its_own_deadline_not_a_longer_one`, which records the timeout passed to `_receive` and fails on 3600. Run alone with `--only '^W10$'` it is killed, control passed before and after. No full run has been repeated on the rescoped harness, so the kills of those 273 rest on two runs, and the 11 later mutants on a third. The 25 `KH` mutants added for issue 39 on 2026-12-02 were killed in their own run, controls clean, and the 21 `AGX` mutants of issue 29 in another. The 7 `AT` mutants of issue 36 were killed in their own run on 2026-12-02, controls clean. The 34 `OM` mutants of issue 22 were killed in their own run on 2026-12-02, controls clean. The 84 `FY` mutants of issue 52 were killed in their own run on 2026-12-02, controls clean. The 66 `PJ`, 44 `AS` and 53 `PI` mutants of issues 51 and 10 were killed in a separate run on 2026-12-02, controls clean. The 22 `FB` mutants of issue 23 and the 38 `CR` mutants of issue 13 were killed in a separate run on 2026-12-03, controls clean.
 
+### Sketch input (issue 24)
+
+`arena fixture-from-sketch` turns one PNG or JPEG into a plain-text transcription, then uses the
+prose-to-fixture path unchanged. `sketch_input.py` owns the magic-byte, size, pixel and file-stability
+guards; `agents/sketch_reader.py` owns the one tool-less vision request; the echo prints the image
+hash and the transcription, writes `<output stem>.description.txt`, and leaves clearance
+verification to `verify-fixture`. The five clean live-gate sketches measured the sketched values
+and the two defective sketches ended in a question, as recorded in `docs/sketch-live-gate/`.
+Session K49 made no provider call.
+
+Two new boundary tests failed before their fixes: a raw transcription over the cap could pass by
+being trimmed, and a truncated JPEG frame segment could pass on its readable dimensions. The
+transcription cap now applies before trimming, and the JPEG frame segment must fit in the file.
+The `SK` batch covers all 78 new guards. The exact command
+`.venv/bin/python scripts/mutation_check.py --workdir runs/mut_24 --only '^SK[0-9]+$' --python
+"$PWD/.venv/bin/python"` ended with `control before: PASS (369 passed)`,
+`mutants: 78  KILLED=78  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`,
+`control after: PASS (369 passed)` and `RESULT: every mutant killed, controls clean`. The earlier
+run left seven survivors and one broken mutant; the tests and mutants above were added before this
+clean run.
+
 ### Guard coverage for models, motion, search, ledger, evidence and replay (issue 15)
 
 Added on 2026-12-03 by Kiro CLI on amazon-ergo, baseline 1c4fd87, offline except `gh issue view 15`. The 125 `GE` mutants cover guards in `models.py`, `motion.py`, `search.py`, `ledger.py`, `evidence.py` and `replay.py`. The inherited batch left 8 survivors, 2 invalid patterns and 1 broken mutant. This continuation repaired the GE68 and GE76 indentation patterns and the GE78 conditional expression, and added or corrected tests for GE40, GE50, GE55, GE61, GE63, GE68, GE69, GE71 and GE72. GE40 isolates the finding canonical-JSON check from the state seal. GE50 asserts the finite-bound reason with NaN and infinity. GE55 passes an invalid `Scenario` instance back through validation. GE63 forces a cache miss so the confirmation guard is reached. GE68 pins the explicit finding branch independently of the aggregate fallback. GE69 cancels after one satisfied evaluation. GE71 checks the persisted status after wall-time exhaustion. GE72 removes the terminal-ledger guard rather than disabling the status write.
