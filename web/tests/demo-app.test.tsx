@@ -5,7 +5,7 @@ import path from "node:path";
 const resolve = path.resolve;
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const scene = vi.hoisted(() => ({ createScene: vi.fn() }));
+const scene = vi.hoisted(() => ({ createScene: vi.fn(), setClearance: vi.fn(), setStoredGap: vi.fn() }));
 vi.mock("../src/scene/createScene", () => ({ createScene: scene.createScene }));
 vi.mock("@cloudscape-design/components/theming", () => ({
   applyTheme: vi.fn(() => ({ reset: vi.fn() })),
@@ -43,6 +43,8 @@ describe("DemoApp", () => {
       resetCamera: vi.fn(),
       setTheme: vi.fn(),
       setWitnessPoints: vi.fn(),
+      setClearance: scene.setClearance,
+      setStoredGap: scene.setStoredGap,
       dispose: vi.fn(),
     });
   });
@@ -74,6 +76,23 @@ describe("DemoApp", () => {
     expect(alert.textContent).toMatch(/45 deg/);
     expect(alert.textContent).toMatch(/-1\.2 mm/);
     await waitFor(() => expect(scene.createScene).toHaveBeenCalled());
+  });
+
+  it("passes the recorded requirement and verdict to the scene", async () => {
+    stubFetch();
+    render(<DemoApp />);
+    await screen.findByRole("alert");
+    await waitFor(() => expect(scene.setClearance).toHaveBeenCalledWith(1.5, "violated"));
+  });
+
+  it("passes the stored gap and its record identifier to the scene", async () => {
+    stubFetch();
+    render(<DemoApp />);
+    await screen.findByRole("alert");
+    await waitFor(() => expect(scene.setStoredGap).toHaveBeenCalledWith({
+      distanceMm: 0.7999999999999959,
+      resultId: "recorded/verify-45-m1.2.json",
+    }));
   });
 
   it("lists the five recorded sweep poses with one violation", async () => {

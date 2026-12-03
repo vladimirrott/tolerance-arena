@@ -315,3 +315,14 @@ def test_the_cli_exports_the_pieces_of_a_failing_pose(tmp_path, capsys):
         "offset_mm": -1.2,
     }
     assert json.loads((out / meshes.MANIFEST_NAME).read_text()) == document
+
+
+def test_fixture_export_records_realized_obstacle_radius(tmp_path):
+    realized = bindings.realize(45.0, -1.2, bindings.Variation(coating_mm=0.05))
+    pin, obstacle = fixture.build_realized(realized)
+    manifest = meshes.export_meshes(
+        [meshes.NamedSolid("pin", pin), meshes.NamedSolid("obstacle", obstacle)],
+        tmp_path,
+        pose={"fixture": "rotating_pin_v1", "angle_deg": 45.0, "offset_mm": -1.2},
+    )
+    assert manifest["obstacle_radius_mm"] == pytest.approx(realized.obstacle_radius_mm)

@@ -63,7 +63,7 @@ function labelFor(name: string, box: Box3): CSS2DObject {
   return label;
 }
 
-function gapMarker(
+export function gapMarker(
   start: Vector3,
   end: Vector3,
   radius: number,

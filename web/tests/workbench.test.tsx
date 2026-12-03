@@ -6,6 +6,7 @@ const scene = vi.hoisted(() => ({
   resetCamera: vi.fn(),
   setTheme: vi.fn(),
   setWitnessPoints: vi.fn(),
+  setClearance: vi.fn(),
   dispose: vi.fn(),
 }));
 
@@ -159,6 +160,7 @@ describe("evidence workbench", () => {
       resetCamera: scene.resetCamera,
       setTheme: scene.setTheme,
       setWitnessPoints: scene.setWitnessPoints,
+      setClearance: scene.setClearance,
       dispose: scene.dispose,
     });
     document.documentElement.dataset.theme = "dark";
@@ -167,6 +169,15 @@ describe("evidence workbench", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it("passes the fixture requirement and selected stored verdict to the scene", async () => {
+    installApi();
+    render(<App />);
+    await screen.findByTestId("scene-canvas");
+    await runPose();
+    await screen.findByText(/Gap: 0\.8 mm/);
+    expect(scene.setClearance).toHaveBeenLastCalledWith(1.5, "violated");
   });
 
   it("runs a pose and renders the API result, units, bounds and witness points", async () => {

@@ -61,7 +61,7 @@ Covers WV-01 to WV-09.
 
 `Manifest` holds `schemaVersion`, `unit: "mm"`, `viewFrame: { unit: "m", upAxis: "+Y",
 handedness: "right" }`, `cadToView: Mat4`, `pieces: Piece[]`, optional `tessellation` and optional
-`pose`. `Piece` holds `name`, `fileName`, `sha256`, `unit: "mm"` and `cadToView: Mat4`. `Mat4` is a
+`pose`. Fixture manifests may carry `obstacle_radius_mm`, the radius of the exported obstacle cylinder in millimetres. `Piece` holds `name`, `fileName`, `sha256`, `unit: "mm"` and `cadToView: Mat4`. `Mat4` is a
 tuple of four tuples of four finite numbers. `Pose` holds `fixture`, `angleDeg` and `offsetMm`.
 
 `ManifestError.code` is one of `invalid_manifest`, `unknown_unit`, `invalid_matrix`,

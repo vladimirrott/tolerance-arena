@@ -1057,3 +1057,37 @@ Codex CLI, model gpt-6.1-terra, medium effort, continued issue 60 and checked th
 
 Codex CLI, model gpt-6.1-terra, medium effort, continued issue 63; focused tests reported 29 passed and the NE mutation run killed 4 of 4.
 `bash scripts/check-fast.sh` ended `!! pytest exited 1`: 3874 passed and 7 failed because the environment refused sockets; the gate remains pending.
+
+## Issue 59 partial work
+
+Codex CLI, model gpt-6.1-terra, medium effort, added optional obstacle radius validation to the web manifest parser for issue 59. The scene and exporter work remains open.
+`scripts/check-web.sh` reported 211 tests passed. `scripts/check-design.sh` reported no refused pattern.
+
+2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59 with fixture radius export and a native test. Scene work remains open.
+`scripts/check-web.sh`: 211 passed; `scripts/check-design.sh`: no refused pattern; `scripts/check-fast.sh`: 3859 passed, 7 failed (six socket permissions, one Unix socket path too long).
+
+2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59 with scene inputs, shell calculations and camera helpers. The issue remains open.
+`scripts/check-web.sh`: 220 passed; `scripts/check-design.sh`: no refused pattern. Chromium could not start in the sandbox.
+
+2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59. Added studio environment, a ground disc and quality-dependent shadows; browser validation and post-processing remain open.
+Gates: `scripts/check-web.sh` passed with 221 tests; `scripts/check-design.sh` passed and reports no test count. The fast gate result is recorded in `runs/report.md`.
+
+2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59 by connecting the fixture witness interval to the scene. The issue remains open.
+Gates: `scripts/check-web.sh` passed with 222 tests; `scripts/check-design.sh` passed and reports no test count.
+
+2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59 with a post-processing pass and a focused test. Browser validation and selective bloom remain open.
+Gates: `scripts/check-web.sh` passed with 223 tests; `scripts/check-design.sh` passed and reports no test count. The fast gate result is recorded in `runs/report.md`.
+
+2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59 with a masked bloom render. Browser validation and the remaining scene work stay open.
+Gates: `scripts/check-web.sh` passed with 225 tests; `scripts/check-design.sh` passed and reports no test count. The fast gate failure remains recorded in `runs/report.md`.
+
+2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, issue #59: aimed the studio key light at the geometry centre. `scripts/check-web.sh` passed with 226 tests; `scripts/check-design.sh` passed. The issue remains open.
+
+2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, issue #59: lowered the masked bloom threshold and documented the scene. Browser validation remains blocked.
+Gates: `scripts/check-web.sh` passed with 227 tests; `scripts/check-design.sh` passed and reports no test count. The previous fast gate failure is recorded in `runs/report.md`.
+
+2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, issue #59: added a reproducible gzip comparison for the viewer JavaScript.
+Gates: `scripts/check-web.sh` passed with 228 tests; `scripts/check-design.sh` passed and reports no test count. The issue remains open.
+
+2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, issue #59: added the stored-pose ghost and gap label.
+`scripts/check-web.sh`: 231 tests passed, typecheck and build clean. `scripts/check-design.sh`: passed.

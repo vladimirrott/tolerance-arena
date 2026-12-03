@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from build123d import Location, Shape, Unit, export_gltf
+from build123d import GeomType, Location, Shape, Unit, export_gltf
 
 CAD_UNIT = "mm"
 VIEW_UNIT = "m"
@@ -293,5 +293,14 @@ def export_meshes(
     }
     if pose is not None:
         manifest["pose"] = dict(pose)
+        if pose.get("fixture") == "rotating_pin_v1":
+            obstacle = next((item.solid for item in items if item.name == "obstacle"), None)
+            if obstacle is not None:
+                cylindrical_faces = [
+                    face for face in obstacle.faces() if face.geom_type == GeomType.CYLINDER
+                ]
+                if len(cylindrical_faces) != 1:
+                    raise MeshExportError("invalid_obstacle", "expected one cylindrical face")
+                manifest["obstacle_radius_mm"] = cylindrical_faces[0].radius
     _write_manifest(directory, manifest)
     return manifest

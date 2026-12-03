@@ -33,6 +33,10 @@ A mechanical engineer or tolerance analyst opens a failing finding, moves the po
 - Copy never says the AI finds failures faster than numerical search. Button labels are verb plus object.
 - No em dashes, no buzzwords, no invented names, logos or metrics.
 
+## Measurement scene
+
+The viewer presents the pin and obstacle as metal under studio lighting, with a soft shadow on a ground disc. A translucent shell shows the declared clearance around the obstacle, and the stored verdict sets its colour. Witness points and the gap ribbon identify the measured interval. Every displayed number keeps its result ID and unit, and the scope statement stays beside the result.
+
 ## Motion
 
 - A transition must show continuity or a state change. Decoration is dropped.

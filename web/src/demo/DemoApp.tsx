@@ -163,6 +163,9 @@ function Recording({ data, theme, onReady, onSceneError }: RecordingProps) {
           pieceUrl={recordedPieceUrl}
           theme={theme}
           witnessPoints={verify.witness_points_mm}
+          minimumClearanceMm={verify.minimum_clearance_mm}
+          verdict={verify.requirement_verdict}
+          storedGap={{ distanceMm: verify.minimum_distance_mm, resultId: VERIFY_FILE }}
           onReady={onReady}
           onError={onSceneError}
         />

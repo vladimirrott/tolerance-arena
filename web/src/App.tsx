@@ -410,6 +410,9 @@ export function App() {
                       pieceUrl={scene?.pieceUrl ?? (() => "")}
                       theme={theme.mode}
                       witnessPoints={witness}
+                      minimumClearanceMm={fixture?.minimum_clearance_mm ?? null}
+                      verdict={firstFinding?.verdict ?? null}
+                      storedGap={firstFinding ? { distanceMm: firstFinding.distance_mm, resultId: firstFinding.result_id } : null}
                       onReady={onReady}
                       onError={onSceneError}
                     />

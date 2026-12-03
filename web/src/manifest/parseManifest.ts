@@ -79,6 +79,7 @@ export interface Tessellation {
 
 export interface Manifest {
   schemaVersion: string;
+  obstacleRadiusMm?: number;
   unit: "mm";
   viewFrame: ViewFrame;
   cadToView: Mat4;
@@ -412,6 +413,13 @@ export function parseManifest(value: unknown): Manifest {
     cadToView,
     pieces,
   };
+  if (value.obstacle_radius_mm !== undefined) {
+    const radius = value.obstacle_radius_mm;
+    if (typeof radius !== "number" || !Number.isFinite(radius) || radius <= 0) {
+      fail("invalid_manifest", "obstacle_radius_mm must be a positive finite number");
+    }
+    manifest.obstacleRadiusMm = radius;
+  }
   const tessellation = value.tessellation;
   if (isRecord(tessellation)) {
     const linear = tessellation.linear_tolerance_mm;

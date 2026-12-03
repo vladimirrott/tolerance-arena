@@ -26,6 +26,7 @@
     ]
   ],
   "conversion_reason": "glTF 2.0 uses metres and +Y up (Khronos); the CAD frame uses millimetres and +Z up. (x, y, z) maps to 0.001 * (x, z, -y), a -90 degree rotation about +X and one scale, so the map is right-handed and is applied exactly once.",
+  "obstacle_radius_mm": 2.0,
   "pieces": [
     {
       "cad_to_view": [

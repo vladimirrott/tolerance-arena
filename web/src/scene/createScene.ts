@@ -4,10 +4,19 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import type { Manifest, Piece } from "../manifest/parseManifest";
 import type { ThemeMode } from "../theme/useTheme";
-import { assemblePose } from "./assemblePose";
+import { assemblePose, gapMarker } from "./assemblePose";
 import { transformPoint, type Point3 } from "./placePiece";
 import { partToken } from "./partTokens";
 import { SceneError } from "./sceneError";
+import { updateShell } from "./shell";
+import { metalMaterial } from "./materials";
+import { makeClip } from "./clip";
+import { cameraAt } from "./tour";
+import { chooseQuality } from "./quality";
+import { createStudioEnvironment, createStudioLights } from "./lighting";
+import { createPostfx } from "./postfx";
+import { makeGhost } from "./ghost";
+import { makeGapLabel, type StoredGap } from "./gapLabel";
 
 export { SceneError };
 
@@ -15,6 +24,8 @@ export interface SceneApi {
   resetCamera: () => void;
   setTheme: (mode: ThemeMode) => void;
   setWitnessPoints: (points: readonly Point3[] | null) => void;
+  setStoredGap: (result: StoredGap | null) => void;
+  setClearance: (minimumMm: number | null, verdict: string | null) => void;
   dispose: () => void;
 }
 
@@ -43,11 +54,7 @@ function materialFor(
   const tokenName = partToken(manifest, piece, index);
   let material = materials.get(tokenName);
   if (!material) {
-    material = new THREE.MeshStandardMaterial({
-      color: token(tokenName),
-      roughness: 0.72,
-      metalness: 0.08,
-    });
+    material = metalMaterial(token(tokenName));
     materials.set(tokenName, material);
   }
   return material;
@@ -68,6 +75,7 @@ function applySceneColors(
     material.color.set(token(tokenName));
   }
   witnessMaterial?.color.set(token("--color-gap"));
+  witnessMaterial?.emissive.set(token("--color-gap"));
 }
 
 /** Build the Three.js scene. The only piece transform is the manifest matrix. */
@@ -94,13 +102,15 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   controls.enableDamping = !reducedMotion;
   controls.dampingFactor = 0.12;
 
-  const sky = new THREE.HemisphereLight();
-  const key = new THREE.DirectionalLight();
-  key.position.set(1, 2, 1.5);
-  scene.add(sky, key);
-
+  const gl = renderer.getContext();
+  const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+  const rendererName = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : "";
+  const quality = chooseQuality(new URLSearchParams(window.location.search).get("quality"), reducedMotion, rendererName);
+  renderer.shadowMap.enabled = quality === "high";
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const environment = createStudioEnvironment(renderer);
+  scene.environment = environment.texture;
   const materials: Materials = new Map();
-  applySceneColors(scene, sky, key, materials);
 
   const objects = new Map<string, THREE.Object3D>();
 
@@ -111,6 +121,8 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
     color: token("--color-gap"),
     roughness: 0.5,
     metalness: 0.0,
+    emissive: token("--color-gap"),
+    emissiveIntensity: 2,
   });
   let markerRadius = 0.001;
 
@@ -137,18 +149,57 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   });
   const root = posed.root;
   scene.add(root);
+  const ghostRoot = new THREE.Group();
+  root.add(ghostRoot);
+  const postfx = quality === "high" ? createPostfx(renderer, scene, camera, [...posed.pieces.values()], [witnessRoot, ghostRoot, ...(posed.gap ? [posed.gap.object] : [])]) : null;
 
-  let labelRenderer: CSS2DRenderer | null = null;
-  if (posed.labels.length > 0) {
-    labelRenderer = new CSS2DRenderer();
-    labelRenderer.domElement.className = "scene-labels";
-    (canvas.parentElement ?? document.body).appendChild(labelRenderer.domElement);
-  }
+  const labelRenderer = new CSS2DRenderer();
+  labelRenderer.domElement.className = "scene-labels";
+  (canvas.parentElement ?? document.body).appendChild(labelRenderer.domElement);
+  const labelRoot = new THREE.Group();
+  scene.add(labelRoot);
+  let storedGap: StoredGap | null = null;
+  let labelPoints: THREE.Vector3[] = [];
+  const refreshLabel = () => {
+    labelRoot.clear();
+    const label = makeGapLabel(labelPoints, storedGap);
+    if (label) labelRoot.add(label);
+  };
+  const clearGhost = () => {
+    ghostRoot.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh) (mesh.material as THREE.Material).dispose();
+    });
+    ghostRoot.clear();
+  };
+  const refreshGhost = (verdict: string | null) => {
+    clearGhost();
+    const pin = posed.pieces.get("pin");
+    const ghost = pin && makeGhost(pin, verdict, token("--color-gap"));
+    if (ghost) ghostRoot.add(ghost);
+  };
 
   root.updateMatrixWorld(true);
+  const obstacle = posed.pieces.get("obstacle");
+  const obstacleBounds = obstacle ? new THREE.Box3().setFromObject(obstacle) : null;
+  const shellRoot = new THREE.Group();
+  scene.add(shellRoot);
+  let clearance: { minimumMm: number | null; verdict: string | null } = { minimumMm: null, verdict: null };
+  const refreshShell = () => {
+    if (obstacleBounds) updateShell(shellRoot, obstacleBounds, manifest.obstacleRadiusMm, clearance.minimumMm, clearance.verdict, token("--color-violation"), token("--scene-key"));
+  };
   const bounds = new THREE.Box3().setFromObject(root);
   const centre = bounds.getCenter(new THREE.Vector3());
   const size = Math.max(bounds.getSize(new THREE.Vector3()).length(), 1e-4);
+  const studio = createStudioLights(centre, size, quality);
+  const { sky, key } = studio;
+  scene.add(sky, key, key.target, studio.ground);
+  applySceneColors(scene, sky, key, materials);
+  studio.ground.material.color.set(token("--scene-ground"));
+  root.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (mesh.isMesh) mesh.castShadow = quality === "high";
+  });
   markerRadius = size * 0.012;
   const distance = size / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   const direction = new THREE.Vector3(1, 0.75, 1).normalize();
@@ -168,6 +219,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
     const width = Math.max(parent?.clientWidth ?? canvas.clientWidth, 1);
     const height = Math.max(parent?.clientHeight ?? canvas.clientHeight, 1);
     renderer.setSize(width, height, false);
+    postfx?.setSize(width, height);
     labelRenderer?.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -177,43 +229,79 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
     typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
   observer?.observe(canvas.parentElement ?? canvas);
 
-  renderer.setAnimationLoop(() => {
-    controls.update();
-    renderer.render(scene, camera);
+  const draw = () => {
+    if (postfx) postfx.render();
+    else renderer.render(scene, camera);
     labelRenderer?.render(scene, camera);
+  };
+  let tourWitness = centre.clone();
+  const clip = makeClip((ms) => {
+    const view = cameraAt(ms, centre.toArray() as [number, number, number], tourWitness.toArray() as [number, number, number], size);
+    camera.position.fromArray(view.position);
+    controls.target.fromArray(view.target);
+    camera.lookAt(controls.target);
+    draw();
   });
+  const clipWindow = window as Window & { __arenaClip?: typeof clip };
+  clipWindow.__arenaClip = clip;
+  controls.enableDamping = false;
+  controls.addEventListener("change", draw);
+  draw();
 
   return {
+    setStoredGap: (result) => {
+      storedGap = result;
+      refreshLabel();
+      draw();
+    },
+    setClearance: (minimumMm, verdict) => {
+      clearance = { minimumMm, verdict };
+      refreshShell();
+      refreshGhost(verdict);
+      draw();
+    },
     resetCamera: () => {
       camera.position.copy(homePosition);
       controls.target.copy(centre);
       controls.update();
+      draw();
     },
     setTheme: () => {
       applySceneColors(scene, sky, key, materials, witnessMaterial);
+      studio.ground.material.color.set(token("--scene-ground"));
+      refreshShell();
+      refreshGhost(clearance.verdict);
+      draw();
     },
     setWitnessPoints: (points: readonly Point3[] | null) => {
       for (const child of [...witnessRoot.children]) {
         witnessRoot.remove(child);
-        const mesh = child as THREE.Mesh;
-        if (mesh.isMesh) mesh.geometry.dispose();
+        child.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (mesh.isMesh) mesh.geometry.dispose();
+        });
       }
-      if (!points) return;
-      for (const point of points) {
-        const marker = new THREE.Mesh(
-          new THREE.SphereGeometry(markerRadius, 16, 12),
-          witnessMaterial,
-        );
-        const [x, y, z] = transformPoint(point, manifest.cadToView);
-        marker.position.set(x, y, z);
-        witnessRoot.add(marker);
+      if (!points) { labelPoints = []; refreshLabel(); tourWitness.copy(centre); draw(); return; }
+      const transformed = points.map((point) => new THREE.Vector3(...transformPoint(point, manifest.cadToView)));
+      labelPoints = transformed;
+      refreshLabel();
+      tourWitness.set(0, 0, 0);
+      for (const point of transformed) tourWitness.add(point);
+      if (transformed.length) tourWitness.multiplyScalar(1 / transformed.length);
+      if (transformed.length === 2) {
+        const gap = gapMarker(transformed[0], transformed[1], markerRadius * 0.4, witnessMaterial);
+        if (gap) witnessRoot.add(gap.object);
       }
+      draw();
     },
     dispose: () => {
+      if (clipWindow.__arenaClip === clip) delete clipWindow.__arenaClip;
+      controls.removeEventListener("change", draw);
       renderer.setAnimationLoop(null);
       observer?.disconnect();
       controls.dispose();
       labelRenderer?.domElement.remove();
+      clearGhost();
       root.traverse((child) => {
         const mesh = child as THREE.Mesh;
         if (mesh.isMesh) mesh.geometry.dispose();
@@ -222,6 +310,10 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
         const mesh = child as THREE.Mesh;
         if (mesh.isMesh) mesh.geometry.dispose();
       });
+      if (obstacleBounds) updateShell(shellRoot, obstacleBounds, undefined, null, null, "", "");
+      studio.dispose();
+      environment.dispose();
+      postfx?.dispose();
       witnessMaterial.dispose();
       for (const material of materials.values()) material.dispose();
       renderer.dispose();

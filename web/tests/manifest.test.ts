@@ -153,3 +153,12 @@ describe("parseManifest", () => {
     expectCode("manifest", "invalid_manifest");
   });
 });
+describe("obstacle radius", () => {
+  it("reads the realized radius in millimetres", () => {
+    expect(parseManifest(manifest({ obstacle_radius_mm: 46.25 }))).toMatchObject({ obstacleRadiusMm: 46.25 });
+  });
+
+  it.each([0, -1, NaN, Infinity, "46", null])("refuses an invalid radius %s", (radius) => {
+    expectCode(manifest({ obstacle_radius_mm: radius }), "invalid_manifest");
+  });
+});

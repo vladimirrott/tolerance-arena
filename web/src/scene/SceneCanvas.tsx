@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Manifest } from "../manifest/parseManifest";
 import type { ThemeMode } from "../theme/useTheme";
 import { createScene, type SceneApi } from "./createScene";
+import type { StoredGap } from "./gapLabel";
 import type { Point3 } from "./placePiece";
 
 interface SceneCanvasProps {
@@ -9,6 +10,9 @@ interface SceneCanvasProps {
   pieceUrl: (fileName: string) => string;
   theme: ThemeMode;
   witnessPoints?: readonly Point3[] | null;
+  minimumClearanceMm?: number | null;
+  verdict?: string | null;
+  storedGap?: StoredGap | null;
   onReady: (api: SceneApi | null) => void;
   onError: (code: string, message: string) => void;
 }
@@ -18,6 +22,9 @@ export function SceneCanvas({
   pieceUrl,
   theme,
   witnessPoints = null,
+  minimumClearanceMm = null,
+  verdict = null,
+  storedGap = null,
   onReady,
   onError,
 }: SceneCanvasProps) {
@@ -28,10 +35,14 @@ export function SceneCanvas({
   const errorRef = useRef(onError);
   const themeRef = useRef(theme);
   const witnessRef = useRef(witnessPoints);
+  const gapRef = useRef(storedGap);
+  gapRef.current = storedGap;
+  const clearanceRef = useRef({ minimumClearanceMm, verdict });
   readyRef.current = onReady;
   errorRef.current = onError;
   themeRef.current = theme;
   witnessRef.current = witnessPoints;
+  clearanceRef.current = { minimumClearanceMm, verdict };
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +59,8 @@ export function SceneCanvas({
         apiRef.current = api;
         api.setTheme(themeRef.current);
         api.setWitnessPoints?.(witnessRef.current);
+        api.setStoredGap?.(gapRef.current);
+        api.setClearance?.(clearanceRef.current.minimumClearanceMm, clearanceRef.current.verdict);
         setReady(true);
         readyRef.current(api);
       })
@@ -80,6 +93,14 @@ export function SceneCanvas({
   useEffect(() => {
     apiRef.current?.setWitnessPoints?.(witnessPoints);
   }, [witnessPoints]);
+
+  useEffect(() => {
+    apiRef.current?.setStoredGap?.(storedGap);
+  }, [storedGap?.distanceMm, storedGap?.resultId]);
+
+  useEffect(() => {
+    apiRef.current?.setClearance?.(minimumClearanceMm, verdict);
+  }, [minimumClearanceMm, verdict]);
 
   return (
     <canvas
