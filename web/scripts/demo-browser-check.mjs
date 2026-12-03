@@ -200,8 +200,8 @@ async function shoot(browser, origin, dir, scheme, size, label, moments) {
   await page.clock.install();
   await page.goto(`${origin}/demo/?quality=high`, { waitUntil: "load" });
   await sceneReady(page);
-  await page.getByRole("button", { name: "Replay tour" }).click();
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
+  await page.getByRole("button", { name: "Replay tour" }).click();
   await page.clock.runFor(16);
   // The progress bar holds the tour time, so the steps below start from the true position.
   let at = await page.evaluate(() => Number(/scaleX\(([\d.]+)\)/.exec(document.querySelector(".tour-progress").style.transform)?.[1]) * 12000);
@@ -222,8 +222,8 @@ async function writePosters(browser, origin, dir) {
     await page.clock.install();
     await page.goto(`${origin}/demo/?quality=high`, { waitUntil: "load" });
     await sceneReady(page);
-    await page.getByRole("button", { name: "Replay tour" }).click();
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
+    await page.getByRole("button", { name: "Replay tour" }).click();
     await page.clock.fastForward(12_100);
     // The poster is the stage at the closing hold: scene and readout, without the live frame and border.
     await page.waitForTimeout(600);
