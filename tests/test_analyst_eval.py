@@ -387,3 +387,46 @@ def test_export_tree_is_a_git_archive_without_git_metadata(tmp_path):
     assert evaluate.export_tree(repo, "HEAD", destination) == sha
     assert (destination / "hello.txt").read_text(encoding="utf-8") == "hello\n"
     assert not (destination / ".git").exists()
+
+
+def test_main_keeps_the_venv_interpreter_path_and_does_not_follow_its_symlink(
+    tmp_path, monkeypatch
+):
+    # The first real matrix start on 2026-12-03 ran the rung with the base interpreter that
+    # .venv/bin/python points to, which has none of the project's packages: the smoke run died
+    # with "No module named 'tolerance_arena'". The path must reach the child as written.
+    evaluate = load_eval()
+    real = tmp_path / "real" / "python3"
+    real.parent.mkdir()
+    real.write_text("#!/bin/sh\n", encoding="utf-8")
+    link = tmp_path / "venv" / "bin" / "python"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(real)
+    seen: dict[str, object] = {}
+
+    def fake_run_cell(**kwargs):
+        seen.update(kwargs)
+        return {"scored": 1, "records": [], "replacements": 0}
+
+    class FakeWorker:
+        measure = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(evaluate, "protocol_commit_time", lambda *a, **k: None)
+    monkeypatch.setattr(evaluate, "export_tree", lambda *a, **k: "abc123")
+    monkeypatch.setattr(evaluate, "run_cell", fake_run_cell)
+    monkeypatch.setattr(evaluate, "median_agent_evaluations", lambda records: 0)
+    monkeypatch.setattr(evaluate, "grid_baseline", lambda *a, **k: {})
+    monkeypatch.setattr(evaluate, "format_report", lambda **k: "report")
+    monkeypatch.setitem(sys.modules, "tolerance_arena.worker", type(sys)("worker_stub"))
+    sys.modules["tolerance_arena.worker"].CadWorker = FakeWorker
+    code = evaluate.main(
+        ["--rung", "abc", "--out-dir", str(tmp_path / "out"), "--python", str(link), "--runs", "1"]
+    )
+    assert code == 0
+    assert seen["python"] == link

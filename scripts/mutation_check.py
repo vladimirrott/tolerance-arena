@@ -9101,6 +9101,14 @@ MUTANTS = [
         "a failed smoke run does not stop the matrix (issue 35)",
         ("tests/test_run_analyst_matrix.py",),
     ),
+    Mutant(
+        "EM05",
+        "scripts/analyst_eval.py",
+        "                python=args.python.absolute(),",
+        "                python=args.python.resolve(),",
+        "the runner follows the venv interpreter symlink and loses the project packages",
+        ("tests/test_analyst_eval.py",),
+    ),
 ]
 
 

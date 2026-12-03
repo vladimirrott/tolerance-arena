@@ -580,7 +580,7 @@ def main(argv: list[str] | None = None) -> int:
                 effort=args.effort,
                 runs=args.runs,
                 out_dir=args.out_dir,
-                python=args.python.resolve(),
+                python=args.python.absolute(),
                 env=env,
                 protocol_committed_at=committed_at,
             )
