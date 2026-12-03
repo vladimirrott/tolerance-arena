@@ -13,6 +13,9 @@ export interface GapMapProps {
   lattice: Lattice;
   cursor?: CursorPose;
   onCellFocus?: (detail: CellFocusDetail | null) => void;
+  /** Called with a clicked cell's own stored angle and offset, so a host can jump the viewer to
+   * that pose. The map computes no pose; it reports exactly the cell's stored values. */
+  onCellSelect?: (pose: CursorPose) => void;
 }
 
 function verdictClass(cell: LatticeCell): string {
@@ -37,7 +40,7 @@ function firstFailingIndex(cells: readonly LatticeCell[]): number {
  * A heat map of one stored lattice. Every cell's colour, every readout value and the grid and
  * scope text come from the parsed lattice alone; this component computes no gap and no verdict.
  */
-export function GapMap({ lattice, cursor, onCellFocus }: GapMapProps) {
+export function GapMap({ lattice, cursor, onCellFocus, onCellSelect }: GapMapProps) {
   const [focused, setFocused] = useState<CellFocusDetail | null>(null);
   const failingIndex = useMemo(() => firstFailingIndex(lattice.cells), [lattice.cells]);
   const cursorIndex = useMemo(() => {
