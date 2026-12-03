@@ -98,6 +98,7 @@ export function GapMap({ lattice, cursor, onCellFocus, onCellSelect }: GapMapPro
               onMouseEnter={() => report(detail)}
               onBlur={() => report(null)}
               onMouseLeave={() => report(null)}
+              onClick={() => onCellSelect?.({ angleDeg: cell.angleDeg, offsetMm: cell.offsetMm })}
             />
           );
         })}
