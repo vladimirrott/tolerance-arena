@@ -78,6 +78,24 @@ The three scripts share `scripts/readme-media/clips.cjs`, one Playwright script 
 
 Only the page load is cut, and the caption names it.
 
+## Encoding options
+
+A clip file (tape or recorder) may declare how its GIF is encoded, one comment line each. `scripts/readme-media/options.sh` reads and validates them and the build refuses a value out of range before it records anything. An undeclared option keeps the value the first clips used.
+
+| Line | Range | Default |
+|---|---|---|
+| `# colors: N` | 2 to 256. Above 64 the dither is Bayer | 64 |
+| `# fps: N` | 1 to 15 | 12 |
+| `# width: N` | 1 to 1600 pixels | 960 |
+| `# max-bytes: N` | 1 to 9 000 000. The build refuses a larger GIF | 3 000 000 |
+| `# mp4-max-bytes: N` | 0 to 6 000 000. A value above 0 also keeps `assets/media/NAME.mp4` within N bytes | 0 (no MP4) |
+
+## The hero clip
+
+`hero` puts a real terminal and the 3D viewer side by side in a 1600 by 720 master, with a thin title bar over each side (`arena` and `viewer`). `scripts/readme-media/hero.timeline.json` is the one timeline both sides read. `hero_timeline.py` turns it into the vhs tape (the commands, the lines to wait for, the pauses) and into the frame schedule (the tour time the viewer shows at each video frame), so a result that moves in the timeline moves in both. The shell of vhs keeps no exact clock, so the build reads the times at which the results really appeared from the terminal video and moves the viewer with them.
+
+`hero-frames.cjs` serves the demo page built from the current tree (`vite.demo.config.ts`), runs the page on a controlled clock, asks it for the frame at each time with `window.__arenaClip.seek` and writes one PNG per frame, so software WebGL never drops a frame. `hero.record.sh` composes both sides with ffmpeg. The build then writes `hero.gif` (192 colours, Bayer dither, 15 fps, 960 pixels, at most 9 000 000 bytes), `hero.png` (the last frame) and `hero.mp4` (at most 6 000 000 bytes). It refuses the clip when a line of `hero.expect` is missing from the terminal text or when the last viewer frame lacks the violation colour (`hero_pixels.py`). `social.sh` makes `assets/social-preview.png` and `assets/devpost-thumbnail.png` from one frame of the same capture. Rebuild everything after a change of the viewer with `bash scripts/readme-media/build.sh --only hero`.
+
 ## What counts as the result ID
 
 The caption of every clip names the ID of the result it ends on, and `NAME.expect` must hold the same string, so the ID is on screen in the recording.

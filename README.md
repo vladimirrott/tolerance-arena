@@ -33,6 +33,18 @@
 <p align="center"><sub>Terminal recording of real runs, waiting cut: the recording skips the seconds each command takes. <code>arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2</code> reads <code>no_failure_found</code> on four angles. <code>arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle</code> finds the 0.8 mm gap at 45 degrees. <code>arena replay bundle</code> re-measures the stored scenario in a fresh process, with no model code and no key, and ends on <code>replay: match</code> for the scenario ID <code>scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396</code>. Recorded by <a href="scripts/readme-media/core-story.tape">scripts/readme-media/core-story.tape</a>, built by <code>bash scripts/readme-media/build.sh</code> (<a href="docs/readme-media.md">docs/readme-media.md</a>).</sub></p>
 
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/hero.png">
+    <img
+      alt="Terminal and 3D viewer side by side. The terminal prints no_failure_found for a sweep over four angles, failure_found with a gap of 0.8 mm for a search, and replay: match for the stored bundle. The viewer moves to each pose and ends on the failing pose inside the clearance shell."
+      src="assets/media/hero.gif"
+      width="830">
+  </picture>
+</p>
+
+<p align="center"><sub>Capture of real runs, the terminal on the left and the evidence viewer on the right, waiting cut: the recording skips the seconds each command takes. <code>arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2</code> reads <code>no_failure_found</code>, and the viewer shows the four sampled poses. <code>arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle</code> prints <code>failure_found</code> at 45 degrees and -1.2 mm with a gap of 0.8 mm, and the viewer moves the pin into the clearance shell, which turns to the violation colour. <code>arena replay bundle</code> ends on <code>replay: match</code> for the scenario ID <code>scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396</code>. The terminal output is filtered with <code>grep</code> for the sweep and the search so the result stays on screen. The terminal is a real shell recorded with vhs. The viewer is the public demo page, drawn frame by frame from the recorded kernel results and aligned to the moment each result prints, so it replays recorded data and measures nothing while the clip plays. Recorded by <a href="scripts/readme-media/hero.record.sh">scripts/readme-media/hero.record.sh</a> from <a href="scripts/readme-media/hero.timeline.json">hero.timeline.json</a>, built by <code>bash scripts/readme-media/build.sh --only hero</code>. A sharper copy: <a href="assets/media/hero.mp4">hero.mp4</a>.</sub></p>
+
 <!-- readme-media:end -->
 
 <!-- readme-summary:start -->
