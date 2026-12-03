@@ -32,3 +32,6 @@ runs/
 
 # in-flight raw output of a v5 run, removed by the runner when the run ends
 assets/evaluation/v5/*/.raw-*
+
+# in-flight raw output of a v6 run, removed by the runner when the run ends
+assets/evaluation/v6/*/.raw-*
