@@ -302,18 +302,18 @@ The tool never fills a missing kernel measurement with the second number. A disa
 
 **Every verdict names its scope.** Each run prints what it checked and what it did not.
 
-**The checks.** Three Python gates split the 4598 tests that pytest collects, and a fourth gate covers the viewer:
+**The checks.** Three Python gates split the 4782 tests that pytest collects, and a fourth gate covers the viewer:
 
 ```sh
-bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3689 tests that issue no kernel query
+bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3865 tests that issue no kernel query
 bash scripts/check-geometry.sh   # 383 tests that run the real OCCT kernel, under a hard timeout
-bash scripts/check-agents.sh     # 515 tests of the analyst layer; needs the agents group
+bash scripts/check-agents.sh     # 523 tests of the analyst layer; needs the agents group
 bash scripts/check-web.sh        # typecheck, build and 197 tests of the viewer in web/; needs Node.js
 ```
 
 Each Python gate fails below a floor read from its `MIN_TESTS=` line, `check-agents.sh` fails if a collected test belongs to no gate, and the web gate fails when Vitest selects no test. A git pre-push hook runs the three Python gates (`git config core.hooksPath .githooks`). The repository has no CI workflow.
 
-The mutation harness (`scripts/mutation_check.py`) removes one guard at a time and requires a test to fail for each. It defines 1697 mutants. [docs/progress.md](docs/progress.md) records a full run of 2026-12-01 over the first 273 mutants (272 killed, 0 survived, 1 capped) and the batches that followed, and it states that no full run has been repeated since. Run it with `.venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>`, or with `--only REGEX` for a subset.
+The mutation harness (`scripts/mutation_check.py`) removes one guard at a time and requires a test to fail for each. It defines 1785 mutants. [docs/progress.md](docs/progress.md) records a full run of 2026-12-01 over the first 273 mutants (272 killed, 0 survived, 1 capped) and the batches that followed, and it states that no full run has been repeated since. Run it with `.venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>`, or with `--only REGEX` for a subset.
 
 `docs/progress.md` also records what each command printed, with dates and the machine. Every measurement here comes from Linux x86-64. The 1e-5 mm tolerance was not re-checked on another kernel build or CPU, and small numbers such as the 1.4e-14 mm above differ from machine to machine.
 
@@ -335,7 +335,7 @@ GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --out runs/analyst
 
 `TOLERANCE_ARENA_REASONING_EFFORT` is optional (`none`, `default`, `low`, `medium` or `high`). The run writes a labelled record next to a fixed 21-point grid-sweep baseline.
 
-**What the runs have shown.** No live analyst result supports a capability claim yet. Four recorded runs of 2026-12-02 sit in `assets/recorded/`: three ended with no failure found and one, at reasoning effort `none`, measured the 0.8 mm pose. The registered evaluation ([report](docs/analyst-evaluation.md), [protocol](docs/analyst-evaluation-protocol.md), [rungs](docs/analyst-evaluation-rungs.md)) fixed 12 cells of 10 runs before any recorded run and ran on 2026-12-03. Its records and the runner's tallies are in `assets/evaluation/` (`matrix.log` holds one tally per cell). Eleven cells read 0 of 10 scored runs measured a violated pose, and one (rung v2, full box, effort low) read 1 of 10. Those runs carried a provider defect: the model drops the minus sign of a negative number in a tool argument (issue 58 tracks the fix). The planted failure needs a negative offset, and in the 125 records 4 of 1607 measured poses have one, all in a single run. The tallies reflect that defect as much as the analyst, so this README quotes no hit rate as a capability and makes no comparison with numerical search. A rerun after the fix is the next step.
+**What the runs have shown.** No live analyst result supports a capability claim yet. Four recorded runs of 2026-12-02 sit in `assets/recorded/`: three ended with no failure found and one, at reasoning effort `none`, measured the 0.8 mm pose. The registered evaluation ([report](docs/analyst-evaluation.md), [protocol](docs/analyst-evaluation-protocol.md), [rungs](docs/analyst-evaluation-rungs.md)) fixed 12 cells of 10 runs before any recorded run and ran on 2026-12-03. Its records and the runner's tallies are in `assets/evaluation/` (`matrix.log` holds one tally per cell). Eleven cells read 0 of 10 scored runs measured a violated pose, and one (rung v2, full box, effort low) read 1 of 10. Those runs carried a provider defect: the model drops the minus sign of a negative number in a tool argument (issue 58 tracks the fix). The planted failure needs a negative offset, and in the 125 records 4 of 1607 measured poses have one, all in a single run. The tallies reflect that defect as much as the analyst, so this README quotes no hit rate as a capability and makes no comparison with numerical search. A rerun after the fix is the next step: rung v4 is registered (amendment of 2026-12-03 in `docs/analyst-evaluation-protocol.md`) and its runner `scripts/run_analyst_matrix_v4.py` is built and tested offline, and no v4 record exists yet.
 
 The prose-to-fixture path has one completed live request on Groq (`assets/recorded/fixture-2026-12-03-live-completed.json`, no clearance verification). The repair proposal has no live model run. The omission analyst has one live run (`assets/recorded/omission-2026-12-03-live-unsupported-claim-3-results.json`): the verifier measured 3 proposals and the summary guard refused the model's text as `unsupported_claim`. The planted-case benchmark of both roles (`docs/evaluation.md`) publishes its counts unchanged. The committed run is scripted, not a live model: the scripted repair role met 13 of 30 hidden constraints and the constraint-blind optimizer met 20 of 30, so these are not capability numbers.
 

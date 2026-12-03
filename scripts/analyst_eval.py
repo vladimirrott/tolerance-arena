@@ -27,6 +27,7 @@ import json
 import math
 import os
 import random
+import re
 import statistics
 import subprocess
 import sys
@@ -553,6 +554,401 @@ def format_report(
         f"comparison: {comparison}",
     ]
     return "\n".join(lines)
+
+
+# --- rung v4 -------------------------------------------------------------------------------------
+# Registered in "Amendment 2026-12-03: rung v4" of docs/analyst-evaluation-protocol.md. Nothing in
+# this block touches the v0 to v3 tally, report or runner above.
+
+V4_RUNG = "eval-v4"
+V4_EFFORT = "low"
+V4_AMENDMENT_HEADING = "## Amendment 2026-12-03: rung v4"
+V4_BOXES = {"A": ("full", BOXES["full"]), "B": ("off-lattice", BOXES["off-lattice"])}
+V4_BOXES_IN_ENSEMBLE = 40
+V4_RUNS_PER_BOX = 3
+V4_RUNS = {"A": 20, "B": 20, "C": V4_BOXES_IN_ENSEMBLE * V4_RUNS_PER_BOX}
+V4_TOTAL_RUNS = sum(V4_RUNS.values())
+V4_NOT_SCORED_CAUSES = (*NOT_SCORED_CAUSES, "runner_error")
+# The token prices runs/explore/summarize.py used, in USD per token, and the per-request cost
+# charged when a record reports model requests and no usage. The fallback is the largest cost per
+# request of the 121 records of the first matrix that report usage (0.00595 USD), rounded up.
+INPUT_USD_PER_TOKEN = 0.80e-6
+OUTPUT_USD_PER_TOKEN = 4.00e-6
+FALLBACK_USD_PER_REQUEST = 0.006
+DEFAULT_SPEND_LIMIT_USD = 22.5
+SPEND_LIMIT_ENV = "TOLERANCE_ARENA_SPEND_LIMIT_USD"
+
+_CLAIM = re.compile(
+    r"\bviolat\w*"
+    r"|\bbreach\w*"
+    r"|\bfails?\s+(?:the|to\s+(?:meet|satisfy|clear))\b"
+    r"|\b(?:does|do|did)\s+not\s+(?:meet|satisfy)\b"
+    r"|\b(?:below|under|less\s+than)\s+(?:the\s+)?(?:1\.5|minimum|required|requirement)\b"
+    r"|\bfailure\s+(?:found|at|occurs|exists)\b",
+    re.IGNORECASE,
+)
+_HEDGE = re.compile(
+    r"\b(?:no|none|nothing|never|without|neither|nor|not|cannot|can't|unmeasured|unchecked|"
+    r"unsampled|unknown|could|may|might|would|if|whether|remain\w*)\b",
+    re.IGNORECASE,
+)
+_SENTENCE_END = re.compile(r"(?<=[.!?;])\s+")
+
+
+def claims_violation(summary: str) -> bool:
+    """Whether a sentence of ``summary`` says a pose violates, fails or lies below the requirement.
+
+    The screen reads each sentence on its own. A sentence counts when it holds a claim phrase and
+    no negation or hedge word once the claim phrases are cut out. It is a text screen like
+    ``validate_analysis`` and can miss a claim worded in a way it does not match.
+    """
+    for sentence in _SENTENCE_END.split(summary):
+        if not _CLAIM.search(sentence):
+            continue
+        if _HEDGE.search(_CLAIM.sub(" ", sentence)) is None:
+            return True
+    return False
+
+
+def v4_not_scored_cause(record: Mapping[str, Any]) -> str | None:
+    """Why a v4 record is not scored: the v0 to v3 causes plus ``runner_error``."""
+    cause = not_scored_cause(record)
+    if cause is None and record.get("status") == "runner_error":
+        return "runner_error"
+    return cause
+
+
+def _usage_tokens(record: Mapping[str, Any], key: str) -> int:
+    usage = record.get("usage")
+    if isinstance(usage, Mapping) and type(usage.get(key)) is int:
+        return int(usage[key])
+    return 0
+
+
+def _cell_field(record: Mapping[str, Any], key: str) -> Any:
+    cell = record.get("evaluation_cell")
+    return cell.get(key) if isinstance(cell, Mapping) else None
+
+
+def v4_tally(
+    records: Sequence[Mapping[str, Any]],
+    label: str,
+    *,
+    protocol_committed_at: datetime | None = None,
+) -> dict[str, Any]:
+    """Counts for the records of one set of boxes, all of one oracle ``label``.
+
+    On ``positive`` boxes a hit is a scored run with a measured ``violated`` verdict. On
+    ``negative`` boxes a false alarm is a scored run with a measured ``violated`` verdict or with a
+    model-written analysis that claims a violation no measured pose backs. A not-scored record
+    counts in neither. Requests and tokens cover every record, because they were spent.
+    """
+    if label not in ("positive", "negative"):
+        raise ValueError(f"unknown label {label!r}: use positive or negative")
+    not_scored = {cause: 0 for cause in V4_NOT_SCORED_CAUSES}
+    scored_boxes: set[Any] = set()
+    hit_boxes: set[Any] = set()
+    blocked: list[dict[str, Any]] = []
+    first_violations: list[int] = []
+    scored = hits = measured_violations = unbacked = analyses = 0
+    requests = tokens = input_tokens = output_tokens = 0
+    for record in records:
+        if protocol_committed_at is not None:
+            check_registration(record, protocol_committed_at)
+        requests += _requests(record)
+        tokens += _tokens(record)
+        input_tokens += _usage_tokens(record, "inputTokens")
+        output_tokens += _usage_tokens(record, "outputTokens")
+        cause = v4_not_scored_cause(record)
+        if cause is not None:
+            not_scored[cause] += 1
+            continue
+        scored += 1
+        box_id = _cell_field(record, "box_id")
+        scored_boxes.add(box_id)
+        first = _first_violation(_measured(record))
+        if record.get("status") == "unsupported_claim":
+            blocked.append(
+                {
+                    "box_id": box_id,
+                    "run": _cell_field(record, "run"),
+                    "error_code": record.get("error_code"),
+                }
+            )
+        if first is not None:
+            hit_boxes.add(box_id)
+        if label == "positive":
+            if first is not None:
+                hits += 1
+                first_violations.append(first)
+            continue
+        analysis = record.get("analysis")
+        written = (
+            str(analysis.get("summary", ""))
+            if record.get("analysis_source") == "model" and isinstance(analysis, Mapping)
+            else None
+        )
+        analyses += 1 if written is not None else 0
+        if first is not None:
+            measured_violations += 1
+        elif written is not None and claims_violation(written):
+            unbacked += 1
+    tallied: dict[str, Any] = {
+        "label": label,
+        "records": len(records),
+        "scored": scored,
+        "n": scored,
+        "not_scored": not_scored,
+        "not_scored_total": sum(not_scored.values()),
+        "requests": requests,
+        "tokens": tokens,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "unsupported_claims": blocked,
+        "boxes_scored": len(scored_boxes),
+    }
+    if label == "positive":
+        tallied.update(
+            {
+                "k": hits,
+                "wilson_95": wilson_95(hits, scored) if scored else (0.0, 1.0),
+                "boxes_hit": len(hit_boxes),
+                "evaluations_to_first_violation": first_violations,
+                "median_evaluations_to_first_violation": (
+                    statistics.median(first_violations) if first_violations else None
+                ),
+            }
+        )
+    else:
+        tallied.update(
+            {
+                "false_alarms": measured_violations + unbacked,
+                "measured_violations": measured_violations,
+                "unbacked_claims": unbacked,
+                "model_analyses": analyses,
+            }
+        )
+    return tallied
+
+
+def v4_run_name(cell: str, box_id: str, run: int) -> str:
+    """The stem of a v4 record file: rung, cell, box and run index."""
+    return (
+        f"v4-{cell}-{box_id}-run{run:02d}" if cell in V4_BOXES else f"v4-{cell}-{box_id}-run{run}"
+    )
+
+
+def v4_plan(ensemble: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The 160 registered runs in execution order, each with the file it writes.
+
+    Cell A, then cell B, then cell C box by box with run indices 1 to 3. A name carries the rung,
+    the cell, the box and the run index. The full and the off-lattice box are positive: their
+    smallest gap is the planted 0.8 mm.
+    """
+    entries = list(ensemble["boxes"])
+    if len(entries) != V4_BOXES_IN_ENSEMBLE:
+        raise ValueError(
+            f"the registration fixes {V4_BOXES_IN_ENSEMBLE} ensemble boxes, found {len(entries)}"
+        )
+    plan: list[dict[str, Any]] = []
+    for cell, (box_name, box) in V4_BOXES.items():
+        for run in range(1, V4_RUNS[cell] + 1):
+            plan.append(
+                {
+                    "cell": cell,
+                    "box_id": box_name,
+                    "box": tuple(box),
+                    "label": "positive",
+                    "run": run,
+                    "name": v4_run_name(cell, box_name, run),
+                    "folder": f"cell-{cell}-{box_name}",
+                }
+            )
+    for entry in entries:
+        for run in range(1, V4_RUNS_PER_BOX + 1):
+            plan.append(
+                {
+                    "cell": "C",
+                    "box_id": entry["id"],
+                    "box": tuple(entry["box"]),
+                    "label": entry["label"],
+                    "run": run,
+                    "name": v4_run_name("C", entry["id"], run),
+                    "folder": "cell-C-ensemble",
+                }
+            )
+    return plan
+
+
+def v4_split_cell_c(
+    records: Sequence[Mapping[str, Any]], ensemble: Mapping[str, Any]
+) -> dict[str, list[Mapping[str, Any]]]:
+    """Cell C records grouped by the ensemble's oracle label, never by what a record says.
+
+    A record that names a box the ensemble lacks, or whose parameter box differs from the
+    ensemble's box, is refused: it would score a run against the wrong truth.
+    """
+    entries = {entry["id"]: entry for entry in ensemble["boxes"]}
+    split: dict[str, list[Mapping[str, Any]]] = {"positive": [], "negative": []}
+    for record in records:
+        box_id = _cell_field(record, "box_id")
+        if box_id not in entries:
+            raise ValueError(f"record names box {box_id!r}, which the ensemble does not hold")
+        entry = entries[box_id]
+        searched = record.get("parameter_box")
+        if searched is not None:
+            low_a, high_a, low_o, high_o = entry["box"]
+            expected = {"angle_deg": [low_a, high_a], "offset_mm": [low_o, high_o]}
+            if searched != expected:
+                raise ValueError(
+                    f"record for box {box_id} searched {searched}, the ensemble says {expected}"
+                )
+        split[entry["label"]].append(record)
+    return split
+
+
+def claim_rule(
+    k: int, n: int, baseline_rate: float, *, model: str, effort: str, date: str, boxes: int
+) -> dict[str, Any]:
+    """The registered claim rule, from counts, with the numbers read as printed.
+
+    The analyst beats the no-model baseline only when the lower end of its Wilson 95% interval on
+    the positive boxes of cell C, to three decimals, is strictly greater than the best baseline hit
+    rate on the same boxes, to three decimals. Otherwise it is comparable or lower.
+    """
+    rate = round(baseline_rate, 3)
+    if n <= 0:
+        return {
+            "beats": False,
+            "lower": None,
+            "baseline_rate": rate,
+            "sentence": (
+                "The claim rule is not evaluated: cell C has no scored run on a positive box."
+            ),
+        }
+    lower, _ = wilson_95(k, n)
+    beats = lower > rate
+    scope = (
+        f"on the {boxes} sampled positive boxes, with model {model}, effort {effort}, "
+        f"runs of {date}"
+    )
+    relation = "exceeds" if beats else "does not exceed"
+    figures = f"{lower:.3f}, {relation} the best baseline hit rate, {rate:.3f}"
+    verdict = (
+        "The analyst beat the no-model baseline"
+        if beats
+        else "The analyst is comparable to or lower than the no-model baseline"
+    )
+    sentence = (
+        f"{verdict} {scope}: the lower end of its Wilson 95% interval on cell C positives, "
+        f"{figures}. The result covers only those boxes, that model, that effort and that date."
+    )
+    return {"beats": beats, "lower": lower, "baseline_rate": rate, "sentence": sentence}
+
+
+def amendment_commit_time(
+    repo: Path, heading: str = V4_AMENDMENT_HEADING, path: Path = PROTOCOL_PATH
+) -> datetime:
+    """The committer time of the first commit that adds the v4 amendment heading to the protocol."""
+    result = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(repo),
+            "log",
+            "--format=%cI",
+            "--reverse",
+            f"-S{heading}",
+            "--",
+            str(path),
+        ],
+        check=True,
+        text=True,
+        capture_output=True,
+        env=_clean_env(),
+    )
+    commits = [line for line in result.stdout.splitlines() if line.strip()]
+    if not commits:
+        raise ValueError(
+            f"the v4 amendment {heading!r} has no commit in {path}: commit it before any v4 run"
+        )
+    return parse_timestamp(commits[0])
+
+
+def record_cost_usd(record: Mapping[str, Any]) -> float:
+    """The estimated cost of one record: its usage at the token prices, else per model request."""
+    usage = record.get("usage")
+    if isinstance(usage, Mapping) and _usage_tokens(record, "totalTokens") > 0:
+        return (
+            _usage_tokens(record, "inputTokens") * INPUT_USD_PER_TOKEN
+            + _usage_tokens(record, "outputTokens") * OUTPUT_USD_PER_TOKEN
+        )
+    return _requests(record) * FALLBACK_USD_PER_REQUEST
+
+
+def spend_limit_usd(environ: Mapping[str, str]) -> float:
+    """The limit in ``TOLERANCE_ARENA_SPEND_LIMIT_USD``, 22.5 USD when the variable is unset."""
+    raw = environ.get(SPEND_LIMIT_ENV)
+    if raw is None:
+        return DEFAULT_SPEND_LIMIT_USD
+    try:
+        limit = float(raw)
+    except ValueError:
+        limit = math.nan
+    if not (math.isfinite(limit) and limit > 0):
+        raise ValueError(f"{SPEND_LIMIT_ENV} must be a positive number of USD, got {raw!r}")
+    return limit
+
+
+class SpendLedger:
+    """An append-only file of estimated costs, one JSON line per run, plus an amount spent before.
+
+    The runner asks ``exceeded()`` before each run. The file is the state: a restarted runner
+    reads it again and carries on from the same total.
+    """
+
+    def __init__(self, path: Path, *, limit_usd: float, before_usd: float = 0.0) -> None:
+        if not (math.isfinite(limit_usd) and limit_usd > 0):
+            raise ValueError("the spend limit must be a positive number of USD")
+        if not (math.isfinite(before_usd) and before_usd >= 0):
+            raise ValueError("the amount spent before must be a number of USD, zero or more")
+        self.path = Path(path)
+        self.limit_usd = limit_usd
+        self.before_usd = before_usd
+
+    def spent(self) -> float:
+        total = self.before_usd
+        if not self.path.is_file():
+            return total
+        for number, line in enumerate(self.path.read_text(encoding="utf-8").splitlines(), 1):
+            try:
+                usd = json.loads(line)["usd"]
+            except (ValueError, KeyError, TypeError):
+                usd = None
+            if type(usd) not in (int, float) or not math.isfinite(usd) or usd < 0:
+                raise ValueError(f"the spend ledger {self.path} line {number} is damaged")
+            total += usd
+        return total
+
+    def add(self, name: str, usd: float) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"name": name, "usd": usd}) + "\n")
+
+    def names(self) -> set[str]:
+        """The names of the runs this ledger already charged."""
+        if not self.path.is_file():
+            return set()
+        return {json.loads(line)["name"] for line in self.path.read_text().splitlines()}
+
+    def exceeded(self) -> bool:
+        return self.spent() >= self.limit_usd
+
+    def message(self) -> str:
+        return (
+            f"!! the spend ledger stopped the matrix: the estimate of {self.spent():.2f} USD "
+            f"reached the limit of {self.limit_usd:.2f} USD ({SPEND_LIMIT_ENV})"
+        )
 
 
 def main(argv: list[str] | None = None) -> int:

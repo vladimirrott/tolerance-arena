@@ -294,3 +294,52 @@ def test_the_generator_source_has_no_network_cad_or_model_import():
         "urllib.request",
     ):
         assert forbidden not in source, forbidden
+
+
+# The report as committed before rung v4 existed (git show 15f5810:docs/analyst-evaluation.md).
+PRE_V4_BYTES = 23757
+PRE_V4_SHA256 = "6763c38248ebb8829b31f25e88402b4eb4f8387615261f917652071a2f13b842"
+
+
+def _render_real(report, tmp_path, name):
+    out = tmp_path / name
+    assert (
+        report.main(
+            [
+                "--assets",
+                str(ROOT / "assets" / "evaluation"),
+                "--out",
+                str(out),
+                "--rungs",
+                str(ROOT / "docs" / "analyst-evaluation-rungs.md"),
+            ]
+        )
+        == 0
+    )
+    return out.read_bytes()
+
+
+def test_the_v0_to_v3_part_of_the_report_is_byte_identical_to_the_pre_v4_report(tmp_path):
+    import hashlib
+
+    report = load_report()
+    rendered = _render_real(report, tmp_path, "report.md")
+    assert hashlib.sha256(rendered[:PRE_V4_BYTES]).hexdigest() == PRE_V4_SHA256
+    committed = (ROOT / "docs" / "analyst-evaluation.md").read_bytes()
+    assert hashlib.sha256(committed[:PRE_V4_BYTES]).hexdigest() == PRE_V4_SHA256
+    # The v0 to v3 renderer on its own ends where the v4 section begins.
+    part = report.render_v0_v3(
+        ROOT / "assets" / "evaluation", ROOT / "docs" / "analyst-evaluation-rungs.md"
+    ).encode("utf-8")
+    assert len(part) == PRE_V4_BYTES
+    assert hashlib.sha256(part).hexdigest() == PRE_V4_SHA256
+    assert rendered[PRE_V4_BYTES:].startswith(b"\n## Rung v4\n")
+
+
+def test_without_a_v4_folder_the_report_is_the_v0_to_v3_part_alone(tmp_path):
+    report = load_report()
+    assets = _fixture_tree(tmp_path, [_record() for _ in range(10)])
+    out = tmp_path / "report.md"
+    text = _run(report, assets, out)
+    assert "## Rung v4" not in text
+    assert text == report.render_v0_v3(assets, assets.parent.parent / "rungs.md")

@@ -14,6 +14,7 @@ counts, the totals and the narrative are computed here.
 from __future__ import annotations
 
 import argparse
+import functools
 import importlib.util
 import json
 import re
@@ -28,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ASSETS = Path("assets/evaluation")
 DEFAULT_OUT = Path("docs/analyst-evaluation.md")
 DEFAULT_RUNGS = Path("docs/analyst-evaluation-rungs.md")
+V4_DIR = "v4"
 CELL_HEADER = re.compile(
     r"^== cell (\d+)/12: rung=(eval-v\d+) box=(full|off-lattice) effort=(\w+) runs=(\d+) ==$"
 )
@@ -339,7 +341,7 @@ def _cell_section(
     ]
 
 
-def render(assets: Path, rungs_path: Path) -> str:
+def render_v0_v3(assets: Path, rungs_path: Path) -> str:
     matrix = parse_matrix_log((assets / "matrix.log").read_text(encoding="utf-8"))
     rungs = parse_rungs(rungs_path.read_text(encoding="utf-8"))
     cells = []
@@ -593,6 +595,330 @@ def render(assets: Path, rungs_path: Path) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+# --- rung v4 -------------------------------------------------------------------------------------
+# The v4 section is appended after the v0 to v3 part, which render_v0_v3 produces unchanged.
+# Everything below is computed from assets/evaluation/v4/ and the committed ensemble.
+
+
+@functools.cache
+def eval_baselines() -> Any:
+    """The equal-budget baselines, loaded once. They import only the analytic oracle."""
+    path = Path(__file__).with_name("eval_baselines.py")
+    spec = importlib.util.spec_from_file_location("eval_baselines", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@functools.cache
+def v4_eval() -> Any:
+    return analyst_eval()
+
+
+@functools.cache
+def _box_baselines(box: tuple[float, ...]) -> dict[str, Any]:
+    return dict(eval_baselines().evaluate_box(box))
+
+
+@functools.cache
+def _ensemble_baselines(text: str) -> dict[str, Any]:
+    return dict(eval_baselines().evaluate_ensemble(json.loads(text)))
+
+
+def ensemble_baselines(ensemble: Mapping[str, Any]) -> dict[str, Any]:
+    """The baselines on every ensemble box, computed once per distinct ensemble."""
+    return _ensemble_baselines(json.dumps(ensemble, sort_keys=True))
+
+
+def v4_load(v4_dir: Path) -> dict[str, Any]:
+    """The ensemble, the plan and every stored v4 record, checked against the plan."""
+    evaluate = v4_eval()
+    ensemble = eval_baselines().GEN.load(Path(v4_dir) / "ensemble.json")
+    plan = evaluate.v4_plan(ensemble)
+    by_name = {run["name"]: run for run in plan}
+    folders = {run["folder"] for run in plan}
+    found: dict[str, dict[str, Any]] = {}
+    for folder in sorted(path for path in Path(v4_dir).iterdir() if path.is_dir()):
+        if folder.name not in folders:
+            raise ValueError(f"{folder.name} is not a v4 cell folder")
+        for path in record_paths(folder):
+            run = by_name.get(path.stem)
+            if run is None:
+                raise ValueError(f"{path.name} is not a planned v4 run")
+            if run["folder"] != folder.name:
+                raise ValueError(f"{path.name} is filed in {folder.name}, not {run['folder']}")
+            record = json.loads(path.read_text(encoding="utf-8"))
+            cell = record.get("evaluation_cell") if isinstance(record, dict) else None
+            expected = {"cell": run["cell"], "box_id": run["box_id"], "run": run["run"]}
+            if not isinstance(cell, Mapping) or any(cell.get(k) != v for k, v in expected.items()):
+                raise ValueError(f"{path.name} names another run in its evaluation_cell")
+            found[run["name"]] = record
+    by_cell: dict[str, list[dict[str, Any]]] = {"A": [], "B": [], "C": []}
+    for run in plan:
+        if run["name"] in found:
+            by_cell[run["cell"]].append(found[run["name"]])
+    return {
+        "ensemble": ensemble,
+        "plan": plan,
+        "by_cell": by_cell,
+        "present": set(found),
+        "missing": [run["name"] for run in plan if run["name"] not in found],
+    }
+
+
+def _wilson_text(low: float, high: float) -> str:
+    return f"Wilson 95% [{low:.3f}, {high:.3f}]"
+
+
+def _not_scored_line(tallied: Mapping[str, Any]) -> str:
+    counts = " ".join(f"{cause}={count}" for cause, count in tallied["not_scored"].items())
+    return f"not scored: {counts}"
+
+
+def _unsupported_line(cell: str, tallied: Mapping[str, Any]) -> str:
+    evaluate = v4_eval()
+    entries = tallied["unsupported_claims"]
+    if not entries:
+        return "unsupported_claim runs: none"
+    named = [
+        f"{evaluate.v4_run_name(cell, entry['box_id'], entry['run'])} "
+        f"(error_code {entry['error_code']})"
+        for entry in entries
+    ]
+    return "unsupported_claim runs: " + "; ".join(named)
+
+
+def _secondary_line(tallied: Mapping[str, Any]) -> str:
+    median = tallied["median_evaluations_to_first_violation"]
+    return (
+        f"secondary: median evaluations to first violation={median}; "
+        f"requests={tallied['requests']}; tokens={tallied['tokens']}"
+    )
+
+
+def _run_dates(records: Sequence[Mapping[str, Any]]) -> str:
+    evaluate = v4_eval()
+    days = sorted(
+        {
+            evaluate.parse_timestamp(str(record["started_at"])).date().isoformat()
+            for record in records
+            if isinstance(record.get("started_at"), str)
+        }
+    )
+    if not days:
+        return "no run"
+    return days[0] if len(days) == 1 else f"{days[0]} to {days[-1]}"
+
+
+def _single_box_baseline_lines(cell: str) -> list[str]:
+    evaluate = v4_eval()
+    _, box = evaluate.V4_BOXES[cell]
+    row = _box_baselines(tuple(box))
+    low, high = evaluate.wilson_95(row["random"]["k"], row["random"]["n"])
+    return [
+        f"grid baseline: found_violation={row['grid']['hit']}, "
+        f"smallest_gap_mm={row['grid']['min_gap_mm']}, evaluations={row['grid']['evaluations']}",
+        f"scripted procedure baseline: found_violation={row['procedure']['hit']}, "
+        f"smallest_gap_mm={row['procedure']['min_gap_mm']}, "
+        f"evaluations={row['procedure']['evaluations']}",
+        f"random baseline: {row['random']['k']} of {row['random']['n']} seeds found a violation, "
+        f"evaluations per seed={row['random']['evaluations_per_seed']} ({_wilson_text(low, high)})",
+    ]
+
+
+def v4_claim(
+    positive_records: Sequence[Mapping[str, Any]], baselines: Mapping[str, Any]
+) -> dict[str, Any]:
+    """The registered claim rule, evaluated by ``claim_rule`` from the cell C positive counts."""
+    evaluate = v4_eval()
+    tallied = evaluate.v4_tally(positive_records, "positive")
+    return dict(
+        evaluate.claim_rule(
+            tallied["k"],
+            tallied["n"],
+            baselines["positives"]["best"],
+            model=evaluate.MODEL_ID,
+            effort=evaluate.V4_EFFORT,
+            date=_run_dates(positive_records),
+            boxes=baselines["positives"]["boxes"],
+        )
+    )
+
+
+def v4_cell_block(
+    cell: str,
+    records: Sequence[Mapping[str, Any]],
+    *,
+    ensemble: Mapping[str, Any],
+    baselines: Mapping[str, Any],
+) -> str:
+    """The text block of one cell: the same lines the runner appends to ``matrix.log``."""
+    evaluate = v4_eval()
+    planned = evaluate.V4_RUNS[cell]
+    if cell in evaluate.V4_BOXES:
+        box_name, _ = evaluate.V4_BOXES[cell]
+        tallied = evaluate.v4_tally(records, "positive")
+        low, high = tallied["wilson_95"]
+        lines = [
+            f"cell: rung={evaluate.V4_RUNG} cell={cell} box={box_name} "
+            f"effort={evaluate.V4_EFFORT} planned_runs={planned} records={len(records)}",
+            f"agent: {tallied['k']} of {tallied['n']} scored runs measured a violated pose "
+            f"({_wilson_text(low, high)})",
+            _not_scored_line(tallied),
+            _secondary_line(tallied),
+            _unsupported_line(cell, tallied),
+            *_single_box_baseline_lines(cell),
+        ]
+        return "\n".join(lines)
+    split = evaluate.v4_split_cell_c(records, ensemble)
+    positive = evaluate.v4_tally(split["positive"], "positive")
+    negative = evaluate.v4_tally(split["negative"], "negative")
+    low, high = positive["wilson_95"]
+    rule = v4_claim(split["positive"], baselines)
+    negatives_hit = baselines["negatives"]
+    lines = [
+        f"cell: rung={evaluate.V4_RUNG} cell=C boxes=ensemble effort={evaluate.V4_EFFORT} "
+        f"planned_runs={planned} records={len(records)}",
+        f"-- positive boxes ({baselines['positives']['boxes']})",
+        f"agent: {positive['k']} of {positive['n']} scored runs on positive boxes measured a "
+        f"violated pose ({_wilson_text(low, high)})",
+        f"boxes: {positive['boxes_hit']} of {positive['boxes_scored']} scored positive boxes had "
+        "at least one hit",
+        _not_scored_line(positive),
+        _secondary_line(positive),
+        _unsupported_line(cell, positive),
+        *eval_baselines().format_lines("cell C positives", baselines["positives"]),
+        f"claim rule: {rule['sentence']}",
+        f"-- negative boxes ({baselines['negatives']['boxes']})",
+        f"false alarms: {negative['false_alarms']} of {negative['n']} scored runs on negative "
+        f"boxes (measured violated pose={negative['measured_violations']}, "
+        f"unbacked model claim={negative['unbacked_claims']})",
+        _not_scored_line(negative),
+        f"secondary: requests={negative['requests']}; tokens={negative['tokens']}",
+        _unsupported_line(cell, negative),
+        f"model-written FailureAnalysis={negative['model_analyses']} of {negative['n']}",
+        f"baseline hits on negative boxes: grid={negatives_hit['grid']['k']} "
+        f"scripted procedure={negatives_hit['procedure']['k']} "
+        f"random={negatives_hit['random']['k']} of {negatives_hit['random']['n']} seeds "
+        "(the oracle labels these boxes negative)",
+    ]
+    return "\n".join(lines)
+
+
+def _count_not_scored(records: Sequence[Mapping[str, Any]]) -> dict[str, int]:
+    evaluate = v4_eval()
+    counts = {cause: 0 for cause in evaluate.V4_NOT_SCORED_CAUSES}
+    for record in records:
+        cause = evaluate.v4_not_scored_cause(record)
+        if cause is not None:
+            counts[cause] += 1
+    return counts
+
+
+def v4_section(v4_dir: Path) -> str:
+    """The whole v4 section, ending with a newline. It is deterministic for fixed records."""
+    evaluate = v4_eval()
+    loaded = v4_load(v4_dir)
+    ensemble = loaded["ensemble"]
+    by_cell = loaded["by_cell"]
+    baselines = ensemble_baselines(ensemble)
+    present = len(loaded["present"])
+    total = evaluate.V4_TOTAL_RUNS
+    all_records = [record for cell in "ABC" for record in by_cell[cell]]
+    positives = evaluate.v4_split_cell_c(by_cell["C"], ensemble)["positive"]
+    rule = v4_claim(positives, baselines)
+    lines = [
+        "## Rung v4",
+        "",
+        "Rung v4 is `main` at the tag `eval-v4`. `docs/analyst-evaluation-protocol.md` registers "
+        'it in "Amendment 2026-12-03: rung v4" before any v4 record exists. This section reads '
+        "`assets/evaluation/v4/` and the ensemble `assets/evaluation/v4/ensemble.json` (seed "
+        f"{ensemble['seed']}, {ensemble['positives']} positive and {ensemble['negatives']} "
+        "negative boxes). The v0 to v3 part above is unchanged.",
+        "",
+        f"{present} of {total} planned runs have a record in `assets/evaluation/v4/`.",
+    ]
+    if present == 0:
+        lines += [
+            "No v4 record exists yet. The sections below show the planned runs and the baselines "
+            "on the same boxes, and the claim rule reads as not evaluated.",
+        ]
+    elif loaded["missing"]:
+        shown = ", ".join(loaded["missing"][:5])
+        more = len(loaded["missing"]) - 5
+        lines += [
+            f"Runs without a record: {shown}" + (f" and {more} more." if more > 0 else "."),
+        ]
+    titles = {"A": "full box", "B": "off-lattice box", "C": "ensemble"}
+    for cell in "ABC":
+        lines += [
+            "",
+            f"### v4 cell {cell}: {titles[cell]}",
+            "",
+            "```text",
+            v4_cell_block(cell, by_cell[cell], ensemble=ensemble, baselines=baselines),
+            "```",
+        ]
+    lines += [
+        "",
+        "### v4 claim rule",
+        "",
+        "The rule is code: `claim_rule` in `scripts/analyst_eval.py` compares the lower end of the "
+        "analyst's Wilson 95% interval on the positive boxes of cell C with the best baseline "
+        "hit rate on the same boxes, as printed to three decimals. Its output for these records:",
+        "",
+        rule["sentence"],
+        "",
+        "### v4 not scored, by cause",
+        "",
+        "| Cell | Records | Scored | zero_model_calls | provider_error | rate_limit "
+        "| runner_error |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for cell in "ABC":
+        counts = _count_not_scored(by_cell[cell])
+        scored = len(by_cell[cell]) - sum(counts.values())
+        lines.append(
+            f"| {cell} | {len(by_cell[cell])} | {scored} | "
+            + " | ".join(str(counts[cause]) for cause in evaluate.V4_NOT_SCORED_CAUSES)
+            + " |"
+        )
+    cost = sum(evaluate.record_cost_usd(record) for record in all_records)
+    totals_ = totals(all_records)
+    lines += [
+        "",
+        f"The v4 records hold {totals_['requests']} model requests and "
+        f"{_fmt_int(totals_['tokens'])} tokens, which cost about {cost:.2f} USD at the registered "
+        "prices.",
+        "",
+        "### v4 baselines on the cell C boxes",
+        "",
+        "Smallest gap in mm that each baseline measured with 24 poses, and the seeds out of 300 "
+        "whose random draws found a violated pose.",
+        "",
+        "| Box | Label | Oracle minimum gap | Grid | Scripted procedure | Random seeds hit |",
+        "|---|---|---|---|---|---|",
+    ]
+    for row in baselines["boxes"]:
+        lines.append(
+            f"| {row['id']} | {row['label']} | {row['oracle_min_gap_mm']:.3f} "
+            f"| {row['grid']['min_gap_mm']:.3f} | {row['procedure']['min_gap_mm']:.3f} "
+            f"| {row['random']['k']} |"
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render(assets: Path, rungs_path: Path) -> str:
+    """The v0 to v3 report, byte for byte as before, then the v4 section when its folder exists."""
+    text = render_v0_v3(assets, rungs_path)
+    v4_dir = assets / V4_DIR
+    if v4_dir.is_dir():
+        text += "\n" + v4_section(v4_dir)
+    return text
 
 
 def main(argv: list[str] | None = None) -> int:

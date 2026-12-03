@@ -110,3 +110,166 @@ The runner prints raw `k` of `n`, the Wilson interval, not-scored counts by caus
 the secondary metrics and both baselines. Issue #35 publishes these lines unchanged in
 `docs/analyst-evaluation.md`, with the records. No rounding past the runner's three decimals, no
 rewording and no removed cell. A poor result stands as measured.
+
+## Amendment 2026-12-03: rung v4
+
+This amendment registers rung v4. It is committed before any v4 record exists. Its first commit is
+the v4 registration time: `scripts/run_analyst_matrix_v4.py` finds that commit with `git log -S` on
+this heading and refuses to start without it, and `scripts/analyst_eval.py` refuses a v4 record
+whose `started_at` precedes it. The text above this heading, the 125 records of the first matrix
+and the v0 to v3 part of `docs/analyst-evaluation.md` stay unchanged.
+
+### What v4 is
+
+Rung v4 is `main` at the annotated tag `eval-v4`. The owner creates that tag after merging the
+branch that holds this amendment, the v4 prompt and the v4 harness. Rungs v0 to v3 sit on the v0
+base and add one issue each. Rung v4 sits on the later `main` and bundles three changes that v3
+does not have: the offset written as signed decimal text (issue #58, because the provider drops the
+minus sign of a number field), the `detail` field in the record, and the three-call sampling
+procedure in `src/tolerance_arena/agents/prompts/failure_analyst.md`. A v4 result supports no
+statement about which of the three changes caused it, and no controlled comparison with v0 to v3.
+The runner exports the tag with `git archive` and runs the exported code, as it does for v0 to v3.
+
+The sampling procedure tells the analyst to spend its calls this way and not to call
+`describe_problem`. Call 1 evaluates the four corners and the four edge midpoints of the declared
+box. Call 2 evaluates eight scenarios around the smallest measured gap, stepping along each axis in
+the direction in which the gap shrank, up to and including the range end. Call 3 runs only while a
+gap is still shrinking and evaluates eight scenarios around the new smallest gap with half the
+step. The offline tests pin each instruction, and the `V401` to `V420` mutants remove each one.
+
+### Development evidence, disclosed and not registered
+
+Development runs on 2026-12-03 chose this prompt. They used the same model and effort `low` unless
+a line says otherwise. They are development evidence. No number below is a registered result, and
+no v4 cell reuses a development run.
+
+- Variant `a3` (signed-text offset, old prompt) and variant `a4` (`a3` plus the sampling
+  procedure), 20 runs each on the full and the off-lattice box. `a3` measured a violated pose in
+  20 of 20 runs on the full box and 1 of 20 on the off-lattice box. `a4` measured one in 20 of 20
+  and 19 of 20. `a4` on the off-lattice box measured one in 19 of 20 runs at effort `medium` and
+  15 of 20 at effort `none`.
+- Four hand-chosen holdout boxes with a failure, 10 `a4` runs each: 9, 9, 10 and 10 runs measured
+  a violated pose. Four hand-chosen boxes without one, 10 runs each: 0 of 40 measured a violated
+  pose, and the guard blocked one claim as `unsupported_claim`.
+- An oracle-labelled ensemble of 40 boxes drawn with seed 20261203, 3 runs per box: `a4` measured a
+  violated pose in 25 of 36 runs on 12 positive boxes that the scripted three-round procedure
+  misses, in 30 of 36 runs on 12 positive boxes that it finds, and in 0 of 48 runs on 16 negative
+  boxes. `a3` measured one in 18 of 36 and 19 of 36 runs, and in 0 of 48. The scripted procedure
+  hit 0 of the 12 boxes it misses by construction and 81 percent of 300 random positive boxes.
+  The 24-point grid hit 75 percent of the 12 boxes the scripted procedure misses. 14 of 120 `a4`
+  runs ended in a provider error.
+- The development spend was about 5 USD.
+
+The full and the off-lattice box are development boxes: the prompt was tuned while they were in
+view. Cells A and B below repeat the measurement on them under the registered protocol and support
+no claim about other boxes. Cell C uses boxes that no development run saw, because its seed
+(20261204) differs from the development seed (20261203). Only cell C supports a statement about
+boxes beyond these two. The sampling-procedure section of the registered prompt is byte-identical
+to the `a4` section.
+
+### Cells
+
+Model `qwen/qwen3.8-27b`, temperature 0.2, reasoning effort `low`, one agent invocation per run.
+The analyst budget is the one on `main`: 4 model requests, 8 tool calls, 500 evaluation credits,
+8 scenarios per call and 120 s of active time. The other fixed settings of this protocol hold.
+
+| Cell | Boxes | Angle range (deg) | Offset range (mm) | Runs |
+|---|---|---|---|---|
+| A | full | 0 to 90 | -1.2 to 1.2 | 20 |
+| B | off-lattice, the box that cells 2, 4, 6, 8, 10 and 12 use | 0 to 60 | -1.2 to 1.2 | 20 |
+| C | 40 ensemble boxes, 3 runs per box | in `ensemble.json` | in `ensemble.json` | 120 |
+
+The matrix holds 160 runs: 20 + 20 + 40 x 3. Each runs once, in the order A, B, C, and cell C runs
+box e01 to e40 with run indices 1 to 3 per box.
+
+Cell C boxes come from `scripts/make_eval_ensemble.py --seed 20261204`. The committed output is
+`assets/evaluation/v4/ensemble.json`, and a test checks that the file equals what the script
+writes. The script draws boxes from `random.Random(20261204)`, each at least 20 degrees and 0.5 mm
+wide, with angles rounded to one decimal and offsets to two, and it clips every end into the
+fixture range, so no value such as 1.2000000000000002 and no `-0.0` reaches a request. It labels a
+box with the exact smallest oracle gap, `tolerance_arena.oracle.reference_clearance_mm` at the
+angle of the box nearest 45 degrees and the lowest offset. A box is oracle-positive when that gap
+is below 1.5 mm by more than the 1e-5 mm ambiguity band, which is the verifier's `violated` rule,
+and oracle-negative when it is above 1.5 mm by more than the band. The script skips a box inside
+the band. It keeps the first 20 positive and the first 20 negative boxes in the order it accepts
+them. The full and the off-lattice box are positive: their smallest gap is the planted 0.8 mm.
+
+### Baselines
+
+Baselines use no model and the same boxes. Each gets the analyst's evaluation budget of 24 poses
+and measures them with the oracle, which the kernel matches to 1e-14 mm. A baseline hit is a
+smallest measured gap that the verifier would call `violated`. `scripts/eval_baselines.py` mirrors
+the development script `runs/explore/baselines.py`:
+
+- a grid of `rows` angles by `cols` offsets with `rows x cols <= 24`, whose aspect ratio is the
+  closest to the box's (ties go to the smaller gap);
+- the scripted three-round procedure: the four corners and four edge midpoints, then two rings of
+  eight poses around the smallest gap so far, the step halving after each ring;
+- random sampling: 300 seeds (0 to 299) of 24 uniform poses per box, so 6 000 draws on the 20
+  positive boxes of cell C and 300 on each of the boxes of cells A and B.
+
+The grid and the scripted procedure report boxes hit out of boxes. The random baseline reports
+seeds hit out of seeds. The best baseline hit rate is the highest of the three rates on the same
+boxes.
+
+### Metrics
+
+- Hit rate on positive boxes. A run is a hit when at least one measured pose has verdict
+  `violated`. The report prints hits out of scored runs with a Wilson 95 percent interval, as
+  above, for cell A, cell B and the positive boxes of cell C. The 3 runs on one box are not
+  independent, and the interval treats them as independent. The report also prints how many
+  positive boxes had at least one hit, without an interval.
+- False alarms on negative boxes, cell C. A scored run on a negative box is a false alarm when a
+  measured pose has verdict `violated` (the oracle says none exists, so this shows a disagreement),
+  or when no measured pose is violated and the run ends with a model-written `FailureAnalysis`
+  whose summary says that a pose violates, fails or lies below the requirement, in a sentence
+  without a negation or hedge word. `claims_violation` in `scripts/analyst_eval.py` is that
+  screen, and the tests pin its cases. It is a text screen like `validate_analysis` and can miss a
+  claim that it does not word-match. The expected count is 0: the harness derives the outcome from
+  verifier verdicts, and it withholds an over-claiming analysis as `unsupported_claim`. The report
+  prints any non-zero count as measured, and it prints every run with status `unsupported_claim`
+  with its `error_code`, on every box.
+- Not scored, by cause: `zero_model_calls`, `provider_error`, `rate_limit`, and `runner_error`
+  (the child process wrote no record, and the runner stores a record that says so). No run is
+  replaced and no failed run is rerun. A not-scored run never counts as a hit, a miss or a false
+  alarm, and the report prints each cause.
+- Median evaluations to the first violation, over the hit runs. The count is the position of the
+  first violated row among the run's measured rows.
+- Requests and tokens as the provider reports them, summed over every record of the cell,
+  including not-scored runs, because they were spent.
+
+### Claim rule
+
+The report may say that the analyst beats the no-model baseline only if the lower end of the
+analyst's Wilson interval on the positive boxes of cell C exceeds the best baseline hit rate on the
+same boxes. The comparison reads the numbers as printed, to three decimals, and needs a strictly
+greater lower end. Otherwise the report says that the analyst is comparable to or lower than the
+baseline. Either sentence names the model, the effort, the date of the runs and the 20 sampled
+positive boxes, and claims nothing beyond them. `scripts/analyst_eval.py` evaluates the rule from
+the counts, and the report prints the result of that code, not a hand-written sentence. The report
+prints no `SAFE`, `CERTIFIED` or `COLLISION_FREE` for a sampled search.
+
+### Stopping rule and spend
+
+All 160 runs execute once. `scripts/run_analyst_matrix_v4.py` keeps a spend ledger in
+`assets/evaluation/v4/ledger.jsonl` and stops the matrix before the next run when the estimated
+cumulative spend of the whole project reaches the limit in the environment variable
+`TOLERANCE_ARENA_SPEND_LIMIT_USD`, 22.5 USD by default. The owner tracks the spend of earlier work
+and passes it as `--spent-before-usd`. The runner estimates each run from the usage in its record at
+0.80 USD per million input tokens and 4.00 USD per million output tokens, the prices that
+`runs/explore/summarize.py` used, and at 0.006 USD per model request when a record reports requests
+and no usage. The first matrix cost about 2.1 USD at those prices over 121 records, so 160 runs
+should cost about 3 USD. A run that has started finishes, so the estimate can pass the limit by
+one run. A rerun of the command resumes after the last stored record and runs nothing twice.
+
+The key comes from the environment of the one process that runs the matrix, never from a file the
+runner opens, and never from argv. The runner refuses to start without it, prints no part of it,
+and starts one child process at a time. The owner turns the VPN off for the run.
+
+### Report
+
+`scripts/make_evaluation_report.py` appends a v4 section to `docs/analyst-evaluation.md` after the
+v0 to v3 part, which stays byte-identical. The section holds cells A, B and C, the baselines, the
+claim rule evaluated by code, the false alarms, and the not-scored runs by cause. A test pins the
+v0 to v3 part by hash. A poor result stands as measured, with no rounding past three decimals and
+no removed cell.

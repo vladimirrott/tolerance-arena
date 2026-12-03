@@ -367,3 +367,124 @@ GROQ_API_KEY=... bash scripts/run_analyst_matrix.sh
 ```
 
 That command writes `runs/eval/`. The committed records under `assets/evaluation/` are the copy used here. The matrix spends provider quota; the report generator and its tests spend none.
+
+## Rung v4
+
+Rung v4 is `main` at the tag `eval-v4`. `docs/analyst-evaluation-protocol.md` registers it in "Amendment 2026-12-03: rung v4" before any v4 record exists. This section reads `assets/evaluation/v4/` and the ensemble `assets/evaluation/v4/ensemble.json` (seed 20261204, 20 positive and 20 negative boxes). The v0 to v3 part above is unchanged.
+
+0 of 160 planned runs have a record in `assets/evaluation/v4/`.
+No v4 record exists yet. The sections below show the planned runs and the baselines on the same boxes, and the claim rule reads as not evaluated.
+
+### v4 cell A: full box
+
+```text
+cell: rung=eval-v4 cell=A box=full effort=low planned_runs=20 records=0
+agent: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=None; requests=0; tokens=0
+unsupported_claim runs: none
+grid baseline: found_violation=False, smallest_gap_mm=1.6720032825499054, evaluations=24
+scripted procedure baseline: found_violation=True, smallest_gap_mm=0.799999999999998, evaluations=18
+random baseline: 94 of 300 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.263, 0.367])
+```
+
+### v4 cell B: off-lattice box
+
+```text
+cell: rung=eval-v4 cell=B box=off-lattice effort=low planned_runs=20 records=0
+agent: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=None; requests=0; tokens=0
+unsupported_claim runs: none
+grid baseline: found_violation=True, smallest_gap_mm=0.904590484471326, evaluations=24
+scripted procedure baseline: found_violation=True, smallest_gap_mm=0.799999999999998, evaluations=16
+random baseline: 125 of 300 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.362, 0.473])
+```
+
+### v4 cell C: ensemble
+
+```text
+cell: rung=eval-v4 cell=C boxes=ensemble effort=low planned_runs=120 records=0
+-- positive boxes (20)
+agent: 0 of 0 scored runs on positive boxes measured a violated pose (Wilson 95% [0.000, 1.000])
+boxes: 0 of 0 scored positive boxes had at least one hit
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=None; requests=0; tokens=0
+unsupported_claim runs: none
+baselines on cell C positives: 20 boxes, at most 24 poses each
+grid baseline: 20 of 20 boxes found a violated pose (Wilson 95% [0.839, 1.000])
+scripted procedure baseline: 17 of 20 boxes found a violated pose (Wilson 95% [0.640, 0.947])
+random baseline: 2726 of 6000 seeds found a violated pose (Wilson 95% [0.442, 0.466])
+best baseline hit rate: 1.000
+claim rule: The claim rule is not evaluated: cell C has no scored run on a positive box.
+-- negative boxes (20)
+false alarms: 0 of 0 scored runs on negative boxes (measured violated pose=0, unbacked model claim=0)
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
+secondary: requests=0; tokens=0
+unsupported_claim runs: none
+model-written FailureAnalysis=0 of 0
+baseline hits on negative boxes: grid=0 scripted procedure=0 random=0 of 6000 seeds (the oracle labels these boxes negative)
+```
+
+### v4 claim rule
+
+The rule is code: `claim_rule` in `scripts/analyst_eval.py` compares the lower end of the analyst's Wilson 95% interval on the positive boxes of cell C with the best baseline hit rate on the same boxes, as printed to three decimals. Its output for these records:
+
+The claim rule is not evaluated: cell C has no scored run on a positive box.
+
+### v4 not scored, by cause
+
+| Cell | Records | Scored | zero_model_calls | provider_error | rate_limit | runner_error |
+|---|---|---|---|---|---|---|
+| A | 0 | 0 | 0 | 0 | 0 | 0 |
+| B | 0 | 0 | 0 | 0 | 0 | 0 |
+| C | 0 | 0 | 0 | 0 | 0 | 0 |
+
+The v4 records hold 0 model requests and 0 tokens, which cost about 0.00 USD at the registered prices.
+
+### v4 baselines on the cell C boxes
+
+Smallest gap in mm that each baseline measured with 24 poses, and the seeds out of 300 whose random draws found a violated pose.
+
+| Box | Label | Oracle minimum gap | Grid | Scripted procedure | Random seeds hit |
+|---|---|---|---|---|---|
+| e01 | negative | 2.683 | 2.683 | 2.683 | 0 |
+| e02 | negative | 1.700 | 1.728 | 1.887 | 0 |
+| e03 | positive | 0.830 | 0.871 | 0.914 | 238 |
+| e04 | negative | 9.887 | 9.887 | 9.887 | 0 |
+| e05 | negative | 1.600 | 1.600 | 1.628 | 0 |
+| e06 | negative | 2.230 | 2.354 | 2.282 | 0 |
+| e07 | positive | 1.120 | 1.157 | 1.120 | 96 |
+| e08 | negative | 11.873 | 11.873 | 11.873 | 0 |
+| e09 | negative | 2.360 | 2.421 | 2.379 | 0 |
+| e10 | positive | 0.880 | 1.322 | 1.107 | 188 |
+| e11 | negative | 1.580 | 1.585 | 1.580 | 0 |
+| e12 | negative | 2.110 | 2.166 | 2.114 | 0 |
+| e13 | positive | 1.180 | 1.194 | 1.588 | 70 |
+| e14 | positive | 0.960 | 1.330 | 1.241 | 115 |
+| e15 | negative | 15.389 | 15.389 | 15.389 | 0 |
+| e16 | negative | 2.140 | 2.381 | 2.200 | 0 |
+| e17 | positive | 1.240 | 1.258 | 1.286 | 179 |
+| e18 | negative | 1.720 | 1.817 | 1.722 | 0 |
+| e19 | positive | 0.880 | 0.895 | 1.473 | 237 |
+| e20 | negative | 1.530 | 1.531 | 1.627 | 0 |
+| e21 | negative | 2.311 | 2.311 | 2.311 | 0 |
+| e22 | positive | 1.410 | 1.451 | 1.451 | 22 |
+| e23 | negative | 2.000 | 2.000 | 2.008 | 0 |
+| e24 | positive | 0.920 | 1.300 | 1.521 | 135 |
+| e25 | negative | 7.433 | 7.433 | 7.433 | 0 |
+| e26 | negative | 2.240 | 2.329 | 2.355 | 0 |
+| e27 | negative | 9.333 | 9.333 | 9.333 | 0 |
+| e28 | negative | 1.600 | 1.889 | 1.729 | 0 |
+| e29 | negative | 7.807 | 7.807 | 7.807 | 0 |
+| e30 | positive | 0.970 | 0.992 | 1.018 | 291 |
+| e31 | positive | 1.230 | 1.268 | 1.264 | 181 |
+| e32 | positive | 1.360 | 1.421 | 1.365 | 58 |
+| e33 | positive | 1.140 | 1.145 | 1.279 | 87 |
+| e34 | positive | 1.090 | 1.096 | 1.099 | 157 |
+| e35 | positive | 1.040 | 1.058 | 1.142 | 216 |
+| e36 | positive | 0.890 | 0.956 | 1.329 | 156 |
+| e37 | positive | 1.040 | 1.043 | 1.108 | 160 |
+| e38 | positive | 1.290 | 1.368 | 1.466 | 70 |
+| e39 | positive | 1.380 | 1.381 | 1.387 | 60 |
+| e40 | positive | 1.420 | 1.420 | 1.662 | 10 |

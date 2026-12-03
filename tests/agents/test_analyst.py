@@ -934,9 +934,11 @@ def test_the_first_message_is_rendered_from_gateway_describe_output(monkeypatch)
     assert "angle_deg: 0.0 to 60.0 degrees" in text
 
 
-def test_the_prompt_drops_describe_problem_and_names_the_first_message_number_sources():
+def test_the_prompt_forbids_describe_problem_and_names_the_first_message_number_sources():
     prompt = load_prompt().lower()
-    assert "describe_problem" not in prompt
+    # The v4 prompt names the tool once, to forbid it. Every other mention would invite the call.
+    assert prompt.count("describe_problem") == 1
+    assert " ".join(prompt.split()).count("so do not call `describe_problem`") == 1
     for phrase in (
         "first message",
         "declared ranges",
@@ -1013,16 +1015,96 @@ def test_the_prompt_tells_the_model_to_answer_when_one_request_remains():
 
 
 def test_property_the_prompt_teaches_boundary_sampling_without_a_pose_or_gap():
-    prompt = load_prompt().lower()
-    for phrase in ("corner", "edge midpoint", "both ends", "both sides"):
+    prompt = " ".join(load_prompt().lower().split())  # the prompt wraps its lines
+    for phrase in ("corner", "edge midpoint", "smallest measured gap", "half the step"):
         assert phrase in prompt
     for planted in ("45", "-1.2", "0.8"):
         assert planted not in prompt
 
 
-def test_the_boundary_guidance_names_no_number():
-    prompt = load_prompt().lower()
-    heading = "## sampling procedure"
+def sampling_section():
+    """The sampling procedure with its original case, on one line, without the next heading."""
+    prompt = load_prompt()
+    heading = "## Sampling procedure"
     assert heading in prompt
-    section = prompt.split(heading, 1)[1].split("\n## ", 1)[0]
-    assert re.findall(r"-?\d+(?:\.\d+)?", section) == []
+    return " ".join(prompt.split(heading, 1)[1].split("\n## ", 1)[0].split())
+
+
+def test_the_sampling_procedure_names_no_planted_pose_or_gap():
+    section = sampling_section()
+    # The procedure numbers its three calls, halves a step and holds 8 scenarios per call. A digit
+    # inside a name such as a0 or o1 is a coordinate label. No decimal, no negative number and no
+    # number above 8 may appear: those are where a pose or a gap would sit.
+    numbers = re.findall(r"(?<![A-Za-z])-?\d+(?:\.\d+)?", section)
+    assert numbers
+    assert set(numbers) <= {"1", "2", "3", "8"}, numbers
+    for planted in ("45", "-1.2", "0.8", "1.5", "2.0"):
+        assert planted not in section
+
+
+def test_the_sampling_procedure_is_three_numbered_calls_that_fit_the_budget():
+    section = sampling_section()
+    assert "Use these three tool calls, then answer." in section
+    calls = re.findall(r"\b([123])\. (First|Second|Third) call\b", section)
+    assert calls == [("1", "First"), ("2", "Second"), ("3", "Third")]
+    limits = BudgetLimits()
+    sizes = [int(n) for n in re.findall(r"(\d+) scenarios", section)]
+    assert sizes == [8, 8, 8]
+    assert max(sizes) <= limits.max_batch
+    assert len(calls) <= limits.tool_dispatches
+    assert len(calls) + 1 <= limits.model_requests  # three tool calls, then the final answer
+    assert sum(sizes) <= limits.evaluation_credits
+
+
+def test_the_first_call_covers_the_four_corners_of_the_declared_box():
+    section = sampling_section()
+    assert "1. First call, 8 scenarios that cover the declared box." in section
+    assert "the four corners (a0,o0), (a0,o1), (a1,o0), (a1,o1)" in section
+
+
+def test_the_first_call_covers_the_four_edge_midpoints_of_the_declared_box():
+    section = sampling_section()
+    assert (
+        "the four edge midpoints ((a0+a1)/2,o0), ((a0+a1)/2,o1), (a0,(o0+o1)/2), (a1,(o0+o1)/2)."
+        in section
+    )
+    assert "The eight scenarios are" in section
+
+
+def test_the_first_call_takes_the_box_from_the_first_message_with_its_signs():
+    section = sampling_section()
+    assert (
+        "Write the box as angle from `a0` to `a1` and offset from `o0` to `o1`, using the numbers"
+        " from the first message, negative ones included."
+    ) in section
+
+
+def test_the_second_call_refines_around_the_smallest_measured_gap():
+    section = sampling_section()
+    assert (
+        "2. Second call, 8 scenarios around the smallest measured gap of the first call." in section
+    )
+    assert "A smaller gap is closer to a failure." in section
+
+
+def test_the_second_call_steps_the_way_the_gap_shrank_up_to_the_range_end():
+    section = sampling_section()
+    assert "step along each axis in the direction in which the gap got smaller" in section
+    assert "as far as the declared range allows" in section
+    assert "measure the poses on that side, including the range end itself." in section
+
+
+def test_the_third_call_runs_only_while_a_gap_shrinks_and_halves_the_step():
+    section = sampling_section()
+    assert (
+        "3. Third call, only if a gap is still shrinking: 8 scenarios around the new smallest gap"
+        " with half the step."
+    ) in section
+
+
+def test_the_procedure_forbids_describe_problem_because_it_costs_a_model_request():
+    section = sampling_section()
+    assert (
+        "The first message already declares every range, the requirement and the budget, so do not"
+        " call `describe_problem`: it would use one of your four model requests."
+    ) in section

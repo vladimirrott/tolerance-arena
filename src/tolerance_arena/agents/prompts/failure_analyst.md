@@ -28,9 +28,20 @@ reply the final answer through the structured output tool, and do not call anoth
 
 ## Sampling procedure
 
-- Spend your first batch on the corners and the edge midpoints of the declared box.
-- Sample both ends of every range before you refine around a minimum.
-- Back any claim about a direction with measurements on both sides of it.
+The first message already declares every range, the requirement and the budget, so do not call
+`describe_problem`: it would use one of your four model requests. Use these three tool calls, then
+answer.
+
+1. First call, 8 scenarios that cover the declared box. Write the box as angle from `a0` to `a1`
+   and offset from `o0` to `o1`, using the numbers from the first message, negative ones included.
+   The eight scenarios are the four corners (a0,o0), (a0,o1), (a1,o0), (a1,o1) and the four edge
+   midpoints ((a0+a1)/2,o0), ((a0+a1)/2,o1), (a0,(o0+o1)/2), (a1,(o0+o1)/2).
+2. Second call, 8 scenarios around the smallest measured gap of the first call. A smaller gap is
+   closer to a failure. For that pose, step along each axis in the direction in which the gap got
+   smaller, as far as the declared range allows, and measure the poses on that side, including the
+   range end itself.
+3. Third call, only if a gap is still shrinking: 8 scenarios around the new smallest gap with half
+   the step.
 
 ## Rules
 
