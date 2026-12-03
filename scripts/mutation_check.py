@@ -102,6 +102,7 @@ DS_TESTS = (
     "tests/test_contrast_tokens.py",
     "tests/test_scrub_latency.py",
 )
+EV_SCOPE = ("tests/test_evaluation_report.py",)
 
 
 @dataclass(frozen=True)
@@ -9165,6 +9166,144 @@ MUTANTS = [
         "",
         "the rung child imports the main checkout instead of the exported rung",
         ("tests/test_analyst_eval.py",),
+    ),
+    # Issue 35 phase 2: the offline evaluation report. Each mutant is killed by
+    # tests/test_evaluation_report.py.
+    Mutant(
+        "EV01",
+        "scripts/make_evaluation_report.py",
+        "def negative_offset_runs(records: Sequence[Mapping[str, Any]]) -> int:\n"
+        '    """Runs that measured any negative offset, including not-scored records."""\n'
+        "    return sum(1 for record in records if _measured_negative_offset(record))\n",
+        "def negative_offset_runs(records: Sequence[Mapping[str, Any]]) -> int:\n"
+        '    """Runs that measured any negative offset, including not-scored records."""\n'
+        "    return sum(\n"
+        "        1\n"
+        "        for record in records\n"
+        '        if _measured_negative_offset(record) and record.get("status") != "provider_error"\n'
+        "    )\n",
+        "a not-scored run that measured a negative offset is not counted",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV02",
+        "scripts/make_evaluation_report.py",
+        '    return sorted(Path(cell_dir).glob("*.json"), key=lambda path: path.name)\n',
+        "    return sorted(\n"
+        '        Path(cell_dir).glob("*.json"), key=lambda path: path.name, reverse=True\n'
+        "    )\n",
+        "the records are read in reverse filename order",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV03",
+        "scripts/make_evaluation_report.py",
+        "    return {\n"
+        '        "records": len(records),\n'
+        '        "requests": sum(evaluate._requests(record) for record in records),\n'
+        '        "tokens": sum(evaluate._tokens(record) for record in records),\n'
+        "    }\n",
+        "    scored = [record for record in records if evaluate.not_scored_cause(record) is None]\n"
+        "    return {\n"
+        '        "records": len(records),\n'
+        '        "requests": sum(evaluate._requests(record) for record in scored),\n'
+        '        "tokens": sum(evaluate._tokens(record) for record in scored),\n'
+        "    }\n",
+        "the all-record request and token totals drop the not-scored runs",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV04",
+        "scripts/make_evaluation_report.py",
+        '        "```text",\n        fields["report"],\n        "```",\n',
+        '        "```text",\n        "(the runner report is omitted)",\n        "```",\n',
+        "the runner's report block is not published",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV05",
+        "scripts/make_evaluation_report.py",
+        '        "grid": meta.get("grid", ""),\n',
+        '        "grid": "the record baseline",\n',
+        "the declared grid baseline does not come from matrix.log",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV06",
+        "scripts/make_evaluation_report.py",
+        '        "random": (\n'
+        '            f"{random.group(1)} of {random.group(2)} seeds, "\n'
+        '            f"{random.group(3)} per seed [{random.group(4)}, {random.group(5)}]"\n'
+        "        ),\n"
+        '        "random_k": int(random.group(1)),\n',
+        '        "random": "the record baseline",\n        "random_k": 0,\n',
+        "the random baseline does not come from matrix.log",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV07",
+        "scripts/make_evaluation_report.py",
+        '        f"- status: {_fmt_counts(status_counts(records))}",\n',
+        '        "- status: not reported",\n',
+        "the per-cell status counts are not printed",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV08",
+        "scripts/make_evaluation_report.py",
+        '        f"- stop reason: {_fmt_counts(stop_reason_counts(records))}",\n',
+        '        "- stop reason: not reported",\n',
+        "the per-cell stop reason counts are not printed",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV09",
+        "scripts/make_evaluation_report.py",
+        '        "- The full box supports no capability claim. 45 degrees is its midpoint, so any method "\n'
+        '        "that samples the edge midpoints finds the planted 0.8 mm pose by construction. Every "\n'
+        '        "full-box comparison reads `no difference detected`.",\n',
+        '        "- The full box was measured. Every full-box comparison reads `no difference detected`.",\n',
+        "the full box capability warning is removed",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV10",
+        "scripts/make_evaluation_report.py",
+        '        "- The off-lattice box was chosen to test refinement: the 8-point lattice and the "\n'
+        '        "declared 7 by 3 grid both miss the planted pose by design. On that box every cell "\n',
+        '        "- The off-lattice box was measured. On that box every cell "\n',
+        "the off-lattice refinement purpose is removed",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV11",
+        "scripts/make_evaluation_report.py",
+        "            f\"| {fields['requests']} | {fields['tokens']} \"\n",
+        "            f\"| {totals(cell['records'])['requests']} "
+        "| {totals(cell['records'])['tokens']} \"\n",
+        "the per-cell requests and tokens count not-scored records against the runner",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV12",
+        "scripts/make_evaluation_report.py",
+        "def max_active_seconds(records: Sequence[Mapping[str, Any]]) -> float | None:\n"
+        "    values = [value for record in records if (value := _active_seconds(record)) is not None]\n"
+        "    return max(values) if values else None\n",
+        "def max_active_seconds(records: Sequence[Mapping[str, Any]]) -> float | None:\n"
+        "    values = [value for record in records if (value := _active_seconds(record)) is not None]\n"
+        "    return sum(values) / len(values) if values else None\n",
+        "the largest active time is replaced by the mean",
+        EV_SCOPE,
+    ),
+    Mutant(
+        "EV13",
+        "scripts/make_evaluation_report.py",
+        "        f\"{grand['records']} records hold {grand['requests']} model requests and \"\n",
+        "        f\"{grand['records']} records hold {scored_requests + smoke_requests} "
+        'model requests and "\n',
+        "the all-record request total drops the not-scored requests",
+        EV_SCOPE,
     ),
     Mutant(
         "ST01",

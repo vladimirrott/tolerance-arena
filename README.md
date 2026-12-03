@@ -90,7 +90,7 @@ ToleranceArena has two core parts.
 | Kernel measurement, independent formula, verdict rule | ✅ built, measured |
 | Supervised CAD worker and `arena doctor` | ✅ built, measured |
 | Grid sweep that states what it sampled | ✅ built, measured |
-| AI analyst: [Strands Agents SDK](https://strandsagents.com/docs/) on [Groq](https://console.groq.com/docs), model `qwen/qwen3.8-27b` | 🧪 built, tested offline, one live run (no failure found) |
+| AI analyst: [Strands Agents SDK](https://strandsagents.com/docs/) on [Groq](https://console.groq.com/docs), model `qwen/qwen3.8-27b` | 🧪 built, tested offline, [120 scored evaluation runs](docs/analyst-evaluation.md) on 2026-12-03 (1 measured a violated pose) |
 | Seeded random, Sobol and differential-evolution search | ⬜ planned (#9) |
 | Stored counterexample that replays offline | ⬜ planned (#9) |
 | AI repair proposal with a paired before and after comparison | ⬜ planned (#16) |
@@ -186,7 +186,7 @@ bash scripts/check-agents.sh
 GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --out runs/analyst-live.json
 ```
 
-Status: built and tested against a scripted model and a faked HTTP wire. One live run has been recorded (2026-12-02): the model spent its four turns near the nominal pose and found no violation, while the 21-point grid baseline found the 0.8 mm gap. This README makes no claim about how often a model finds a failure, and none that it beats numerical search. The live-run command above writes a labelled record of one run next to a fixed grid-sweep baseline (`TOLERANCE_ARENA_REASONING_EFFORT` is optional).
+Status: built and tested against a scripted model and a faked HTTP wire. One live run was recorded on 2026-12-02: the model spent its four turns near the nominal pose and found no violation, while the 21-point grid baseline found the 0.8 mm gap. On 2026-12-03 the registered 12-cell matrix added 125 records, and [`docs/analyst-evaluation.md`](docs/analyst-evaluation.md) publishes the raw tallies. On the full box, cells 1, 3, 7, 9 and 11 measured a violated pose in 0 of 10 scored runs each (Wilson 95% [0.000, 0.277]) and cell 5 measured 1 of 10 (Wilson 95% [0.018, 0.404]); every full-box comparison reads `no difference detected` beside the seeded random baseline (30 of 100 seeds). On the off-lattice box all six cells measured 0 of 10 (Wilson 95% [0.000, 0.277]); the seeded random baseline found a violation in 37 to 42 of 100 seeds, and every comparison reads `intervals do not overlap` with the agent interval below the random interval. This README claims nothing beyond those non-overlapping intervals, and it claims no speed or success-rate advantage. The live-run command above writes a labelled record of one run next to a fixed grid-sweep baseline (`TOLERANCE_ARENA_REASONING_EFFORT` is optional).
 
 <p align="center">
   <picture>
