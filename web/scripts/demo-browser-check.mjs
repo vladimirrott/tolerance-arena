@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // Real-browser check of the built public demo (issue 62).
 //
-//   node web/scripts/demo-browser-check.mjs --dist <built demo folder> [--shots <dir>] [--poster <dir>]
+//   node web/scripts/demo-browser-check.mjs --dist <built demo folder> [--shots <dir>] [--poster <dir>] [--phone-only]
 //
 // It serves the build from a small static server (gzip like a real host), then checks in Chromium:
 //   1. the poster paints before the three.js chunk arrives (the chunk request is delayed),
@@ -248,7 +248,8 @@ async function main() {
     } else if (shots) {
       mkdirSync(shots, { recursive: true });
       const moments = [["1-first-frame", 100], ["2-mid-tour", 4000], ["3-failing-pose", 8500], ["4-scrubber-live", 12100]];
-      for (const scheme of ["dark", "light"]) await shoot(browser, origin, shots, scheme, { width: 1440, height: 900 }, "1440", moments);
+      const phoneOnly = process.argv.includes("--phone-only");
+      for (const scheme of phoneOnly ? [] : ["dark", "light"]) await shoot(browser, origin, shots, scheme, { width: 1440, height: 900 }, "1440", moments);
       await shoot(browser, origin, shots, "dark", { width: 390, height: 844 }, "390", [["3-failing-pose", 8500], ["4-scrubber-live", 12100]]);
     } else {
       await checkPosterFirst(browser, origin);
