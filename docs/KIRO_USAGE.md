@@ -160,7 +160,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K41 | Implement the local API and evidence viewer: stdlib loopback server, run registry, fixture and search runs, findings, replay, cancel, scoped artifacts, evaluate with limits, latency evidence, the web controls and units panel, witness markers, 22 `AP` mutants | IDE | issue 11, LAV-01 to LAV-13 | passed |
 | K46 | Implement issue 26 (the design system and motion): `design-system-motion` spec, same-origin Plex, measured contrast, one-in-flight live scrubber and latency, shared-element handoff, reduced-motion proof, design-rule check, four screenshots, 15 `DS` mutants | IDE | issue 26, DSM-01 to DSM-09 | passed |
 | K48 | Implement the issue 4 amendment for the omission role: `scripts/omission_live_run.py`, its offline fake-wire test, `docs/omission-live-run.md` and 9 `OL` mutants; no live call, the owner runs the script | CLI | issue 4 | executed |
-| K52 | Review the finished repository in five lanes, apply the findings test first, run the gates and the web, design and docs checks, and record `docs/final-review.md` | CLI | issue 38 | passed |
+| K52 | Review the finished repository in five lanes, apply the findings test first, run the gates and the web, design and docs checks, and record `docs/final-review.md`; 368.78 credits | CLI | issue 38 | passed |
 
 ## K44 evidence: issue 16 in Kiro CLI
 
@@ -1010,7 +1010,7 @@ OK check-agents: 437 tests passed; all 3429 collected tests belong to a gate
 ## K52 evidence: issue 38 in Kiro CLI
 
 - Date and tool: 2026-12-03, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, baseline 01b6303 on main in the scratch clone. Offline except `gh issue view 38` and the Kiro CLI calls the issue names: no Groq call, no `GROQ_API_KEY` and no `kiro-cli chat` run beyond the `/usage` reads and the review session itself. The review report is `docs/final-review.md`.
-- Credits: `kiro-cli chat --no-interactive --wrap never "/usage"` read 3032.76 of 4000 bonus credits used at the start and CREDITS_END at the end, a difference of CREDITS_DIFF.
+- Credits: `kiro-cli chat --no-interactive --wrap never "/usage"` read 3032.76 of 4000 bonus credits used at the start and 3401.54 of 4000 bonus credits at the end, a difference of 368.78.
 - Scope: five lanes over the tracked tree. Lane 1 read `src/`. Lane 2 ran targeted mutations in a scratch copy under `runs/lane2`, restored each pristine file and compared SHA-256 hashes. Lane 3 traced the README counts to `pytest --collect-only`, the `MUTANTS` list and the gate scripts. Lane 4 scanned the tracked tree and `git rev-list --all` for key shapes, read the workflow, the notices and the install and container files, and built the demo. Lane 5 removed a duplicate guard and a dead helper.
 - Findings: 28 leads, each with a file and line and a disposition in `docs/final-review.md`. The fixes added tests for the `SweepResult` prefix, the verification replay constraint count, both variation entry points, the API run keys, the failed-query exporter, the token bucket and the assembly repeat distance. One property test gained a 1e-12 mm roundoff allowance after it failed on a 5.07e-15 mm offset difference. Rejected leads: the sweep variation guard, the repair summary evidence set and the CLI port guard, each with its reproduction. Deferred leads: the unverified uv installer download, the moving container base tag, the test-only replay helper and two duplicated private helpers.
 - Gates on the fixed tree:

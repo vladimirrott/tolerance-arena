@@ -5,7 +5,7 @@ start). Reviewer: Kiro CLI 3.8.1 (`kiro-cli --version`), model `amazon-ergo`, in
 `kiro-cli chat --no-interactive`. Date: 2026-12-03. The session ran offline except
 `gh issue view 38` and the Kiro CLI calls this issue names. No Groq call, no `GROQ_API_KEY`.
 Credits: `kiro-cli chat --no-interactive --wrap never "/usage"` read 3032.76 of 4000 bonus credits
-used at the start and CREDITS_END used at the end, a difference of CREDITS_DIFF. The same command
+used at the start and 3401.54 of 4000 bonus credits used at the end, a difference of 368.78. The same command
 ran at both ends with no other flags.
 
 Method: five lanes, one after the other. Lane 1 read `src/` for correctness. Lane 2 looked for
