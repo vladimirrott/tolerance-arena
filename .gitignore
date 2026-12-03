@@ -13,6 +13,9 @@ build/
 web/node_modules/
 web/dist/
 
+# Docs site: mdBook builds it from docs/ and book.toml (scripts/check-docs.sh builds it outside the repo)
+book/
+
 # Local run output. Evidence bundles are written to a path the user names.
 runs/
 

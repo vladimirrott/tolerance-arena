@@ -1,0 +1,22 @@
+[book]
+title = "ToleranceArena"
+description = "Clearance verifier: measured, re-runnable tolerance checks for a moving mechanism."
+authors = ["Vladimir Rotariu"]
+language = "en"
+src = "docs"
+
+[output.html]
+site-url = "/tolerance-arena/"
+git-repository-url = "https://github.com/vladimirrott/tolerance-arena"
+edit-url-template = "https://github.com/vladimirrott/tolerance-arena/edit/main/docs/{path}"
+default-theme = "navy"
+preferred-dark-theme = "navy"
+no-section-label = false
+additional-css = ["theme/custom.css"]
+
+[output.html.fold]
+enable = true
+level = 1
+
+[output.html.search]
+enable = true

@@ -1,0 +1,90 @@
+name: Deploy docs to GitHub Pages
+
+# This is the only workflow in the repository. The project checks itself with local git hooks
+# (scripts/check-*.sh, .githooks/). Pages can deploy only through Actions when the repository
+# keeps no gh-pages branch, so this file builds the mdBook site and publishes it, nothing more.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "book.toml"
+      # book.toml names theme/custom.css, and theme/head.hbs carries the share-card tags.
+      - "theme/**"
+      # docs/images/ holds symlinks into assets/. A changed asset must redeploy the pages that show it.
+      - "assets/social-preview.png"
+      - "assets/logo-*.svg"
+      - "assets/gap-*.svg"
+      - "assets/media/core-story.*"
+      - "scripts/check-mdbook-links.sh"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+# The build job reads the repository and nothing else. Only the deploy job gets the Pages and
+# OIDC grants, so a step in the build cannot publish the site.
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # GitHub Pages works only while the repository is public, and the deploy step fails
+    # otherwise. The visibility gate keeps the run green while the repository is private and
+    # starts it when the repository turns public.
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install mdBook
+        env:
+          MDBOOK_VERSION: "0.4.40"
+          # sha256 of the x86_64-unknown-linux-gnu release tarball. The download fails the build
+          # on a mismatch, so a swapped release asset never reaches tar. Bump both values
+          # together and recompute the hash with sha256sum on the downloaded tarball.
+          MDBOOK_SHA256: "9ef07fd288ba58ff3b99d1c94e6d414d431c9a61fdb20348e5beb74b823d546b"
+        run: |
+          set -euo pipefail
+          curl -sSfL --retry 3 -o "${RUNNER_TEMP}/mdbook.tar.gz" \
+            "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${MDBOOK_SHA256}  ${RUNNER_TEMP}/mdbook.tar.gz" | sha256sum --check --strict -
+          mkdir -p "${RUNNER_TEMP}/mdbook-bin"
+          tar -xzf "${RUNNER_TEMP}/mdbook.tar.gz" --directory "${RUNNER_TEMP}/mdbook-bin"
+          echo "${RUNNER_TEMP}/mdbook-bin" >> "${GITHUB_PATH}"
+
+      - name: Build docs
+        run: |
+          mdbook --version
+          mdbook build
+
+      - name: Check generated HTML links
+        run: bash scripts/check-mdbook-links.sh book
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
+        with:
+          path: book
+
+  deploy:
+    if: github.event.repository.visibility == 'public'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The two grants that actions/deploy-pages documents as its minimum.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

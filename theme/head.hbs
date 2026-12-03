@@ -1,0 +1,33 @@
+{{!
+  Extra <head> content for every docs page. mdBook injects this file verbatim and leaves the
+  rest of its default theme alone.
+
+  Why: without these tags a link to any docs page shows as a bare URL in chat tools, social
+  posts and forums, because the page carries a description and nothing else.
+
+  The og:url tag is left out on purpose. mdBook knows the source path (index.md) and not the
+  built one, and handlebars has no string replace, so a derived URL would name a file that does
+  not exist. A scraper then falls back to the URL it fetched, which is correct.
+
+  The image URL is absolute and written by hand, because a card needs an absolute URL. It points
+  at docs/images/social-preview.png, a symlink to assets/social-preview.png, so the card image
+  has one source file. mdBook follows the link and copies the content into book/images/.
+  assets/README.md documents the image as 1280 by 640 pixels. scripts/check-mdbook-links.sh
+  reads the copy in the built book and fails when it is missing or when its size differs from
+  the width and height below, because a card whose image 404s is worse than no card.
+
+  The variables book_title, title and description are the ones mdBook 0.4.40 passes to this
+  partial. Print pages are skipped by the build check, and the print page repeats these tags.
+}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ book_title }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="https://vladimirrott.github.io/tolerance-arena/images/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="ToleranceArena: four angles say the mechanism is safe, a fifth angle finds a 0.8 mm gap where 1.5 mm is required">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ title }}">
+<meta name="twitter:description" content="{{ description }}">
+<meta name="twitter:image" content="https://vladimirrott.github.io/tolerance-arena/images/social-preview.png">
