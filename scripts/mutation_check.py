@@ -9125,6 +9125,14 @@ MUTANTS = [
         "the suite keeps the 200 ms Hypothesis deadline that fails under load",
         ("tests/test_agent_network_guard.py",),
     ),
+    Mutant(
+        "EM07",
+        "scripts/analyst_eval.py",
+        '    child_env["PYTHONPATH"] = str(tree / "src")\n',
+        "",
+        "the rung child imports the main checkout instead of the exported rung",
+        ("tests/test_analyst_eval.py",),
+    ),
 ]
 
 

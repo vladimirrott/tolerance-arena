@@ -469,3 +469,34 @@ def test_main_keeps_the_venv_interpreter_path_and_prints_the_cell_report(
     assert code == 0
     assert seen["python"] == link
     assert "cell: rung=eval-v3 box=full effort=low planned_runs=1" in capsys.readouterr().out
+
+
+def test_the_rung_child_imports_the_exported_tree_not_the_installed_package(tmp_path):
+    # The editable install in .venv points at the main checkout, so without PYTHONPATH every rung
+    # would have run main's code under four different names.
+    evaluate = load_eval()
+    tree = tmp_path / "tree"
+    package = tree / "src" / "tolerance_arena"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text("MARK = 'rung export'\n", encoding="utf-8")
+    (tree / "scripts").mkdir()
+    (tree / "scripts" / "analyst_live_run.py").write_text(
+        "import json, sys\n"
+        "from pathlib import Path\n"
+        "import tolerance_arena\n"
+        "out = Path(sys.argv[sys.argv.index('--out') + 1])\n"
+        "out.write_text(json.dumps({'module': tolerance_arena.__file__}))\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "record.json"
+    code, _ = evaluate.run_live_once(
+        tree=tree,
+        out_path=out,
+        box=evaluate.BOXES["full"],
+        effort="low",
+        python=Path(sys.executable),
+        env={"PATH": os.environ.get("PATH", "")},
+        secrets=[],
+    )
+    assert code == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["module"] == str(package / "__init__.py")

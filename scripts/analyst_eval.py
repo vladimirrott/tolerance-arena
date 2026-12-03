@@ -415,6 +415,9 @@ def run_live_once(
     child_env = {key: value for key, value in env.items() if not key.startswith("GIT_")}
     child_env["TOLERANCE_ARENA_REASONING_EFFORT"] = effort
     child_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    # The venv's editable install points at the main checkout. Without this line every rung would
+    # import main's code, and the four rungs would be one rung under four names.
+    child_env["PYTHONPATH"] = str(tree / "src")
     completed = subprocess.run(
         args,
         cwd=tree,
