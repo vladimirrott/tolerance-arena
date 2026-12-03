@@ -16,6 +16,7 @@ import { chooseQuality } from "./quality";
 import { createStudioEnvironment, createStudioLights } from "./lighting";
 import { createPostfx } from "./postfx";
 import { makeGhost } from "./ghost";
+import { pinPlacement } from "./pinPose";
 import { makeGapLabel, type StoredGap } from "./gapLabel";
 
 export { SceneError };
@@ -26,6 +27,10 @@ export interface SceneApi {
   setWitnessPoints: (points: readonly Point3[] | null) => void;
   setStoredGap: (result: StoredGap | null) => void;
   setClearance: (minimumMm: number | null, verdict: string | null) => void;
+  /** Turn the pin to a recorded angle; the exported mesh holds `exportedAngleDeg`. Pass `redraw: false` when `seek` follows. */
+  setPinAngle: (angleDeg: number, exportedAngleDeg: number, redraw?: boolean) => void;
+  /** Draw the tour camera at a clip time (the same call as `window.__arenaClip.seek`). */
+  seek: (ms: number) => void;
   dispose: () => void;
 }
 
@@ -248,7 +253,17 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   controls.addEventListener("change", draw);
   draw();
 
+  const pinHolder = posed.pieces.get("pin")?.parent ?? null;
   return {
+    setPinAngle: (angleDeg, exportedAngleDeg, redraw = true) => {
+      if (!pinHolder) return;
+      pinHolder.matrix.copy(pinPlacement(angleDeg, exportedAngleDeg));
+      pinHolder.updateMatrixWorld(true);
+      if (redraw) draw();
+    },
+    seek: (ms) => {
+      void clip.seek(ms);
+    },
     setStoredGap: (result) => {
       storedGap = result;
       refreshLabel();
