@@ -7,6 +7,7 @@
 | `icon.svg` | The mark on a rounded tile, for an avatar or favicon. |
 | `social-preview.png` | 1280 x 640, the GitHub social preview (Settings, Social preview). |
 | `devpost-thumbnail.png` | 1500 x 1000, a 3:2 thumbnail for the Devpost project card (JPG, PNG or GIF, 5 MB at most). |
+| `media/NAME.gif`, `media/NAME.png` | A README animation and its poster frame, recorded from a real run by `scripts/readme-media/build.sh`. `docs/readme-media.md` lists the clips and the limits. |
 
 The mark is a schematic of what the tool measures. The light disc is the pin and the grey disc is the obstacle. The teal line is the measured gap. The dashed orange ring is the obstacle at the position where the gap falls below the requirement. The discs are drawn larger than the fixture's; the gap ratio is real (nominal 2.0 mm, adverse 0.8 mm).
 

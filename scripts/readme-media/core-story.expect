@@ -1,0 +1,8 @@
+# Strings the terminal text of the recording must hold, one per line. They are the results the
+# caption names, and build.sh refuses the clip when one is absent.
+campaign_conclusion: no_failure_found
+conclusion: failure_found
+angle_deg=45 offset_mm=-1.2 native_gap_mm=0.8 verdict=violated
+replay: match
+numerical_match: true
+scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396

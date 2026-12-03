@@ -55,6 +55,20 @@ The first sweep passes. It checked four angles and says so: it makes no claim ab
 
 <p align="center"><sub>The gap between pin and obstacle as the arm turns, from the analytic oracle (<code>scripts/make_gap_plot.py</code>). The kernel agrees with the oracle to 1e-14 mm in a 925-query survey.</sub></p>
 
+<!-- readme-media:start -->
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/core-story.png">
+    <img
+      alt="Terminal recording. A sweep over four angles prints no_failure_found. A search with a budget of 12 evaluations prints failure_found with a gap of 0.8 mm at 45 degrees and -1.2 mm. A replay of the stored bundle prints replay: match."
+      src="assets/media/core-story.gif"
+      width="830">
+  </picture>
+</p>
+
+<p align="center"><sub>Terminal recording of real runs, waiting cut: the recording skips the seconds each command takes. <code>arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2</code> reads <code>no_failure_found</code> on four angles. <code>arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle</code> finds the 0.8 mm gap at 45 degrees. <code>arena replay bundle</code> re-measures the stored scenario in a fresh process, with no model code and no key, and ends on <code>replay: match</code> for the scenario ID <code>scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396</code>. Recorded by <a href="scripts/readme-media/core-story.tape">scripts/readme-media/core-story.tape</a>, built by <code>bash scripts/readme-media/build.sh</code> (<a href="docs/readme-media.md">docs/readme-media.md</a>).</sub></p>
+<!-- readme-media:end -->
+
 ## How it fits together
 
 ```mermaid
