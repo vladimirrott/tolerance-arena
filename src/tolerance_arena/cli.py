@@ -38,6 +38,7 @@ from tolerance_arena import reduce as reduce_mod
 from tolerance_arena import replay as replay_mod
 from tolerance_arena import search as search_mod
 from tolerance_arena import verify as v
+from tolerance_arena.assembly import cli as assembly_cli
 from tolerance_arena.kernel_types import FixtureError
 from tolerance_arena.oracle import ANGLE_RANGE_DEG, OFFSET_RANGE_MM
 from tolerance_arena.worker import CadWorker
@@ -108,7 +109,18 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(
         dest="command",
         required=True,
-        metavar="{verify,sweep,yield,doctor,fixture,validate-spec,fixture-from-prose,verify-fixture,report,export-meshes,search,replay,omissions,reduce}",
+        metavar=(
+            "{verify,sweep,yield,doctor,fixture,validate-spec,fixture-from-prose,verify-fixture,"
+            "report,export-meshes,search,replay,omissions,reduce,assembly}"
+        ),
+    )
+
+    # Listed for --help only: main() hands every "arena assembly ..." call to assembly_cli before
+    # this parser runs, because argparse cannot pass a leading option such as --help through.
+    commands.add_parser(
+        "assembly",
+        add_help=False,
+        help="load a STEP assembly from a sidecar, or inspect a STEP file",
     )
 
     one = commands.add_parser("verify", help="check one pose")
@@ -1181,6 +1193,9 @@ def main(
     none, queries run in a supervised worker, ``doctor`` checks the real capabilities and the
     prose command calls the one-request fixture builder.
     """
+    words = list(sys.argv[1:] if argv is None else argv)
+    if words[:1] == ["assembly"]:
+        return assembly_cli.main(words[1:])
     try:
         args = _parser().parse_args(argv)
     except SystemExit as exc:  # argparse: 0 for --help, 2 for a usage error
