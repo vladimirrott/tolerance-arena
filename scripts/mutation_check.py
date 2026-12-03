@@ -14900,6 +14900,38 @@ MUTANTS.extend(
 )
 
 
+DX_TESTS = ("tests/test_doctor.py",)
+
+MUTANTS.extend(
+    [
+        Mutant(
+            "DX01",
+            "src/tolerance_arena/doctor.py",
+            'NOT_ADVERTISED = (\n    "pairs_other_than_pin_obstacle",',
+            'NOT_ADVERTISED = (\n    "step_import",\n    "pairs_other_than_pin_obstacle",',
+            "doctor lists STEP import as missing again",
+            DX_TESTS,
+        ),
+        Mutant(
+            "DX02",
+            "src/tolerance_arena/doctor.py",
+            'NOT_ADVERTISED = (\n    "pairs_other_than_pin_obstacle",',
+            'NOT_ADVERTISED = (\n    "glb_export",\n    "pairs_other_than_pin_obstacle",',
+            "doctor lists GLB export as missing again",
+            DX_TESTS,
+        ),
+        Mutant(
+            "DX03",
+            "src/tolerance_arena/doctor.py",
+            '    "pairs_other_than_pin_obstacle",\n',
+            "",
+            "doctor stops listing the pairs limit",
+            DX_TESTS,
+        ),
+    ]
+)
+
+
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 

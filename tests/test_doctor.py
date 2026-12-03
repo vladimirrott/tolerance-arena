@@ -475,3 +475,14 @@ def test_property_a_doctor_report_is_ok_only_when_every_check_ran_and_passed(out
     assert [c.status for c in report.capabilities] == [
         "ok" if outcome is True else "missing" for outcome in outcomes
     ]
+
+
+def test_the_not_advertised_list_leaves_out_what_the_tool_now_does():
+    # STEP import (arena assembly) and GLB export (arena export-meshes) exist, so naming them as
+    # missing would tell a reader that the tool cannot do what its README shows.
+    assert "step_import" not in doctor.NOT_ADVERTISED
+    assert "glb_export" not in doctor.NOT_ADVERTISED
+    assert doctor.NOT_ADVERTISED == (
+        "pairs_other_than_pin_obstacle",
+        "intersection_and_containment_classification",
+    )

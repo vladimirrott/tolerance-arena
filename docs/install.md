@@ -176,7 +176,7 @@ measurement.worker_startup_s: 3.94842
 measurement.worker_query_ms: 11.3206
 measurement.worker_peak_rss_mib: 407.5
 relation_policy: separated only; touching, overlap and inclusion report unknown; an invalid shape is a failed query
-not_advertised: step_import, glb_export, pairs_other_than_pin_obstacle, intersection_and_containment_classification
+not_advertised: pairs_other_than_pin_obstacle, intersection_and_containment_classification
 doctor: ok
 ```
 

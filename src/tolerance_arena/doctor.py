@@ -29,8 +29,6 @@ RELATION_POLICY = (
     "an invalid shape is a failed query"
 )
 NOT_ADVERTISED = (
-    "step_import",
-    "glb_export",
     "pairs_other_than_pin_obstacle",
     "intersection_and_containment_classification",
 )
