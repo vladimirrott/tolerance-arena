@@ -242,18 +242,18 @@ The tool never fills a missing kernel measurement with the second number. A disa
 
 **Every verdict names its scope.** Each run prints what it checked and what it did not.
 
-**The checks.** Three Python gates split the 4127 tests that pytest collects, and a fourth gate covers the viewer:
+**The checks.** Three Python gates split the 4129 tests that pytest collects, and a fourth gate covers the viewer:
 
 ```sh
 bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3298 tests that issue no kernel query
 bash scripts/check-geometry.sh   # 367 tests that run the real OCCT kernel, under a hard timeout
-bash scripts/check-agents.sh     # 462 tests of the analyst layer; needs the agents group
+bash scripts/check-agents.sh     # 464 tests of the analyst layer; needs the agents group
 bash scripts/check-web.sh        # typecheck, build and 197 tests of the viewer in web/; needs Node.js
 ```
 
 Each Python gate fails below a floor read from its `MIN_TESTS=` line, `check-agents.sh` fails if a collected test belongs to no gate, and the web gate fails when Vitest selects no test. A git pre-push hook runs the three Python gates (`git config core.hooksPath .githooks`). The repository has no CI workflow.
 
-The mutation harness (`scripts/mutation_check.py`) removes one guard at a time and requires a test to fail for each. It defines 1600 mutants. [docs/progress.md](docs/progress.md) records a full run of 2026-12-01 over the first 273 mutants (272 killed, 0 survived, 1 capped) and the batches that followed, and it states that no full run has been repeated since. Run it with `.venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>`, or with `--only REGEX` for a subset.
+The mutation harness (`scripts/mutation_check.py`) removes one guard at a time and requires a test to fail for each. It defines 1601 mutants. [docs/progress.md](docs/progress.md) records a full run of 2026-12-01 over the first 273 mutants (272 killed, 0 survived, 1 capped) and the batches that followed, and it states that no full run has been repeated since. Run it with `.venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>`, or with `--only REGEX` for a subset.
 
 `docs/progress.md` also records what each command printed, with dates and the machine. Every measurement here comes from Linux x86-64. The 1e-5 mm tolerance was not re-checked on another kernel build or CPU, and small numbers such as the 1.4e-14 mm above differ from machine to machine.
 
