@@ -12,10 +12,12 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from tolerance_arena import hashing, report, verify
 from tolerance_arena import models as m
@@ -30,6 +32,9 @@ RESULT_FILE = "result.json"
 COUNTEREXAMPLE_FILE = "counterexample.json"
 EVENTS_FILE = "events.jsonl"
 REPORT_FILE = "report.md"
+REDUCTION_FILE = "reduction.json"
+REDUCTION_LEDGER_FILE = "reduction-ledger.json"
+REDUCTION_METHOD: Literal["offset_magnitude_step"] = "offset_magnitude_step"
 EVIDENCE_FILES = (
     SPECIFICATION_FILE,
     DESIGN_FILE,
@@ -39,7 +44,8 @@ EVIDENCE_FILES = (
     EVENTS_FILE,
     REPORT_FILE,
 )
-BUNDLE_FILES = (MANIFEST_FILE, *EVIDENCE_FILES)
+OPTIONAL_EVIDENCE_FILES = (REDUCTION_FILE, REDUCTION_LEDGER_FILE)
+BUNDLE_FILES = (MANIFEST_FILE, *EVIDENCE_FILES, *OPTIONAL_EVIDENCE_FILES)
 REPLAY_TOLERANCE_MM = 1e-5
 
 
@@ -89,6 +95,87 @@ class Counterexample(m.DomainModel):
             raise ValueError("counterexample_id does not match the counterexample content")
         object.__setattr__(self, "counterexample_id", expected)
         return self
+
+
+class ReductionStep(m.DomainModel):
+    """One measured offset on the reduction grid. The verdict came from the verifier."""
+
+    index: int = Field(ge=0)
+    angle_deg: m.Finite
+    offset_mm: m.Finite
+    measured_distance_mm: m.NonNegativeFinite | None
+    verdict: m.Verdict
+    reason_codes: tuple[m.ReasonCode, ...]
+    scenario_id: str = Field(min_length=1)
+
+
+class ReductionRecord(m.DomainModel):
+    """The original and reduced scenarios, the ordered steps and the accounting."""
+
+    schema_version: m.SchemaVersion = SCHEMA_VERSION
+    method: Literal["offset_magnitude_step"] = REDUCTION_METHOD
+    angle_deg: m.Finite
+    original_scenario: dict[str, object]
+    original_scenario_id: str
+    original_result: dict[str, object]
+    original_offset_mm: m.Finite
+    original_distance_mm: m.NonNegativeFinite | None
+    reduced_scenario: dict[str, object]
+    reduced_scenario_id: str
+    reduced_offset_mm: m.Finite
+    reduced_distance_mm: m.NonNegativeFinite
+    step_mm: m.PositiveFinite
+    step_budget: int = Field(gt=0)
+    steps: tuple[ReductionStep, ...]
+    next_smaller_offset_mm: m.Finite | None = None
+    next_smaller_distance_mm: m.NonNegativeFinite | None = None
+    next_smaller_verdict: m.Verdict | None = None
+    already_minimal: bool
+    credits_spent: int = Field(ge=0)
+    native_queries: int = Field(ge=0)
+    ledger_file: str = REDUCTION_LEDGER_FILE
+    reduction_id: str = ""
+
+    @model_validator(mode="after")
+    def _seal_and_consistent(self) -> ReductionRecord:
+        if not self.steps:
+            raise ValueError("a reduction records at least one measured step")
+        last = self.steps[-1]
+        if last.verdict != "violated":
+            raise ValueError("the last reduction step must be the first violating step")
+        if last.offset_mm != self.reduced_offset_mm:
+            raise ValueError("reduced_offset_mm is not the last reduction step")
+        if last.measured_distance_mm != self.reduced_distance_mm:
+            raise ValueError("reduced_distance_mm is not the last reduction step")
+        if self.step_budget < len(self.steps):
+            raise ValueError("the reduction used more steps than its budget")
+        if self.credits_spent != len(self.steps) or self.native_queries != len(self.steps):
+            raise ValueError("every reduction step spends one credit and one native query")
+        if self.next_smaller_offset_mm is None:
+            if self.next_smaller_verdict is not None or self.next_smaller_distance_mm is not None:
+                raise ValueError("a missing next smaller step cannot carry a result")
+        else:
+            if self.next_smaller_verdict is None or self.next_smaller_verdict == "violated":
+                raise ValueError("the next smaller step must not be violated")
+            if not abs(self.next_smaller_offset_mm) < abs(self.reduced_offset_mm):
+                raise ValueError("the next smaller step is not smaller")
+        if self.already_minimal and self.reduced_offset_mm != self.original_offset_mm:
+            raise ValueError("an already minimal reduction keeps the stored offset")
+        digest = hashing.canonical_sha256(self.model_dump(exclude={"reduction_id"}))
+        expected = f"reduction-{digest}"
+        if self.reduction_id and self.reduction_id != expected:
+            raise ValueError("reduction_id does not match the reduction content")
+        object.__setattr__(self, "reduction_id", expected)
+        return self
+
+
+@dataclass(frozen=True)
+class BundleProvenance:
+    """Manifest algorithm, budget and completion reason for a non-search bundle."""
+
+    algorithm: dict[str, object]
+    budget: dict[str, object]
+    completion_reason: str
 
 
 class Manifest(m.DomainModel):
@@ -218,18 +305,37 @@ def write_bundle(
     spec: m.MechanismSpec,
     scenario_document: dict[str, object],
     clearance: verify.ClearanceResult,
-    outcome: SearchOutcome,
+    outcome: SearchOutcome | None = None,
     command: str,
+    provenance: BundleProvenance | None = None,
+    reduction: ReductionRecord | None = None,
+    extra_documents: Mapping[str, object] | None = None,
+    replace: bool = False,
 ) -> WrittenBundle:
-    """Write the eight bundle files, or refuse a result that is not a confirmed violation."""
+    """Write the bundle files, or refuse a result that is not a confirmed violation.
+
+    A search passes ``outcome`` and writes the eight base files. A reduction passes
+    ``provenance``, ``reduction`` and the ledger document, and sets ``replace`` so the stored
+    case is rewritten with the reduced one. The original scenario and result stay in
+    ``reduction.json``.
+    """
     if clearance.requirement_verdict != "violated" or clearance.native_error is not None:
         raise EvidenceError("a counterexample needs a confirmed violation")
+    if (outcome is None) == (provenance is None):
+        raise EvidenceError("give exactly one of outcome or provenance")
+    extra = dict(extra_documents or {})
+    unknown = set(extra) - set(OPTIONAL_EVIDENCE_FILES)
+    if unknown:
+        raise EvidenceError(f"unknown bundle document: {', '.join(sorted(unknown))}")
+    if REDUCTION_FILE in extra:
+        raise EvidenceError("pass the reduction record as reduction, not as a document")
     root = Path(directory)
     if root.exists() and not root.is_dir():
         raise EvidenceError(f"{root} is not a directory")
-    existing = [name for name in BUNDLE_FILES if (root / name).exists()]
-    if existing:
-        raise EvidenceError(f"bundle file already exists: {', '.join(sorted(existing))}")
+    if not replace:
+        existing = [name for name in BUNDLE_FILES if (root / name).exists()]
+        if existing:
+            raise EvidenceError(f"bundle file already exists: {', '.join(sorted(existing))}")
     root.mkdir(parents=True, exist_ok=True)
 
     design = m.DesignRevision.from_spec(spec)
@@ -274,30 +380,39 @@ def write_bundle(
     )
     _write_json(root / COUNTEREXAMPLE_FILE, counterexample)
 
-    events = tuple(getattr(outcome, "events", ()))
-    event_lines = b"".join(_canonical_json(event) + b"\n" for event in events)
-    (root / EVENTS_FILE).write_bytes(event_lines)
+    if outcome is not None:
+        events = tuple(getattr(outcome, "events", ()))
+        event_lines = b"".join(_canonical_json(event) + b"\n" for event in events)
+        (root / EVENTS_FILE).write_bytes(event_lines)
+
+    if reduction is not None:
+        _write_json(root / REDUCTION_FILE, reduction)
+    for name, document in extra.items():
+        _write_json(root / name, document)
 
     page = report.render_markdown(report.load_bundle(root))
     (root / REPORT_FILE).write_text(page, encoding="utf-8")
 
     files = {name: file_sha256(root / name) for name in EVIDENCE_FILES}
-    manifest = Manifest(
-        command=command,
-        environment={
-            **verify.environment(),
-            "os": platform.platform(),
-            "machine": platform.machine(),
-        },
-        algorithm={
+    if reduction is not None:
+        files[REDUCTION_FILE] = file_sha256(root / REDUCTION_FILE)
+    for name in extra:
+        files[name] = file_sha256(root / name)
+    if provenance is not None:
+        algorithm = dict(provenance.algorithm)
+        budget = dict(provenance.budget)
+        completion_reason = provenance.completion_reason
+    else:
+        assert outcome is not None
+        algorithm = {
             "strategy": outcome.strategy,
             "seed": outcome.seed,
             "sequence": dict(outcome.sequence),
             "latency_s": outcome.latency_s,
             "status": outcome.status,
             "stop_reason": outcome.stop_reason,
-        },
-        budget={
+        }
+        budget = {
             "max_evaluations": outcome.budget,
             "credits_spent": outcome.credits_spent,
             "native_queries": outcome.native_queries,
@@ -308,8 +423,18 @@ def write_bundle(
             "confirmation_queries": outcome.confirmation_queries,
             "polishing_evaluations": outcome.polishing_evaluations,
             "findings": len(outcome.findings),
+        }
+        completion_reason = outcome.stop_reason
+    manifest = Manifest(
+        command=command,
+        environment={
+            **verify.environment(),
+            "os": platform.platform(),
+            "machine": platform.machine(),
         },
-        completion_reason=outcome.stop_reason,
+        algorithm=algorithm,
+        budget=budget,
+        completion_reason=completion_reason,
         files=files,
         policy_hash=verification.policy_hash,
         design_hash=verification.design_hash,

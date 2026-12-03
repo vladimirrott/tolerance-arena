@@ -136,6 +136,7 @@ def test_the_tool_allowlist_holds_the_role_tools_and_the_output_tools():
             "FailureAnalysis",
             "propose_contributors",
             "OmissionSubmission",
+            "FixtureProposal",
         }
     )
     assert provider.FAILURE_ANALYST_TOOL_NAMES == frozenset(

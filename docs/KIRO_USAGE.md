@@ -87,6 +87,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K23 | Implement issue 32 (boundary-value sampling in the failure analyst prompt), test first, three gates, 5 `BV` mutants | CLI | issue 32 | passed |
 | K25 | Implement issue 45 (escape bundle values in the Markdown clearance report), test first, three gates, 8 `RQ` mutants | CLI | issue 45 | passed |
 | K26 | Implement issue 12 (sampled yield estimate beside the worst-case result), test first, three gates, 21 `YE` mutants, one sample run | CLI | issue 12 | passed |
+| K37 | Implement issue 13 (counterexample reduction to the smallest failing offset): the `counterexample-reduction` spec, `reduce.py`, `arena reduce`, the optional reduction bundle files and 38 `CR` mutants | IDE | CRD-T01 to CRD-T07, issue 13 | passed |
 
 | K20 | Implement issue 5 (read-only reviewer agent and verifier MCP server), test first, three gates, 14 `RV` mutants, one MCP tool call and one diff review in a scratch copy | CLI | issue 5 | passed |
 
@@ -111,6 +112,8 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 
 | K30 | Implement issue 46 (one binary glTF per piece of a measured pose plus a JSON manifest with one CAD-to-view conversion), test first, three gates, 18 `MX` mutants | CLI | issue 46 | passed |
 | K36 | Implement issue 10 (the repair-policy spec, policy and design-revision hashes, candidate validation, the frozen proposal boundary, apply/undo), test first, three gates, 53 `PI` mutants | IDE | issue 10, RPL-T01 to RPL-T08, RPL-01 to RPL-08 | passed |
+
+| K35 | Implement issue 23 (prose to the validated fixture, a kernel-measured echo and a confirmation gate), test first, spec and Correctness review, three gates, 21 `FB` mutants; the live script is written and not run | IDE | FP-T01 to FP-T07, issue 23 | passed |
 
 | K31 | Implement issue 37 (the coverage map): spec, figure generator, eight SVGs and recorded inputs in the IDE; README figure and caption, assets README, three gates, 17 `CM` mutants and the commit in the CLI | IDE and CLI | issue 37, CM-01 to CM-05 | passed |
 | K29 | Implement issue 22 (the omission analyst: closed-vocabulary proposal validator, bounded contributor runner, ranked `arena omissions` report, minimal API route, offline replay and adoption), test first, three gates, 34 `OM` mutants | CLI | issue 22 | passed |
@@ -402,6 +405,8 @@ Integration of issue 49: the commit was cherry-picked onto main and the docs con
 
 Integration of issues 51 and 10 (issue 51 was implemented outside Kiro and has no K row): the two diffs were applied together onto main and the docs and mutant-list conflicts were merged by keeping both sides. The 163 `PJ`, `AS` and `PI` mutants ran on the merged tree: `mutants: 164  KILLED=163  SURVIVED=0  CAPPED=0  INVALID=1  BROKEN=0` in the first run, the one invalid being the older mutant `FM04`, whose target line `ALLOWED_TOOL_NAMES = frozenset(...)` had been renamed by issue 22. `FM04` now targets `FAILURE_ANALYST_TOOL_NAMES` and ran alone: `mutants: 1  KILLED=1  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean. Gates on the merged tree: 2068 fast, 262 geometry, 422 agents tests.
 
+Integration of issues 23 and 13 (K35 and K37, both Kiro IDE sessions on separate clones): the two trees were committed unchanged in their clones, their net diffs applied together onto main, and the conflicts in `scripts/mutation_check.py`, `docs/progress.md` and `tests/test_repo_contract.py` merged by keeping both sides (the spec directory list stays in alphabetical order). The agents allowlist in `provider.py` is now the union `FAILURE_ANALYST_TOOL_NAMES | OMISSION_TOOL_NAMES | FIXTURE_BUILDER_TOOL_NAMES`, so the integration added the mutant `FB22` (the allowlist drops the fixture builder output tool) and rewrote the texts of `FM04` and `OM30` to the new line. The 60 mutants (`FB01` to `FB22`, `CR01` to `CR38`) ran on the merged tree: `mutants: 60  KILLED=60  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean` (control 314 passed before and after). Gates on the merged tree: `OK check-fast: 2192 tests passed, no native query issued`, `OK check-geometry: 269 native tests passed`, `OK check-agents: 433 tests passed; all 2894 collected tests belong to a gate`. `arena reduce` reuses the shared `_dispatch_measure` helper. The first fast run on the merged tree failed on the spec-list order test; the order was fixed and the gate rerun green. The live fixture script of issue 23 is written and was not run; no live model call has been made for it.
+
 ## K24 evidence: issue 33 in Kiro CLI
 
 - Date and tool: 2026-12-02, Kiro CLI 3.8.1 (`kiro-cli --version`), non-interactive session, model amazon-ergo, starting at 94fa5bc on main. Offline except `gh issue view 33`: no Groq call, and the presence check `[ -n "${GROQ_API_KEY:-}" ]` printed `absent`.
@@ -582,3 +587,94 @@ OK check-agents: 381 tests passed; all 1892 collected tests belong to a gate
 - Gates: `bash scripts/check-fast.sh` printed `OK check-fast: 1605 tests passed, no native query issued`; `bash scripts/check-geometry.sh` printed `OK check-geometry: 198 native tests passed`; `bash scripts/check-agents.sh` printed `OK check-agents: 411 tests passed; all 2214 collected tests belong to a gate`. The `MIN_TESTS` floors are unchanged at 1564, 198 and 411.
 - Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_10 --only 'PI[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 53  KILLED=53  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`, control 41 passed before and after. The first run really failed: 10 malformed replacements were BROKEN and three guards survived. The malformed replacements were corrected, the redundant policy-level frozen-hash guard was removed, and a test now covers an undeclared binding that the original revision happens to carry. PI29 alone then printed `mutants: 1  KILLED=1` before the clean full run.
 - Result: passed. Limit: the Correctness panel exposed no transcript, the module is the offline policy and revision contract only, and there is no AI proposal, comparison run, CLI command or API route. One fixture and one checked pair remain the only engineering scope.
+
+## K35 evidence: prose to the validated fixture in Kiro IDE
+- Date and tool: 2026-12-02, Kiro IDE 1.5.49 (version supplied for the session), model amazon-ergo, baseline d9c7e9c on main. Offline except `gh issue view 23`: no Groq call, no `GROQ_API_KEY`, no npm.
+- Steering and spec: read `AGENTS.md`, all ten `.kiro/steering/*.md` files, `docs/progress.md`, the typed-verifier spec, `models.py`, `units.py`, `fixture.py`, `verify.py`, `evidence.py`, the agent provider/factory/analyst/budget modules and the mutation harness. Wrote `.kiro/specs/fixture-from-prose/{requirements,design,tasks}.md` with task ids FP-T01 to FP-T07 and requirements FP-01 to FP-09. New modules: `prose_fixture.py`, `agents/fixture_builder.py`, `agents/prompts/fixture_builder.md`, `scripts/fixture_live_run.py`. `cli.py` adds `fixture-from-prose` and `verify-fixture`. No factory, analyst, schemas or tools change. The provider allowlist gains `FixtureProposal` through a separate union, and `tests/agents/test_factory.py` compares the analyst manifest with the new `ANALYST_TOOL_NAMES` constant.
+- Test first: the five new test modules failed at import with `ImportError: cannot import name 'prose_fixture'` and `ImportError: cannot import name 'fixture_builder'` before the implementation existed. The repository contract test also failed until `fixture-from-prose` joined the expected spec list. No requirement, bound or tolerance changed.
+- Correctness: reviewed the eight properties in `design.md`. Kept 1 to 5, rewrote 3 to an explicit tolerance comparison, added 6 (one request), 7 (the issue 7 spec type) and 8 (secret hygiene). `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_prose_fixture.py -k property` printed `5 passed, 53 deselected in 1.09s`. The review is this record, not a captured IDE panel.
+- Change: `FixtureProposal` is an extraction record, not a second spec. `build_spec` returns questions for missing or ambiguous values, converts units with `units.parse_quantity`, requires every quote to be an exact substring with the stated number, and builds `models.MechanismSpec` through `models.parse_spec_document`. Real solids are measured for six dimensions, a difference over 1e-6 mm or 1e-6 deg is refused, and the echo hash is the first 12 hex characters of canonical SHA-256 over the description, the validated spec and the measured dimensions. `verify-fixture` re-measures, compares the hash in constant time and only then calls `require_verifiable`, `evaluate` and `typed_verification`. A non-nominal design is refused by the existing M1 rule. The model request is one turn with no domain tools, a one-request budget and `FixtureProposal` structured output. `scripts/fixture_live_run.py` reads `GROQ_API_KEY` only from the environment, removes it before CAD work, and writes an exclusive sanitized record.
+- Observed echo, real kernel, scripted proposal, `.venv/bin/python` over `prose_fixture.fixture_echo`:
+```text
+ToleranceArena fixture from prose: rotating_pin_v1
+description: A pin of 2 mm radius on a 40 mm arm, a post of 2 mm radius at 46 mm and 45 degrees, both cylinders 8 mm high, plus or minus 1.2 mm of placement and a 1.5 mm requirement.
+field                                  spec     measured  quoted phrase
+pin_radius_mm                             2            2  'pin of 2 mm radius'
+pin_orbit_radius_mm                      40           40  '40 mm arm'
+obstacle_radius_mm                        2            2  'post of 2 mm radius'
+cylinder_height_mm                        8            8  '8 mm high'
+obstacle_placement_radius_mm             46           46  'at 46 mm'
+obstacle_placement_angle_deg             45           45  '45 degrees'
+placement_offset_mm                     1.2            -  'plus or minus 1.2 mm'
+minimum_clearance_mm                    1.5            -  '1.5 mm requirement'
+confirmation_sha256: dbd32369d960
+clearance verification: not run
+```
+- Observed tests: `tests/test_prose_fixture.py` `58 passed in 1.70s`; `tests/test_prose_cli.py` `9 passed in 5.35s`; `tests/test_prose_fixture_native.py` `4 passed in 5.45s`; `tests/agents/test_fixture_builder.py` `6 passed in 2.47s`; `tests/test_fixture_live_run.py` `5 passed in 2.51s`; `tests/test_repo_contract.py` `47 passed in 1.17s`.
+- Gates: `bash scripts/check-fast.sh` printed `OK check-fast: 1631 tests passed, no native query issued`; `bash scripts/check-geometry.sh` printed `OK check-geometry: 202 native tests passed`; `bash scripts/check-agents.sh` printed `OK check-agents: 422 tests passed; all 2255 collected tests belong to a gate`. `MIN_TESTS` floors unchanged at 1564, 198 and 411.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_23 --only '^FB' --python "$PWD/.venv/bin/python"` printed `mutants: 21  KILLED=21  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` and `RESULT: every mutant killed, controls clean`, control 82 passed before and after. The duplicate-id grep printed no id. The workdir was removed after the record.
+- Surprises: the issue's literal example sentence does not state the obstacle radius or the cylinder height, so the strict ask-not-default rule returns two questions for it. The end-to-end echo uses a complete sentence that states both, and the design records this rather than filling the gap from the template. `inch` is unsupported because `units.py` and `tests/test_units.py` already refuse it, so the test covers refusal. The provider allowlist is now role-aware in the tests: the analyst manifest keeps its exact set through `ANALYST_TOOL_NAMES` while the allowlist also admits `FixtureProposal`.
+- Result: passed. Limit: one fixture, one pair, one model, one request. The live script is written and not yet run; the owner runs it. No live provider call, no live record, no claim of extraction accuracy, no claim of AI advantage, and no clearance verification before the confirmation hash.
+
+## K37 evidence: counterexample reduction in Kiro IDE
+
+- Date and tool: 2026-12-02, Kiro IDE 1.5.49 (version supplied for the session), model amazon-ergo, baseline d9c7e9c on main. Offline except one `gh issue view 13`; no Groq call, no `GROQ_API_KEY` and no npm.
+- Steering and spec: read `AGENTS.md`, all ten `.kiro/steering/*.md` files, the `search-replay` spec, `search.py`, `evidence.py`, `replay.py`, `ledger.py` and the K27 record. Wrote `.kiro/specs/counterexample-reduction/{requirements,design,tasks}.md` with tasks CRD-T01 to CRD-T07 and six Correctness properties. `tests/test_repo_contract.py::test_every_feature_spec_has_the_three_kiro_files_and_traceability` failed with `At index 2 diff: 'counterexample-reduction' != 'motion-variation'` before the expected spec list was updated and passed after.
+- Test first: `tests/test_reduce.py` failed at import with `ImportError: cannot import name 'reduce'`; `tests/test_reduce_native.py` failed the same way. The first fast run after implementation printed `2 failed, 32 passed`: a non-reproducing case stopped at the budget instead of the reproduction check, and the reduced offset carried binary noise. Both were fixed, not the requirements. The final `tests/test_reduce.py` holds 57 tests, and `tests/test_reduce_native.py` holds 3.
+- Correctness: reviewed the six properties in the IDE workflow. Property 1 is the issue's property: the reduced case re-measures `violated` and the next smaller step is not `violated`, which may be `indeterminate` inside the ambiguity band. `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_reduce.py -k property` printed `3 passed, 54 deselected in 5.39s`; `tests/test_reduce_native.py -k property` printed `1 passed, 2 deselected in 24.16s`. A mutation run exposed a real grid defect: rounding could make a step equal the original and append it twice. `test_the_grid_does_not_repeat_the_original_when_rounding_reaches_it` now pins that case, and the duplicate guard is restored.
+- Change: `src/tolerance_arena/reduce.py` holds the grid, the strict step budget and the measured reduction. `evidence.py` adds `ReductionStep`, `ReductionRecord`, `reduction.json` and `reduction-ledger.json`, and the manifest hashes both new files. `replay.py` still accepts the old eight-file manifest and rejects an unknown extra file. `ledger.py` exposes the sealed ledger document. `cli.py` adds `arena reduce BUNDLE [--step-mm 0.1] [--budget 12] [--json] [--in-process]`. Every step reserves one credit and one native query through `SearchEvaluator` and the supervised worker. The reduced bundle keeps the original scenario and result in `reduction.json`.
+- Demo search: `.venv/bin/arena search --spec runs/issue13_demo/mechanism.yaml --budget 12 --seed 42 --output runs/issue13_demo/bundle` printed `conclusion: failure_found`, `angle_deg=45 offset_mm=-1.2 native_gap_mm=0.8 verdict=violated`, `latency_s: 4.888322`, exit 1.
+- Demo reduce: `.venv/bin/arena reduce runs/issue13_demo/bundle --step-mm 0.1 --budget 12` exited 1 and printed:
+
+```
+ToleranceArena counterexample reduction: pin, obstacle
+bundle: runs/issue13_demo/bundle
+reduction: reduced
+angle_deg: 45
+original_offset_mm: -1.2
+reduced_offset_mm: -0.6
+reduced_distance_mm: 1.4
+reduced_verdict: violated
+step_mm: 0.1
+step_budget: 12
+next_smaller_offset_mm: -0.5
+next_smaller_distance_mm: 1.5
+next_smaller_verdict: indeterminate
+already_minimal: false
+credits_spent: 7
+native_queries: 7
+ledger_file: reduction-ledger.json
+reduction_steps:
+  index=0 angle_deg=45 offset_mm=0 measured_distance_mm=2 verdict=satisfied reason_codes=none
+  index=1 angle_deg=45 offset_mm=-0.1 measured_distance_mm=1.9 verdict=satisfied reason_codes=none
+  index=2 angle_deg=45 offset_mm=-0.2 measured_distance_mm=1.8 verdict=satisfied reason_codes=none
+  index=3 angle_deg=45 offset_mm=-0.3 measured_distance_mm=1.7 verdict=satisfied reason_codes=none
+  index=4 angle_deg=45 offset_mm=-0.4 measured_distance_mm=1.6 verdict=satisfied reason_codes=none
+  index=5 angle_deg=45 offset_mm=-0.5 measured_distance_mm=1.5 verdict=indeterminate reason_codes=within_ambiguity_band
+  index=6 angle_deg=45 offset_mm=-0.6 measured_distance_mm=1.4 verdict=violated reason_codes=clearance_below_minimum
+checked_pair: pin, obstacle
+scope: one stored angle and one offset of the pair pin/obstacle. Nothing else was checked: no other pairs, poses, offsets or assemblies.
+```
+
+- Demo replay: a fresh `.venv/bin/arena replay runs/issue13_demo/bundle` exited 1 and printed:
+
+```
+ToleranceArena replay: scenario-b309ca8c184c540d63ec4c68d30844d3d66df12970788a2564df464e08d5860a
+replay: match
+reason: match
+stored_verdict: violated
+replayed_verdict: violated
+verdict_match: true
+stored_distance_mm: 1.3999999999999948
+replayed_distance_mm: 1.3999999999999948
+distance_difference_mm: 0.0
+distance_tolerance_mm: 1e-05
+numerical_match: true
+checked_pair: pin, obstacle
+scope: Replayed the stored scenario for the pair pin/obstacle only. Nothing else was checked: no other pairs, poses, offsets or assemblies.
+```
+
+- Failures: the first mutant batch was contaminated when a stopped background run left a child that applied two mutants to the next run's scratch tree, so CR07 and CR21 read `INVALID` and the control after was red. The stray process was gone before the final run. A later draft left CR09 `BROKEN` with an `IndentationError` and CR10 `SURVIVED`; CR09 now replaces the whole rounding block, and the callable test matches `measure must be callable` instead of a word in the temporary path. The final batch is clean.
+- Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_13 --only 'CR[0-9]+' --python "$PWD/.venv/bin/python"` ended `mutants: 38  KILLED=38  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls clean`, with `control before: PASS (85 passed)` and the same after.
+- Gates: `bash scripts/check-fast.sh` printed `OK check-fast: 1621 tests passed, no native query issued`; `bash scripts/check-geometry.sh` printed `OK check-geometry: 201 native tests passed`; `bash scripts/check-agents.sh` printed `OK check-agents: 411 tests passed; all 2233 collected tests belong to a gate`. The floors stay 1564, 198 and 411.
+- Result: passed. Limit: one fixture, one declared pair, one stored angle and one offset. The step grid is a reproducible smaller failure, not a proof of global minimality, and the next smaller step may sit inside the ambiguity band. Multi-parameter reduction, interval narrowing and pair simplification were not touched.

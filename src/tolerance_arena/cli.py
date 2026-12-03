@@ -28,11 +28,13 @@ from tolerance_arena import (
     fixture,
     meshes,
     omissions,
+    prose_fixture,
     report,
     yield_estimate,
 )
 from tolerance_arena import ledger as ledger_mod
 from tolerance_arena import models as m
+from tolerance_arena import reduce as reduce_mod
 from tolerance_arena import replay as replay_mod
 from tolerance_arena import search as search_mod
 from tolerance_arena import verify as v
@@ -106,7 +108,7 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(
         dest="command",
         required=True,
-        metavar="{verify,sweep,yield,doctor,fixture,validate-spec,report,export-meshes,search,replay,omissions}",
+        metavar="{verify,sweep,yield,doctor,fixture,validate-spec,fixture-from-prose,verify-fixture,report,export-meshes,search,replay,omissions,reduce}",
     )
 
     one = commands.add_parser("verify", help="check one pose")
@@ -192,6 +194,32 @@ def _parser() -> argparse.ArgumentParser:
     )
     validate.add_argument("path", help="mechanism YAML or JSON file")
     validate.add_argument("--json", action="store_true", help="print one JSON document")
+    prose = commands.add_parser(
+        "fixture-from-prose",
+        help="build the fixture from a description, print the measured echo and write the spec",
+    )
+    prose.add_argument("description", help="UTF-8 text file holding the description")
+    prose.add_argument(
+        "--output",
+        default="mechanism.yaml",
+        help="spec file to create (default: mechanism.yaml; a directory gets mechanism.yaml)",
+    )
+    prose.add_argument("--json", action="store_true", help="print one JSON document")
+    confirmed = commands.add_parser(
+        "verify-fixture",
+        help="verify the spec after the echoed confirmation hash matches",
+    )
+    confirmed.add_argument("--description", required=True, help="the same description file")
+    confirmed.add_argument("--spec", required=True, help="the spec written by fixture-from-prose")
+    confirmed.add_argument("--confirm", required=True, help="the echoed confirmation hash")
+    confirmed.add_argument(
+        "--angle-deg", type=_number, default=45.0, help="pin angle for verification"
+    )
+    confirmed.add_argument(
+        "--offset-mm", type=_number, default=0.0, help="obstacle offset for verification"
+    )
+    confirmed.add_argument("--json", action="store_true", help="print one JSON document")
+    confirmed.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
 
     search_parser = commands.add_parser(
         "search", help="run a bounded seeded search for a clearance violation"
@@ -228,6 +256,25 @@ def _parser() -> argparse.ArgumentParser:
     replay_parser.add_argument("bundle", help="bundle directory or counterexample.json")
     replay_parser.add_argument("--json", action="store_true", help="print one JSON document")
     replay_parser.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
+
+    reduce_parser = commands.add_parser(
+        "reduce", help="reduce a stored counterexample to the smallest failing offset"
+    )
+    reduce_parser.add_argument("bundle", help="bundle directory written by arena search")
+    reduce_parser.add_argument(
+        "--step-mm",
+        type=_number,
+        default=0.1,
+        help="offset magnitude grid step in mm (default: 0.1)",
+    )
+    reduce_parser.add_argument(
+        "--budget",
+        type=_integer,
+        default=12,
+        help="maximum measured reduction steps (default: 12)",
+    )
+    reduce_parser.add_argument("--json", action="store_true", help="print one JSON document")
+    reduce_parser.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
 
     page = commands.add_parser(
         "report", help="render an evidence bundle as one self-contained Markdown or HTML page"
@@ -759,6 +806,67 @@ def _replay(args: argparse.Namespace, measure: v.MeasureFn) -> int:
     return exit_code_for(comparison.replayed_verdict)
 
 
+def _reduce_text(outcome: reduce_mod.ReductionOutcome) -> str:
+    record = outcome.record
+    lines = [
+        f"ToleranceArena counterexample reduction: {PAIR_TEXT}",
+        f"bundle: {outcome.bundle.directory}",
+        f"reduction: {'already_minimal' if outcome.already_minimal else 'reduced'}",
+        f"angle_deg: {_num(record.angle_deg)}",
+        f"original_offset_mm: {_num(record.original_offset_mm)}",
+        f"reduced_offset_mm: {_num(record.reduced_offset_mm)}",
+        f"reduced_distance_mm: {_num(record.reduced_distance_mm)}",
+        f"reduced_verdict: {outcome.reduced_clearance.requirement_verdict}",
+        f"step_mm: {_num(record.step_mm)}",
+        f"step_budget: {record.step_budget}",
+        f"next_smaller_offset_mm: {_num(record.next_smaller_offset_mm)}",
+        f"next_smaller_distance_mm: {_num(record.next_smaller_distance_mm)}",
+        f"next_smaller_verdict: {record.next_smaller_verdict or 'none'}",
+        f"already_minimal: {str(outcome.already_minimal).lower()}",
+        f"credits_spent: {outcome.credits_spent}",
+        f"native_queries: {outcome.native_queries}",
+        f"ledger_file: {record.ledger_file}",
+        "reduction_steps:",
+    ]
+    for step in outcome.steps:
+        lines.append(
+            f"  index={step.index}"
+            f" angle_deg={_num(step.angle_deg)}"
+            f" offset_mm={_num(step.offset_mm)}"
+            f" measured_distance_mm={_num(step.measured_distance_mm)}"
+            f" verdict={step.verdict}"
+            f" reason_codes={','.join(step.reason_codes) or 'none'}"
+        )
+    lines.append(f"checked_pair: {PAIR_TEXT}")
+    lines.append(
+        "scope: one stored angle and one offset of the pair pin/obstacle. "
+        "Nothing else was checked: no other pairs, poses, offsets or assemblies."
+    )
+    return "\n".join(lines)
+
+
+def _reduce(args: argparse.Namespace, measure: v.MeasureFn) -> int:
+    try:
+        outcome = reduce_mod.reduce_bundle(
+            args.bundle,
+            measure,
+            step_mm=args.step_mm,
+            max_steps=args.budget,
+            command=(f"arena reduce {args.bundle} --step-mm {args.step_mm} --budget {args.budget}"),
+        )
+    except reduce_mod.ReductionError as exc:
+        print(f"reduction failed: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    except (evidence.EvidenceError, OSError, ValueError) as exc:
+        print(f"invalid input: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    if args.json:
+        _emit(reduce_mod.reduction_document(outcome))
+    else:
+        print(_reduce_text(outcome))
+    return exit_code_for(outcome.reduced_clearance.requirement_verdict)
+
+
 def _dispatch_measure(
     args: argparse.Namespace,
     measure: v.MeasureFn | None,
@@ -847,10 +955,143 @@ def _export_meshes(args: argparse.Namespace) -> int:
     return 0
 
 
+def _read_description(path: str) -> str:
+    source = Path(path)
+    if source.stat().st_size > prose_fixture.MAX_DESCRIPTION_BYTES:
+        raise OSError(f"{source} is over {prose_fixture.MAX_DESCRIPTION_BYTES} bytes")
+    return source.read_text(encoding="utf-8")
+
+
+def _fixture_from_prose(
+    args: argparse.Namespace,
+    propose: prose_fixture.ProposeFn | None,
+    build: prose_fixture.BuildFn | None,
+) -> int:
+    try:
+        description = _read_description(args.description)
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"error: cannot read description: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    result = prose_fixture.fixture_echo(description, propose=propose, builder=build)
+    if isinstance(result, prose_fixture.Refusal):
+        if args.json:
+            _emit({"ok": False, "error": result.code, "reasons": list(result.reasons)})
+        else:
+            print(
+                f"{result.code}: " + "; ".join(safe_text(r) for r in result.reasons),
+                file=sys.stderr,
+            )
+        return FAIL_CLOSED
+    if isinstance(result, prose_fixture.Questions):
+        if args.json:
+            _emit(
+                {
+                    "ok": False,
+                    "questions": [
+                        {"field": question.field, "question": question.text}
+                        for question in result.questions
+                    ],
+                }
+            )
+        else:
+            print("questions:", file=sys.stderr)
+            for question in result.questions:
+                print(f"  {question.field}: {safe_text(question.text)}", file=sys.stderr)
+        return FAIL_CLOSED
+    output = Path(args.output)
+    if output.is_dir():
+        output = output / "mechanism.yaml"
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with output.open("x", encoding="utf-8") as handle:
+            handle.write(yaml.safe_dump(result.spec.model_dump(mode="json"), sort_keys=False))
+    except FileExistsError:
+        print(f"error: {output} exists: refusing to overwrite a spec", file=sys.stderr)
+        return FAIL_CLOSED
+    except OSError as exc:
+        print(f"error: cannot write {output}: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    if args.json:
+        _emit(
+            {
+                "ok": True,
+                "description": result.description,
+                "spec": result.spec.model_dump(mode="json"),
+                "rows": [row.__dict__ for row in result.rows],
+                "confirmation_sha256": result.hash,
+                "clearance_verification": "not_run",
+                "spec_path": str(output),
+            }
+        )
+    else:
+        print(prose_fixture.format_echo(result))
+        print(f"spec: {output}")
+        print(
+            "verify with: arena verify-fixture --description "
+            f"{args.description} --spec {output} --confirm {result.hash}"
+        )
+    return 0
+
+
+def _confirmed_fixture(
+    args: argparse.Namespace, build: prose_fixture.BuildFn | None
+) -> prose_fixture.Confirmed | None:
+    try:
+        description = _read_description(args.description)
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"error: cannot read description: {safe_text(exc)}", file=sys.stderr)
+        return None
+    try:
+        spec = m.load_spec(args.spec)
+        m.DesignRevision.from_spec(spec)
+    except (m.SpecError, OSError) as exc:
+        print(f"invalid spec: {safe_text(exc)}", file=sys.stderr)
+        return None
+    result = prose_fixture.confirm(description, spec, args.confirm, builder=build)
+    if isinstance(result, prose_fixture.Refusal):
+        print(f"{result.code}: " + "; ".join(safe_text(r) for r in result.reasons), file=sys.stderr)
+        return None
+    return result
+
+
+def _verify_fixture(
+    args: argparse.Namespace, measure: v.MeasureFn, confirmed: prose_fixture.Confirmed
+) -> int:
+    spec = confirmed.spec
+    if len(spec.joints) != 1 or len(spec.uncertainties) != 1:
+        print("unsupported: one joint and one uncertainty are required", file=sys.stderr)
+        return FAIL_CLOSED
+    scenario_document = {
+        "joint_positions_deg": {spec.joints[0].id: args.angle_deg},
+        "deviations_mm": {spec.uncertainties[0].id: args.offset_mm},
+    }
+    try:
+        scenario = m.parse_scenario_document(spec, scenario_document)
+        design = m.DesignRevision.from_spec(spec)
+        m.require_verifiable(spec, design, scenario)
+    except m.UnsupportedSpec as exc:
+        print(f"unsupported: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    except m.SpecError as exc:
+        print(f"invalid input: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    legacy = v.validate_scenario(scenario.angle_deg, scenario.offset_mm)
+    settings = v.Settings(minimum_clearance_mm=spec.requirements[0].minimum_mm)
+    result = v.evaluate(legacy, measure, settings)
+    verification = evidence.typed_verification(spec, scenario, result)
+    if args.json:
+        _emit(verification.model_dump(mode="json"))
+    else:
+        print(_typed_verify_text(verification))
+    return exit_code_for(result.requirement_verdict)
+
+
 def _run(
     args: argparse.Namespace,
     measure: v.MeasureFn | None,
     capabilities: Sequence[doctor.Capability] | None,
+    propose: prose_fixture.ProposeFn | None = None,
+    build: prose_fixture.BuildFn | None = None,
 ) -> int:
     if args.command == "doctor":
         return _doctor(args, capabilities)
@@ -858,6 +1099,13 @@ def _run(
         return _fixture(args)
     if args.command == "validate-spec":
         return _validate_spec(args)
+    if args.command == "fixture-from-prose":
+        return _fixture_from_prose(args, propose, build)
+    if args.command == "verify-fixture":
+        confirmed = _confirmed_fixture(args, build)
+        if confirmed is None:
+            return FAIL_CLOSED
+        return _dispatch_measure(args, measure, lambda fn: _verify_fixture(args, fn, confirmed))
     if args.command == "report":
         return _report(args)
     if args.command == "yield":
@@ -870,6 +1118,8 @@ def _run(
         return _dispatch_measure(args, measure, lambda fn: _replay(args, fn))
     if args.command == "omissions":
         return _omissions(args, measure)
+    if args.command == "reduce":
+        return _dispatch_measure(args, measure, lambda fn: _reduce(args, fn))
     if measure is not None:
         return _check(args, measure)
     if args.in_process:
@@ -922,18 +1172,21 @@ def main(
     *,
     measure: v.MeasureFn | None = None,
     capabilities: Sequence[doctor.Capability] | None = None,
+    propose: prose_fixture.ProposeFn | None = None,
+    build: prose_fixture.BuildFn | None = None,
 ) -> int:
     """Run the command and return the exit status.
 
-    ``measure`` and ``capabilities`` are test injection seams. With neither, queries run in a
-    supervised worker and ``doctor`` checks the real capabilities.
+    ``measure``, ``capabilities``, ``propose`` and ``build`` are test injection seams. With
+    none, queries run in a supervised worker, ``doctor`` checks the real capabilities and the
+    prose command calls the one-request fixture builder.
     """
     try:
         args = _parser().parse_args(argv)
     except SystemExit as exc:  # argparse: 0 for --help, 2 for a usage error
         return exc.code if isinstance(exc.code, int) else FAIL_CLOSED
     try:
-        return _run(args, measure, capabilities)
+        return _run(args, measure, capabilities, propose, build)
     except v.InvalidScenario as exc:
         print(f"invalid input: {exc}", file=sys.stderr)
         return FAIL_CLOSED

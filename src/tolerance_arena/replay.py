@@ -132,9 +132,11 @@ def load_bundle(path: str | Path) -> ReplayedBundle:
         raise ReplayError(f"{evidence.MANIFEST_FILE} is missing from the bundle")
     manifest = _read_model(manifest_path, evidence.Manifest, "manifest.json")
     expected_files = set(evidence.EVIDENCE_FILES)
-    if set(manifest.files) != expected_files:
+    optional_files = set(evidence.OPTIONAL_EVIDENCE_FILES)
+    listed_files = set(manifest.files)
+    if not expected_files <= listed_files or listed_files - expected_files - optional_files:
         raise ReplayError("manifest.json does not list exactly the evidence files")
-    for name in sorted(expected_files):
+    for name in sorted(listed_files):
         target = root / name
         if not target.is_file():
             raise ReplayError(f"{name} is missing from the bundle")

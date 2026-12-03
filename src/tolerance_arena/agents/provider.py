@@ -46,7 +46,8 @@ ALLOWED_EFFORTS = frozenset({"none", "default", "low", "medium", "high"})
 # it sees the wire and not the role; the factory is what keeps a role to its own tools.
 FAILURE_ANALYST_TOOL_NAMES = frozenset({"evaluate_scenarios", "read_evidence", "FailureAnalysis"})
 OMISSION_TOOL_NAMES = frozenset({"propose_contributors", "OmissionSubmission"})
-ALLOWED_TOOL_NAMES = FAILURE_ANALYST_TOOL_NAMES | OMISSION_TOOL_NAMES
+FIXTURE_BUILDER_TOOL_NAMES = frozenset({"FixtureProposal"})
+ALLOWED_TOOL_NAMES = FAILURE_ANALYST_TOOL_NAMES | OMISSION_TOOL_NAMES | FIXTURE_BUILDER_TOOL_NAMES
 # An untested starting choice: a live smoke test tunes it.
 DEFAULT_REASONING_EFFORT = "low"
 # ``include_reasoning`` belongs to other Groq models, and Groq documents it as mutually exclusive

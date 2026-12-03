@@ -205,6 +205,10 @@ class SearchLedger:
     def entries(self) -> tuple[LedgerEntry, ...]:
         return self._state.entries
 
+    def document(self) -> dict[str, object]:
+        """The whole sealed ledger as a JSON-compatible document."""
+        return self._state.model_dump(mode="json")
+
     def findings(self) -> tuple[dict[str, object], ...]:
         return self._state.findings
 
