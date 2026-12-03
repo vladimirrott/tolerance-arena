@@ -273,3 +273,97 @@ v0 to v3 part, which stays byte-identical. The section holds cells A, B and C, t
 claim rule evaluated by code, the false alarms, and the not-scored runs by cause. A test pins the
 v0 to v3 part by hash. A poor result stands as measured, with no rounding past three decimals and
 no removed cell.
+
+## Amendment 2026-12-03: rung v5
+
+This amendment registers rung v5. It is committed before any v5 record exists. Its first commit is
+the v5 registration time: `scripts/run_analyst_matrix_v5.py` finds that commit with `git log -S` on
+this heading and refuses to start without it, and `scripts/analyst_eval_v5.py` refuses a v5 record
+whose `started_at` precedes it. The text above this heading, the records of the v4 matrix and the
+v4 part of `docs/analyst-evaluation.md` stay unchanged.
+
+### The question
+
+Does the analyst plan its own search, or does its result come from the sampling procedure that the
+v4 prompt dictates? The v4 prompt tells the model to evaluate the four corners and the four edge
+midpoints, then to refine around the smallest gap. A high hit rate under that prompt says little
+about planning: the scripted procedure without a model reached 17 of the 20 positive boxes of v4.
+Rung v5 removes the script from one arm and measures what is left.
+
+### Arms
+
+Two arms run on the same boxes with the same budget of 4 model requests, 8 tool calls, 500
+evaluation credits, 8 scenarios per call and 120 s of active time.
+
+- Arm S is the commit of the annotated tag `eval-v4`: `e9db1274925327eca3b7a6195ba79c23fa3f96aa`.
+- Arm U is the commit of the annotated tag `eval-v5`: `e5b0495717c200846f1a180f94657d3e2e048fd3`.
+  It is a child of `eval-v4` and changes two files: `src/tolerance_arena/agents/prompts/failure_analyst.md`
+  and `tests/agents/test_analyst.py`. The prompt replaces the sampling-procedure section by a
+  planning paragraph that says the first message already declares every range, the requirement and
+  the budget, that the model has at most three evaluation calls of up to 8 scenarios and one final
+  request, and that it chooses the poses itself and uses each result to decide where to measure
+  next. The SHA-256 of the arm U prompt is
+  `49278e189933b28bb98c8e3e8f767ca2948d6c36145c6b31b26c01124a5cd7f3`. A test fails if that prompt
+  names corners, edge midpoints or rings.
+
+The code keeps no flag for the old behaviour: each arm runs the code of its own tag, exported with
+`git archive`. No live request has run the arm U prompt before this registration. Every
+evaluation result, in both arms, still carries the coverage block, which lists for each parameter
+the range ends that no measured pose has reached (`unsampled_ends`). That list hints that range
+ends matter, and rung v5 does not remove it, so a result for arm U does not show planning without
+any hint.
+
+### Boxes
+
+| Set | Boxes | Source | SHA-256 of the committed file |
+|---|---|---|---|
+| E1 | 20 positive and 20 negative boxes | `scripts/make_eval_ensemble.py --seed 20261205`, `assets/evaluation/v5/ensemble.json` | `6139c72223d375fa6d9f19432de4b300fe57bc325a388b030896980330750fa4` |
+| N1 | 20 needle and 20 near-miss boxes | `scripts/make_eval_ensemble.py --kind needle --seed 20261206`, `assets/evaluation/v5/needle-ensemble.json` | `f6ad0b8d170bf971f0dff0d3f85cd1693625fbecffe3a7708b34d617a1b68215` |
+
+A needle box is oracle-positive and its smallest gap sits mid-edge, where a pattern of corners and
+midpoints can miss. A near-miss box is oracle-negative and its smallest gap lies just above the
+requirement. The oracle labels every box, and a test checks that each committed file equals what
+the script writes. Seeds 20261205 and 20261206 differ from the development seeds 20261203 and
+20261204, so no development run saw these boxes.
+
+Five runs per box per arm: 2 arms x 80 boxes x 5 runs = 800 runs, 400 per set. Model
+`qwen/qwen3.8-27b`, temperature 0.2, reasoning effort `low`, one agent invocation per run. Each
+planned run executes once, box by box, run index by run index, arm S then arm U. The 5 runs on one
+box are not independent, and the Wilson intervals treat them as independent. The report also prints
+how many boxes had at least one hit, without an interval.
+
+### Baselines
+
+The five no-model baselines of rung v4 and issue 64 run on the same boxes with the same 24 poses:
+the aspect-matched grid, the scripted three-round procedure, random sampling over 300 seeds, a
+scrambled Sobol sequence over 300 seeds and differential evolution over 300 seeds. The best
+baseline on a stratum is the highest of the five rates on it.
+
+### Outcomes, and what each may be called
+
+The report prints the sentence that this table selects. Code selects it from the counts, and no
+hand-written sentence replaces it.
+
+| Counts | The report says |
+|---|---|
+| Arm U hits at least as often as arm S minus 10 percentage points on the positive boxes of E1 and on the needle boxes of N1 | "the model plans without the script on these boxes" |
+| Arm U hits less often than that on either of the two strata | "the sampling procedure in the prompt carries the result" |
+| The lower end of an arm's Wilson 95 percent interval on a stratum is strictly greater than the best baseline rate on that stratum, to three decimals | the analyst is above the baselines on those boxes, and on no other |
+| Otherwise | the analyst is comparable to or lower than the baselines |
+
+Each sentence names the model, the effort, the date and the boxes, and claims nothing beyond them.
+The report prints, for both arms and for each of the four strata (E1 positive, E1 negative, N1
+needle, N1 near-miss): hits with Wilson intervals, false alarms, not-scored runs by cause, the
+median number of evaluations to the first violated pose, requests, tokens and cost, next to the
+baselines. It also prints the difference between the two arms with a Newcombe interval. A poor
+result stays in the report as measured.
+
+### Stopping rule and spend
+
+A run that fails (provider error, rate limit or token limit) is stored as not scored and is never
+rerun. Each set keeps its own spend ledger, and the owner starts the two sets as two processes with
+`TOLERANCE_ARENA_SPEND_LIMIT_USD` set to 10 USD each, so the campaign stops at 20 USD at most. The
+runner estimates each run from its record at 0.80 USD per million input tokens and 4.00 USD per
+million output tokens, and stops before the next run when its ledger reaches the limit. The
+expected spend is about 13 USD. The owner session reads the Groq key from a file into one process,
+and no committed file holds it.
