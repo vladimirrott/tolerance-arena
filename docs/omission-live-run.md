@@ -6,8 +6,14 @@ and uncertainty bounds from the bundle's `specification.json` and measures the o
 inside that box. The model proposes contributors, the verifier measures each accepted proposal,
 and the record keeps the measured result ids. The model's text sets no measured value or verdict.
 
-No live run has happened. The script is written and tested offline; the owner runs it with a
-`GROQ_API_KEY` in the server-side environment. No test makes a provider call.
+One live run happened on 2026-12-03 and its record is committed as
+`assets/recorded/omission-2026-12-03-live-unsupported-claim-3-results.json`. The run used
+`qwen/qwen3.8-27b` at low reasoning effort on the bundle of step 1, took 14 s and spent 2 840 input
+and 1 026 output tokens as the provider reported them. The verifier measured 3 proposals.
+The run ended `unsupported_claim`: the model's summary claimed more than an assumption (the
+rejected phrase was `real part`), so the guard refused it and the exit status was 1. The record
+keeps the measured result ids and the refusal, and no model text sets a measured value. The
+script is written and tested offline; no test makes a provider call.
 
 ## 1. Write a stored search bundle
 
