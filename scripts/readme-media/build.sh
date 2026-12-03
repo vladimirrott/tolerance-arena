@@ -10,6 +10,14 @@
 # palettegen and paletteuse. --mp4 also keeps the full-resolution master of each clip under
 # runs/readme-media/masters/ (runs/ is not committed). --only builds one clip.
 #
+# A clip file may declare how its GIF is encoded, one comment line each (options.sh reads and
+# validates them; an undeclared option keeps the value of the first clips):
+#   # colors: N      palette size, 2 to 256 (default 64; above 64 the dither is Bayer)
+#   # fps: N         frames per second, 1 to 15 (default 12)
+#   # width: N       GIF width in pixels, 1 to 1600 (default 960)
+#   # max-bytes: N   the build refuses a GIF over N bytes, 1 to 9000000 (default 3000000)
+# A value out of range makes the build refuse the clip before it records anything.
+#
 # Every GIF is also read for flashing (scripts/readme-media/flashes.awk): the build refuses a clip
 # with more than three flashes in any second.
 #
@@ -46,9 +54,11 @@ ROOT="$PWD"
 SRC=scripts/readme-media
 OUT=assets/media
 STATE=runs/readme-media
+# Defaults for every GIF; a clip file overrides them with the header lines read by options.sh.
 GIF_MAX_WIDTH=960
 GIF_FPS=12
 GIF_COLORS=64
+GIF_MAX_BYTES=3000000
 BROWSERS=(google-chrome chromium chromium-browser chrome)
 
 keep_master=0
@@ -278,8 +288,6 @@ record_script() {
 
 # --- the GIF and the poster --------------------------------------------------------------------
 
-scale="scale='min($GIF_MAX_WIDTH,iw)':-1:flags=lanczos"
-
 clip_length() {
     local file
     for file in "$SRC/$1.tape" "$SRC/$1.record.sh"; do
@@ -305,7 +313,12 @@ final_hold_is_static() {
 }
 
 make_gif() {
-    local master="$1" gif="$2" poster="$3" length="$4" recorded cut
+    local master="$1" gif="$2" poster="$3" length="$4" recorded cut scale dither
+    scale="scale='min($GIF_MAX_WIDTH,iw)':-1:flags=lanczos"
+    # 64 colours keep the flat dither of the first clips; a larger palette gets an ordered (Bayer)
+    # dither, which hides the banding of a lit 3D scene.
+    dither=none
+    [ "$GIF_COLORS" -gt 64 ] && dither=bayer
     if ! awk -v want="$length" 'BEGIN { exit !(want > 0 && want <= 20) }'; then
         fail "the clip declares '# length: ${length}': it must be a number above 0 and at most 20"
         return 1
@@ -318,7 +331,7 @@ make_gif() {
     }
     rm -f "$gif.a.png" "$gif.b.png"
     ffmpeg -v error -y -i "$master" -an \
-        -vf "fps=$GIF_FPS,tpad=stop_mode=clone:stop_duration=$length,$scale,split[a][b];[a]palettegen=max_colors=$GIF_COLORS:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
+        -vf "fps=$GIF_FPS,tpad=stop_mode=clone:stop_duration=$length,$scale,split[a][b];[a]palettegen=max_colors=$GIF_COLORS:stats_mode=full[p];[b][p]paletteuse=dither=$dither:diff_mode=rectangle" \
         -t "$length" -loop 0 -f gif "$gif" || return 1
     ffmpeg -v error -y -sseof -0.5 -i "$master" -an -frames:v 1 -vf "$scale" -update 1 "$poster" || return 1
 }
@@ -344,6 +357,12 @@ failed=0
 mkdir -p "$OUT"
 for name in "${clips[@]}"; do
     echo "== $name =="
+    clip_file="$SRC/$name.tape"
+    [ -f "$clip_file" ] || clip_file="$SRC/$name.record.sh"
+    GIF_COLORS="$(bash "$ROOT/$SRC/options.sh" "$clip_file" colors)" || { failed=1; continue; }
+    GIF_FPS="$(bash "$ROOT/$SRC/options.sh" "$clip_file" fps)" || { failed=1; continue; }
+    GIF_MAX_WIDTH="$(bash "$ROOT/$SRC/options.sh" "$clip_file" width)" || { failed=1; continue; }
+    GIF_MAX_BYTES="$(bash "$ROOT/$SRC/options.sh" "$clip_file" max-bytes)" || { failed=1; continue; }
     WORK="$ROOT/$STATE/work/$name"
     tmp="$ROOT/$STATE/tmp/$name"
     rm -rf "$WORK" "$tmp"
@@ -369,6 +388,12 @@ for name in "${clips[@]}"; do
         screen_leaks "$tmp/master.flat.txt" || { failed=1; continue; }
     fi
     make_gif "$tmp/master.mp4" "$tmp/$name.gif" "$tmp/$name.png" "$(clip_length "$name")" || { fail "no GIF for $name"; failed=1; continue; }
+    gif_bytes="$(wc -c < "$tmp/$name.gif")"
+    if [ "$gif_bytes" -gt "$GIF_MAX_BYTES" ]; then
+        fail "$name.gif is $gif_bytes bytes, over the $GIF_MAX_BYTES this clip allows ('# max-bytes: N')"
+        failed=1
+        continue
+    fi
     flash_check "$tmp/$name.gif" || { fail "$name flashes faster than 3 Hz, or the flash check read no frame"; failed=1; continue; }
     mv -f "$tmp/$name.gif" "$OUT/$name.gif"
     mv -f "$tmp/$name.png" "$OUT/$name.png"
