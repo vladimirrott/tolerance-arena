@@ -99,6 +99,19 @@ describe("GapMap", () => {
     expect(screen.getByText(/Gap: none/)).toBeTruthy();
   });
 
+  it("reports the clicked cell's pose through onCellSelect, for jumping the viewer to it", () => {
+    const onCellSelect = vi.fn();
+    render(<GapMap lattice={lattice()} onCellSelect={onCellSelect} />);
+    fireEvent.click(screen.getByLabelText(/45 deg, 1.2 mm/));
+    expect(onCellSelect).toHaveBeenCalledTimes(1);
+    expect(onCellSelect).toHaveBeenCalledWith({ angleDeg: 45, offsetMm: 1.2 });
+  });
+
+  it("does nothing on click when no onCellSelect is given", () => {
+    render(<GapMap lattice={lattice()} />);
+    expect(() => fireEvent.click(screen.getByLabelText(/45 deg, 1.2 mm/))).not.toThrow();
+  });
+
   it("highlights the nearest cell to the cursor prop and nothing else moves it", () => {
     const { rerender } = render(<GapMap lattice={lattice()} cursor={{ angleDeg: 2, offsetMm: 1 }} />);
     const near = screen.getByLabelText(/0 deg, 1.2 mm/);
