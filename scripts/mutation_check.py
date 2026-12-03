@@ -13265,6 +13265,14 @@ MUTANTS.extend(
             "the p95 is reported as the median",
             DS_TESTS,
         ),
+        Mutant(
+            "DS16",
+            "scripts/check_design.py",
+            "        parts = path.relative_to(web_dir).parts\n",
+            "        parts = path.parts\n",
+            "a web directory below a hidden or build-named parent scans no file",
+            DS_TESTS,
+        ),
     ]
 )
 

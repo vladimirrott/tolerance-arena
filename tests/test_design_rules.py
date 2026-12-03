@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "check_design.py"
 
@@ -96,4 +98,13 @@ def test_a_built_demo_folder_is_not_scanned(tmp_path):
     (built / "vendor.css").write_text("a { background: linear-gradient(red, blue); }\n")
     assert module.main(["--web-dir", str(web)]) == 0
     (web / "src" / "bad.css").write_text("a { background: linear-gradient(red, blue); }\n")
+    assert module.main(["--web-dir", str(web)]) == 1
+
+
+@pytest.mark.parametrize("parent", [".cache", "dist", "node_modules"])
+def test_a_web_dir_below_a_skipped_name_is_still_scanned(tmp_path, parent):
+    module = load_module()
+    web = tmp_path / parent / "web"
+    (web / "src").mkdir(parents=True)
+    (web / "src" / "bad.css").write_text(".x { border-left: 4px solid; }\n", encoding="utf-8")
     assert module.main(["--web-dir", str(web)]) == 1

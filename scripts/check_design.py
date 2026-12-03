@@ -84,7 +84,8 @@ def source_files(web_dir: Path) -> list[Path]:
     for path in sorted(web_dir.rglob("*")):
         if path.is_symlink() or not path.is_file():
             continue
-        if SKIP_DIRECTORIES & set(path.parts) or any(part.startswith(".") for part in path.parts):
+        parts = path.relative_to(web_dir).parts
+        if SKIP_DIRECTORIES & set(parts) or any(part.startswith(".") for part in parts):
             continue
         if path.suffix in SUFFIXES:
             files.append(path)
