@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://vladimirrott.github.io/tolerance-arena/
+    about: The docs site covers install, the commands, the evidence bundle and the known limits. Check it before you file an issue.
+  - name: Discussion or question
+    url: https://github.com/vladimirrott/tolerance-arena/discussions
+    about: Design questions, results you do not understand, ideas that are not yet a feature request, and "is this a bug or am I holding it wrong?"
+  - name: Security issue
+    url: https://github.com/vladimirrott/tolerance-arena/blob/main/SECURITY.md
+    about: Path handling, the local API, evidence bundle parsing, the CAD worker or a leaked key. Follow SECURITY.md and do not open a public issue.

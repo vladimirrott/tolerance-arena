@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use ToleranceArena in your work, please cite it with these metadata."
+title: "ToleranceArena"
+type: software
+abstract: "Clearance verifier: measured, re-runnable tolerance checks for a moving mechanism."
+authors:
+  - family-names: "Rotariu"
+    given-names: "Vladimir"
+version: 0.1.0
+license: EUPL-1.2
+repository-code: "https://github.com/vladimirrott/tolerance-arena"
+url: "https://vladimirrott.github.io/tolerance-arena/"
+keywords:
+  - clearance verification
+  - tolerance analysis
+  - mechanism
+  - CAD kernel
+  - Open CASCADE

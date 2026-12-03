@@ -1,0 +1,96 @@
+name: Bug report
+description: Something is broken or gives a result you did not expect.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug. A specific report gets fixed faster.
+        For a vulnerability (a path leaving its directory, a loopback bypass, a leaked key,
+        model output that sets a measured number), follow
+        [SECURITY.md](https://github.com/vladimirrott/tolerance-arena/blob/main/SECURITY.md)
+        and do not file a public issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem in a few sentences.
+      placeholder: "arena sweep printed indeterminate for a pose where I expected violated."
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command you ran
+      description: The exact command line, with its input files or a link to them.
+      render: shell
+      placeholder: "arena verify --angle-deg 45 --offset-mm=-1.2"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      placeholder: "verdict: violated, native_gap_mm: 0.8"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What you got
+      description: The output, including the exit status. Remove keys and private paths first.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ToleranceArena version
+      description: The `tolerance-arena:` line in the output of `arena doctor`, plus the commit if you run from a checkout (`git rev-parse --short HEAD`).
+      placeholder: "0.1.0, commit abc1234"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: The `PRETTY_NAME` line of `/etc/os-release`, or your OS and version.
+      placeholder: "Ubuntu 26.04.1 LTS"
+    validations:
+      required: true
+  - type: dropdown
+    id: install-route
+    attributes:
+      label: How you installed it
+      options:
+        - Source checkout, uv sync --locked
+        - Source checkout, uv sync --locked --group agents
+        - Install script
+        - Container image
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of arena doctor
+      description: Paste the whole output. It lists the Python, build123d and OCP versions and checks the kernel once.
+      render: text
+  - type: input
+    id: evidence-bundle
+    attributes:
+      label: Evidence bundle
+      description: The path of the bundle directory if the problem involves `arena search`, `arena replay` or `arena report`. Attach it as a zip if it holds no secrets.
+      placeholder: "runs/demo/bundle"
+  - type: checkboxes
+    id: self-checks
+    attributes:
+      label: Self-checks
+      options:
+        - label: I searched the existing issues for a duplicate.
+          required: true
+        - label: I ran the latest release tag or a recent `main`.
+          required: true
+        - label: I removed API keys and private file contents from everything I pasted.
+          required: true

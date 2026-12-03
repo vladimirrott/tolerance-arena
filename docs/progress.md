@@ -766,3 +766,54 @@ Integration on main (2026-12-03): the omission live-run recorder of issue 4 (K48
 
 
 Integration on main (2026-12-03, final-tree gates): the provider-error `detail` field of `agents/record.py` (mutant `RD01`) and the issue 16 review fixes (mutants `RP68` to `RP76`) are in the tree gated here. On commit c519062 `check-fast` passed 3298 tests, `check-agents` passed 464 tests with all 4129 collected tests in a gate, and `check-geometry` passed 367 native tests. The agents floor is now 464, and the harness defines 1601 mutants (1396 outside `AG`, 205 inside).
+
+
+## Community files and license notices (release preparation)
+
+Written outside Kiro on 2026-12-03, offline, on baseline 315909c. The repository goes public, so it needed a security policy, contribution rules, a code of conduct, issue forms, a citation file, a third-party license inventory, a changelog and a roadmap. The owner asked for the SysKnife user experience with local git hooks and no GitHub workflow, so none was added.
+
+### Files
+
+`SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/bug.yml`, `feature.yml` and `config.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `CITATION.cff`, `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, `ROADMAP.md`, `tests/test_notices.py` and `tests/test_community_files.py`. The only tracked file that changed is the `MIN_TESTS` line of `scripts/check-fast.sh`. `tests/test_repo_contract.py` does not list top-level files, so its allow-list needed no change.
+
+### Decisions
+
+- Security reports go through GitHub private vulnerability reporting. No email address appears in any file.
+- `CODE_OF_CONDUCT.md` is the Contributor Covenant 2.1 text from the project site. Only the contact placeholder changed, to a private security advisory or a direct contact with `vladimirrott` on GitHub.
+- `CITATION.cff` follows `pyproject.toml` (name, version, license, description) and omits `date-released` until a tag exists. It validates against the CFF 1.2.0 JSON schema, and a copy with a wrong field type failed the same validation.
+- The bug form asks for `arena doctor` output, because `arena --version` does not exist.
+- `CHANGELOG.md` has one entry, `0.1.0 - Unreleased`. `ROADMAP.md` lists open issues and recorded limits and carries no dates.
+
+### License inventory
+
+`THIRD_PARTY_NOTICES.md` lists 118 locked Python packages (65 runtime, 43 in the `agents` group, 10 in `dev`) and 47 locked web runtime packages. A script read each package's `License-Expression`, `License` and classifier fields and its license files from the installed `.dist-info`. Four locked packages install only on other platforms, so the script read the PyPI metadata of the locked version for them. The file holds the 7 Apache-2.0 NOTICE texts verbatim, the OCCT section, the OFL text for the two IBM Plex fonts and the Inter Display attribution.
+
+Findings the owner may want to decide on:
+
+- The `cadquery-ocp-novtk` wheel carries OCCT (LGPL-2.1 with the Open CASCADE exception) and 25 system libraries and ships no license text for them. `libfreeimage` carries the tag "GPLv2 or GPLv3 or MPLv1.0" in its AlmaLinux package.
+- `certifi`, `hypothesis` and `pathspec` use MPL-2.0 and are unmodified.
+- The `numpy` and `scipy` wheels bundle OpenBLAS, LAPACK and the GCC runtime library (GPL-3.0-or-later with the GCC exception).
+- `threejs-materials` installs about 86 MB of texture presets, 15 of which carry an empty license string. No ToleranceArena code imports it.
+
+### Checks
+
+- `tests/test_notices.py` (12 tests) fails the fast gate when `uv.lock` or `web/package-lock.json` lists a package that the notice file lacks or lists at another version, and when an Apache NOTICE text, the OCCT section or a font row is missing. It was red first because the file did not exist.
+- `tests/test_community_files.py` (25 tests) checks the issue forms, the config, the citation, the changelog head, the security URL, the Covenant contact, the absence of email addresses and dashes, and that `CONTRIBUTING.md` names exactly the gate scripts that exist and the three the pre-push hook runs.
+- Mutation proof on the notice test: 10 edits to `THIRD_PARTY_NOTICES.md` (a Python row, the OCP row, a stale numpy version, an npm row, a nested npm row, a heading version, a NOTICE text, the OCCT exception, the OCCT wording, a font row) and 2 edits to the lock files (`urllib3` 2.8.1 in `uv.lock`, `three` 0.187.1 in `web/package-lock.json`). Each went red. Each file came back from a pristine copy and the hashes matched.
+- Mutation proof on the community test: 15 edits, covering the security URL, the Covenant placeholder, the citation version and abstract, a dash, an email address, a missing gate mention, a duplicate form id, blank issues on, a dropped required field, a changelog placeholder and version, a gate dropped from the pre-push hook, and a dash and an email in the notices. Each went red and each file was restored with matching hashes.
+- LICENSE: the GitHub licensee API reports `EUPL-1.2`. The file is byte-identical to the English text on joinup.ec.europa.eu, and its sha256 matches the pin in `tests/test_repo_contract.py`.
+- `.gitignore` does not ignore `.kiro`.
+
+### Gates
+
+- `bash scripts/check-fast.sh`: `OK check-fast: 3319 tests passed, no native query issued`. The floor moved from 3282 to 3319 (+12 notice tests, +25 community tests).
+- `bash scripts/check-agents.sh`: `OK check-agents: 454 tests passed; all 4140 collected tests belong to a gate`.
+- `bash scripts/check-geometry.sh`: `OK check-geometry: 367 native tests passed`. The first run hit the 900 s hard timeout at a load average near 22 from other sessions (`!! native tests hit the hard timeout (exit 124)`). The rerun with `GEOMETRY_TIMEOUT_S=3000` finished in 650 s.
+- `bash scripts/check-web.sh` and `bash scripts/check-design.sh` passed (197 web tests).
+
+### Limits
+
+- The inventory reads license fields as the packages state them. It is no legal review.
+- `CONTRIBUTING.md` says that a pull request offers its change under EUPL-1.2. The repository holds no written contributor policy, so this line states an intent.
+- The issue config links GitHub Discussions, and `gh api repos/vladimirrott/tolerance-arena` reported `has_discussions: false` on 2026-12-03. The owner has to switch Discussions on before the release, or the link leads to a missing page.
+- The issue counts in `CHANGELOG.md` for #58 (126 recorded runs, 120 scored, 1 violated pose) come from the issue text, and the changelog says so.

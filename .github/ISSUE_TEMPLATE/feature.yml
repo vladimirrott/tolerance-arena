@@ -1,0 +1,54 @@
+name: Feature request
+description: Propose a new command, input format, check or viewer capability.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Feature ideas are welcome. Say what you cannot do today and what a good result looks like,
+        and the maintainer can judge the maintenance cost. A change that touches the verifier also
+        has to keep the engineering invariants in `.kiro/steering/engineering-invariants.md`.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem you are hitting
+      description: What can you not do today, or what takes too much effort?
+      placeholder: "When I check a hinge from my own STEP file I have to ..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Be concrete. Give the command shape, the input and output, and one example run.
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: What kind of change is this?
+      options:
+        - New check or verifier capability
+        - New command or option
+        - STEP assembly or sidecar input
+        - Search, evidence bundle, replay or report
+        - Local API or viewer
+        - Analyst, agent tools or model provider
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      placeholder: "I could script this around arena verify, but ..."
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Checklist (only if this touches the verifier)
+      options:
+        - label: The verifier still runs without a model, a network or a commercial package.
+        - label: A failed or ambiguous kernel query still never becomes a passing result.
+        - label: The change needs no API key for its tests.
