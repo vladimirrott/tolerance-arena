@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EUPL-1.2
-import { Box3, Matrix4, MathUtils } from "three";
+import { Box3, Matrix4, MathUtils, Vector3 } from "three";
 
 /**
  * The matrix that turns the exported pin from the recorded pose to another recorded angle.
@@ -11,11 +11,17 @@ export function pinPlacement(angleDeg: number, exportedAngleDeg: number): Matrix
   return new Matrix4().makeRotationY(MathUtils.degToRad(angleDeg - exportedAngleDeg));
 }
 
-/** The box that holds the exported pin box after each recorded angle, so a camera can frame the whole sweep. */
+/**
+ * The box that holds the exported pin box after each recorded angle, so a camera can frame the whole
+ * sweep. The pin is a cylinder about the vertical axis, so a turn about the origin moves its box
+ * without changing its shape: the box is translated by the move of its centre.
+ */
 export function sweepBounds(pinBox: Box3, anglesDeg: readonly number[], exportedAngleDeg: number): Box3 {
   const swept = pinBox.clone();
+  const centre = pinBox.getCenter(new Vector3());
   for (const angle of anglesDeg) {
-    swept.union(pinBox.clone().applyMatrix4(pinPlacement(angle, exportedAngleDeg)));
+    const moved = centre.clone().applyMatrix4(pinPlacement(angle, exportedAngleDeg));
+    swept.union(pinBox.clone().translate(moved.sub(centre)));
   }
   return swept;
 }

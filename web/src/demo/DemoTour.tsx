@@ -93,14 +93,14 @@ export function DemoTour({ data, theme, onReady, onSceneError }: Props) {
       setPhase("loading");
       return;
     }
-    api.setSweepAngles?.(sweep.results.map((row) => row.scenario.angle_deg), failAngle);
+    api.setSweepAngles?.(sweep.results.map((row) => row.scenario.angle_deg), failAngle, verify.witness_points_mm);
     if (prefersReducedMotion()) {
       showFinal(api);
       setPhase("ready");
     } else {
       setPhase("playing");
     }
-  }, [api, showFinal, sweep, failAngle]);
+  }, [api, showFinal, sweep, failAngle, verify]);
 
   useEffect(() => {
     if (phase !== "playing" || !api) return;

@@ -83,7 +83,7 @@ describe("DemoTour", () => {
 
   it("frames the camera on every recorded angle once the scene is ready", async () => {
     await mount();
-    expect(hoisted.api.setSweepAngles).toHaveBeenCalledWith([0, 30, 45, 60, 90], 45);
+    expect(hoisted.api.setSweepAngles).toHaveBeenCalledWith([0, 30, 45, 60, 90], 45, verify.witness_points_mm);
   });
 
   it("runs to the last frame: stored gap, requirement, result ID, scope, live scrubber", async () => {

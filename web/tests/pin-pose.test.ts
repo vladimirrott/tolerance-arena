@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Vector3 } from "three";
+import { Box3, Vector3 } from "three";
 import { pinPlacement } from "../src/scene/pinPose";
 
 describe("pin placement for a recorded angle", () => {
@@ -27,24 +27,29 @@ describe("pin placement for a recorded angle", () => {
   });
 });
 
-import { Box3 } from "three";
 import { sweepBounds } from "../src/scene/pinPose";
 
 describe("bounds of the pin over the recorded sweep", () => {
-  it("covers the exported pose and every recorded angle", () => {
-    const pin = new Box3(new Vector3(1, 0, 0), new Vector3(2, 1, 1));
+  const pin = new Box3(new Vector3(1, 0, 0), new Vector3(2, 1, 1));
+
+  it("covers the pin box at the exported pose and at every recorded angle", () => {
     const swept = sweepBounds(pin, [0, 45, 90], 45);
+    const centre = pin.getCenter(new Vector3());
     for (const angle of [0, 45, 90]) {
-      for (const corner of [new Vector3(1, 0, 0), new Vector3(2, 1, 1), new Vector3(1, 1, 1), new Vector3(2, 0, 0)]) {
-        const turned = corner.clone().applyMatrix4(pinPlacement(angle, 45));
-        expect(swept.distanceToPoint(turned)).toBeLessThan(1e-9);
-      }
+      const moved = centre.clone().applyMatrix4(pinPlacement(angle, 45));
+      expect(swept.containsBox(pin.clone().translate(moved.sub(centre)))).toBe(true);
     }
-    expect(swept.min.z).toBeLessThan(-1);
+    expect(swept.containsBox(pin)).toBe(true);
+    expect(swept.min.z).toBeLessThan(pin.min.z);
   });
 
   it("returns the exported box for an empty list", () => {
-    const pin = new Box3(new Vector3(1, 0, 0), new Vector3(2, 1, 1));
     expect(sweepBounds(pin, [], 45).equals(pin)).toBe(true);
+  });
+
+  it("stays tighter than the box of the rotated box", () => {
+    const loose = pin.clone().applyMatrix4(pinPlacement(0, 45)).union(pin);
+    const swept = sweepBounds(pin, [0], 45);
+    expect(swept.getSize(new Vector3()).length()).toBeLessThanOrEqual(loose.getSize(new Vector3()).length());
   });
 });

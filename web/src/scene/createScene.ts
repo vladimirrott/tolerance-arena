@@ -29,8 +29,8 @@ export interface SceneApi {
   setClearance: (minimumMm: number | null, verdict: string | null) => void;
   /** Turn the pin to a recorded angle; the exported mesh holds `exportedAngleDeg`. Pass `redraw: false` when `seek` follows. */
   setPinAngle: (angleDeg: number, exportedAngleDeg: number, redraw?: boolean) => void;
-  /** Frame the tour camera on the pin at every recorded angle, not only at the exported one. */
-  setSweepAngles: (anglesDeg: readonly number[], exportedAngleDeg: number) => void;
+  /** Frame the tour camera on the pin at every recorded angle, and let it push in toward the focus points without drawing them. */
+  setSweepAngles: (anglesDeg: readonly number[], exportedAngleDeg: number, focusPointsMm?: readonly Point3[] | null) => void;
   /** Draw the tour camera at a clip time (the same call as `window.__arenaClip.seek`). */
   seek: (ms: number) => void;
   dispose: () => void;
@@ -243,6 +243,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   };
   let tourWitness = centre.clone();
   let tourCentre = centre.clone();
+  let tourFocus: THREE.Vector3 | null = null;
   let tourSize = size;
   const clip = makeClip((ms) => {
     const view = cameraAt(ms, tourCentre.toArray() as [number, number, number], tourWitness.toArray() as [number, number, number], tourSize);
@@ -265,7 +266,13 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       pinHolder.updateMatrixWorld(true);
       if (redraw) draw();
     },
-    setSweepAngles: (anglesDeg, exportedAngleDeg) => {
+    setSweepAngles: (anglesDeg, exportedAngleDeg, focusPointsMm = null) => {
+      if (focusPointsMm?.length) {
+        tourFocus = new THREE.Vector3();
+        for (const point of focusPointsMm) tourFocus.add(new THREE.Vector3(...transformPoint(point, manifest.cadToView)));
+        tourFocus.multiplyScalar(1 / focusPointsMm.length);
+        tourWitness.copy(tourFocus);
+      }
       const pin = posed.pieces.get("pin");
       if (!pin) return;
       const box = sweepBounds(new THREE.Box3().setFromObject(pin), anglesDeg, exportedAngleDeg).union(bounds);
@@ -307,7 +314,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
           if (mesh.isMesh) mesh.geometry.dispose();
         });
       }
-      if (!points) { labelPoints = []; refreshLabel(); tourWitness.copy(centre); draw(); return; }
+      if (!points) { labelPoints = []; refreshLabel(); tourWitness.copy(tourFocus ?? centre); draw(); return; }
       const transformed = points.map((point) => new THREE.Vector3(...transformPoint(point, manifest.cadToView)));
       labelPoints = transformed;
       refreshLabel();

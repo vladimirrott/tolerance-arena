@@ -1,5 +1,6 @@
 .demo-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   max-width: 1100px;
   margin: 0 auto;
@@ -188,5 +189,20 @@
 @media (prefers-reduced-motion: reduce) {
   .tour-poster {
     transition: none;
+  }
+}
+
+.demo-shell .panel {
+  overflow-x: auto;
+}
+
+@media (max-width: 480px) {
+  .demo-table {
+    font-size: 0.8125rem;
+  }
+
+  .demo-table th,
+  .demo-table td {
+    padding: 6px 4px;
   }
 }

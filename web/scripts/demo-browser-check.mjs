@@ -154,7 +154,7 @@ async function checkReducedMotion(browser, origin) {
   const { context, page } = await openPage(browser, { reducedMotion: "reduce" });
   await page.goto(`${origin}/demo/`, { waitUntil: "load" });
   await sceneReady(page);
-  const play = page.getByRole("button", { name: "Play tour" });
+  const play = page.getByRole("button", { name: "Play tour", exact: true });
   await play.waitFor({ state: "visible", timeout: 10_000 });
   check(((await caption(page).textContent()) ?? "").includes("one pose only"), "reduced motion opens on the final frame");
   check(await scrubber(page).isDisabled(), "reduced motion keeps the scrubber off until the tour is played or skipped");
@@ -162,6 +162,22 @@ async function checkReducedMotion(browser, origin) {
   await page.keyboard.press("Enter");
   await scrubberLive(page, 40_000);
   check(true, "Play tour by Enter runs the tour to the live scrubber");
+  await context.close();
+}
+
+async function checkPhoneLayout(browser, origin) {
+  const { context, page } = await openPage(browser, { width: 390, height: 844 });
+  await page.goto(`${origin}/demo/`, { waitUntil: "load" });
+  await sceneReady(page);
+  const overflow = await page.evaluate(() => {
+    const wide = [...document.querySelectorAll("body *")]
+      .map((element) => ({ element, box: element.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0 && (box.right > window.innerWidth + 1 || box.left < -1))
+      .slice(0, 5)
+      .map(({ element, box }) => `${element.tagName}.${element.className} ${Math.round(box.left)}..${Math.round(box.right)}`);
+    return { scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, wide };
+  });
+  check(overflow.scrollWidth <= overflow.innerWidth, `no horizontal scroll at 390 px (${overflow.scrollWidth} of ${overflow.innerWidth}${overflow.wide.length ? `; wide: ${overflow.wide.join(", ")}` : ""})`);
   await context.close();
 }
 
@@ -238,6 +254,7 @@ async function main() {
       await checkPosterFirst(browser, origin);
       await checkOfflineTour(browser, origin);
       await checkReducedMotion(browser, origin);
+      await checkPhoneLayout(browser, origin);
       await coldLoad(browser, origin, sent);
     }
   } finally {
