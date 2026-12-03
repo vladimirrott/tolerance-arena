@@ -25,6 +25,11 @@ describe("relative base and offline source", () => {
     const offenders: string[] = [];
     for (const relative of filesUnder(SRC)) {
       const text = readFileSync(path.join(SRC, relative), "utf8");
+      if (relative === path.join("demo", "links.ts")) {
+        const urls = text.match(/https?:\/\/[^\s"'`]+/g) ?? [];
+        expect(urls).toEqual(["https://github.com/vladimirrott/tolerance-arena"]);
+        continue;
+      }
       if (/https?:\/\//.test(text)) offenders.push(`${relative}: absolute URL`);
       if (/fetch\s*\(\s*["'`]\s*\/\//.test(text)) offenders.push(`${relative}: protocol-relative fetch`);
       if (/fetch\s*\(\s*["'`]\s*https?:/.test(text)) offenders.push(`${relative}: absolute fetch`);

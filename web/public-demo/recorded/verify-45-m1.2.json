@@ -1,0 +1,53 @@
+{
+  "scenario": {
+    "angle_deg": 45.0,
+    "offset_mm": -1.2
+  },
+  "fixture": "rotating_pin_v1",
+  "requirement": "pin-obstacle gap >= 1.5 mm",
+  "checked_pair": [
+    "pin",
+    "obstacle"
+  ],
+  "minimum_clearance_mm": 1.5,
+  "minimum_distance_mm": 0.7999999999999959,
+  "reference_distance_mm": 0.799999999999998,
+  "abs_difference_mm": 2.1094237467877974e-15,
+  "relation": "separated",
+  "requirement_verdict": "violated",
+  "reason_codes": [
+    "clearance_below_minimum"
+  ],
+  "witness_points_mm": [
+    [
+      29.698484809834994,
+      29.698484809834998,
+      8.0
+    ],
+    [
+      30.26417023478423,
+      30.26417023478423,
+      8.0
+    ]
+  ],
+  "native_error": null,
+  "native_detail": null,
+  "settings": {
+    "minimum_clearance_mm": 1.5,
+    "oracle_tolerance_mm": 1e-05,
+    "ambiguity_band_mm": 1e-05
+  },
+  "variation": {
+    "coating_mm": 0.0,
+    "orbit_growth_mm": 0.0,
+    "angular_play_deg": 0.0
+  },
+  "nominal_radius_mm": 46.0,
+  "environment": {
+    "python": "3.12.11",
+    "build123d": "0.13.0",
+    "cadquery-ocp-novtk": "8.0.1.1.0",
+    "tolerance-arena": "0.1.0"
+  },
+  "scope_statement": "Checked the pair pin/obstacle at this one pose only. Nothing else was checked: no other pairs, poses, offsets or assemblies."
+}

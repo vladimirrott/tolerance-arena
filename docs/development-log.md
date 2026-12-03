@@ -233,3 +233,9 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 ## 2026-12-03: install routes and proof (outside Kiro)
 - Added `install.sh`, `Containerfile`, `scripts/build-release.sh`, `scripts/check-install.sh`, `src/tolerance_arena/entry.py`, `docs/install.md` and `docs/install-readme-block.md`. Tests first: `tests/test_install_script.py` ran 31 failed before the scripts existed.
 - Real runs in clean ubuntu:24.04, ubuntu:22.04 and fedora containers found the missing system libraries and the Python 3.15 pick; both are fixed and tested. Details in `docs/progress.md`, section "Install routes and proof".
+
+## 2026-12-03: issue 17, public demo on GitHub Pages (outside Kiro)
+- Added `docs/adr/0001-public-demo-on-github-pages.md`, `web/demo/`, `web/src/demo/`, `web/vite.demo.config.ts`, `web/public-demo/recorded/` (real kernel output from `arena verify`, `arena sweep` and `arena export-meshes` at 45 degrees and -1.2 mm), `scripts/check_demo.py` and `scripts/check-demo.sh`. The Pages workflow now builds and checks the demo and publishes it under `demo/`.
+- Tests: `tests/test_demo_check.py` (18), `tests/test_demo_pages.py` (11), one design-scan test and `web/tests/demo-app.test.tsx` (7). Mutations of the checker, the workflow and the page text each turned a test red; files were restored from a copy and compared by hash.
+- Found: the viewer source test refused the GitHub link, so the two links live in `web/src/demo/links.ts`, the one exempt file. The design scan read a leftover `web/dist-demo`, so the scan now skips that folder.
+- Limit: replay only, no live verify.

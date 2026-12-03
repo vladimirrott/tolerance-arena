@@ -2,7 +2,8 @@ name: Deploy docs to GitHub Pages
 
 # This is the only workflow in the repository. The project checks itself with local git hooks
 # (scripts/check-*.sh, .githooks/). Pages can deploy only through Actions when the repository
-# keeps no gh-pages branch, so this file builds the mdBook site and publishes it, nothing more.
+# keeps no gh-pages branch, so this file builds the mdBook site, builds the static public demo
+# (issue 17, ADR docs/adr/0001) into its demo/ folder and publishes both, nothing more.
 
 on:
   push:
@@ -18,6 +19,15 @@ on:
       - "assets/gap-*.svg"
       - "assets/media/core-story.*"
       - "scripts/check-mdbook-links.sh"
+      # The public demo (issue 17): the viewer source, its recorded data and its build checker.
+      - "web/src/**"
+      - "web/demo/**"
+      - "web/public-demo/**"
+      - "web/package.json"
+      - "web/package-lock.json"
+      - "web/tsconfig.json"
+      - "web/vite.demo.config.ts"
+      - "scripts/check_demo.py"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -66,6 +76,22 @@ jobs:
 
       - name: Check generated HTML links
         run: bash scripts/check-mdbook-links.sh book
+
+      # The demo replays recorded kernel results and makes no request to another origin. It is
+      # built from the lockfile, with no install scripts, into the demo/ folder of the site.
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22.20.0"
+
+      - name: Build the public demo
+        run: |
+          set -euo pipefail
+          npm ci --prefix web --ignore-scripts
+          npm run build:demo --prefix web -- --outDir "${GITHUB_WORKSPACE}/book/demo" --emptyOutDir
+
+      - name: Check the demo build (one origin, every data file present)
+        run: python3 scripts/check_demo.py --dist book/demo
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0

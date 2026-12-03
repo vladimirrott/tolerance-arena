@@ -6,7 +6,8 @@
 <p class="ta-tagline">ToleranceArena hunts for the pose where a moving mechanism breaks its clearance, and every verdict rests on a number you can re-run.</p>
 
 <div class="cta-row">
-  <a href="#install" class="cta-btn cta-btn-primary">Install</a>
+  <a href="https://vladimirrott.github.io/tolerance-arena/demo/" class="cta-btn cta-btn-primary">Live demo</a>
+  <a href="#install" class="cta-btn cta-btn-secondary">Install</a>
   <a href="#quick-start" class="cta-btn cta-btn-secondary">Quick start</a>
   <a href="https://github.com/vladimirrott/tolerance-arena" class="cta-btn cta-btn-secondary">GitHub</a>
 </div>

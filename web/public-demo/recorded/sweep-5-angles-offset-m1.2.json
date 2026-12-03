@@ -1,0 +1,271 @@
+{
+  "checked_pair": [
+    "pin",
+    "obstacle"
+  ],
+  "sampled": true,
+  "angles_deg": [
+    0.0,
+    30.0,
+    45.0,
+    60.0,
+    90.0
+  ],
+  "offsets_mm": [
+    -1.2
+  ],
+  "angle_spacing_deg": [
+    30.0,
+    15.0,
+    15.0,
+    30.0
+  ],
+  "offset_spacing_mm": [],
+  "points_evaluated": 5,
+  "violated": 1,
+  "indeterminate": 0,
+  "satisfied": 4,
+  "minimum_measured_distance_mm": 0.7999999999999959,
+  "campaign_conclusion": "failure_found",
+  "scope_statement": "Sampled grid only: 5 points (5 angles x 1 offsets), angle spacing 30, 15, 15, 30 deg, offset spacing single offset for the pair pin/obstacle. This says nothing about angles or offsets between grid points, other occurrence pairs, or any assembly.",
+  "results": [
+    {
+      "scenario": {
+        "angle_deg": 0.0,
+        "offset_mm": -1.2
+      },
+      "fixture": "rotating_pin_v1",
+      "requirement": "pin-obstacle gap >= 1.5 mm",
+      "checked_pair": [
+        "pin",
+        "obstacle"
+      ],
+      "minimum_clearance_mm": 1.5,
+      "minimum_distance_mm": 28.753157042145006,
+      "reference_distance_mm": 28.753157042145013,
+      "abs_difference_mm": 7.105427357601002e-15,
+      "relation": "separated",
+      "requirement_verdict": "satisfied",
+      "reason_codes": [],
+      "witness_points_mm": [
+        [
+          39.49185868146177,
+          1.9343713191614036,
+          8.0
+        ],
+        [
+          32.18652511569556,
+          29.74401247799592,
+          8.0
+        ]
+      ],
+      "native_error": null,
+      "native_detail": null,
+      "settings": {
+        "minimum_clearance_mm": 1.5,
+        "oracle_tolerance_mm": 1e-05,
+        "ambiguity_band_mm": 1e-05
+      },
+      "variation": {
+        "coating_mm": 0.0,
+        "orbit_growth_mm": 0.0,
+        "angular_play_deg": 0.0
+      },
+      "nominal_radius_mm": 46.0
+    },
+    {
+      "scenario": {
+        "angle_deg": 30.0,
+        "offset_mm": -1.2
+      },
+      "fixture": "rotating_pin_v1",
+      "requirement": "pin-obstacle gap >= 1.5 mm",
+      "checked_pair": [
+        "pin",
+        "obstacle"
+      ],
+      "minimum_clearance_mm": 1.5,
+      "minimum_distance_mm": 8.048312686014551,
+      "reference_distance_mm": 8.048312686014553,
+      "abs_difference_mm": 1.7763568394002505e-15,
+      "relation": "separated",
+      "requirement_verdict": "satisfied",
+      "reason_codes": [],
+      "witness_points_mm": [
+        [
+          34.14922407535363,
+          21.93859241563565,
+          8.0
+        ],
+        [
+          32.17017587318125,
+          29.73979138152167,
+          8.0
+        ]
+      ],
+      "native_error": null,
+      "native_detail": null,
+      "settings": {
+        "minimum_clearance_mm": 1.5,
+        "oracle_tolerance_mm": 1e-05,
+        "ambiguity_band_mm": 1e-05
+      },
+      "variation": {
+        "coating_mm": 0.0,
+        "orbit_growth_mm": 0.0,
+        "angular_play_deg": 0.0
+      },
+      "nominal_radius_mm": 46.0
+    },
+    {
+      "scenario": {
+        "angle_deg": 45.0,
+        "offset_mm": -1.2
+      },
+      "fixture": "rotating_pin_v1",
+      "requirement": "pin-obstacle gap >= 1.5 mm",
+      "checked_pair": [
+        "pin",
+        "obstacle"
+      ],
+      "minimum_clearance_mm": 1.5,
+      "minimum_distance_mm": 0.7999999999999959,
+      "reference_distance_mm": 0.799999999999998,
+      "abs_difference_mm": 2.1094237467877974e-15,
+      "relation": "separated",
+      "requirement_verdict": "violated",
+      "reason_codes": [
+        "clearance_below_minimum"
+      ],
+      "witness_points_mm": [
+        [
+          29.698484809834994,
+          29.698484809834998,
+          8.0
+        ],
+        [
+          30.26417023478423,
+          30.26417023478423,
+          8.0
+        ]
+      ],
+      "native_error": null,
+      "native_detail": null,
+      "settings": {
+        "minimum_clearance_mm": 1.5,
+        "oracle_tolerance_mm": 1e-05,
+        "ambiguity_band_mm": 1e-05
+      },
+      "variation": {
+        "coating_mm": 0.0,
+        "orbit_growth_mm": 0.0,
+        "angular_play_deg": 0.0
+      },
+      "nominal_radius_mm": 46.0
+    },
+    {
+      "scenario": {
+        "angle_deg": 60.0,
+        "offset_mm": -1.2
+      },
+      "fixture": "rotating_pin_v1",
+      "requirement": "pin-obstacle gap >= 1.5 mm",
+      "checked_pair": [
+        "pin",
+        "obstacle"
+      ],
+      "minimum_clearance_mm": 1.5,
+      "minimum_distance_mm": 8.048312686014553,
+      "reference_distance_mm": 8.048312686014553,
+      "abs_difference_mm": 0.0,
+      "relation": "separated",
+      "requirement_verdict": "satisfied",
+      "reason_codes": [],
+      "witness_points_mm": [
+        [
+          21.938592415635657,
+          34.14922407535362,
+          8.0
+        ],
+        [
+          29.739791381521677,
+          32.17017587318124,
+          8.0
+        ]
+      ],
+      "native_error": null,
+      "native_detail": null,
+      "settings": {
+        "minimum_clearance_mm": 1.5,
+        "oracle_tolerance_mm": 1e-05,
+        "ambiguity_band_mm": 1e-05
+      },
+      "variation": {
+        "coating_mm": 0.0,
+        "orbit_growth_mm": 0.0,
+        "angular_play_deg": 0.0
+      },
+      "nominal_radius_mm": 46.0
+    },
+    {
+      "scenario": {
+        "angle_deg": 90.0,
+        "offset_mm": -1.2
+      },
+      "fixture": "rotating_pin_v1",
+      "requirement": "pin-obstacle gap >= 1.5 mm",
+      "checked_pair": [
+        "pin",
+        "obstacle"
+      ],
+      "minimum_clearance_mm": 1.5,
+      "minimum_distance_mm": 28.753157042145013,
+      "reference_distance_mm": 28.753157042145013,
+      "abs_difference_mm": 0.0,
+      "relation": "separated",
+      "requirement_verdict": "satisfied",
+      "reason_codes": [],
+      "witness_points_mm": [
+        [
+          1.934371319161412,
+          39.49185868146177,
+          8.0
+        ],
+        [
+          29.744012477995927,
+          32.18652511569555,
+          8.0
+        ]
+      ],
+      "native_error": null,
+      "native_detail": null,
+      "settings": {
+        "minimum_clearance_mm": 1.5,
+        "oracle_tolerance_mm": 1e-05,
+        "ambiguity_band_mm": 1e-05
+      },
+      "variation": {
+        "coating_mm": 0.0,
+        "orbit_growth_mm": 0.0,
+        "angular_play_deg": 0.0
+      },
+      "nominal_radius_mm": 46.0
+    }
+  ],
+  "settings": {
+    "minimum_clearance_mm": 1.5,
+    "oracle_tolerance_mm": 1e-05,
+    "ambiguity_band_mm": 1e-05
+  },
+  "variation": {
+    "coating_mm": 0.0,
+    "orbit_growth_mm": 0.0,
+    "angular_play_deg": 0.0
+  },
+  "environment": {
+    "python": "3.12.11",
+    "build123d": "0.13.0",
+    "cadquery-ocp-novtk": "8.0.1.1.0",
+    "tolerance-arena": "0.1.0"
+  }
+}

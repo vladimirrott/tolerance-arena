@@ -84,3 +84,16 @@ def test_a_clean_scratch_tree_exits_zero(tmp_path):
     source.mkdir(parents=True)
     (source / "clean.css").write_text(".x { color: var(--color-text); }\n", encoding="utf-8")
     assert module.main(["--web-dir", str(tmp_path / "web")]) == 0
+
+
+def test_a_built_demo_folder_is_not_scanned(tmp_path):
+    module = load_module()
+    web = tmp_path / "web"
+    (web / "src").mkdir(parents=True)
+    (web / "src" / "ok.css").write_text("body { color: red; }\n")
+    built = web / "dist-demo" / "assets"
+    built.mkdir(parents=True)
+    (built / "vendor.css").write_text("a { background: linear-gradient(red, blue); }\n")
+    assert module.main(["--web-dir", str(web)]) == 0
+    (web / "src" / "bad.css").write_text("a { background: linear-gradient(red, blue); }\n")
+    assert module.main(["--web-dir", str(web)]) == 1

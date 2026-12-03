@@ -12,6 +12,7 @@ build/
 # Web viewer
 web/node_modules/
 web/dist/
+web/dist-demo/
 
 # Docs site: mdBook builds it from docs/ and book.toml (scripts/check-docs.sh builds it outside the repo)
 book/

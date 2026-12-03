@@ -20,6 +20,10 @@
 </p>
 
 <p align="center">
+  <a href="https://vladimirrott.github.io/tolerance-arena/demo/"><strong>Live demo</strong></a>: a replay of recorded kernel output, no install needed
+</p>
+
+<p align="center">
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -244,10 +248,10 @@ The tool never fills a missing kernel measurement with the second number. A disa
 
 **Every verdict names its scope.** Each run prints what it checked and what it did not.
 
-**The checks.** Three Python gates split the 4261 tests that pytest collects, and a fourth gate covers the viewer:
+**The checks.** Three Python gates split the 4291 tests that pytest collects, and a fourth gate covers the viewer:
 
 ```sh
-bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3406 tests that issue no kernel query
+bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3436 tests that issue no kernel query
 bash scripts/check-geometry.sh   # 380 tests that run the real OCCT kernel, under a hard timeout
 bash scripts/check-agents.sh     # 464 tests of the analyst layer; needs the agents group
 bash scripts/check-web.sh        # typecheck, build and 197 tests of the viewer in web/; needs Node.js

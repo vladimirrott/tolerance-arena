@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WEB = ROOT / "web"
 SUFFIXES = {".css", ".html", ".js", ".jsx", ".ts", ".tsx"}
-SKIP_DIRECTORIES = {"node_modules", "dist", "coverage", ".vite", ".git"}
+SKIP_DIRECTORIES = {"node_modules", "dist", "dist-demo", "coverage", ".vite", ".git"}
 
 GRADIENT = re.compile(
     r"\b(?:linear|radial|conic|repeating-linear|repeating-radial)-gradient\s*\(", re.IGNORECASE
