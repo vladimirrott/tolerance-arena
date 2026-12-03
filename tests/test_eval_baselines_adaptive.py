@@ -30,6 +30,7 @@ def load_module(name: str):
     return module
 
 
+SCRIPT = ROOT / "scripts" / "eval_baselines_adaptive.py"
 AD = load_module("eval_baselines_adaptive")
 GEN = load_module("make_eval_ensemble")
 
@@ -53,7 +54,7 @@ def ensemble(name: str) -> dict:
     return json.loads((ROOT / AD.SETS[name]).read_text(encoding="utf-8"))
 
 
-# --- the registered configuration -----------------------------------------------------------------
+# --- the registered configuration ---
 
 
 def test_the_registered_budget_batch_seeds_and_methods():
@@ -85,7 +86,7 @@ def test_the_config_names_every_setting_and_hashes_to_one_value():
     assert len(AD.config_sha256()) == 64
 
 
-# --- the hit rule ----------------------------------------------------------------------------------
+# --- the hit rule ---
 
 
 def test_a_hit_is_a_gap_the_verifier_would_call_violated():
@@ -96,7 +97,7 @@ def test_a_hit_is_a_gap_the_verifier_would_call_violated():
     assert not AD.is_hit(2.0)
 
 
-# --- the pose log: the cap and the clip live in one place --------------------------------------------
+# --- the pose log: the cap and the clip live in one place ---
 
 
 def test_the_pose_log_measures_24_poses_and_refuses_the_25th():
@@ -117,6 +118,19 @@ def test_the_pose_log_clips_a_point_outside_the_unit_square_into_the_box():
     assert gap == bowl(NARROW[0], NARROW[3])
 
 
+def test_the_pose_log_keeps_every_point_of_the_unit_square_inside_every_box_of_the_ensembles():
+    rng = np.random.default_rng(0)
+    corners = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
+    samples = np.vstack([corners, rng.random((400, 2)), 1 - 1e-16 * rng.random((10, 2))])
+    for name in AD.SETS:
+        for entry in ensemble(name)["boxes"]:
+            a0, a1, o0, o1 = entry["box"]
+            log = AD.PoseLog(entry["box"], lambda a, o: 1.0, budget=len(samples))
+            for point in samples:
+                log.measure(point)
+            assert all(a0 <= a <= a1 and o0 <= o <= o1 for a, o in log.poses), entry["id"]
+
+
 def test_the_pose_log_maps_the_unit_square_onto_the_box():
     log = AD.PoseLog(NARROW, bowl)
     log.measure(np.array([0.5, 0.25]))
@@ -134,7 +148,7 @@ def test_the_pose_log_refuses_a_non_finite_point():
     assert log.used == 0
 
 
-# --- every method: cap, clip, determinism, seeds --------------------------------------------------
+# --- every method: cap, clip, determinism, seeds ---
 
 
 @pytest.mark.parametrize("method", AD.METHODS)
@@ -153,7 +167,9 @@ def test_each_method_stays_inside_a_box_when_the_minimum_lies_outside_it(method)
     # The toy minimum is outside the narrow box, so a local search pushes against its wall.
     a0, a1, o0, o1 = NARROW
     for seed in range(12):
-        run = AD.run_method(method, NARROW, seed, oracle=lambda a, o: 1.0 + abs(a - 90) + abs(o - 3))
+        run = AD.run_method(
+            method, NARROW, seed, oracle=lambda a, o: 1.0 + abs(a - 90) + abs(o - 3)
+        )
         assert len(run["poses"]) == 24
         assert all(a0 <= a <= a1 and o0 <= o <= o1 for a, o in run["poses"])
 
@@ -198,7 +214,7 @@ def test_an_unknown_method_is_refused():
         AD.run_method("grid", FULL, 0)
 
 
-# --- adaptivity and the interaction shape ----------------------------------------------------------
+# --- adaptivity and the interaction shape ---
 
 
 @pytest.mark.parametrize("method", AD.METHODS)
@@ -231,7 +247,7 @@ def blind_after(first: int):
 def test_the_batch_methods_choose_a_round_from_the_earlier_rounds_only(method):
     # Two oracles that agree on the first 8 poses and disagree afterwards: poses 9 to 16 come from
     # the first round alone, so they agree. The third round sees the second one, so it differs.
-    reference = AD.run_method(method, FULL, 5)["poses"]
+    reference = AD.run_method(method, FULL, 5, oracle=bowl)["poses"]
     oracle = blind_after(8)(reference)
     changed = AD.run_method(method, FULL, 5, oracle=oracle)["poses"]
     assert changed[:16] == reference[:16]
@@ -239,7 +255,7 @@ def test_the_batch_methods_choose_a_round_from_the_earlier_rounds_only(method):
 
 
 def test_the_sequential_method_chooses_every_pose_from_the_one_before():
-    reference = AD.run_method("bo_seq", FULL, 5)["poses"]
+    reference = AD.run_method("bo_seq", FULL, 5, oracle=bowl)["poses"]
     oracle = blind_after(8)(reference)
     changed = AD.run_method("bo_seq", FULL, 5, oracle=oracle)["poses"]
     assert changed[:9] == reference[:9]
@@ -250,6 +266,30 @@ def test_the_two_bayesian_methods_share_their_first_round_for_one_seed():
     batch = AD.run_method("bo_batch", FULL, 9)["poses"]
     sequential = AD.run_method("bo_seq", FULL, 9)["poses"]
     assert batch[:8] == sequential[:8]
+
+
+def unit_coordinates(box, poses):
+    a0, a1, o0, o1 = box
+    return np.array([[(a - a0) / (a1 - a0), (o - o0) / (o1 - o0)] for a, o in poses])
+
+
+def test_the_first_generation_of_differential_evolution_is_a_latin_hypercube():
+    for seed in range(5):
+        poses = AD.run_method("de24", FULL, seed, oracle=bowl)["poses"][:8]
+        cells = np.floor(unit_coordinates(FULL, poses) * 8).astype(int)
+        assert sorted(cells[:, 0]) == list(range(8))
+        assert sorted(cells[:, 1]) == list(range(8))
+
+
+def test_each_multistart_simplex_opens_with_a_start_and_a_step_along_each_axis():
+    run = AD.run_method("local_multistart", FULL, 7, oracle=bowl)
+    units = unit_coordinates(FULL, run["poses"])
+    for start in range(AD.NM_STARTS):
+        base = units[start * AD.NM_START_BUDGET]
+        along_angle = units[start * AD.NM_START_BUDGET + 1] - base
+        along_offset = units[start * AD.NM_START_BUDGET + 2] - base
+        assert abs(abs(along_angle[0]) - AD.NM_STEP) < 1e-9 and abs(along_angle[1]) < 1e-9
+        assert abs(abs(along_offset[1]) - AD.NM_STEP) < 1e-9 and abs(along_offset[0]) < 1e-9
 
 
 def test_the_multistart_runs_four_starts_of_six_poses():
@@ -265,7 +305,7 @@ def test_the_multistart_starts_are_four_distinct_scrambled_sobol_points():
     assert len(set(starts)) == 4
 
 
-# --- Bayesian optimisation: the batch rule and the acquisition -------------------------------------
+# --- Bayesian optimisation: the batch rule and the acquisition ---
 
 
 def toy_observations(count: int = 8):
@@ -336,6 +376,79 @@ def test_the_candidates_depend_on_the_seed_and_lie_in_the_unit_square():
     assert np.all((one >= 0) & (one <= 1))
 
 
+def direct_posterior(x, z, candidates, length):
+    def kernel(a, b):
+        squared = ((a[:, None, :] - b[None, :, :]) ** 2).sum(axis=2)
+        return np.exp(-0.5 * squared / length**2)
+
+    inverse = np.linalg.inv(kernel(x, x) + AD.JITTER * np.eye(len(x)))
+    cross = kernel(candidates, x)
+    mean = cross @ inverse @ z
+    variance = 1.0 - np.einsum("ij,jk,ik->i", cross, inverse, cross)
+    return mean, np.sqrt(np.maximum(variance, AD.VARIANCE_FLOOR))
+
+
+@pytest.mark.parametrize("length", AD.LENGTH_SCALES)
+def test_the_incremental_process_matches_a_direct_gaussian_process(length):
+    rng = np.random.default_rng(8)
+    x, candidates = rng.random((12, 2)), rng.random((60, 2))
+    z = rng.standard_normal(12)
+    process = AD._Process(candidates, length, 12)
+    for point in x:
+        process.add(point)
+    mean, deviation = process.moments(z)
+    expected_mean, expected_deviation = direct_posterior(x, z, candidates, length)
+    assert np.allclose(mean, expected_mean, atol=1e-6)
+    assert np.allclose(deviation, expected_deviation, atol=1e-6)
+
+
+def test_the_posterior_interpolates_a_measured_point():
+    rng = np.random.default_rng(9)
+    x = rng.random((6, 2))
+    z = rng.standard_normal(6)
+    process = AD._Process(x, 0.3, 6)
+    for point in x:
+        process.add(point)
+    mean, deviation = process.moments(z)
+    assert np.allclose(mean, z, atol=1e-3)
+    assert np.all(deviation < 1e-2)
+
+
+def test_the_sequential_method_repeats_single_expected_improvement_picks():
+    for seed in (0, 1, 2):
+        log = AD.PoseLog(FULL, bowl)
+        points, gaps = [], []
+        for point in AD.initial_points(seed):
+            unit, gap = log.measure(point)
+            points.append(unit)
+            gaps.append(gap)
+        candidates = AD.candidate_points(seed)
+        for _ in range(16):
+            pick = AD.select_batch(np.array(points), np.array(gaps), candidates, 1)[0]
+            unit, gap = log.measure(candidates[pick])
+            points.append(unit)
+            gaps.append(gap)
+        assert log.poses == AD.run_method("bo_seq", FULL, seed, oracle=bowl)["poses"]
+
+
+def test_the_batch_method_repeats_two_batches_of_eight_constant_liar_picks():
+    for seed in (0, 1, 2):
+        log = AD.PoseLog(FULL, bowl)
+        points, gaps = [], []
+        for point in AD.initial_points(seed):
+            unit, gap = log.measure(point)
+            points.append(unit)
+            gaps.append(gap)
+        candidates = AD.candidate_points(seed)
+        for _ in range(2):
+            batch = AD.select_batch(np.array(points), np.array(gaps), candidates, 8)
+            for pick in batch:
+                unit, gap = log.measure(candidates[pick])
+                points.append(unit)
+                gaps.append(gap)
+        assert log.poses == AD.run_method("bo_batch", FULL, seed, oracle=bowl)["poses"]
+
+
 def test_the_gp_prefers_the_length_scale_that_explains_a_smooth_function():
     rng = np.random.default_rng(5)
     x = rng.random((20, 2))
@@ -357,7 +470,7 @@ def test_the_bayesian_methods_beat_random_search_on_a_smooth_toy_gap():
         assert float(np.median(best)) < control
 
 
-# --- one box, many seeds ----------------------------------------------------------------------------
+# --- one box, many seeds ---
 
 
 def test_a_box_summary_counts_seeds_and_hits_for_every_method():
@@ -392,7 +505,7 @@ def test_a_box_summary_rounds_gaps_to_nine_decimals():
         assert entry["mean_best_gap_mm"] == round(entry["mean_best_gap_mm"], 9)
 
 
-# --- the negative boxes: a hit there is a disagreement with the oracle ----------------------------------
+# --- the negative boxes: a hit there is a disagreement with the oracle ---
 
 
 def test_the_guard_refuses_a_hit_on_a_negative_box():
@@ -450,6 +563,37 @@ def test_no_method_reports_a_hit_on_a_negative_box_of_the_real_ensembles():
                 assert summary["k"] == 0, (name, entry["id"], method)
 
 
+def test_workers_change_no_number_and_keep_the_box_order():
+    data = ensemble("e1")
+    sample = {"boxes": data["boxes"][:3] + data["boxes"][20:23]}
+    serial = AD.evaluate_ensemble(sample, seeds=3)
+    assert AD.evaluate_ensemble(sample, seeds=3, jobs=2) == serial
+    assert AD.evaluate_ensemble(sample, seeds=3, jobs=4) == serial
+    assert [row["id"] for row in serial] == [e["id"] for e in sample["boxes"]]
+
+
+def test_a_failing_worker_stops_the_run_and_no_partial_result_comes_back():
+    def broken(item: int) -> int:
+        if item == 3:
+            raise RuntimeError("worker failure")
+        return item * 2
+
+    assert AD._parallel_map(broken, [1, 2, 4], 2) == [2, 4, 8]
+    with pytest.raises(RuntimeError, match="workers failed"):
+        AD._parallel_map(broken, [1, 2, 3, 4], 2)
+
+
+def test_a_hit_on_a_negative_box_stops_a_run_with_workers_too():
+    tiny = {
+        "boxes": [
+            {"id": "e01", "label": "positive", "box": list(FULL), "oracle_min_gap_mm": 0.5},
+            {"id": "e02", "label": "negative", "box": list(NARROW), "oracle_min_gap_mm": 2.0},
+        ]
+    }
+    with pytest.raises(AD.NegativeBoxHit, match="e02"):
+        AD.evaluate_ensemble(tiny, seeds=2, oracle=lambda a, o: 0.5, jobs=2)
+
+
 def test_an_ensemble_run_keeps_box_order_labels_and_kinds():
     data = ensemble("n1")
     sample = {"boxes": data["boxes"][:2] + data["boxes"][20:22]}
@@ -476,7 +620,7 @@ def test_a_reference_row_reproduces_the_published_seeded_baselines():
     )
 
 
-# --- the module is offline and kernel free -------------------------------------------------------------------
+# --- the module is offline and kernel free ---
 
 
 def test_the_module_imports_no_kernel_no_model_and_no_network_library():
@@ -506,7 +650,7 @@ def test_the_module_imports_no_kernel_no_model_and_no_network_library():
 def test_importing_the_module_loads_no_cad_kernel():
     code = (
         "import importlib.util, sys\n"
-        f"spec = importlib.util.spec_from_file_location('m', {str(ROOT / 'scripts' / 'eval_baselines_adaptive.py')!r})\n"
+        f"spec = importlib.util.spec_from_file_location('m', {str(SCRIPT)!r})\n"
         "module = importlib.util.module_from_spec(spec)\n"
         "spec.loader.exec_module(module)\n"
         "module.run_method('bo_batch', (0.0, 90.0, -1.2, 1.2), 0)\n"
