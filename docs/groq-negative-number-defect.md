@@ -37,6 +37,10 @@ This is a provider behaviour of `qwen/qwen3.8-27b` on Groq with `number` fields 
 
 A trial in a scratch copy of the repository on 2026-12-03 changed only this field and its parser. With the prompt unchanged, 5 of 5 runs measured a violated pose and all 5 measured negative offsets (about 0.014 USD per run). That trial is the issue's evidence. This session could not repeat it: it had no key and made no provider call.
 
+## Repeat of the probe, 2026-12-03
+
+`scripts/groq_sign_probe.py` ran again later on the same day against `qwen/qwen3.8-27b` (10 calls per encoding, 4 negative offsets per call, no call failed). The tool field typed as `number` kept 4 of 40 signs, `number` with `minimum` and `maximum` kept 0 of 40, signed decimal text kept 40 of 40 and `integer` kept 40 of 40. `openai/gpt-oss-120b` with a `number` field kept 40 of 40. The plain `number` field kept 0 of 40 in the first measurement and 4 of 40 in the repeat, so the provider's behaviour is not perfectly stable. The text encoding held in every measurement.
+
 ## Consequence for the earlier evaluation
 
 Every recorded analyst run under `assets/evaluation/` ran with the old schema, a `number` field with `minimum` and `maximum`. The registered rungs `eval-v0`, `eval-v1`, `eval-v2` and `eval-v3` of `docs/analyst-evaluation-protocol.md` all ran with it. Their tallies stand as published, and this change does not edit them or the protocol file.
