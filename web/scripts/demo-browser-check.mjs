@@ -194,19 +194,19 @@ async function coldLoad(browser, origin, sent) {
   await context.close();
 }
 
-/** Step the page clock so each frame is deterministic, then screenshot. */
+/** Jump the page clock so each frame is deterministic and cheap to render, then screenshot. */
 async function shoot(browser, origin, dir, scheme, size, label, moments) {
   const { context, page } = await openPage(browser, { colorScheme: scheme, width: size.width, height: size.height });
   await page.clock.install();
-  await page.goto(`${origin}/demo/`, { waitUntil: "load" });
+  await page.goto(`${origin}/demo/?quality=high`, { waitUntil: "load" });
   await sceneReady(page);
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
   await page.getByRole("button", { name: "Replay tour" }).click();
-  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500));
   await page.clock.runFor(16);
   // The progress bar holds the tour time, so the steps below start from the true position.
   let at = await page.evaluate(() => Number(/scaleX\(([\d.]+)\)/.exec(document.querySelector(".tour-progress").style.transform)?.[1]) * 12000);
   for (const [name, ms] of moments) {
-    if (ms > at) await page.clock.runFor(Math.round(ms - at));
+    if (ms > at) await page.clock.fastForward(Math.round(ms - at));
     at = ms;
     await page.waitForTimeout(400);
     const file = path.join(dir, `demo-tour-${label}-${name}-${scheme}.png`);
@@ -218,16 +218,19 @@ async function shoot(browser, origin, dir, scheme, size, label, moments) {
 
 async function writePosters(browser, origin, dir) {
   for (const scheme of ["dark", "light"]) {
-    const { context, page } = await openPage(browser, { colorScheme: scheme, width: 1280, height: 1000 });
+    const { context, page } = await openPage(browser, { colorScheme: scheme, width: 1440, height: 900 });
     await page.clock.install();
-    await page.goto(`${origin}/demo/`, { waitUntil: "load" });
+    await page.goto(`${origin}/demo/?quality=high`, { waitUntil: "load" });
     await sceneReady(page);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
     await page.getByRole("button", { name: "Replay tour" }).click();
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500));
-    await page.clock.runFor(12_100);
-    await page.waitForTimeout(500);
+    await page.clock.fastForward(12_100);
+    // The poster is the stage at the closing hold: scene and readout, without the live frame and border.
+    await page.waitForTimeout(600);
+    const box = await page.locator(".tour-stage").boundingBox();
+    if (!box) throw new Error("no stage to capture");
     const file = path.join(dir, `poster-${scheme}.png`);
-    await page.locator(".tour-stage canvas").screenshot({ path: file });
+    await page.screenshot({ path: file, clip: { x: box.x + 1, y: box.y + 1, width: box.width - 2, height: box.height - 2 } });
     console.log(`poster ${file}`);
     await context.close();
   }
@@ -247,10 +250,10 @@ async function main() {
       await writePosters(browser, origin, posterDir);
     } else if (shots) {
       mkdirSync(shots, { recursive: true });
-      const moments = [["1-first-frame", 100], ["2-mid-tour", 4000], ["3-failing-pose", 8500], ["4-scrubber-live", 12100]];
+      const moments = [["1-first-frame", 100], ["2-mid-tour", 4000], ["2b-violation-pulse", 5200], ["3-failing-pose", 8500], ["3b-hold", 11500], ["4-scrubber-live", 12100]];
       const phoneOnly = process.argv.includes("--phone-only");
       for (const scheme of phoneOnly ? [] : ["dark", "light"]) await shoot(browser, origin, shots, scheme, { width: 1440, height: 900 }, "1440", moments);
-      await shoot(browser, origin, shots, "dark", { width: 390, height: 844 }, "390", [["3-failing-pose", 8500], ["4-scrubber-live", 12100]]);
+      await shoot(browser, origin, shots, "dark", { width: 390, height: 844 }, "390", [["2b-violation-pulse", 5200], ["3-failing-pose", 8500], ["3b-hold", 11500], ["4-scrubber-live", 12100]]);
     } else {
       await checkPosterFirst(browser, origin);
       await checkOfflineTour(browser, origin);

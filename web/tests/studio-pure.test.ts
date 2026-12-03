@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chooseQuality } from "../src/scene/quality";
-import { cameraAt, TOUR_DURATION_MS } from "../src/scene/tour";
+import { cameraAt, framingShift, TOUR_DURATION_MS } from "../src/scene/tour";
 import { shellRadius, shellColor } from "../src/scene/shell";
 
 describe("studio scene calculations", () => {
@@ -18,6 +18,35 @@ describe("studio scene calculations", () => {
     expect(cameraAt(3000, centre, witness, 10)).toEqual(cameraAt(3000, centre, witness, 10));
     expect(cameraAt(3000, centre, witness, 10)).not.toEqual(cameraAt(9000, centre, witness, 10));
     expect(cameraAt(12000, centre, witness, 10).target).toEqual(witness);
+  });
+  it("pans the frame so the pieces stay centred while the camera aims at the witness points", () => {
+    const centre = [0, 0, 0] as const;
+    const witness = [0, 4, 0] as const;
+    expect(framingShift(0, centre, witness)).toEqual([0, 0, 0]);
+    const end = framingShift(TOUR_DURATION_MS, centre, witness);
+    expect(end[0]).toBe(0);
+    expect(end[1]).toBeLessThan(0);
+    expect(end[1]).toBeGreaterThan(-4.0001);
+    expect(framingShift(TOUR_DURATION_MS, centre, centre)).toEqual([0, 0, 0]);
+  });
+  it("leaves the sweep framing for the failing pose by 5 s, before the push starts", () => {
+    const sweep = [0, 0, 0] as const;
+    const pose = [4, 0, 0] as const;
+    const witness = [4, 1, 0] as const;
+    expect(cameraAt(2999, sweep, witness, 10, 2, pose).target).toEqual(sweep);
+    expect(cameraAt(5000, sweep, witness, 10, 2, pose).target).toEqual(pose);
+    const dist = (ms: number) => { const v = cameraAt(ms, sweep, witness, 10, 2, pose); return Math.hypot(...v.position.map((p, i) => p - v.target[i])); };
+    expect(dist(2999)).toBeCloseTo(dist(0), 6);
+    expect(dist(5000)).toBeLessThan(dist(3000));
+  });
+  it("starts the push after the shell turns at 5 s and ends it before the hold", () => {
+    const centre = [0, 0, 0] as const;
+    const witness = [1, 2, 3] as const;
+    expect(cameraAt(5000, centre, witness, 10).target).toEqual(centre);
+    expect(cameraAt(10000, centre, witness, 10).target).toEqual(witness);
+    const near = (ms: number) => Math.hypot(...cameraAt(ms, centre, witness, 10, 2).position.map((v, i) => v - cameraAt(ms, centre, witness, 10, 2).target[i]));
+    expect(near(10000)).toBeLessThan(near(5000));
+    expect(near(11999)).toBeCloseTo(near(10000), 6);
   });
   it("uses the requirement and stored verdict for the shell", () => {
     expect(shellRadius(47, 1.5)).toBe(48.5);

@@ -14,6 +14,10 @@
   --color-on-signal: #101418;
 
   --scene-background: #101418;
+  --scene-glow: #1f2c3a;
+  --scene-vignette: #06080b;
+  --scene-rim: #a9dcff;
+  --scene-env-intensity: 0.32;
   --scene-pin: #8fa8bd;
   --scene-obstacle: #b8a58c;
   --scene-piece-other: #9aa4ae;
@@ -40,7 +44,11 @@
   --color-violation: #b3261e;
   --color-on-signal: #fbfcfd;
 
-  --scene-background: #eef1f4;
+  --scene-background: #e4e9ee;
+  --scene-glow: #fbfcfd;
+  --scene-vignette: #b4bec9;
+  --scene-rim: #ffffff;
+  --scene-env-intensity: 0.9;
   --scene-pin: #5c7a92;
   --scene-obstacle: #8f7a5e;
   --scene-piece-other: #6d7680;

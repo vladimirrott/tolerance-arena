@@ -19,6 +19,7 @@ vi.mock("../src/scene/SceneCanvas", async () => {
 
 import { DemoTour } from "../src/demo/DemoTour";
 import { SWEEP_FILE, VERIFY_FILE, type SweepRecord, type VerifyRecord } from "../src/demo/recorded";
+import { captionNumber } from "../src/demo/tourScript";
 import { parseManifest } from "../src/manifest/parseManifest";
 
 declare const setImmediate: (callback: () => void) => unknown;
@@ -57,7 +58,7 @@ describe("DemoTour", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "requestAnimationFrame", "cancelAnimationFrame", "performance", "Date"] });
     setReducedMotion(false);
     hoisted.api = Object.fromEntries(
-      ["resetCamera", "setTheme", "setWitnessPoints", "setClearance", "setStoredGap", "setPinAngle", "setSweepAngles", "seek", "dispose"].map((n) => [n, vi.fn()]),
+      ["resetCamera", "setTheme", "setWitnessPoints", "setClearance", "setStoredGap", "setPinAngle", "setSweepAngles", "setPulse", "setGapGrow", "seek", "dispose"].map((n) => [n, vi.fn()]),
     );
   });
   afterEach(() => {
@@ -72,6 +73,29 @@ describe("DemoTour", () => {
     expect(scrubber().disabled).toBe(true);
     expect(screen.getByRole("button", { name: "Skip tour" })).toBeTruthy();
     expect(hoisted.api.seek).toHaveBeenCalled();
+  });
+
+  it("keeps the on-stage readout hidden until 7 s, then reads the recorded gap, requirement and result ID", async () => {
+    await mount();
+    expect(screen.getByTestId("tour-readout").getAttribute("data-visible")).toBe("false");
+    await advance(8000);
+    const readout = screen.getByTestId("tour-readout");
+    expect(readout.getAttribute("data-visible")).toBe("true");
+    expect(readout.textContent).toContain(captionNumber(verify.minimum_distance_mm));
+    expect(readout.textContent).toContain(`of ${captionNumber(verify.minimum_clearance_mm)} mm required`);
+    expect(readout.textContent).toContain(VERIFY_FILE);
+    expect(readout.textContent).not.toContain(verify.scope_statement);
+    await advance(3500);
+    expect(screen.getByTestId("tour-readout").textContent).toContain(verify.scope_statement);
+  });
+
+  it("pulses the shell right after the landing and grows the ribbon once the gap beat starts", async () => {
+    await mount();
+    await advance(5100);
+    expect(Math.max(...hoisted.api.setPulse.mock.calls.map((c) => c[0] as number))).toBeGreaterThan(0.5);
+    expect(hoisted.api.setGapGrow.mock.calls.every((c) => c[0] === 0)).toBe(true);
+    await advance(3000);
+    expect(hoisted.api.setGapGrow.mock.calls.at(-1)?.[0]).toBeGreaterThan(0.99);
   });
 
   it("keeps the failing verdict out of the scrubber readout until the tour ends", async () => {

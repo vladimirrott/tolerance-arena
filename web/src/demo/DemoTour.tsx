@@ -6,7 +6,7 @@ import type { SceneApi } from "../scene/createScene";
 import { TOUR_DURATION_MS } from "../scene/tour";
 import type { ThemeMode } from "../theme/useTheme";
 import { POSTER_FILES, recordedPieceUrl, SWEEP_FILE, VERIFY_FILE, type SweepRecord, type VerifyRecord } from "./recorded";
-import { captionNumber, tourFrame, type TourFrame } from "./tourScript";
+import { captionNumber, tourFrame, type Readout, type TourFrame } from "./tourScript";
 
 /** The three.js chunk loads on its own so the poster can paint first. */
 const LazyScene = lazy(() => import("../scene/SceneCanvas").then((module) => ({ default: module.SceneCanvas })));
@@ -54,6 +54,8 @@ export function DemoTour({ data, theme, onReady, onSceneError }: Props) {
   const [runId, setRunId] = useState(0);
   const [caption, setCaption] = useState(() => tourFrame(0, data).caption);
   const [scrubIndex, setScrubIndex] = useState(failIndex);
+  const [readout, setReadout] = useState<Readout | null>(null);
+  const readoutKey = useRef("none");
   const progressRef = useRef<HTMLDivElement>(null);
   const lastShown = useRef<{ shell: string; showGap: boolean } | null>(null);
   const tourCamera = useRef(true);
@@ -73,6 +75,13 @@ export function DemoTour({ data, theme, onReady, onSceneError }: Props) {
       target.setStoredGap?.(frame.showGap ? { distanceMm: verify.minimum_distance_mm, resultId: VERIFY_FILE } : null);
     }
     lastShown.current = { shell: frame.shell, showGap: frame.showGap };
+    target.setPulse?.(frame.pulse);
+    target.setGapGrow?.(frame.gapGrow);
+    const key = frame.readout ? (frame.readout.scope ? "hold" : "gap") : "none";
+    if (key !== readoutKey.current) {
+      readoutKey.current = key;
+      setReadout(frame.readout);
+    }
     target.setPinAngle?.(frame.poseAngleDeg, failAngle, false);
     target.seek?.(frame.cameraMs);
     tourCamera.current = true;
@@ -153,6 +162,10 @@ export function DemoTour({ data, theme, onReady, onSceneError }: Props) {
     const next = sweep.results[index];
     if (!api || !next) return;
     setScrubIndex(index);
+    api.setPulse?.(0);
+    api.setGapGrow?.(1);
+    readoutKey.current = "none";
+    setReadout(null);
     if (tourCamera.current) {
       api.resetCamera();
       tourCamera.current = false;
@@ -168,7 +181,7 @@ export function DemoTour({ data, theme, onReady, onSceneError }: Props) {
 
   return (
     <section className="tour" aria-label="Tour of the 0.8 mm failure">
-      <div className="scene-frame tour-stage">
+      <div className="scene-frame tour-stage" data-readout={readout ? "on" : "off"}>
         <Suspense fallback={null}>
           <LazyScene
             manifest={manifest}
@@ -179,6 +192,20 @@ export function DemoTour({ data, theme, onReady, onSceneError }: Props) {
           />
         </Suspense>
         <Poster theme={theme} hidden={loaded} />
+        <div className="tour-readout" data-testid="tour-readout" data-visible={readout ? "true" : "false"} data-verdict={readout?.verdict ?? ""} aria-hidden="true">
+          {readout && (
+            <>
+              <p className="tour-readout-gap">
+                <span className="tour-readout-number">{readout.gap}</span>
+                <span className="tour-readout-unit"> {readout.unit}</span>
+              </p>
+              <p className="tour-readout-line">of {readout.requirement} {readout.unit} required</p>
+              <p className="tour-readout-verdict">{readout.verdict}</p>
+              <p className="tour-readout-id">{readout.resultId}</p>
+              {readout.scope && <p className="tour-readout-scope">{readout.scope}</p>}
+            </>
+          )}
+        </div>
       </div>
       <div className="tour-bar" aria-hidden="true">
         <div ref={progressRef} className="tour-progress" style={{ transform: "scaleX(0)" }} />

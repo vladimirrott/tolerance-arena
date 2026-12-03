@@ -11,9 +11,10 @@ import { SceneError } from "./sceneError";
 import { updateShell } from "./shell";
 import { metalMaterial } from "./materials";
 import { makeClip } from "./clip";
-import { cameraAt } from "./tour";
+import { cameraAt, framingShift } from "./tour";
 import { chooseQuality } from "./quality";
-import { createStudioEnvironment, createStudioLights } from "./lighting";
+import { createStudioEnvironment, createStudioLights, radialTexture } from "./lighting";
+import { createReflection } from "./reflection";
 import { createPostfx } from "./postfx";
 import { makeGhost } from "./ghost";
 import { pinPlacement, sweepBounds } from "./pinPose";
@@ -36,6 +37,10 @@ export interface SceneApi {
   setPinAngle: (angleDeg: number, exportedAngleDeg: number, redraw?: boolean) => void;
   /** Frame the tour camera on the pin at every recorded angle, and let it push in toward the focus points without drawing them. */
   setSweepAngles: (anglesDeg: readonly number[], exportedAngleDeg: number, focusPointsMm?: readonly Point3[] | null) => void;
+  /** Red pulse of the clearance shell and a bloom lift, 0 to 1. */
+  setPulse: (amount: number) => void;
+  /** Grow the witness ribbon from its first point across the gap, 0 to 1. */
+  setGapGrow: (amount: number) => void;
   /** Draw the tour camera at a clip time (the same call as `window.__arenaClip.seek`). */
   seek: (ms: number) => void;
   setPieceVisibility: (visibility: Readonly<Record<string, boolean>>, isolated: string | null) => void;
@@ -81,13 +86,17 @@ function applySceneColors(
   scene: THREE.Scene,
   sky: THREE.HemisphereLight,
   key: THREE.DirectionalLight,
+  rim: THREE.DirectionalLight,
   materials: Materials,
   witnessMaterial?: THREE.MeshStandardMaterial,
 ) {
-  scene.background = new THREE.Color(token("--scene-background"));
+  if (scene.background instanceof THREE.Texture) scene.background.dispose();
+  scene.background = radialTexture(token("--scene-glow"), token("--scene-vignette"));
   sky.color.set(token("--scene-sky"));
   sky.groundColor.set(token("--scene-ground"));
   key.color.set(token("--scene-key"));
+  rim.color.set(token("--scene-rim"));
+  scene.environmentIntensity = Number(token("--scene-env-intensity"));
   for (const [tokenName, material] of materials) {
     material.color.set(token(tokenName));
   }
@@ -187,7 +196,9 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   for (const [name, object] of posed.pieces) pieceEntries.push({ name, object });
   const ghostRoot = new THREE.Group();
   root.add(ghostRoot);
-  const postfx = quality === "high" ? createPostfx(renderer, scene, camera, [...posed.pieces.values()], [witnessRoot, ghostRoot, ...(posed.gap ? [posed.gap.object] : [])]) : null;
+  const shellRoot = new THREE.Group();
+  scene.add(shellRoot);
+  const postfx = quality === "high" ? createPostfx(renderer, scene, camera, [...posed.pieces.values()], [witnessRoot, ghostRoot, shellRoot, ...(posed.gap ? [posed.gap.object] : [])]) : null;
 
   const labelRenderer = new CSS2DRenderer();
   labelRenderer.domElement.className = "scene-labels";
@@ -218,19 +229,39 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   root.updateMatrixWorld(true);
   const obstacle = posed.pieces.get("obstacle");
   const obstacleBounds = obstacle ? new THREE.Box3().setFromObject(obstacle) : null;
-  const shellRoot = new THREE.Group();
-  scene.add(shellRoot);
   let clearance: { minimumMm: number | null; verdict: string | null } = { minimumMm: null, verdict: null };
+  let pulse = 0;
+  let gapGrow = 1;
+  const applyPulse = () => {
+    shellRoot.traverse((child) => {
+      const material = (child as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+      if (material?.uniforms?.pulse) material.uniforms.pulse.value = pulse;
+    });
+    postfx?.setBloomLift(pulse * 1.1);
+  };
+  const applyGapGrow = () => {
+    const from = labelPoints[0];
+    const grow = Math.max(gapGrow, 0.001);
+    witnessRoot.scale.setScalar(grow);
+    if (from) witnessRoot.position.copy(from).multiplyScalar(1 - grow);
+    else witnessRoot.position.set(0, 0, 0);
+  };
   const refreshShell = () => {
     if (obstacleBounds) updateShell(shellRoot, obstacleBounds, manifest.obstacleRadiusMm, clearance.minimumMm, clearance.verdict, token("--color-violation"), token("--scene-key"));
+    applyPulse();
   };
   const bounds = new THREE.Box3().setFromObject(root);
   const centre = bounds.getCenter(new THREE.Vector3());
   const size = Math.max(bounds.getSize(new THREE.Vector3()).length(), 1e-4);
-  const studio = createStudioLights(centre, size, quality);
-  const { sky, key } = studio;
-  scene.add(sky, key, key.target, studio.ground);
-  applySceneColors(scene, sky, key, materials);
+  const groundY = bounds.min.y - size * 0.004;
+  const studio = createStudioLights(centre, size, quality, groundY);
+  const { sky, key, rim } = studio;
+  scene.add(sky, key, key.target, rim, rim.target, studio.ground);
+  const reflection = createReflection(root, groundY, size * 0.35, token("--scene-pin"), 0.22);
+  scene.add(reflection.holder);
+  reflection.holder.updateMatrixWorld(true);
+  const reflectedPin = (() => { const pin = posed.pieces.get("pin")?.parent; return pin ? reflection.twin(pin) : null; })();
+  applySceneColors(scene, sky, key, rim, materials);
   studio.ground.material.color.set(token("--scene-ground"));
   root.traverse((child) => {
     const mesh = child as THREE.Mesh;
@@ -266,6 +297,8 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   observer?.observe(canvas.parentElement ?? canvas);
 
   const draw = () => {
+    // The rim light sits behind the pieces as seen from the camera, so the metal edges catch it.
+    rim.position.copy(controls.target).addScaledVector(camera.position.clone().sub(controls.target).setY(0).normalize(), -size).add(new THREE.Vector3(0, size * 0.6, 0));
     if (postfx) postfx.render();
     else renderer.render(scene, camera);
     labelRenderer?.render(scene, camera);
@@ -275,9 +308,10 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   let tourFocus: THREE.Vector3 | null = null;
   let tourSize = size;
   const clip = makeClip((ms) => {
-    const view = cameraAt(ms, tourCentre.toArray() as [number, number, number], tourWitness.toArray() as [number, number, number], tourSize);
-    camera.position.fromArray(view.position);
-    controls.target.fromArray(view.target);
+    const view = cameraAt(ms, tourCentre.toArray() as [number, number, number], tourWitness.toArray() as [number, number, number], tourSize, size, centre.toArray() as [number, number, number]);
+    const shift = framingShift(ms, centre.toArray() as [number, number, number], tourWitness.toArray() as [number, number, number]);
+    camera.position.fromArray(view.position).add(new THREE.Vector3(...shift));
+    controls.target.fromArray(view.target).add(new THREE.Vector3(...shift));
     camera.lookAt(controls.target);
     draw();
   });
@@ -293,6 +327,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       if (!pinHolder) return;
       pinHolder.matrix.copy(pinPlacement(angleDeg, exportedAngleDeg));
       pinHolder.updateMatrixWorld(true);
+      if (reflectedPin) { reflectedPin.matrix.copy(pinHolder.matrix); reflectedPin.updateMatrixWorld(true); }
       if (redraw) draw();
     },
     setSweepAngles: (anglesDeg, exportedAngleDeg, focusPointsMm = null) => {
@@ -307,6 +342,14 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       const box = sweepBounds(new THREE.Box3().setFromObject(pin), anglesDeg, exportedAngleDeg).union(bounds);
       box.getCenter(tourCentre);
       tourSize = Math.max(box.getSize(new THREE.Vector3()).length(), 1e-4);
+    },
+    setPulse: (amount) => {
+      pulse = amount;
+      applyPulse();
+    },
+    setGapGrow: (amount) => {
+      gapGrow = amount;
+      applyGapGrow();
     },
     seek: (ms) => {
       void clip.seek(ms);
@@ -329,7 +372,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       draw();
     },
     setTheme: () => {
-      applySceneColors(scene, sky, key, materials, witnessMaterial);
+      applySceneColors(scene, sky, key, rim, materials, witnessMaterial);
       studio.ground.material.color.set(token("--scene-ground"));
       refreshShell();
       refreshGhost(clearance.verdict);
@@ -350,6 +393,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       tourWitness.set(0, 0, 0);
       for (const point of transformed) tourWitness.add(point);
       if (transformed.length) tourWitness.multiplyScalar(1 / transformed.length);
+      applyGapGrow();
       if (transformed.length === 2) {
         const gap = gapMarker(transformed[0], transformed[1], markerRadius * 0.4, witnessMaterial);
         if (gap) witnessRoot.add(gap.object);
@@ -404,6 +448,8 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       });
       if (obstacleBounds) updateShell(shellRoot, obstacleBounds, undefined, null, null, "", "");
       studio.dispose();
+      reflection.dispose();
+      if (scene.background instanceof THREE.Texture) scene.background.dispose();
       environment.dispose();
       postfx?.dispose();
       for (const child of [...gapRibbonRoot.children, ...orbitPathRoot.children]) {

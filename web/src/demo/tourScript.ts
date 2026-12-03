@@ -25,8 +25,23 @@ export const TOUR_BEATS: readonly Beat[] = [
 
 /** The search beat: the pin glides to the failing pose by 5 s, the shell turns at that moment. */
 const LAND_MS = 5000;
+/** How long the red pulse of the shell lasts after the pin lands. */
+export const PULSE_MS = 700;
+/** How long the gap ribbon takes to grow across the gap. */
+export const RIBBON_MS = 800;
 /** Share of one sweep slot spent gliding to the next recorded pose. */
 const GLIDE_SHARE = 0.6;
+
+/** The big on-stage numbers of the violation beat. Every value is read from the verify record. */
+export interface Readout {
+  gap: string;
+  requirement: string;
+  unit: "mm";
+  verdict: string;
+  resultId: string;
+  /** The scope statement of the verdict, shown only in the closing hold. */
+  scope: string | null;
+}
 
 export interface TourFrame {
   ms: number;
@@ -41,6 +56,11 @@ export interface TourFrame {
   gapMm: number | null;
   /** The clip time handed to the scene camera (`cameraAt`). */
   cameraMs: number;
+  /** 1 at the moment the pin lands in the shell, falling to 0 over `PULSE_MS`. */
+  pulse: number;
+  /** 0 before the gap ribbon starts, 1 once it has grown across the gap. */
+  gapGrow: number;
+  readout: Readout | null;
   caption: { id: string; text: string };
 }
 
@@ -105,6 +125,18 @@ export function tourFrame(ms: number, record: TourRecord): TourFrame {
   }
 
   const showGap = time >= TOUR_BEATS[2].startMs;
+  const sincePulse = time - LAND_MS;
+  const pulse = sincePulse >= 0 && sincePulse < PULSE_MS ? (1 - sincePulse / PULSE_MS) ** 2 : 0;
+  const readout: Readout | null = showGap
+    ? {
+        gap: captionNumber(verify.minimum_distance_mm),
+        requirement: captionNumber(requirement),
+        unit: "mm",
+        verdict: verify.requirement_verdict,
+        resultId: VERIFY_FILE,
+        scope: beat === "hold" ? verify.scope_statement : null,
+      }
+    : null;
   return {
     ms: time,
     beat,
@@ -115,6 +147,9 @@ export function tourFrame(ms: number, record: TourRecord): TourFrame {
     showGap,
     gapMm: showGap ? verify.minimum_distance_mm : null,
     cameraMs: time,
+    pulse,
+    gapGrow: showGap ? ease((time - TOUR_BEATS[2].startMs) / RIBBON_MS) : 0,
+    readout,
     caption,
   };
 }
