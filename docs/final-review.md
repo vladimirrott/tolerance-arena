@@ -212,8 +212,13 @@ shared import would couple the HTTP layer to the worker for no behavioral gain.
 Fix commits on main, one per step:
 
 - `3575a59` report skeleton.
-- The test and code fixes of lanes 1, 2 and 5, the README and docs count fixes, the K52 evidence
-  row, and this report.
+- `b2bfe36` the code and test fixes of lanes 1, 2 and 5.
+- `f233cfb` the progress counts.
+- `d8bed75` the full report.
+- `7c6c699` and `9da498a` the K52 evidence row and paragraph.
+- `8d16904` the README counts.
+- The final commit that contains this paragraph: the credit totals, the last report edits and the
+  final gate run.
 
 Final gate output on the fixed tree:
 
