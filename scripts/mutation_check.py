@@ -15689,6 +15689,128 @@ MUTANTS.extend(
 )
 
 
+AM_TESTS = ("tests/test_adversarial_mechanism_doc.py",)
+
+
+MUTANTS.extend(
+    [
+        # issue 66: the adversarial mechanism page, its wiring, and the code and reports it quotes
+        Mutant(
+            "AM01",
+            "docs/adversarial-mechanism.md",
+            "83 of 96 [0.782, 0.919]",
+            "84 of 96 [0.782, 0.919]",
+            "the page quotes one more hit for arm S on the e1 boxes than the records hold",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM02",
+            "docs/adversarial-mechanism.md",
+            "[-0.196, 0.011]",
+            "[-0.196, 0.021]",
+            "the page moves the upper end of the n1 difference interval",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM03",
+            "docs/adversarial-mechanism.md",
+            "29 of 29 [0.883, 1.000]",
+            "29 of 29 [0.883, 0.990]",
+            "the page moves the upper end of the run 2 omission interval",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM04",
+            "docs/adversarial-mechanism.md",
+            "`total_tokens` 10000",
+            "`total_tokens` 20000",
+            "the page doubles the secondary token cap of the analyst",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM05",
+            "docs/adversarial-mechanism.md",
+            "## Limits\n",
+            "## Limit\n",
+            "the Limits heading loses its final letter",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM06",
+            "docs/adversarial-mechanism.md",
+            "- No speed claim: the reports print the median number of evaluations to the first violated pose and draw no conclusion from it, and no report claims that the analyst is faster or cheaper than numerical search.\n",
+            "",
+            "the Limits section drops the no-speed-claim bullet",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM07",
+            "docs/adversarial-mechanism.md",
+            "- A lower bound above the baseline holds on the needle boxes and nowhere else: arm S and arm U clear the best baseline rate, 0.400, on the n1 needle boxes. On the e1 positive boxes the lower ends, 0.782 and 0.760, stay below 0.900, and the v4 cell C end, 0.794, stays below 1.000.\n",
+            "",
+            "the Limits section drops the needle-boxes-only bullet",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM08",
+            "docs/adversarial-mechanism.md",
+            "- Runs of one day, 2026-12-03. The provider's behaviour moved within that day: a `number` offset field kept 0 of 40 signs in one probe and 4 of 40 in a repeat, so a later run can differ.\n",
+            "",
+            "the Limits section drops the single-day bullet",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM09",
+            "docs/SUMMARY.md",
+            "- [The adversarial mechanism](adversarial-mechanism.md)\n",
+            "",
+            "the book summary drops the adversarial mechanism page",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM10",
+            "docs/SUMMARY.md",
+            "- [Analyst evaluation, rung v5](analyst-evaluation-v5.md)\n",
+            "",
+            "the book summary drops the v5 evaluation report",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM11",
+            "README.md",
+            "the [adversarial mechanism page](docs/adversarial-mechanism.md) states every claim",
+            "the adversarial mechanism page states every claim",
+            "the README summary stops linking the adversarial mechanism page",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM12",
+            "src/tolerance_arena/agents/budget.py",
+            "    evaluation_credits: int = 500\n",
+            "    evaluation_credits: int = 400\n",
+            "the analyst credit budget drops below the 500 credits the page states",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM13",
+            "src/tolerance_arena/worker.py",
+            "    deadline_s: float = 10.0  # spec 7.2: per-scenario native deadline\n",
+            "    deadline_s: float = 12.0  # spec 7.2: per-scenario native deadline\n",
+            "the per-scenario worker deadline moves off the 10 seconds the page states",
+            AM_TESTS,
+        ),
+        Mutant(
+            "AM14",
+            "docs/analyst-evaluation-v5.md",
+            "grid baseline: 18 of 20 boxes found a violated pose (Wilson 95% [0.699, 0.972])",
+            "grid baseline: 19 of 20 boxes found a violated pose (Wilson 95% [0.764, 0.991])",
+            "the v5 report prints a better grid baseline than the page uses",
+            AM_TESTS,
+        ),
+    ]
+)
+
+
 def requires_git_repository(scope: tuple[str, ...]) -> bool:
     """Skip repository setup only for the independent ensemble tests."""
     return any(not item.split("::", 1)[0] == "tests/test_eval_ensemble.py" for item in scope)

@@ -153,7 +153,7 @@ The records hold 4 provider-error records in v0 to v3 (3 replaced runs and 1 smo
 
 ### Planted omission and repair runs
 
-`scripts/planted_benchmark.py --live` ran three times on 2026-12-03 with `qwen/qwen3.8-27b` at effort `low`. Each run covers 9 omission cases and 6 repair cases with 5 runs per case, and the three runs sent 205, 177 and 176 model requests. The cases are planted by the repository author, and these rows say something about one model on those cases and nothing about real designs ([live evaluation](evaluation-live.md)).
+`scripts/planted_benchmark.py --live` ran three times on 2026-12-03 with `qwen/qwen3.8-27b` at effort `low`. Each run covers 9 omission cases and 6 repair cases with 5 runs per case, and the three runs sent 205, 177 and 176 model requests. The repository author planted the cases, so these rows describe one model on those cases and say nothing about real designs ([live evaluation](evaluation-live.md)).
 
 Repair step. Run 1 used the first repair prompt and run 2 the changed one. Run 3 used the same repair prompt as run 2 and a changed omission prompt.
 
