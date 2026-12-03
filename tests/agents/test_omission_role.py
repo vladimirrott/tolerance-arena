@@ -16,6 +16,7 @@ from scripted import ScriptedModel, tool_call
 from wire import Wire, tool_call_response
 
 from tolerance_arena import omissions
+from tolerance_arena.agents.analyst import load_prompt
 from tolerance_arena.agents.budget import Budget
 from tolerance_arena.agents.omission import (
     analyse_omissions_with_groq,
@@ -246,3 +247,30 @@ def test_a_second_invocation_on_one_budget_is_refused_without_a_model_call():
 def test_the_submission_model_is_strict_about_extra_fields():
     with pytest.raises(ValueError):
         OmissionSubmission.model_validate({**SUMMARY, "gap_mm": 1.4})
+
+
+GUARDED_PHRASES = {
+    "real part": "a real part",
+    "physical part": "a physical part",
+    "actual part": "an actual part",
+    "exist": "this exists",
+    "beat": "beats numerical search",
+    "outperform": "outperforms the search",
+    "better than": "better than search",
+    "faster than": "faster than a sweep",
+    "certif": "certified",
+}
+
+
+@pytest.mark.parametrize("phrase", sorted(GUARDED_PHRASES))
+def test_each_phrase_the_prompt_forbids_in_the_summary_is_one_the_check_rejects(phrase):
+    assert omissions.summary_claim(f"The result is {GUARDED_PHRASES[phrase]}.") is not None
+
+
+def test_the_omission_prompt_names_every_guarded_phrase_and_forbids_it_even_to_deny():
+    prompt = " ".join(load_prompt("omission_analyst").split()).lower()
+    summary_part = prompt.split("`omissionsubmission`", 1)[1]
+    for phrase in GUARDED_PHRASES:
+        assert phrase in summary_part, phrase
+    assert "even to deny" in summary_part
+    assert "a summary check rejects" in summary_part

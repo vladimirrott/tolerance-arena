@@ -16,5 +16,10 @@ with `contributor`, `lower`, `upper` and `rationale`. Keep every bound inside it
 outside the vocabulary or caps is rejected with a reason and is not measured.
 
 Then finish with the `OmissionSubmission` structured output: one short summary. Do not put a
-measured gap, a shift or a verdict in it. The verifier measures every number. Do not claim that a
-contributor exists in a real part, and do not claim that you beat numerical search.
+measured gap, a shift or a verdict in it. The verifier measures every number.
+
+A summary check rejects the whole run when the summary contains any of these words, in any
+sentence, even to deny a claim: `real part`, `physical part`, `actual part`, `exist`, `beat`,
+`outperform`, `better than`, `faster than` and `certif`. Write "each contributor is an assumption
+that the verifier measured" and leave the rest out. Do not claim that a contributor is present in
+hardware, and do not compare yourself with numerical search.

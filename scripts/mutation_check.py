@@ -14932,6 +14932,63 @@ MUTANTS.extend(
 )
 
 
+OMP_PROMPT = "src/tolerance_arena/agents/prompts/omission_analyst.md"
+OMP_TESTS = ("tests/agents/test_omission_role.py",)
+
+MUTANTS.extend(
+    [
+        Mutant(
+            "OMP01",
+            OMP_PROMPT,
+            "sentence, even to deny a claim:",
+            "sentence, even to state a claim:",
+            "the prompt stops saying that a denial is also rejected",
+            OMP_TESTS,
+        ),
+        Mutant(
+            "OMP02",
+            OMP_PROMPT,
+            "A summary check rejects the whole run",
+            "A summary check warns about the run",
+            "the prompt hides that the check rejects the run",
+            OMP_TESTS,
+        ),
+        Mutant(
+            "OMP03",
+            OMP_PROMPT,
+            "`real part`, `physical part`, `actual part`, `exist`",
+            "`real part`, `actual part`, `exist`",
+            "the prompt stops naming physical part",
+            OMP_TESTS,
+        ),
+        Mutant(
+            "OMP04",
+            OMP_PROMPT,
+            "`outperform`, `better than`, `faster than` and `certif`.",
+            "`outperform`, `better than` and `certif`.",
+            "the prompt stops naming faster than",
+            OMP_TESTS,
+        ),
+        Mutant(
+            "OMP05",
+            OMP_PROMPT,
+            "`exist`, `beat`,\n",
+            "`exist`,\n",
+            "the prompt stops naming beat",
+            OMP_TESTS,
+        ),
+        Mutant(
+            "OMP06",
+            OMP_PROMPT,
+            "`outperform`, `better than`, `faster than` and `certif`.",
+            "`outperform`, `better than`, `faster than`.",
+            "the prompt stops naming certif",
+            OMP_TESTS,
+        ),
+    ]
+)
+
+
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
