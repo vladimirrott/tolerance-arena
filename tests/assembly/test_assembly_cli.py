@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from assembly_sidecar_docs import text
 from assembly_world import (
+    PIN_BYTES,
     FakeReader,
     good_document,
     info,
@@ -104,6 +105,30 @@ def test_error_text_cannot_carry_an_escape_sequence(tmp_path, capsys):
     path = write_world(tmp_path, document)
     code, out, err = run(["validate", str(path)], FakeReader(named_solids()), capsys)
     assert code == 2 and "\x1b" not in err and "evil" in err
+
+
+def test_a_part_file_name_cannot_carry_an_escape_sequence_into_the_text_output(tmp_path, capsys):
+    hostile = "pin\x1b[31m.step"
+    document = good_document()
+    document["parts"][0]["step"]["file"] = hostile
+    path = write_world(tmp_path, document)
+    (tmp_path / hostile).write_bytes(PIN_BYTES)
+    reader = FakeReader({hostile: [info(0, "pin")], "block.step": named_solids()["block.step"]})
+    code, out, err = run(["validate", str(path)], reader, capsys)
+    assert code == 0 and err == ""
+    assert "\x1b" not in out and "pin?[31m.step" in out
+    code, out, err = run(["validate", "--json", str(path)], reader, capsys)
+    assert code == 0 and json.loads(out)["parts"][0]["file"] == hostile
+
+
+def test_a_sidecar_file_name_cannot_carry_an_escape_sequence_into_the_text_output(tmp_path, capsys):
+    path = write_world(tmp_path)
+    hostile = path.with_name("hinge\x1b[31m.assembly.yaml")
+    path.rename(hostile)
+    code, out, err = run(["validate", str(hostile)], FakeReader(named_solids()), capsys)
+    assert code == 0 and err == ""
+    assert "\x1b" not in out and "assembly: hinge?[31m.assembly" in out
+    assert "source: sidecar hinge?[31m.assembly.yaml sha256 " in out
 
 
 def test_usage_errors_exit_two_and_help_exits_zero(capsys):

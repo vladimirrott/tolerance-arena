@@ -129,12 +129,15 @@ def _validate_text(loaded: sidecar.LoadedAssembly) -> str:
     joint, deviation, requirement = assembly.joint, assembly.deviation, assembly.requirement
     unit = "deg" if joint.kind == "revolute" else "mm"
     lines = [
-        f"assembly: {assembly.id}",
-        f"source: {assembly.source}",
+        f"assembly: {printable_ascii(assembly.id)}",
+        f"source: {printable_ascii(assembly.source)}",
         "parts:",
     ]
     for part in loaded.parts:
-        lines.append(f"  {part.id}: file={part.file} sha256={part.sha256} unit={part.length_unit}")
+        lines.append(
+            f"  {part.id}: file={printable_ascii(part.file)} sha256={part.sha256} "
+            f"unit={part.length_unit}"
+        )
         lines.append(f"    {_solid_text(part.solid)}")
     lines += [
         f"joint: {joint.id} {joint.kind} fixed_part={joint.fixed_part} "

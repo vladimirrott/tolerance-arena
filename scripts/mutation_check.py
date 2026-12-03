@@ -9831,6 +9831,30 @@ MUTANTS = [
         "a non-finite solid value reaches the JSON output",
         SX_SCOPE,
     ),
+    Mutant(
+        "SX46",
+        "src/tolerance_arena/assembly/cli.py",
+        '        f"assembly: {printable_ascii(assembly.id)}",',
+        '        f"assembly: {assembly.id}",',
+        "the assembly id reaches the terminal unfiltered",
+        SX_SCOPE,
+    ),
+    Mutant(
+        "SX47",
+        "src/tolerance_arena/assembly/cli.py",
+        '        f"source: {printable_ascii(assembly.source)}",',
+        '        f"source: {assembly.source}",',
+        "the sidecar file name reaches the terminal unfiltered",
+        SX_SCOPE,
+    ),
+    Mutant(
+        "SX48",
+        "src/tolerance_arena/assembly/cli.py",
+        "file={printable_ascii(part.file)} sha256={part.sha256} ",
+        "file={part.file} sha256={part.sha256} ",
+        "a part file name reaches the terminal unfiltered",
+        SX_SCOPE,
+    ),
 ]
 
 
