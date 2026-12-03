@@ -1,0 +1,4 @@
+# Written before recording, in the clean working directory, and never shown on screen: the sidecar
+# and the STEP file of the latch-hook sample, so the commands name them without a path.
+copy assets/step-samples/latch-hook.assembly.yaml
+copy assets/step-samples/latch-hook.step

@@ -1,0 +1,8 @@
+# Strings the text of the page during the recording must hold, one per line. They are the results
+# the caption names, and build.sh refuses the clip when one is absent.
+Recorded prose-to-fixture run, 2026-12-03
+No model is called
+obstacle_placement_radius
+status: completed
+confirmation_sha256: 2ed4f3c8fb0d
+clearance verification: not run

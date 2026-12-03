@@ -1,0 +1,10 @@
+# Strings the terminal text of the recording must hold, one per line. They are the results the
+# caption names, and build.sh refuses the clip when one is absent.
+Nothing was measured: this command checks that the sidecar and its STEP files load
+sidecar latch-hook.assembly.yaml sha256 ecfba2808771f3d638e7fde19cf8340f240f6f9feaf88d1f26d39567eeadd77e
+conclusion: failure_found
+q=26.340287976121218 delta_mm=0.536339334357593 native_gap_mm=1.3640300979238842 verdict=violated
+replay: match
+stored_distance_mm: 1.3640300979238842
+replayed_distance_mm: 1.3640300979238842
+numerical_match: true

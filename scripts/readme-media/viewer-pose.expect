@@ -1,0 +1,13 @@
+# Strings the text of the page during the recording must hold, one per line. They are the results
+# the caption names, and build.sh refuses the clip when one is absent.
+Last value from the engine
+Gap: 0.7999999999999959 mm (threshold 1.5 mm)
+Pose: 45 deg, -1.2 mm
+Scene: Exported sample pose
+Scene: Run run-
+Conclusion: failure_found
+Verdict: violated
+Result ID: 3574ba9393f6b03cdc3be186cac5b45a2992b853414be43c140398e239c898d7
+Replay: match
+Stored verdict: violated; replayed verdict: violated
+Stored gap: 0.7999999999999959 mm; replayed gap: 0.7999999999999959 mm

@@ -45,6 +45,60 @@
 </p>
 
 <p align="center"><sub>Terminal recording of real runs, waiting cut: the recording skips the seconds each command takes. <code>arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2</code> reads <code>no_failure_found</code> on four angles. <code>arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle</code> finds the 0.8 mm gap at 45 degrees. <code>arena replay bundle</code> re-measures the stored scenario in a fresh process, with no model code and no key, and ends on <code>replay: match</code> for the scenario ID <code>scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396</code>. Recorded by <a href="scripts/readme-media/core-story.tape">scripts/readme-media/core-story.tape</a>, built by <code>bash scripts/readme-media/build.sh</code> (<a href="docs/readme-media.md">docs/readme-media.md</a>).</sub></p>
+
+<details>
+<summary>More recordings of real runs</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/real-cad.png">
+    <img
+      alt="Terminal recording on a STEP sample. arena assembly validate loads a sidecar and prints that nothing was measured. arena assembly search finds three poses below the 1.5 mm requirement. arena assembly replay of the stored bundle prints replay: match with the same gap of 1.3640300979238842 mm."
+      src="assets/media/real-cad.gif"
+      width="830">
+  </picture>
+</p>
+
+<p align="center"><sub>Terminal recording of real runs on the STEP sample <code>latch-hook</code>, waiting cut: the recording skips the seconds each command takes (the search measured 100 poses with the OCCT kernel in about 30 s). <code>arena assembly validate latch-hook.assembly.yaml</code> loads the sidecar and its STEP file and measures nothing. <code>arena assembly search --sidecar latch-hook.assembly.yaml --output bundle</code> finds three poses below the 1.5 mm requirement, the lowest at 26.34 degrees and 0.536 mm with a gap of 1.364 mm. <code>arena assembly replay bundle</code> measures that stored pose again in a fresh process and ends on <code>replay: match</code>. The assembly commands print no result ID, so the clip is identified by the digest of the sidecar that <code>validate</code> and <code>search</code> print: <code>ecfba2808771f3d638e7fde19cf8340f240f6f9feaf88d1f26d39567eeadd77e</code>. Recorded by <a href="scripts/readme-media/real-cad.tape">scripts/readme-media/real-cad.tape</a>, built by <code>bash scripts/readme-media/build.sh</code> (<a href="docs/readme-media.md">docs/readme-media.md</a>).</sub></p>
+
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/viewer-pose.png">
+    <img
+      alt="The evidence viewer. A slider moves the arm angle from 0 to 45 degrees at an offset of -1.2 mm, and the gap readout falls to 0.7999999999999959 mm against the 1.5 mm requirement. The 3D view then moves the two pieces from the sample pose to that pose. The findings panel reads violated and the replay panel reads Replay: match."
+      src="assets/media/viewer-pose.gif"
+      width="830">
+  </picture>
+</p>
+
+<p align="center"><sub>Recording of the real evidence viewer (<code>web/dist</code>, served by <code>arena serve</code> on a loopback port), driven by a Playwright script. The page load and the first start of the CAD kernel are cut (page load cut, kernel start cut); everything else runs in real time, and the mouse pointer is not part of the recording. The live scrubber moves from 0 to 45 degrees at an offset of -1.2 mm. It keeps one query to the OCCT kernel in flight and shows the gap of the last pose measured, so the readout follows the slider with a delay and ends at 0.7999999999999959 mm against the 1.5 mm requirement. <code>Run verification</code> at that pose moves the two pieces of the 3D view from the committed sample pose, and <code>Replay run</code> prints <code>Replay: match</code> for the result ID <code>3574ba9393f6b03cdc3be186cac5b45a2992b853414be43c140398e239c898d7</code>. Recorded by <a href="scripts/readme-media/viewer-pose.record.sh">scripts/readme-media/viewer-pose.record.sh</a> and <a href="scripts/readme-media/clips.cjs">scripts/readme-media/clips.cjs</a>, built by <code>bash scripts/readme-media/build.sh</code>.</sub></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/analyst.png">
+    <img
+      alt="The coverage map of one recorded analyst run, drawn over the angle by offset box with the region where the gap is below 1.5 mm. Fourteen numbered points appear in the order the run requested them. Point 8, at 45 degrees and -1.2 mm, is the only violation, with a gap of 0.80 mm."
+      src="assets/media/analyst.gif"
+      width="830">
+  </picture>
+</p>
+
+<p align="center"><sub>Playback of a recorded run, with no model call: the committed coverage map (<code>assets/coverage-2026-12-02-none-failure-found-14-poses-dark.svg</code>, drawn by <code>scripts/make_coverage_plot.py</code>) of the analyst run of 2026-12-02 (qwen/qwen3.8-27b on Groq), driven by a Playwright script. The page load is cut (page load cut). The script shows the 14 measured points in the order the run requested them and reads each row from the committed record. Nothing is measured while the clip plays: no model and no CAD query run. It ends on the one violation, the result ID <code>res-7e78f36ae53fc1d7</code> at 45 degrees and -1.2 mm with a gap of 0.80 mm. It is one recorded run and claims no rate and no comparison with numerical search. Recorded by <a href="scripts/readme-media/analyst.record.sh">scripts/readme-media/analyst.record.sh</a> and <a href="scripts/readme-media/clips.cjs">scripts/readme-media/clips.cjs</a>.</sub></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/prose-fixture.png">
+    <img
+      alt="A recorded prose-to-fixture run. A description of a pin on an arm and a post is shown. Eight quantities the model read from it appear one by one, each with the phrase it quoted, and six of them with the value measured on the built fixture. The clip ends on status completed, the confirmation hash 2ed4f3c8fb0d and clearance verification not run."
+      src="assets/media/prose-fixture.gif"
+      width="830">
+  </picture>
+</p>
+
+<p align="center"><sub>Playback of a recorded run, with no model call: the record <code>assets/recorded/fixture-2026-12-03-live-completed.json</code>, written on 2026-12-03 by <code>scripts/fixture_live_run.py --description runs/description.txt --out runs/fixture-live.json</code> (qwen/qwen3.8-27b on Groq, one request), driven by a Playwright script. The page load is cut (page load cut). The script shows the description, then each quantity the model read from it with the phrase it quoted and, where the run has one, the value measured on the fixture built from it. Nothing is measured while the clip plays: no model and no CAD query run. It ends on <code>confirmation_sha256: 2ed4f3c8fb0d</code> and <code>clearance verification: not run</code>: the run built the fixture and measured its dimensions, and verified no clearance. It is one description and claims no accuracy on other descriptions. Recorded by <a href="scripts/readme-media/prose-fixture.record.sh">scripts/readme-media/prose-fixture.record.sh</a> and <a href="scripts/readme-media/clips.cjs">scripts/readme-media/clips.cjs</a>.</sub></p>
+
+</details>
 <!-- readme-media:end -->
 
 > **A CAD kernel measures every candidate pose, and a second number checks the kernel.** For the built-in fixture and the three mechanism families the second number comes from a closed-form formula that imports no CAD code. For a STEP assembly it is a repeat measurement. A verdict exists only when the two numbers agree. Grid sweeps, seeded searches and a language model propose poses, and none of them decides a verdict. A failure goes into an evidence bundle that replays in a fresh process, with no model and no key. The fixture is synthetic, and nothing here certifies a design.
@@ -248,10 +302,10 @@ The tool never fills a missing kernel measurement with the second number. A disa
 
 **Every verdict names its scope.** Each run prints what it checked and what it did not.
 
-**The checks.** Three Python gates split the 4291 tests that pytest collects, and a fourth gate covers the viewer:
+**The checks.** Three Python gates split the 4381 tests that pytest collects, and a fourth gate covers the viewer:
 
 ```sh
-bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3436 tests that issue no kernel query
+bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3526 tests that issue no kernel query
 bash scripts/check-geometry.sh   # 380 tests that run the real OCCT kernel, under a hard timeout
 bash scripts/check-agents.sh     # 464 tests of the analyst layer; needs the agents group
 bash scripts/check-web.sh        # typecheck, build and 197 tests of the viewer in web/; needs Node.js

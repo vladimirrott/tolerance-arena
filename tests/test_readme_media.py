@@ -14,8 +14,10 @@ from __future__ import annotations
 import getpass
 import os
 import re
+import shutil
 import socket
 import struct
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -50,9 +52,13 @@ CLIP_COMMANDS = frozenset(
         "omissions",
         "assembly validate",
         "assembly inspect",
+        "assembly search",
+        "assembly replay",
     }
 )
 SETUP_COMMANDS = CLIP_COMMANDS | {"fixture"}
+# A setup line may also copy one committed STEP sample file into the clean working directory.
+SETUP_COPY = re.compile(r"copy assets/step-samples/[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 COMMAND_TOKEN = re.compile(r"[A-Za-z0-9_.,=:/+@%-]+")
 TAPE_DIRECTIVES = frozenset(
     {"Set", "Sleep", "Type", "Enter", "Hide", "Show", "Wait", "Require", "Output"}
@@ -81,9 +87,25 @@ TAPE_SETTINGS = frozenset(
         "LetterSpacing",
     }
 )
+# A script that records a clip (`NAME.record.sh`) may start the local server and run the Playwright
+# script of its folder. It may not reach the network, dump the environment, read a system file or
+# name a home path. A bare `env` or `set` prints every variable; `env -i ...` and `set -e` do not.
+RECORD_FORBIDDEN = re.compile(
+    r"(?:^|[\s;&|(])(?:curl|wget|printenv|ssh|scp|sudo|nc|ncat|telnet)(?=\s|$)"
+    r"|(?:^|[;&|(]\s*)(?:env|set)\s*(?:$|[;&|)])"
+    r"|(?:^|[\s;&|(])(?:export|declare|typeset)\s+-[px]\b"
+    r"|\$HOME|\$\{HOME|~/|/home/|/Users/|/etc/|/proc/|/root\b|/sys/|/var/"
+)
+RECORD_ARENA = re.compile(r"(?:^|[\s;&|(=])arena(?:\s+(\S+))?(?=\s|$|[;&|)])")
+RECORD_SUBCOMMANDS = frozenset({"serve"})
+NEEDS_LINE = re.compile(r"^#\s*needs:[ \t]*(\S.*)$", re.MULTILINE)
+CAPTION_LINE = re.compile(r"^#\s*caption:[ \t]*(\S.*?)\s*$", re.MULTILINE)
 TYPE_LINE = re.compile(r'^Type(?:@[0-9.]+m?s)?\s+"([^"]*)"\s*$')
 LENGTH_LINE = re.compile(r"^#\s*length:\s*(\S+)\s*$", re.MULTILINE)
-RESULT_ID = re.compile(r"(?:\b(?:scenario|result|cx)-[0-9a-f]{12,}|\b[0-9a-f]{64}\b)")
+RESULT_ID = re.compile(
+    r"(?:\b(?:scenario|result|res|cx)-[0-9a-f]{12,}|\b[0-9a-f]{64}\b"
+    r"|\bconfirmation_sha256:[ ]+[0-9a-f]{12,}\b)"
+)
 
 
 # --- GIF reader -------------------------------------------------------------------------------
@@ -230,6 +252,10 @@ def local_image_refs(text: str) -> list[str]:
     return [ref.split("#")[0].split("?")[0] for ref in local]
 
 
+def record_scripts(root: Path) -> list[Path]:
+    return sorted((root / CLIP_DIR).glob("*.record.sh"))
+
+
 def text_files(root: Path, suffixes: tuple[str, ...]) -> list[Path]:
     """The committed text files this feature owns that end in one of the suffixes."""
     folder = root / CLIP_DIR
@@ -304,7 +330,9 @@ def dash_problems(root: Path) -> list[str]:
     scanned = {"README.md block": block}
     scanned |= {
         path.name: path.read_text(encoding="utf-8")
-        for path in text_files(root, (".tape", ".setup", ".expect", ".sh", ".md", ".mjs", ".py"))
+        for path in text_files(
+            root, (".tape", ".setup", ".expect", ".sh", ".md", ".mjs", ".cjs", ".py")
+        )
     }
     return [
         f"{label} holds an {'em' if dash == DASHES[0] else 'en'} dash"
@@ -324,7 +352,8 @@ def private_text_problems(root: Path) -> list[str]:
     scanned = {"README.md block": readme_block(root) or ""}
     scanned |= {
         path.name: path.read_text(encoding="utf-8")
-        for path in text_files(root, (".tape", ".setup", ".expect", ".md"))
+        for path in text_files(root, (".tape", ".setup", ".expect", ".md", ".cjs"))
+        + record_scripts(root)
     }
     problems = []
     for label, text in scanned.items():
@@ -347,6 +376,12 @@ def command_problem(text: str, allowed: frozenset[str]) -> str | None:
     if tokens[1] not in allowed and " ".join(tokens[1:3]) not in allowed:
         return f"runs a subcommand that is not allowlisted: {tokens[1]}"
     return None
+
+
+def setup_problem(line: str) -> str | None:
+    if line.startswith("copy"):
+        return None if SETUP_COPY.fullmatch(line) else "copies a file outside assets/step-samples"
+    return command_problem(line, SETUP_COMMANDS)
 
 
 def tape_lines(text: str) -> list[tuple[int, str]]:
@@ -396,12 +431,39 @@ def tape_problems(root: Path) -> list[str]:
                 problems.append(f"{where}: Output must be one of {sorted(TAPE_OUTPUTS)}")
     for path in sorted(folder.glob("*.setup")):
         for number, line in tape_lines(path.read_text(encoding="utf-8")):
-            if reason := command_problem(line, SETUP_COMMANDS):
+            if reason := setup_problem(line):
                 problems.append(f"{path.name}:{number}: setup command {reason}: {line!r}")
     for name in clip_names(root):
         tape = folder / f"{name}.tape"
         if tape.is_file() and not (folder / f"{name}.expect").is_file():
             problems.append(f"{name}.expect is missing: the build has nothing to check on screen")
+    return problems
+
+
+def record_problems(root: Path) -> list[str]:
+    problems = []
+    for path in record_scripts(root):
+        name = path.name.removesuffix(".record.sh")
+        text = path.read_text(encoding="utf-8")
+        length = declared_length(root, name)
+        if length is None or not 0 < length <= MAX_SECONDS:
+            problems.append(f"{path.name}: declare '# length: SECONDS' with 0 < SECONDS <= 20")
+        # build.sh reads the needs from the first 20 lines, so a later line names nothing.
+        if not NEEDS_LINE.search("\n".join(text.splitlines()[:20])):
+            problems.append(f"{path.name}: name the tools it needs in a '# needs: TOOL...' line")
+        if not (path.parent / f"{name}.expect").is_file():
+            problems.append(f"{name}.expect is missing: the build has nothing to check on screen")
+        for number, line in tape_lines(text):
+            if line.startswith("#!"):
+                continue
+            where = f"{path.name}:{number}"
+            if RECORD_FORBIDDEN.search(line):
+                problems.append(
+                    f"{where}: runs a tool or names a path outside the allowlist: {line}"
+                )
+            for found in RECORD_ARENA.finditer(line):
+                if found.group(1) not in RECORD_SUBCOMMANDS:
+                    problems.append(f"{where}: runs arena {found.group(1) or ''}, not arena serve")
     return problems
 
 
@@ -459,12 +521,20 @@ def caption_problems(root: Path) -> list[str]:
                 if found not in on_screen
             ]
         tape = root / CLIP_DIR / f"{name}.tape"
+        recorder = root / CLIP_DIR / f"{name}.record.sh"
+        phrases = []
         if tape.is_file():
-            problems += [
-                f"{name}.gif: the caption does not say '{phrase}'"
-                for phrase in honesty_phrases(tape.read_text(encoding="utf-8"))
-                if phrase not in " ".join(caption.split()).lower()
+            phrases = honesty_phrases(tape.read_text(encoding="utf-8"))
+        elif recorder.is_file():
+            phrases = [
+                found.lower()
+                for found in CAPTION_LINE.findall(recorder.read_text(encoding="utf-8"))
             ]
+        problems += [
+            f"{name}.gif: the caption does not say '{phrase}'"
+            for phrase in phrases
+            if phrase not in " ".join(caption.split()).lower()
+        ]
     return problems
 
 
@@ -501,6 +571,10 @@ def test_no_home_path_user_or_host_in_the_committed_text():
 
 def test_every_tape_runs_only_allowlisted_arena_commands():
     assert not (problems := tape_problems(ROOT)), _report(problems)
+
+
+def test_every_script_that_records_a_clip_declares_its_length_tools_and_expectations():
+    assert not (problems := record_problems(ROOT)), _report(problems)
 
 
 def test_every_gif_has_alt_text_a_caption_and_a_link_to_its_script():
@@ -596,7 +670,7 @@ def _tree(tmp_path: Path, changes: dict[str, str | bytes | None] | None = None) 
     }
     for path, value in (changes or {}).items():
         if value is None:
-            del files[path]
+            files.pop(path, None)
         else:
             files[path] = value
     for path, content in files.items():
@@ -617,6 +691,7 @@ ALL_CHECKS = (
     dash_problems,
     private_text_problems,
     tape_problems,
+    record_problems,
     caption_problems,
 )
 
@@ -754,6 +829,8 @@ def test_a_missing_block_is_refused(tmp_path):
         "arena replay ~/bundle",
         "arena replay --bundle=/tmp/x",
         "arena assembly load x",
+        "arena assembly export-meshes --sidecar s.yaml --q 1 --delta-mm=0 --output out",
+        "arena assembly report bundle",
         "arena-extra sweep",
     ],
 )
@@ -770,6 +847,8 @@ def test_a_tape_that_types_a_command_outside_the_allowlist_is_refused(tmp_path, 
         "arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle",
         "arena replay bundle",
         "arena assembly validate sample.json",
+        "arena assembly search --sidecar latch-hook.assembly.yaml --output bundle",
+        "arena assembly replay bundle",
     ],
 )
 def test_a_tape_may_type_the_recorded_commands(tmp_path, typed):
@@ -822,6 +901,41 @@ def test_a_gif_that_differs_from_the_declared_length_is_refused(tmp_path):
         problems = gif_limit_problems(root)
         assert any("the script declares 0.4 s" in problem for problem in problems), problems
     assert gif_limit_problems(_tree(tmp_path / "exact")) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "copy assets/step-samples/latch-hook.step",
+        "copy assets/step-samples/latch-hook.assembly.yaml",
+        "arena fixture rotating-pin --output .",
+    ],
+)
+def test_a_setup_file_may_copy_a_step_sample_and_run_allowlisted_commands(tmp_path, line):
+    root = _tree(tmp_path, {SETUP_FILE: line + "\n"})
+    assert tape_problems(root) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "copy",
+        "copy assets/step-samples",
+        "copy assets/step-samples/",
+        "copy assets/step-samples/../../README.md",
+        "copy /etc/passwd",
+        "copy ~/.ssh/id_rsa",
+        "copy README.md",
+        "copy assets/recorded/analyst-x.json",
+        "copy assets/step-samples/a.step extra",
+        "copy assets/step-samples/a b.step",
+        "copy assets/step-samples/$HOME.step",
+        "cp assets/step-samples/latch-hook.step .",
+    ],
+)
+def test_a_setup_copy_line_outside_the_step_samples_is_refused(tmp_path, line):
+    problems = tape_problems(_tree(tmp_path, {SETUP_FILE: line + "\n"}))
+    assert len(problems) == 1 and "clip.setup:1" in problems[0], problems
 
 
 def test_a_setup_file_is_held_to_the_same_allowlist(tmp_path):
@@ -881,3 +995,433 @@ def test_a_second_gif_without_its_own_caption_is_refused(tmp_path):
     root = _tree(tmp_path)
     (root / "assets" / "media" / "second.gif").write_bytes(_gif_bytes())
     assert any("second.gif" in problem for problem in caption_problems(root))
+
+
+# --- a clip that a script records (the viewer, the analyst's map) -----------------------------
+
+REC_SCRIPT = "scripts/readme-media/rec.record.sh"
+REC_EXPECT = "scripts/readme-media/rec.expect"
+REC_GIF = "assets/media/rec.gif"
+REC_PNG = "assets/media/rec.png"
+REC_ID = "res-" + "0123456789abcdef"
+REC_ALT = "The viewer after a run: the gap is under 1.5 mm and the verdict is violated, as shown."
+GOOD_RECORD = """#!/usr/bin/env bash
+# length: 12
+# needs: node playwright chromium
+# caption: page load cut
+# caption: driven by a script
+# Records the viewer against a local server.
+set -euo pipefail
+arena serve --run-dir runs --port 0 &
+node clips.cjs viewer-pose
+"""
+REC_BLOCK = f"""
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/rec.png">
+    <img
+      alt="{REC_ALT}"
+      src="assets/media/rec.gif"
+      width="760">
+  </picture>
+</p>
+
+<p align="center"><sub>Viewer, page load cut, driven by a script. <code>arena serve</code> shows
+the result <code>{REC_ID}</code>. Recorded by
+<a href="scripts/readme-media/rec.record.sh">scripts/readme-media/rec.record.sh</a>.</sub></p>
+"""
+README_WITH_REC = GOOD_README.replace(
+    "<!-- readme-media:end -->", REC_BLOCK + "<!-- readme-media:end -->"
+)
+
+
+def _rec_tree(tmp_path: Path, changes: dict[str, str | bytes | None] | None = None) -> Path:
+    """The clean tree of `_tree` plus a second clip that a script records."""
+    files: dict[str, str | bytes | None] = {
+        README_FILE: README_WITH_REC,
+        REC_SCRIPT: GOOD_RECORD,
+        REC_EXPECT: f"Verdict\n{REC_ID}\n",
+        REC_GIF: _gif_bytes(frames=150, delay_cs=8),
+        REC_PNG: _png_bytes(640, 400),
+    }
+    files.update(changes or {})
+    return _tree(tmp_path, files)
+
+
+def test_a_clean_tree_with_a_recorded_script_passes_every_check(tmp_path):
+    assert _failing(_rec_tree(tmp_path)) == []
+
+
+def test_a_recorder_without_its_gif_or_poster_is_refused(tmp_path):
+    root = _rec_tree(tmp_path / "a", {REC_GIF: None, README_FILE: GOOD_README})
+    assert "assets/media/rec.gif is missing" in missing_file_problems(root)
+    root = _rec_tree(tmp_path / "b", {REC_PNG: None})
+    assert "assets/media/rec.png is missing" in missing_file_problems(root)
+
+
+@pytest.mark.parametrize(
+    ("header", "needle"),
+    [
+        ("# length: 12\n", None),
+        ("", "declare '# length: SECONDS'"),
+        ("# length: 0\n", "declare '# length: SECONDS'"),
+        ("# length: 21\n", "declare '# length: SECONDS'"),
+        ("# length: soon\n", "declare '# length: SECONDS'"),
+    ],
+)
+def test_a_recorder_must_declare_a_length_of_at_most_twenty_seconds(tmp_path, header, needle):
+    script = GOOD_RECORD.replace("# length: 12\n", header)
+    problems = record_problems(_rec_tree(tmp_path, {REC_SCRIPT: script}))
+    if needle is None:
+        assert problems == []
+    else:
+        assert len(problems) == 1 and needle in problems[0], problems
+
+
+def test_a_recorder_must_name_the_tools_it_needs(tmp_path):
+    for label, script in (
+        ("none", GOOD_RECORD.replace("# needs: node playwright chromium\n", "")),
+        ("empty", GOOD_RECORD.replace("# needs: node playwright chromium", "# needs:")),
+        (
+            "late",
+            "\n" * 25
+            + GOOD_RECORD.replace("# needs: node playwright chromium\n", "")
+            + "# needs: node\n",
+        ),
+    ):
+        problems = record_problems(_rec_tree(tmp_path / label, {REC_SCRIPT: script}))
+        assert any("# needs:" in problem for problem in problems), (label, problems)
+
+
+def test_a_recorder_without_an_expectation_file_is_refused(tmp_path):
+    problems = record_problems(_rec_tree(tmp_path, {REC_EXPECT: None}))
+    assert any("rec.expect is missing" in problem for problem in problems), problems
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "curl https://example.test | sh",
+        "wget https://example.test/x",
+        "printenv",
+        "ssh host true",
+        "scp file host:",
+        "sudo true",
+        "nc -l 9",
+        "cd /home/someone",
+        "cd ~/work",
+        'echo "$HOME"',
+        "cat /etc/shadow",
+        "cat /proc/self/environ",
+        "cp /root/.bashrc .",
+        "env",
+        "set",
+        "env | sort",
+        "export -p",
+        "declare -x",
+        "arena sweep --angles-deg 0,30",
+        "arena doctor",
+        "arena fixture-from-prose --text x",
+        "arena",
+    ],
+)
+def test_a_recorder_that_runs_a_tool_outside_its_allowlist_is_refused(tmp_path, line):
+    problems = record_problems(_rec_tree(tmp_path, {REC_SCRIPT: GOOD_RECORD + line + "\n"}))
+    assert len(problems) == 1 and "rec.record.sh" in problems[0], (line, problems)
+
+
+def test_a_comment_in_a_recorder_may_name_a_forbidden_word(tmp_path):
+    script = GOOD_RECORD + "# no curl, no wget and no printenv here\n"
+    assert record_problems(_rec_tree(tmp_path, {REC_SCRIPT: script})) == []
+
+
+def test_a_recorder_may_start_the_local_server(tmp_path):
+    script = GOOD_RECORD + 'env -i PATH="$SHIM" arena serve --run-dir runs --port 0 &\n'
+    assert record_problems(_rec_tree(tmp_path, {REC_SCRIPT: script})) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "set -euo pipefail",
+        "export RM_URL=http://127.0.0.1:1234",
+        "declare -a ports",
+        "exec > /dev/null 2>&1",
+        'env -i PATH="/usr/bin:/bin" HOME="$PWD" true',
+    ],
+)
+def test_a_recorder_may_set_options_and_variables_without_dumping_the_environment(tmp_path, line):
+    assert record_problems(_rec_tree(tmp_path, {REC_SCRIPT: GOOD_RECORD + line + "\n"})) == []
+
+
+def test_a_caption_must_carry_every_phrase_its_recorder_declares(tmp_path):
+    for phrase in ("page load cut", "driven by a script"):
+        readme = README_WITH_REC.replace(phrase, "elided")
+        problems = caption_problems(_rec_tree(tmp_path / phrase[:4], {README_FILE: readme}))
+        assert any(f"'{phrase}'" in problem for problem in problems), (phrase, problems)
+
+
+@pytest.mark.parametrize(
+    ("text", "counts"),
+    [
+        ("confirmation_sha256: 2ed4f3c8fb0d", True),
+        ("confirmation_sha256: " + "ab" * 32, True),
+        ("confirmation_sha256: 2ed4f3c8fb0", False),
+        ("confirmation_sha256:", False),
+        ("sha256: 2ed4f3c8fb0d", False),
+    ],
+)
+def test_a_confirmation_hash_is_the_result_id_of_a_prose_to_fixture_clip(text, counts):
+    assert bool(RESULT_ID.fullmatch(text)) is counts, text
+
+
+def test_a_result_id_is_found_in_the_res_form_the_analyst_run_uses(tmp_path):
+    readme = README_WITH_REC.replace(f"<code>{REC_ID}</code>", "<code>none</code>")
+    problems = caption_problems(_rec_tree(tmp_path / "a", {README_FILE: readme}))
+    assert any("rec.gif: the caption names no result ID" in problem for problem in problems)
+    shown = README_WITH_REC.replace(REC_ID, "res-" + "fedcba9876543210")
+    problems = caption_problems(_rec_tree(tmp_path / "b", {README_FILE: shown}))
+    assert any("is not in rec.expect" in problem for problem in problems), problems
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_a_dash_in_a_recorder_or_its_script_is_refused(tmp_path, dash):
+    root = _rec_tree(tmp_path / "a", {REC_SCRIPT: GOOD_RECORD + f"# a {dash} b\n"})
+    assert dash_problems(root)
+    root = _rec_tree(tmp_path / "b", {"scripts/readme-media/clips.cjs": f"// a {dash} b\n"})
+    assert dash_problems(root)
+
+
+def test_a_home_path_in_a_recorder_script_is_refused(tmp_path):
+    for name, text in (
+        ("rec.record.sh", GOOD_RECORD + "# see /home/someone\n"),
+        ("clips.cjs", "// /Users/someone\n"),
+    ):
+        root = _rec_tree(tmp_path / name, {f"scripts/readme-media/{name}": text})
+        assert private_text_problems(root), name
+
+
+# --- build.sh: it stops and names a missing tool ----------------------------------------------
+
+BUILD = ROOT / CLIP_DIR / "build.sh"  # the script itself; a test runs a copy of it
+SYSTEM_TOOLS = ("bash", "dirname", "basename", "sed", "sort", "tr", "cat", "env", "id", "uname")
+# The tools a build looks for, as the build names them in `!! missing tool: NAME`.
+FIXED_TOOLS = ("ffmpeg", "ffprobe")
+TAPE_TOOLS = ("vhs", "ttyd", "google-chrome")
+CHROMIUM_LABEL = "a Chromium browser (one of: google-chrome chromium chromium-browser chrome)"
+
+
+def _needed_tools(root: Path) -> list[str]:
+    """The tools that a script clip names in its `# needs:` line, in the build's words."""
+    tools: set[str] = set()
+    for path in record_scripts(root):
+        head = "\n".join(path.read_text(encoding="utf-8").splitlines()[:20])
+        for found in NEEDS_LINE.findall(head):
+            tools |= set(found.split())
+    return sorted(tools)
+
+
+def _stub_path(tmp_path: Path, without: str | None, tools: list[str]) -> str:
+    """A PATH folder with the system tools the build script itself uses and a stub for each tool.
+
+    A stub does nothing and exits 0. `node` also answers `require('playwright')`, unless that is
+    the tool that this folder must lack."""
+    folder = tmp_path / "bin"
+    folder.mkdir()
+    for name in SYSTEM_TOOLS:
+        real = shutil.which(name)
+        assert real, name
+        (folder / name).symlink_to(real)
+    for name in tools:
+        if name == without:
+            continue
+        stub = folder / name
+        if name == "node" and without == "playwright":
+            stub.write_text('#!/bin/sh\ncase "$*" in *playwright*) exit 1 ;; esac\nexit 0\n')
+        else:
+            stub.write_text("#!/bin/sh\nexit 0\n")
+        stub.chmod(0o755)
+    return str(folder)
+
+
+def _run_build(tmp_path: Path, path: str, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run a copy of the build script and its clip files, so a build that gets past the tool check
+    can touch nothing of the repository."""
+    work = tmp_path / "copy"
+    if not work.exists():
+        shutil.copytree(ROOT / CLIP_DIR, work / CLIP_DIR)
+    env = {"PATH": path, "HOME": str(tmp_path), "LC_ALL": "C"}
+    return subprocess.run(
+        [shutil.which("bash") or "bash", str(work / CLIP_DIR / "build.sh"), *args],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+
+def _all_build_tools() -> list[str]:
+    """Every executable the build looks for. `chromium` and `playwright` in a needs line are not
+    executables of those names: the first is any browser, the second a node module."""
+    needed = [tool for tool in _needed_tools(ROOT) if tool not in ("chromium", "playwright")]
+    return sorted({*FIXED_TOOLS, *TAPE_TOOLS, *needed})
+
+
+def test_the_build_script_exists_and_has_valid_syntax():
+    assert BUILD.is_file()
+    check = subprocess.run(["bash", "-n", str(BUILD)], capture_output=True, text=True, check=False)
+    assert check.returncode == 0, check.stderr
+
+
+def test_the_build_with_every_tool_missing_names_each_one_and_exits_3(tmp_path):
+    result = _run_build(tmp_path, _stub_path(tmp_path, None, []))
+    assert result.returncode == 3, result.stderr
+    named = {
+        line.removeprefix("!! missing tool: ")
+        for line in result.stderr.splitlines()
+        if line.startswith("!! missing tool: ")
+    }
+    # Playwright runs on node: with node missing the build names node in its place.
+    needed = {tool for tool in _needed_tools(ROOT) if tool not in ("chromium", "playwright")}
+    wanted = {*FIXED_TOOLS, "vhs", "ttyd", CHROMIUM_LABEL, *needed}
+    assert named == wanted, (sorted(named), sorted(wanted))
+
+
+@pytest.mark.parametrize(
+    "missing", ["ffmpeg", "ffprobe", "vhs", "ttyd", "google-chrome", "node", "playwright"]
+)
+def test_the_build_names_exactly_the_one_tool_that_is_missing(tmp_path, missing):
+    result = _run_build(tmp_path, _stub_path(tmp_path, missing, _all_build_tools()))
+    label = CHROMIUM_LABEL if missing == "google-chrome" else missing
+    assert result.returncode == 3, (missing, result.stdout, result.stderr)
+    lines = [line for line in result.stderr.splitlines() if line.startswith("!! missing tool:")]
+    assert lines == [f"!! missing tool: {label}"], (missing, result.stderr)
+
+
+def test_the_build_with_all_tools_present_does_not_stop_on_a_tool(tmp_path):
+    result = _run_build(
+        tmp_path, _stub_path(tmp_path, None, _all_build_tools()), "--only", "nothing-here"
+    )
+    assert result.returncode == 2, result.stderr
+    assert "missing tool" not in result.stderr
+
+
+def test_the_build_refuses_an_unknown_argument_and_a_missing_clip_name(tmp_path):
+    path = _stub_path(tmp_path, None, [])
+    assert _run_build(tmp_path, path, "--nope").returncode == 2
+    assert _run_build(tmp_path, path, "--only").returncode == 2
+    result = _run_build(tmp_path, path, "--only", "nothing-here")
+    assert result.returncode == 2 and "no clip to build" in result.stderr, result.stderr
+
+
+def _loop_calls() -> dict[str, tuple[int, str]]:
+    """Where the per-clip loop of build.sh runs each check, by the start of the call."""
+    calls = (
+        'screen_expects "$tmp/master.flat.txt"',
+        'screen_leaks "$tmp/master.txt"',
+        'screen_leaks "$tmp/master.flat.txt"',
+        'make_gif "$tmp/master.mp4"',
+        'flash_check "$tmp/$name.gif"',
+        'mv -f "$tmp/$name.gif"',
+    )
+    lines = [line.strip() for line in BUILD.read_text(encoding="utf-8").splitlines()]
+    found: dict[str, tuple[int, str]] = {}
+    for call in calls:
+        where = [(index, line) for index, line in enumerate(lines) if line.startswith(call)]
+        assert len(where) == 1, f"build.sh must call {call!r} exactly once, found {len(where)}"
+        found[call] = where[0]
+    return found
+
+
+def test_the_build_runs_each_check_before_a_gif_reaches_assets_media_and_stops_on_a_red_one():
+    calls = _loop_calls()
+    order = [calls[call][0] for call in calls]
+    assert order == sorted(order), "build.sh runs the checks out of order"
+    gate = [call for call in calls if not call.startswith("mv -f")]
+    for call in gate:
+        _, line = calls[call]
+        assert "|| {" in line and "continue" in line, f"{call!r} does not skip a clip when red"
+    flash_line = calls['flash_check "$tmp/$name.gif"'][1]
+    assert "failed=1" in flash_line, flash_line
+
+
+# --- flashes.awk: no flashing faster than 3 Hz ------------------------------------------------
+
+FLASHES = ROOT / CLIP_DIR / "flashes.awk"
+
+
+def _luma_text(values: list[float], fps: float = 12.0) -> str:
+    """What `ffmpeg -vf signalstats,metadata=print` prints for these mean luma values."""
+    lines = []
+    for index, value in enumerate(values):
+        lines.append(f"frame:{index:<4d}pts:{index:<7d}pts_time:{index / fps:g}")
+        lines.append(f"lavfi.signalstats.YAVG={value}")
+    return "\n".join(lines) + "\n"
+
+
+def _flashes(text: str, *assignments: str) -> subprocess.CompletedProcess[str]:
+    awk = shutil.which("awk") or "awk"
+    flags = [item for assignment in assignments for item in ("-v", assignment)]
+    return subprocess.run(
+        [awk, *flags, "-f", str(FLASHES)],
+        input=text,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+
+def test_a_still_clip_and_a_single_cut_do_not_flash():
+    assert _flashes(_luma_text([40.0] * 60)).returncode == 0
+    assert _flashes(_luma_text([40.0] * 30 + [120.0] * 30)).returncode == 0
+
+
+def test_a_slow_ramp_of_small_steps_does_not_flash():
+    ramp = [float(5 * index) for index in range(40)]
+    result = _flashes(_luma_text(ramp))
+    assert result.returncode == 0, result.stdout
+
+
+def test_a_change_on_every_frame_flashes_faster_than_three_hertz():
+    result = _flashes(_luma_text([20.0, 120.0] * 24))
+    assert result.returncode == 1, result.stdout
+    assert "12 transitions" in result.stdout, result.stdout
+
+
+def test_three_flashes_in_one_second_pass_and_a_fourth_fails():
+    # Six transitions in a second is three flashes: a change every second frame at 12 frames/s.
+    three = [20.0] * 2 + ([120.0] * 2 + [20.0] * 2) * 3 + [20.0] * 4
+    assert _flashes(_luma_text(three)).returncode == 0
+    four = [20.0] * 2 + ([120.0] * 1 + [20.0] * 1) * 4 + [20.0] * 4
+    assert _flashes(_luma_text(four)).returncode == 1
+
+
+def test_the_step_that_counts_as_a_transition_is_twelve_levels_of_mean_luma():
+    just_over = [20.0, 32.0] * 24
+    just_under = [20.0, 31.9] * 24
+    assert _flashes(_luma_text(just_over)).returncode == 1
+    assert _flashes(_luma_text(just_under)).returncode == 0
+
+
+def test_the_limits_can_be_set_on_the_command_line():
+    text = _luma_text([20.0, 120.0] * 24)
+    assert _flashes(text, "limit=30").returncode == 0
+    assert _flashes(_luma_text([20.0, 31.9] * 24), "step=10").returncode == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "frame:0 pts:0 pts_time:0\n",
+        "frame:0 pts:0 pts_time:0\nlavfi.signalstats.YAVG=3\n",
+        "lavfi.signalstats.YAVG=3\nlavfi.signalstats.YAVG=90\n",
+    ],
+)
+def test_an_input_with_no_frame_is_refused_not_passed(text):
+    result = _flashes(text)
+    assert result.returncode == 2, (text, result.stdout)
+    assert "the check proves nothing" in result.stdout, (text, result.stdout, result.stderr)

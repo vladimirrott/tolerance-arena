@@ -10,6 +10,9 @@
 # palettegen and paletteuse. --mp4 also keeps the full-resolution master of each clip under
 # runs/readme-media/masters/ (runs/ is not committed). --only builds one clip.
 #
+# Every GIF is also read for flashing (scripts/readme-media/flashes.awk): the build refuses a clip
+# with more than three flashes in any second.
+#
 # Every clip file has a line "# length: SECONDS" (at most 20). The GIF is exactly that long, so two
 # builds give the same frame count and duration although a busy machine records the keystrokes at
 # slightly different speeds. A shorter recording gets its last frame held; a longer one loses the
@@ -18,15 +21,19 @@
 #
 # NAME.tape clips: the tape declares "Output master.mp4" and "Output master.txt" (the mp4 and a
 # text dump of the terminal, written to the clean working directory).
-#   NAME.setup   optional, one allowlisted arena command per line, run in the clean working
-#                directory before the recording and never shown on screen.
+#   NAME.setup   optional, one line per step, run in the clean working directory before the
+#                recording and never shown on screen: an allowlisted arena command, or
+#                "copy assets/step-samples/FILE" to put one committed STEP sample there.
 #   NAME.expect  required, one string per line; each must appear in the terminal text of the
 #                recording, so a clip cannot claim a result the run did not print.
 #
 # NAME.record.sh clips: the script runs in a clean working directory with RM_NAME, RM_MASTER (the
-# mp4 it must write) and RM_TEXT (optional text of what was on screen, checked against NAME.expect
-# when that file exists). A line "# needs: tool tool" in its first 20 lines names the tools the
-# build must find before anything is recorded, for example "node chromium".
+# mp4 it must write), RM_TEXT (the text of what was on screen, checked against NAME.expect and
+# scanned like a terminal text), RM_ROOT (the repository), RM_SHIM (a folder holding arena) and
+# RM_BROWSER (the browser to drive). A line "# needs: tool tool" in its first 20 lines names the
+# tools the build must find before anything is recorded, for example "node playwright chromium"
+# (playwright is the node module of that name). A line "# caption: words" in the script obliges the
+# README caption of the clip to say those words, for example "page load cut".
 #
 # The tools are not repository dependencies. The build looks for each one up front and names every
 # missing tool. It makes no network call of its own and needs a browser that is already installed:
@@ -87,8 +94,36 @@ fi
 # --- the tools ---------------------------------------------------------------------------------
 
 missing=()
+browser=""
+find_browser() {
+    local candidate
+    for candidate in "${BROWSERS[@]}"; do
+        if command -v "$candidate" > /dev/null 2>&1; then
+            browser="$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+# One tool of a "# needs:" line. "chromium" is any browser of BROWSERS and "playwright" is the node
+# module of that name, which may sit in the global npm folder. Playwright runs on node, so a
+# missing node is named in its place.
 need() {
-    command -v "$1" > /dev/null 2>&1 || missing+=("$1")
+    case "$1" in
+        chromium)
+            find_browser || missing+=("a Chromium browser (one of: ${BROWSERS[*]})")
+            ;;
+        playwright)
+            if ! command -v node > /dev/null 2>&1; then
+                missing+=(node)
+            elif ! NODE_PATH="$(npm root -g 2> /dev/null)" node -e "require('playwright')" > /dev/null 2>&1; then
+                missing+=(playwright)
+            fi
+            ;;
+        *)
+            command -v "$1" > /dev/null 2>&1 || missing+=("$1")
+            ;;
+    esac
 }
 need ffmpeg
 need ffprobe
@@ -98,16 +133,9 @@ for name in "${clips[@]}"; do
         uses_vhs=1
         need vhs
         need ttyd
-        browser=""
-        for candidate in "${BROWSERS[@]}"; do
-            if command -v "$candidate" > /dev/null 2>&1; then
-                browser="$candidate"
-                break
-            fi
-        done
-        [ -n "$browser" ] || missing+=("a Chromium browser (one of: ${BROWSERS[*]})")
+        need chromium
     else
-        for tool in $(sed -n '1,20s/^# needs: //p' "$SRC/$name.record.sh"); do
+        for tool in $(sed -n '1,20s/^#[[:space:]]*needs:[[:space:]]*//p' "$SRC/$name.record.sh"); do
             need "$tool"
         done
     fi
@@ -133,6 +161,9 @@ if [ "$uses_vhs" -eq 1 ]; then
     ln -s "$(command -v "$browser")" "$SHIM/$browser"
     VHS="$(command -v vhs)"
 fi
+# A script clip that names chromium gets the browser it should drive in RM_BROWSER.
+BROWSER_PATH=""
+[ -n "$browser" ] && BROWSER_PATH="$(command -v "$browser")"
 
 WORK=""
 clean_env() {
@@ -190,8 +221,18 @@ record_tape() {
         while IFS= read -r line; do
             case "$line" in '' | '#'*) continue ;; esac
             read -r -a argv <<< "$line"
+            if [ "${argv[0]}" = copy ]; then
+                # "copy assets/step-samples/FILE": one committed sample file, nothing else.
+                if [ "${#argv[@]}" -ne 2 ] || ! [[ "${argv[1]}" =~ ^assets/step-samples/[A-Za-z0-9][A-Za-z0-9._-]*$ ]] \
+                    || [ ! -f "$ROOT/${argv[1]}" ]; then
+                    fail "$setup may copy one file of assets/step-samples only: $line"
+                    return 1
+                fi
+                cp "$ROOT/${argv[1]}" "$WORK/" || { fail "setup command failed: $line"; return 1; }
+                continue
+            fi
             if [ "${argv[0]}" != arena ]; then
-                fail "$setup runs only arena commands: $line"
+                fail "$setup runs only arena commands and copy lines: $line"
                 return 1
             fi
             (cd "$WORK" && clean_env "${argv[@]}" > /dev/null 2>&1) || {
@@ -223,6 +264,7 @@ record_script() {
     local name="$1" tmp="$2"
     (
         cd "$WORK" && RM_NAME="$name" RM_MASTER="$tmp/master.mp4" RM_TEXT="$tmp/master.txt" \
+            RM_ROOT="$ROOT" RM_SHIM="$SHIM" RM_BROWSER="$BROWSER_PATH" \
             timeout --kill-after=10 900 bash "$ROOT/$SRC/$name.record.sh"
     ) || {
         fail "$name.record.sh failed"
@@ -281,6 +323,16 @@ make_gif() {
     ffmpeg -v error -y -sseof -0.5 -i "$master" -an -frames:v 1 -vf "$scale" -update 1 "$poster" || return 1
 }
 
+# No flashing faster than 3 Hz: flashes.awk reads the mean luma of every frame of the finished GIF.
+flash_check() {
+    local gif="$1" out rc
+    out="$(ffmpeg -v error -i "$gif" -vf 'signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-' -f null - 2>&1 \
+        | awk -f "$ROOT/$SRC/flashes.awk")"
+    rc=$?
+    echo "$out"
+    return "$rc"
+}
+
 describe() {
     local gif="$1" frames seconds
     frames="$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$gif")"
@@ -303,7 +355,10 @@ for name in "${clips[@]}"; do
     fi
     if [ -f "$SRC/$name.expect" ]; then
         [ -s "$tmp/master.txt" ] || { fail "$name has an expectation file but no terminal text"; failed=1; continue; }
-        screen_expects "$tmp/master.txt" "$SRC/$name.expect" || { failed=1; continue; }
+        # The text dump of vhs breaks a long line at 80 columns, so an expectation is also looked
+        # for in the dump with its line breaks removed.
+        tr -d '\n' < "$tmp/master.txt" > "$tmp/master.flat.txt"
+        screen_expects "$tmp/master.flat.txt" "$SRC/$name.expect" || { failed=1; continue; }
     else
         fail "$SRC/$name.expect is missing: nothing proves what the recording shows"
         failed=1
@@ -311,8 +366,10 @@ for name in "${clips[@]}"; do
     fi
     if [ -s "$tmp/master.txt" ]; then
         screen_leaks "$tmp/master.txt" || { failed=1; continue; }
+        screen_leaks "$tmp/master.flat.txt" || { failed=1; continue; }
     fi
     make_gif "$tmp/master.mp4" "$tmp/$name.gif" "$tmp/$name.png" "$(clip_length "$name")" || { fail "no GIF for $name"; failed=1; continue; }
+    flash_check "$tmp/$name.gif" || { fail "$name flashes faster than 3 Hz, or the flash check read no frame"; failed=1; continue; }
     mv -f "$tmp/$name.gif" "$OUT/$name.gif"
     mv -f "$tmp/$name.png" "$OUT/$name.png"
     if [ "$keep_master" -eq 1 ]; then

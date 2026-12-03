@@ -1,0 +1,6 @@
+# Strings the text of the page during the recording must hold, one per line. They are the results
+# the caption names, and build.sh refuses the clip when one is absent.
+Recorded analyst run, 2026-12-02
+No model is called
+request 8 of 14  res-7e78f36ae53fc1d7  angle 45 deg  offset -1.2 mm  gap 0.80 mm  violated
+smallest gap of the run: res-7e78f36ae53fc1d7

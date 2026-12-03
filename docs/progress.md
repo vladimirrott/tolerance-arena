@@ -21,9 +21,9 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 
 | Command | Result |
 |---|---|
-| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (298 files), `mypy --strict` clean (66 source files), 3436 passed, 449 deselected (3406 before issue 17) (2026-12-03, one run on the merged tree of issues 40, 42, 7, 6, 27, 43, 44, 41, 14, 8, 30, 31, 32, 33, 45, 12, 5, 34, 46, 9, 37, 22, 52, 51, 10, 23, 13, 35 phase 1, 56, 50, 48, 15, 11, 54, 53, 26, 16, 35 phase 2 and the README media of 57, plus the schema, unit, symlink, evaluation-runner and Hypothesis-deadline fixes) |
+| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (298 files), `mypy --strict` clean (66 source files), 3526 passed, 449 deselected (3406 before issue 17) (2026-12-03, one run on the merged tree of issues 40, 42, 7, 6, 27, 43, 44, 41, 14, 8, 30, 31, 32, 33, 45, 12, 5, 34, 46, 9, 37, 22, 52, 51, 10, 23, 13, 35 phase 1, 56, 50, 48, 15, 11, 54, 53, 26, 16, 35 phase 2 and the README media of 57, plus the schema, unit, symlink, evaluation-runner and Hypothesis-deadline fixes) |
 | `bash scripts/check-geometry.sh` | exit 0: 380 native tests passed (2026-12-03, one run) |
-| `bash scripts/check-agents.sh` | exit 0: 464 passed (2026-12-03, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 4291 collected tests belong to one gate |
+| `bash scripts/check-agents.sh` | exit 0: 464 passed (2026-12-03, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 4381 collected tests belong to one gate |
 | `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 1601 mutants (9 new `OL` mutants of the issue 4 omission live-run recorder, 13 new `EV` mutants of issue 35 phase 2, 9 more `RP` mutants from the issue 16 review, 52 new `RP` mutants of issue 16, 99 new `AP` mutants of issue 53, 15 new `DS` mutants of issue 26, 36 new `AX` mutants of issue 54, 22 new `VW` mutants of issue 11, 125 new `GE` mutants of issue 15, 21 new `LX` mutants of issue 48, 47 new `SX` mutants of issue 50, 43 new `ST` mutants of issue 56, 7 new `EM` mutants of issue 35 and its runner fixes, 1 `CF` mutant,  27 new `FB` mutants of issue 23, 39 new `CR` mutants of issue 13, 66 new `PJ`, 44 new `AS` and 53 new `PI` mutants, 84 `FY` mutants of issue 52, 34 new `OM` mutants of issue 22, 17 new `CM` mutants of issue 37, 52 new `BS` mutants of issue 9, 22 new `FM`, `EA`, `BV` and `CS` mutants, 186 `AG` mutants, 19 `AGM` mutants, 14 `RP` mutants, 39 `MV` mutants and 405 others, including the 15 `PW` and 8 `KG` mutants, the 97 `TV`, 6 `IH` and 11 `SP` mutants and the 7 `AT`, 10 new `KH`, 16 `KF`, 17 `KP`, 8 `RQ`, 21 `YE`, 14 `RV`, 12 `TL` and 18 `MX` mutants). Full run of 2026-12-01 at 3bb0a44 over the first 273: 272 killed, 0 survived, 1 capped (`W10`), 0 invalid, 0 broken; control 1093 passed before and after. `W10` was then rescoped to one test and killed on its own in 3.5 s, and the 11 mutants added on 2026-12-02 (`F04`, `F05`, `C13` to `C16`, `AGP15` to `AGP19`) were killed in a separate run, controls clean. The 21 mutants added for issue 29 (`AGX29` to `AGX49`) were killed in a separate run on 2026-12-02, controls clean. The 25 mutants added for issue 39 (`KH01` to `KH25`) were killed in a separate run on 2026-12-02, controls clean. The 7 mutants added for issue 36 (`AT01` to `AT07`) were killed in a separate run on 2026-12-02, controls clean. The 60 mutants added for issues 23 and 13 (`FB01` to `FB22`, `CR01` to `CR38`) were killed in a separate run on 2026-12-03 on the merged tree, controls clean (314 passed before and after). The 6 mutants added with the review fixes (`FB23` to `FB27`, `CR39`) were killed in a second run, controls clean (104 passed before and after); the first run left `FB23` alive until the test gained a quote with no word after the number. The 4 `EM` mutants of issue 35 were killed in their own run on 2026-12-03 on the merged tree, controls clean (5 passed before and after). `EM05` to `EM07` (the runner fixes) and `CF01` (the Hypothesis profile) were killed in their own runs, controls clean (17 to 24 passed before and after). The 43 `ST` mutants of issue 56 were killed in one run on 2026-12-03 on the merged tree: `mutants: 43  KILLED=43  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean (107 passed before and after). No single run covers all 619 |
 | `.venv/bin/python scripts/kernel_error_survey.py` | 37 angles x 25 offsets = 925 queries; largest kernel/oracle difference 8.882e-15 mm (at 70 deg, offset 0.3 mm); 8.12 s in all, about 8.8 ms per query including solid construction (one run) |
 | `.venv/bin/arena verify --angle-deg 45 --offset-mm 0` | gap 2 mm, relation `separated`, `satisfied`, exit 0 |
@@ -33,7 +33,7 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 | `.venv/bin/arena sweep --angles-deg 0,30,45,60,90 --offsets-mm=-1.2` | `failure_found`, 1 violated point, smallest gap 0.8 mm, exit 1 |
 | `arena export-lattice` (default 91 by 49 grid) | 4459 cells in 333.816 s: 4388 `satisfied`, 70 `violated`, 1 `indeterminate`; header `input_sha256 b0ea8550906aec5a1c95a18b1c5d0220c57ec824c2a6db932625daea64b6fd8f`, file SHA-256 `d05537d30eb43136fca4f3e5667883cc404d505aa9421adfba8cc0b176179237` (2026-12-02, one run) |
 
-Test count: 4291 collected = 3436 selected by the fast gate (3436 passed) + 380 native tests + 464 selected by the agents gate (464 passed) + 11 install tests that only `scripts/check-install.sh` runs. Each gate prints its passed count and fails below a floor (3436, 380 and 464), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (1396 mutants, including `AT01` to `AT07`, `OM01` to `OM34`, `FY01` to `FY84`, `PJ`, `AS`, `PI`, `FB`, `CR`, `ST`, `SX`, `LX`, `GE`, `VW`, `AX`, `DS`, `AP` and `RP`) and `--only '^AG'` (205 mutants, counted from the `MUTANTS` list on 2026-12-03; the earlier 433 and 186 were stale). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
+Test count: 4381 collected = 3526 selected by the fast gate (3526 passed) + 380 native tests + 464 selected by the agents gate (464 passed) + 11 install tests that only `scripts/check-install.sh` runs. Each gate prints its passed count and fails below a floor (3526, 380 and 464), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (1396 mutants, including `AT01` to `AT07`, `OM01` to `OM34`, `FY01` to `FY84`, `PJ`, `AS`, `PI`, `FB`, `CR`, `ST`, `SX`, `LX`, `GE`, `VW`, `AX`, `DS`, `AP` and `RP`) and `--only '^AG'` (205 mutants, counted from the `MUTANTS` list on 2026-12-03; the earlier 433 and 186 were stale). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
 
 ### The mutation check found real gaps
 
@@ -593,6 +593,107 @@ The file also holds unit tests of each check on throwaway trees (truncated and f
 `assets/media/core-story.gif` is 327 874 bytes and `assets/media/core-story.png` is 169 535 bytes (960 by 560). The GIF is 18 s at 12 frames per second, far under the 3 MB and 12 MB limits.
 
 Not done: clips 2 to 6; a `NAME.record.sh` clip (the Playwright path is specified in `docs/readme-media.md` and no such clip exists yet); a machine check for flashing; the acceptance item that a person reads each clip at full size. The status table of the README still lists `search` and `replay` as planned, and this part leaves that row to the session that edits the status table.
+
+## README media, part two (issue 57, 2026-12-03)
+
+Implemented outside Kiro (no Kiro session produced this code).
+
+2026-12-03, clone `runs/par/p57` at baseline 63690ac, offline, no model call, no key. Part two records the clips the prototype on this main supports: clip 2 (the real CAD terminal clip), clip 3 (the viewer), clip 5 (the analyst coverage map) and clip 6 (prose to fixture). Clip 4 (the gap map) is not recorded and nothing imitates it. `docs/readme-media.md` holds the state table, the build contract and the rules.
+
+### Clips
+
+| Clip | Recorded by | Result ID in the caption | GIF | Size | Frames | Length |
+|---|---|---|---|---|---|---|
+| `core-story` (part one, unchanged) | `core-story.tape` | scenario ID of `arena replay` | 960 by 560 | 327 874 B | 216 | 18 s |
+| `real-cad` | `real-cad.tape` (vhs, `arena assembly validate`, `search`, `replay` on the `latch-hook` STEP sample) | sidecar sha256 `ecfba280...eadd77e` (the assembly commands print no result ID) | 960 by 640 | 331 178 B | 228 | 19 s |
+| `viewer-pose` | `viewer-pose.record.sh` and `clips.cjs viewer-pose` (Playwright against `arena serve` and the built `web/dist`) | result ID `3574ba93...c898d7` | 960 by 720 | 1 583 150 B | 174 | 14.5 s |
+| `analyst` | `analyst.record.sh` and `clips.cjs analyst` (playback of `assets/recorded/analyst-2026-12-02-none-failure-found-14-poses.json`) | `res-7e78f36ae53fc1d7` | 960 by 720 | 244 864 B | 162 | 13.5 s |
+| `prose-fixture` | `prose-fixture.record.sh` and `clips.cjs prose` (playback of `assets/recorded/fixture-2026-12-03-live-completed.json`) | `confirmation_sha256: 2ed4f3c8fb0d` | 960 by 720 | 209 275 B | 144 | 12 s |
+
+The five GIFs total 2 696 341 bytes (limit 12 000 000) and each one is under 3 000 000. Every GIF loops forever, has a poster PNG of its own size and runs at 12 frames per second.
+
+Not recorded:
+
+- Clip 4, the gap map. The viewer on this main has no gap-map view and no click that jumps to a pose (`grep` of `web/src` for `lattice` finds nothing; the positive control `Evidence workbench` finds `App.tsx`). `arena export-lattice` writes the lattice data and nothing draws it. The state column of `docs/readme-media.md` says so.
+- A live prose-to-fixture recording. It would need a key and a network call, and a second run would read another proposal. Clip 6 plays back the committed record of the one live run instead, and says so on screen and in the caption.
+
+Two clips are playbacks of committed records of live runs (clips 5 and 6). Each page says on screen that it is a playback and that no model is called, the caption says the same, and the contract test requires the caption phrases `playback of a recorded run` and `no model call`. Neither caption claims a rate, an accuracy or a comparison with numerical search. The viewer clip shows the real viewer, but the 3D scene of the viewer changes only when a run finishes, so the two pieces do not turn while the slider moves: the clip shows the gap readout falling as the slider goes from 0 to 45 degrees, and the pieces moving from the committed sample pose to the 45 degree pose when `Run verification` completes. The scrubber keeps one query in flight and sends the newest pose when it returns, so some slider positions are never measured; the first caption draft said each position was a query and the caption now says what the hook does.
+
+### Build, twice and a third time
+
+`bash scripts/readme-media/build.sh --mp4` regenerates all five clips with one command. It names every missing tool (`!! missing tool: NAME`, exit 3) before it records anything.
+
+| Build | core-story | real-cad | viewer-pose | analyst | prose-fixture |
+|---|---|---|---|---|---|
+| 2 (four clips) | 216 frames, 327 541 B | 228, 333 849 B | 174, 1 551 177 B | 162, 242 047 B | not built |
+| 3 (five clips, exit 0) | 216, 326 463 B | 228, 331 178 B | 174, 1 583 150 B | 162, 244 864 B | 144, 209 275 B |
+
+The frame counts and durations are equal in every build (the clip length is fixed by the `# length:` line), and the prose clip gave 144 frames in three builds. The byte sizes differ by up to 2 %, because the recordings differ pixel by pixel. The committed `core-story.gif` is the part one file, restored from a pristine copy after each full build (the sha256 prefixes `e3535f90` and `93d82254` match).
+
+The flash check ran inside every build: `flashes: 0 transitions in the busiest second` on all five GIFs (limit 6, step 12).
+
+### Frames read
+
+For the four GIFs built in this part, contact sheets at 1.5 to 3 s steps and the last frame were extracted with `ffmpeg` and read at 480 to 640 px wide, from the build that is committed. `core-story` is the part one file. None shows a home path, the user name, the host name, an environment dump or a key. The terminal clips use the prompt `$ ` and the file names in the working directory only. The viewer and the two playbacks show the result IDs, which are part of the clip. The garbled look of some viewer frames in a contact sheet is the viewer's own 200 ms cross-fade of a panel; single frames pulled from the master and from the GIF are clean. A person has not yet read each clip at full size.
+
+### Contract test
+
+`.venv/bin/python -m pytest tests/test_readme_media.py -q -p no:cacheprovider`: `174 passed` (84 in part one, 90 new). The new tests cover the record scripts (length, `# needs:`, expectation file, tool and path denylist, arena subcommand), the `copy` lines of a setup file, caption phrases from `# caption:` lines, the `res-` and `confirmation_sha256:` ID forms, the build on stub tools (every tool named, exactly one missing tool named, exit 3, bad arguments exit 2), the order of the checks inside `build.sh`, and `flashes.awk`.
+
+Each guard went red against a scratch copy of the media files (`README_MEDIA_ROOT` points the test at the copy). For each of 78 mutations the harness rebuilt the copy from a pristine one, applied the edit, checked that the tree hash changed, ran the real test file, required the named test to fail with the guard's own message, rebuilt the copy from the pristine one and compared the tree hashes (equal every time). The baseline gave `174 passed`.
+
+| Guard | Mutations (each went red) |
+|---|---|
+| clip has its GIF and poster | GIF deleted for `real-cad` and `prose-fixture`, poster deleted for `viewer-pose` |
+| GIF limits | truncated file; padded over 3 000 000 bytes; five GIFs over 12 000 000 bytes; 30 ms frames (33 fps); 130 ms frames (over 20 s); screen width 1000; loops once; script declares 18, 12 and 11 s for a longer GIF; poster of another width (twice) |
+| README references | a GIF the README does not show; an image path that is not a file |
+| dashes | em dash in the README block and in two record scripts; en dash in `clips.cjs` and in the doc |
+| private text | `/home/` in `clips.cjs` and an expect file; `$HOME` in a recorder; `~/` in the README block; the host name in the doc |
+| tape and setup allowlist | typed `curl`; `arena agent run`; an absolute path; `Output master.txt` removed; `Source` directive; `copy /etc/hostname`; `copy` with `../`; expect file deleted |
+| record script contract | `curl`, `arena search`, `cat /etc/shadow`, `env | sort`, `export -p`, `cd /home/x` appended; `# needs:` renamed or pushed past line 20; length 25 (twice); expect file deleted (twice) |
+| caption | alt text too short (analyst and prose); no code span; no result ID (analyst, real-cad, prose); ID not in the expect file (analyst, viewer, prose); link to a script that does not exist (analyst and prose); `page load cut`, `no model call`, `kernel start cut`, `driven by a Playwright script`, `waiting cut` dropped; a `# caption:` phrase nobody wrote |
+| build script | `need ffprobe` removed; `exit 3` changed to `exit 1`; the node check for playwright removed; the flash check call removed, or no longer skipping the clip; the flat-text leak scan removed; the expectation check removed; unknown argument ignored |
+| `flashes.awk` | limit 6 raised to 60; step 12 raised to 120; empty input accepted |
+
+The first run of the harness found one real gap: a recorder that runs `cat /etc/shadow` passed, because the denylist named network tools, `printenv`, `$HOME` and home paths only. Eight new test cases were written first and failed, then the denylist grew: a bare `env` or `set`, `export -p`, `declare -x` and the paths `/etc/`, `/proc/`, `/root`, `/sys/` and `/var/`. Five more cases check that `set -euo pipefail`, `export RM_URL=...`, `declare -a`, `exec > /dev/null` and `env -i ...` stay allowed. A second harness mutation (the alt text of the prose caption) was too weak on its first try, since the text stayed over 40 characters; it now replaces the whole alt text and goes red.
+
+The contract test never decodes a frame, so the build is the guard for flashing and for what is on screen. Twelve cases ran the real `build.sh` with real `ffmpeg` on synthetic clips in a scratch root with a stub `arena`, each case from a fresh copy:
+
+| Case | Result |
+|---|---|
+| steady clip | exit 0, GIF published |
+| black and white every second frame | exit 1, `flashes faster than 3 Hz`, no GIF; with the `flash_check` line removed from the copy: exit 0, GIF published |
+| `/home/` in the terminal text | exit 1, `shows a home path`; with both `screen_leaks` calls replaced by `:`: exit 0, GIF published |
+| an expectation the text lacks | exit 1, `expected on screen but not in the terminal text`; with the check removed: exit 0 |
+| moving picture in the last 1.5 s before the cut | exit 1, `the picture still changes`; with the hold check replaced by `true`: exit 0 |
+| length 25 | exit 1, `must be a number above 0 and at most 20` |
+| `gsk_...` shaped string | exit 1, `something shaped like a secret` |
+| the repository path | exit 1, `shows the repository path` |
+
+The first try of the leak mutation removed the two `screen_leaks` lines and left an `if` with an empty branch, which `bash -n` refused (`syntax error near unexpected token fi`); the mutation was rewritten to replace the lines with `:`, and then it ran.
+
+### Gates
+
+- `bash scripts/check-fast.sh`: `OK check-fast: 3496 tests passed, no native query issued`. The floor `MIN_TESTS` moved from 3406 to 3496, the 90 new tests.
+- `bash scripts/check-agents.sh`: `OK check-agents: 464 tests passed; all 4351 collected tests belong to a gate`.
+- `bash scripts/check-docs.sh`: `OK check-docs: 19 pages, 0 broken links` (1373 internal links checked).
+- `bash scripts/check-geometry.sh` was not run: no native code changed, and the 380 native tests stay as counted.
+
+Test count: 4351 collected = 3496 fast + 380 native + 464 agents + 11 install.
+
+### Surprises
+
+- The viewer scene does not follow the slider (see above).
+- The assembly commands print no result ID, so the caption of `real-cad` names the sidecar digest that `validate` and `search` print, and the contract test accepts a 64 hex digit string as an ID.
+- Playwright's own VP8 video made the viewer GIF 4.96 MB because the noise of every frame differs; a lossless DevTools screencast gives 1.5 MB.
+- `arena serve --port 0` breaks the host check of the server, so the recorder picks a free port with node first. The product is unchanged.
+- `vhs` dumps the terminal text broken at 80 columns, so an expectation never matched a long line until the build removed the line breaks.
+- The assets folder already held a committed live record of the prose-to-fixture run, which made clip 6 possible as a playback.
+- The GIF bytes are not reproducible, only the frame count and duration: two builds of one clip differ by up to 2 % in size.
+
+### What is left
+
+Clip 4 (needs a gap-map view in the viewer first). A live recording of prose to fixture, if the owner wants one with a fresh key. The acceptance item of the issue that a person reads each clip at full size: nobody has, and the commit message says so.
 
 ## Design system and motion (issue 26)
 
