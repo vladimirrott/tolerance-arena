@@ -1053,53 +1053,24 @@ Eight of the 92 mutants survived the first run, each a guard that no test pinned
 Codex CLI, model gpt-6.1-terra, medium effort, continued issue 60 and checked the README opening and Kiro evidence.
 `bash scripts/check-docs.sh` refused the in-repository temporary directory; `bash scripts/check-fast.sh` ended `!! pytest exited 1` (3862 passed, 7 failed: six socket permission errors and one Unix socket path too long). The README media tests printed `177 passed`; order and count mutations each failed and the restored structure test passed.
 
-## Needle ensemble (issue 63, in progress)
+## Needle ensemble (issue 63)
 
-Codex CLI, model gpt-6.1-terra, medium effort, continued issue 63; focused tests reported 29 passed and the NE mutation run killed 4 of 4.
-`bash scripts/check-fast.sh` ended `!! pytest exited 1`: 3874 passed and 7 failed because the environment refused sockets; the gate remains pending.
+Codex CLI, model gpt-6.1-terra, medium effort, wrote the needle and near-miss generator, its tests and the NE mutants in a scratch clone. The owner session integrated the diff (commit `ad12f16`).
+Gates in the main checkout: 234 mutants of the NE, EV, GE and V4 groups ran, 228 killed, 0 survived and 6 had an ambiguous anchor from older code (since repaired, see the replay entry below); `scripts/check-fast.sh` passed with 3881 tests.
 
-## Issue 59 partial work
+## Viewer studio look (issue 59)
 
-Codex CLI, model gpt-6.1-terra, medium effort, added optional obstacle radius validation to the web manifest parser for issue 59. The scene and exporter work remains open.
-`scripts/check-web.sh` reported 211 tests passed. `scripts/check-design.sh` reported no refused pattern.
+Codex CLI, model gpt-6.1-terra, medium effort, built the studio scene in a scratch clone over several sessions: the obstacle radius in the mesh export, the clearance shell, the studio environment and lighting, post-processing with masked bloom, the quality tiers, the tour camera, the failing-pose ghost, the stored gap label and a bundle-size comparison. The sandbox could not start Chromium, so it left browser checks to the owner session.
+The owner session integrated the diff (commit `fd9dcf7`) and renamed the size-comparison module so that vitest stops running its command line. `scripts/check-web.sh` passed with 231 tests, `scripts/check-design.sh` passed, and the gzipped viewer JavaScript grew by 10 180 bytes.
 
-2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59 with fixture radius export and a native test. Scene work remains open.
-`scripts/check-web.sh`: 211 passed; `scripts/check-design.sh`: no refused pattern; `scripts/check-fast.sh`: 3859 passed, 7 failed (six socket permissions, one Unix socket path too long).
+## Baseline comparison (issue 64)
 
-2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59 with scene inputs, shell calculations and camera helpers. The issue remains open.
-`scripts/check-web.sh`: 220 passed; `scripts/check-design.sh`: no refused pattern. Chromium could not start in the sandbox.
+Codex CLI, model gpt-6.1-terra, medium effort, added the Sobol and differential evolution baselines, the five-baseline pool and the report lines in a scratch clone; its three BL mutants were killed.
+The owner session integrated the diff (commit `71b7e35`) and cached the ensemble result per process, which cut the two report test files from 218 s to 36 s; two more mutants (BL04, BL05) pin the cache. `design.md` left the byte-identical steering map because the viewer issues extend it. `scripts/check-fast.sh` passed with 3893 tests and `scripts/check-docs.sh` passed.
 
-2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59. Added studio environment, a ground disc and quality-dependent shadows; browser validation and post-processing remain open.
-Gates: `scripts/check-web.sh` passed with 221 tests; `scripts/check-design.sh` passed and reports no test count. The fast gate result is recorded in `runs/report.md`.
+## Replay match report (2026-12-03)
 
-2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59 by connecting the fixture witness interval to the scene. The issue remains open.
-Gates: `scripts/check-web.sh` passed with 222 tests; `scripts/check-design.sh` passed and reports no test count.
-
-2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59 with a post-processing pass and a focused test. Browser validation and selective bloom remain open.
-Gates: `scripts/check-web.sh` passed with 223 tests; `scripts/check-design.sh` passed and reports no test count. The fast gate result is recorded in `runs/report.md`.
-
-2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, continued issue #59 with a masked bloom render. Browser validation and the remaining scene work stay open.
-Gates: `scripts/check-web.sh` passed with 225 tests; `scripts/check-design.sh` passed and reports no test count. The fast gate failure remains recorded in `runs/report.md`.
-
-2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, issue #59: aimed the studio key light at the geometry centre. `scripts/check-web.sh` passed with 226 tests; `scripts/check-design.sh` passed. The issue remains open.
-
-2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, issue #59: lowered the masked bloom threshold and documented the scene. Browser validation remains blocked.
-Gates: `scripts/check-web.sh` passed with 227 tests; `scripts/check-design.sh` passed and reports no test count. The previous fast gate failure is recorded in `runs/report.md`.
-
-2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, issue #59: added a reproducible gzip comparison for the viewer JavaScript.
-Gates: `scripts/check-web.sh` passed with 228 tests; `scripts/check-design.sh` passed and reports no test count. The issue remains open.
-
-2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, issue #59: added the stored-pose ghost and gap label.
-`scripts/check-web.sh`: 231 tests passed, typecheck and build clean. `scripts/check-design.sh`: passed.
-
-## Baseline comparison (issue 64, in progress)
-
-Codex CLI, model gpt-6.1-terra, medium effort, implemented issue 64 baselines; focused tests passed and the BL run killed 3 of 3 mutants.
-`check-docs.sh` refused the in-clone temporary directory. `check-fast.sh` and `check-agents.sh` were interrupted because tests execute Git write commands; complete gate validation remains open.
-Codex CLI, model gpt-6.1-terra, medium effort, continued issue 64: focused baseline and v4 report tests passed (64 tests).
-`check-fast.sh` and `check-docs.sh` remain blocked by the stated Git-write and outside-clone restrictions; no gate passed in this continuation.
-Codex CLI, model gpt-6.1-terra, medium effort, continued issue 64 and verified three manual mutations against their tests.
-`check-docs.sh` refused an in-clone temporary directory; `check-fast.sh` remains blocked by the prohibition on Git write commands.
+`ReplayComparison` and `VerificationReplay` held the same `matched` and `reason` code. One mixin now holds it, which makes the mutant anchors GE102 to GE105 unique again. GE53 and GE58 follow the current `search.py`. All six mutants are killed.
 
 ## Rung v5 offline harness (issue 65)
 
