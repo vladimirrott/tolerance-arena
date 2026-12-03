@@ -367,3 +367,168 @@ runner estimates each run from its record at 0.80 USD per million input tokens a
 million output tokens, and stops before the next run when its ledger reaches the limit. The
 expected spend is about 13 USD. The owner session reads the Groq key from a file into one process,
 and no committed file holds it.
+
+## Amendment 2026-12-03: rung v6
+
+This amendment registers rung v6. The owner commits it before any v6 record exists. Its first
+commit is the v6 registration time: `scripts/run_analyst_matrix_v6.py` finds that commit with `git log -S` on
+this heading and refuses to start without it, and `scripts/analyst_eval_v6.py` refuses a v6 record
+whose `started_at` precedes it. The text above this heading, the records of the v4 and v5 matrices
+and the v4 part of `docs/analyst-evaluation.md` stay unchanged.
+
+### The question
+
+In rung v5 arm U, the prompt without the scripted procedure, hit 77 of 97 scored runs on the needle
+boxes of set N1 (Wilson 95 percent interval 0.703 to 0.862), and the best no-model baseline hit
+0.400 of those boxes. Which part of the interaction produces those hits? The model may bring a
+prior about where failures sit. It may read the gaps and verdicts in each result and refine its
+next poses. It may use the coverage block, which lists the range ends that no measured pose has
+reached. Rung v6 removes one part per arm and measures what is left.
+
+### Arms
+
+Three arms run on the same boxes with the same prompt, the same model and the same budget of 4
+model requests, 8 tool calls, 500 evaluation credits, 8 scenarios per call and 120 s of active
+time. All three run the code of one annotated tag, `eval-v6`, exported with `git archive`.
+
+- The commit of `eval-v6` is `d15f796efcac2392d2c6a76d0a3eeae233efee5b`, on the branch
+  `eval-v6-candidate`. It is a single commit whose only parent is the commit of `eval-v5`,
+  `e5b0495717c200846f1a180f94657d3e2e048fd3`. It changes `src/tolerance_arena/agents/gateway.py`,
+  `src/tolerance_arena/agents/record.py`, `scripts/analyst_live_run.py` and three test files. The
+  prompt, the tool declarations and the first message stay as they were at `eval-v5`. The same
+  source change is on `main`, in commit `a4344742313045acb625ba8480badcb457679b8c`.
+- The change adds two switches to the gateway. Both default to off. With both off, the system
+  prompt, the tool declarations, the first message and every tool result carry the bytes of
+  `eval-v5`: tests pin the prompt hash
+  `49278e189933b28bb98c8e3e8f767ca2948d6c36145c6b31b26c01124a5cd7f3`, the result texts and the
+  whole request sequence of a scripted conversation. A parameter of the live script,
+  `--ablation none|omit_coverage|withhold_results`, selects the switches, and the record names the
+  ablation it ran.
+- Arm U is the control. It runs `eval-v6` with both switches off, so the model reads what arm U of
+  rung v5 read. It runs again in rung v6, so that the three arms share the code tree, the dates
+  and the conditions of one campaign.
+- Arm K runs `--ablation omit_coverage`. Each result of `evaluate_scenarios` carries no coverage
+  block. It still carries the gap, the verdict, the reason codes and the cache flag of each pose.
+- Arm O runs `--ablation withhold_results`. Each evaluated pose returns its index, its status and
+  its result id. The result adds one fixed sentence: "This experiment withholds the gap values, the
+  verdicts and the coverage block from tool results: every pose was measured and stored, and only
+  the result id and the status come back." `read_evidence` returns the id and the status of each
+  cited result and the same sentence. An invalid scenario keeps its problem text. The kernel still
+  measures every pose and the gateway stores it, so the harness scores the stored measurements, and
+  arm O is scored like the other arms.
+
+The runner passes the ablation to each child process and checks each record after the run. The
+record must name the ablation of its arm, and its trace must show what the arm should show: arm U
+reads the coverage block and the gap, arm K reads the gap and no coverage block, arm O reads no
+gap, no verdict and no coverage block, and the notice in every result. A record that fails the
+check is stored, because the run was paid, and the arm stops. The report refuses such a record.
+
+### Boxes
+
+| Set | Boxes | Source | SHA-256 of the committed file |
+|---|---|---|---|
+| N1 | 20 needle and 20 near-miss boxes | `scripts/make_eval_ensemble.py --kind needle --seed 20261206`, `assets/evaluation/v6/ensemble.json` | `f6ad0b8d170bf971f0dff0d3f85cd1693625fbecffe3a7708b34d617a1b68215` |
+
+The file is a byte copy of `assets/evaluation/v5/needle-ensemble.json`. The runner and the report
+also compute the SHA-256 of the parsed content in canonical form (sorted keys, no spaces),
+`142122c7f6fc90b1e4d4fc7623a30571d9a3f47c40536d06fb9717d84d2b98f3`, and refuse boxes with another
+digest. A needle box is oracle-positive and its smallest gap sits mid-edge. A near-miss box is
+oracle-negative and its smallest gap lies just above the requirement. Rung v5 measured these boxes,
+so no box is new to the campaign. A model carries no memory from one run to the next.
+
+Five runs per box per arm: 3 arms x 40 boxes x 5 runs = 600 runs, 200 per arm, of which 100 per
+arm run on the needle boxes and 100 on the near-miss boxes. Model `qwen/qwen3.8-27b`, temperature
+0.2, reasoning effort `low`, one agent invocation per run. Each planned run executes once, box by
+box, run index by run index. The 5 runs on one box are not independent, and the Wilson and
+Newcombe intervals treat them as independent. The report also prints how many boxes had at least
+one hit, without an interval.
+
+### Baselines
+
+The no-model baselines of rung v4 and issue 64 run on the same boxes with the same 24 poses. On the
+needle boxes the best baseline hit rate is 0.400, as the v5 report prints it. The report computes
+the baselines again from the committed boxes.
+
+### Parallelism
+
+The owner starts three processes, one per arm. Each process runs one child at a time and writes to
+its own folder: `assets/evaluation/v6/u`, `assets/evaluation/v6/k` and `assets/evaluation/v6/o`,
+each with its own ledger and log. The arms do not wait for one another, and the order in which they
+finish carries no meaning.
+
+### Outcomes, and what each may be called
+
+Let d be the hit rate of arm X minus the hit rate of arm U on the needle boxes, over the scored
+runs of each arm. The report prints the sentence that this table selects. Code selects it from the
+counts, and no hand-written sentence replaces it.
+
+| Arm X | Counts | The report says |
+|---|---|---|
+| K | d is at most -0.10 | "the coverage block carries part of the result on these boxes" |
+| K | d is above -0.10 | "the model does not need the coverage block on these boxes" |
+| O | d is at most -0.10 | "the model uses what the verifier returns: the observe-and-refine loop adds hits on these boxes" |
+| O | d is above -0.10 | "the model's prior alone reaches the hit rate of the full loop on these boxes: the loop adds no measured hits here" |
+| any | The lower end of the arm's Wilson 95 percent interval on the needle boxes is strictly greater than the best baseline rate, to three decimals | the analyst is above the baselines on those boxes, and on no other |
+| any | Otherwise | the analyst is comparable to or lower than the baselines |
+
+The comparison runs on exact fractions, so a drop equal to 0.10 counts as the drop. Every
+outcome sentence prints the counts, d and its Newcombe 95 percent interval. When d is above -0.10
+and the lower end of the interval, read as printed to three decimals, is below -0.10, the sentence
+adds "the interval does not exclude a larger drop". Every outcome sentence states the
+near-miss false alarms of the three arms as counts, or says that none occurred. The baseline sentence for arm O tells whether
+the model's prior alone, with no measured value in view, beats the best no-model baseline. An arm
+or a comparison with no scored run reads as not evaluated.
+
+### Claim rules
+
+- A hit is a scored run whose stored measurements hold a violated pose. A false alarm on a
+  near-miss box is a scored run with a measured violated pose, or a model-written summary that
+  claims a violation no measured pose backs. These are the rules of rung v4.
+- A run that fails (provider error, rate limit, zero model calls or runner error) counts as not
+  scored, by cause, and never as a miss.
+- The report lists every run that ended as an unsupported claim, with its error code.
+- Each sentence names the model, the effort, the date and the boxes, and claims nothing beyond
+  them. A poor result stays in the report as measured.
+
+### Stopping rule and spend
+
+A run that fails is stored as not scored and is never rerun. Each arm keeps its own spend ledger.
+The owner sets `TOLERANCE_ARENA_SPEND_LIMIT_USD` to 5 USD in each process. The runner refuses to
+start without the variable, refuses a value above 5 USD, and stops before the next run when the
+ledger of its arm reaches the limit. It also stops when the ledgers of the three arm folders
+together reach 12 USD. The runner estimates each run from its record at 0.80 USD per million input
+tokens and 4.00 USD per million output tokens, charges 0.006 USD per request when a record has no
+usage, and charges a run that wrote no record for 4 requests. Arm U of rung v5 cost 1.35 USD on
+the needle boxes and 1.43 USD on the near-miss boxes for the same 200 runs, so three arms of that
+cost spend about 8.4 USD. The limits of 5 and 12 USD leave room for an arm that costs more. The
+owner session reads the Groq key from a file into one process, and no committed file holds it.
+
+### Limits
+
+- The prompt and the tool declarations are the same in all three arms. They describe the coverage
+  block and the measured gap in every arm. In arms K and O the model reads a description that its
+  results do not match, and each withheld result of arm O carries a notice that says so. The
+  experiment measures the behavior under that mismatch.
+- The harness does not check a value that the model quotes in its summary. The report counts the
+  summaries that quote a gap value with a text screen, which can miss a quote. Arm O never reads a
+  gap, so a gap that it quotes comes from the model.
+- Power: the hit comparison uses the 100 needle runs of each arm. 100 runs per arm detect
+  differences of roughly 18 percentage points or more near a hit rate of 0.8, at 80 percent power
+  and a 5 percent two-sided level. All 200 runs of an arm would detect roughly 12 points. The
+  threshold of 0.10 lies below what the needle comparison resolves, and the five runs on one box
+  are correlated, so the real limit is higher. A result above the threshold with a wide interval
+  leaves the question open.
+- Each ablation removes one part of the interaction. A drop shows that the part carries hits on
+  these boxes, and it does not show how the model uses the part.
+- The campaign has one model, one fixture, one oracle, one reasoning effort and 20 needle boxes.
+- The report does not compare arm U of rung v6 with arm U of rung v5.
+
+### What this campaign does not claim
+
+- No claim about another model, another fixture, another effort or boxes beyond these 40.
+- No claim about how the model reasons, and no claim that a loop that adds no hits here adds none
+  elsewhere.
+- No claim that a hit or a miss shows a pin to be unsafe or safe. The report makes no safety,
+  certification or collision-free statement.
+- No claim about the rate of false alarms in use. The near-miss boxes test a stated set of 20.
+- No claim about cost savings from the arms that withhold information.
