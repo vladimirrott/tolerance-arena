@@ -62,9 +62,9 @@ def test_whole_domain_stays_above_0_8_mm_and_reaches_it_at_45_deg():
     second=st.floats(-1.2, 1.2),
 )
 def test_property_the_gap_never_shrinks_when_the_obstacle_moves_outward(q_deg, first, second):
-    """Property 7: at a fixed angle the planar centre distance grows with the offset."""
+    """Property 7: at a fixed angle the planar centre distance grows with the offset, up to rounding (1e-9 mm)."""
     inner, outer = sorted((first, second))
-    assert reference_clearance_mm(q_deg, inner) <= reference_clearance_mm(q_deg, outer)
+    assert reference_clearance_mm(q_deg, inner) <= reference_clearance_mm(q_deg, outer) + 1e-9
 
 
 @pytest.mark.parametrize(

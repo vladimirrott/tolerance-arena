@@ -1047,3 +1047,8 @@ Eight of the 92 mutants survived the first run, each a guard that no test pinned
 - **Omission prompt** (commit `49eb312`). It lists the summary words that the check rejects and says a denial is rejected too. Run 3 ran with it and read the same as run 2 on the rank-1 and false-alarm counts.
 - **A prompt variant for the failure analyst did not help.** Two local clones of `main` at `49eb312` ran the 40 boxes of the development ensemble three times each at effort low on Groq `qwen/qwen3.8-27b`. The control kept the prompt of rung v4. The variant added a paragraph that spells the three tool names and the argument shapes. Rate limits cut 33 and 32 of the 120 runs (the clones ran beside other live work), and those runs are not counted. Of the rest, the provider refused 5 of 87 control runs and 9 of 88 variant runs as `tool_use_failed`. The variant did not reduce the errors, so rung v4 stays the analyst prompt and nothing was registered as v5.
 - **A retry on `tool_use_failed` was not built.** `provider.admission_hook` reserves one of the four model requests for every HTTP request. A retry would either spend a second request on the same step or go around the hook, and the second option raises the effective discovery budget that spec section 8.5 fixes.
+
+## README opening (issue 60)
+
+Codex CLI, model gpt-6.1-terra, medium effort, continued issue 60 and checked the README opening and Kiro evidence.
+`bash scripts/check-docs.sh` refused the in-repository temporary directory; `bash scripts/check-fast.sh` ended `!! pytest exited 1` (3862 passed, 7 failed: six socket permission errors and one Unix socket path too long). The README media tests printed `177 passed`; order and count mutations each failed and the restored structure test passed.

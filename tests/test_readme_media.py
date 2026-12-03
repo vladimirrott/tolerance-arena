@@ -239,8 +239,8 @@ def readme_text(root: Path) -> str:
 
 
 def readme_block(root: Path) -> str | None:
-    found = BLOCK.search(readme_text(root))
-    return found.group(1) if found else None
+    found = BLOCK.findall(readme_text(root))
+    return "\n".join(found) if found else None
 
 
 def local_image_refs(text: str) -> list[str]:
@@ -1425,3 +1425,107 @@ def test_an_input_with_no_frame_is_refused_not_passed(text):
     result = _flashes(text)
     assert result.returncode == 2, (text, result.stdout)
     assert "the check proves nothing" in result.stdout, (text, result.stdout, result.stderr)
+
+
+def test_readme_opening_and_kiro_facts() -> None:
+    """Keep the opening and its Kiro inventory tied to repository evidence."""
+    readme = (ROOT / "README.md").read_text()
+    log = (ROOT / "docs/KIRO_USAGE.md").read_text()
+    index = log.split("## Evidence index", 1)[1]
+    rows = re.findall(
+        r"^\| (K\d+) \|.*\| (planned|executed|passed|failed|blocked) \|$", index, re.M
+    )
+    section = readme.split("## How Kiro is used\n", 1)[1].split("\n<p align=", 1)[0]
+    positions = [
+        readme.index(token)
+        for token in (
+            'alt="ToleranceArena logo"',
+            '<h1 align="center">',
+            "<em>Four sampled",
+            'alt="License:',
+            "<!-- readme-media:start -->",
+            "<!-- readme-media:end -->",
+            "<!-- readme-summary:start -->",
+            "## How Kiro is used",
+            '<a href="#install">',
+            "## Install",
+        )
+    ]
+    assert positions == sorted(positions)
+    summary = readme.split("<!-- readme-summary:start -->", 1)[1].split(
+        "<!-- readme-summary:end -->", 1
+    )[0]
+    assert 4 <= len(re.findall(r"(?<!\d)\.(?:\s|$)", summary.strip())) <= 6
+    assert "0.8 mm" in summary and "1.5 mm" in summary and "/demo/" in summary
+    assert len(section.splitlines()) < 30
+    assert f"{len(rows)} rows" in section
+    for status in ("passed", "executed", "blocked", "planned"):
+        assert f"{sum(value == status for _, value in rows)} `{status}`" in section
+    surfaces = re.findall(
+        r"^\| K\d+ \|.*?\| (CLI|IDE|IDE and CLI) \|.*?\| "
+        r"(?:planned|executed|passed|failed|blocked) \|$",
+        index,
+        re.M,
+    )
+    assert len(surfaces) == len(rows)
+    for surface in ("CLI", "IDE", "IDE and CLI"):
+        assert f"{surfaces.count(surface)} {surface} rows" in section
+    for surface in ("CLI", "IDE"):
+        version = re.search(rf"^\| Kiro {surface} \| ([\d.]+) \|", log, re.M)
+        assert version and f"Kiro {surface} {version.group(1)}" in section
+    counts = {
+        "steering files": len(list((ROOT / ".kiro/steering").glob("*.md"))),
+        "specs": len([p for p in (ROOT / ".kiro/specs").iterdir() if p.is_dir()]),
+        "hooks": len(list((ROOT / ".kiro/hooks").glob("*.json"))),
+        "custom agents": len(list((ROOT / ".kiro/agents").glob("*.json"))),
+        "skill": len(list((ROOT / ".kiro/skills").glob("*/SKILL.md"))),
+        "Power": len(list((ROOT / "power").glob("*/plugin.json"))),
+    }
+    for label, count in counts.items():
+        assert f"{count} {label}" in section
+    for row in ("K09", "K11", "K10", "K16", "K05"):
+        assert f"docs/KIRO_USAGE.md#{row.lower()}-" in section
+    for anchor in ("install", "quick-start", "how-it-works", "evidence", "docs"):
+        assert f"## {anchor.replace('-', ' ').lower()}" in readme.lower()
+    assert 'alt="Terminal recording. A sweep' in readme
+
+
+def test_separate_media_blocks_keep_caption_checks(tmp_path):
+    readme = README_WITH_REC.replace(
+        REC_BLOCK, "<!-- readme-media:end -->\n\n<!-- readme-media:start -->" + REC_BLOCK
+    )
+    root = _rec_tree(tmp_path, {README_FILE: readme})
+    assert caption_problems(root) == []
+    broken = readme.replace("page load cut", "elided")
+    assert any(
+        "page load cut" in problem
+        for problem in caption_problems(_rec_tree(tmp_path / "broken", {README_FILE: broken}))
+    )
+
+
+def test_recordings_follow_navigation_and_kiro_explains_the_build():
+    readme = readme_text(ROOT)
+    section = readme.split("## How Kiro is used\n", 1)[1].split("\n<p align=", 1)[0]
+    assert (
+        readme.index('<a href="#install">')
+        < readme.index("<summary>More recordings of real runs</summary>")
+        < readme.index("## Install")
+    )
+    assert len(section.splitlines()) < 30
+    for phrase in (
+        "Frankenstein",
+        "CAD kernel",
+        "language-model analyst",
+        "3D viewer",
+        "requirements, design and tasks",
+        "Stop",
+        "PreToolUse",
+        "blocked",
+        "MCP server",
+    ):
+        assert phrase in section
+    for spec in (ROOT / ".kiro/specs").iterdir():
+        if spec.is_dir():
+            assert all(
+                (spec / name).is_file() for name in ("requirements.md", "design.md", "tasks.md")
+            )

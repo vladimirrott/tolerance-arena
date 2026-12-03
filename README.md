@@ -19,20 +19,6 @@
   <a href="https://github.com/vladimirrott/tolerance-arena/issues"><img alt="GitHub issues" src="https://img.shields.io/github/issues/vladimirrott/tolerance-arena?style=flat-square"></a>
 </p>
 
-<p align="center">
-  <a href="https://vladimirrott.github.io/tolerance-arena/demo/"><strong>Live demo</strong></a>: a replay of recorded kernel output, no install needed
-</p>
-
-<p align="center">
-  <a href="#install">Install</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#evidence">Evidence</a> ·
-  <a href="#docs">Docs</a> ·
-  <a href="ROADMAP.md">Roadmap</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a>
-</p>
-
 <!-- readme-media:start -->
 <p align="center">
   <picture>
@@ -46,6 +32,39 @@
 
 <p align="center"><sub>Terminal recording of real runs, waiting cut: the recording skips the seconds each command takes. <code>arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2</code> reads <code>no_failure_found</code> on four angles. <code>arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle</code> finds the 0.8 mm gap at 45 degrees. <code>arena replay bundle</code> re-measures the stored scenario in a fresh process, with no model code and no key, and ends on <code>replay: match</code> for the scenario ID <code>scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396</code>. Recorded by <a href="scripts/readme-media/core-story.tape">scripts/readme-media/core-story.tape</a>, built by <code>bash scripts/readme-media/build.sh</code> (<a href="docs/readme-media.md">docs/readme-media.md</a>).</sub></p>
 
+
+<!-- readme-media:end -->
+
+<!-- readme-summary:start -->
+ToleranceArena checks clearance in a moving mechanism under manufacturing variation. The fixture has a 0.8 mm gap against a 1.5 mm requirement at one pose. A CAD kernel measures each candidate, and a second number checks the measurement. You can replay a stored result without a model or key. Try the [live demo](https://vladimirrott.github.io/tolerance-arena/demo/), which replays recorded kernel output.
+<!-- readme-summary:end -->
+
+## How Kiro is used
+
+For the Frankenstein category, ToleranceArena stitches a CAD kernel, a language-model analyst and a 3D viewer into a clearance investigation tool. Kiro drove the build across the IDE and CLI.
+
+- **Specs:** 15 specs each contain requirements, design and tasks; Kiro IDE reviewed properties and built features against them ([K14](docs/KIRO_USAGE.md#k14-evidence-issue-7-in-kiro-ide)).
+- **Steering:** 10 steering files guide project work; Kiro IDE added evaluation guidance and CLI added testing and writing guidance ([K13](docs/KIRO_USAGE.md#k13-evidence-analyst-tuning-spec-correctness-review-and-evaluation-steering), [K12](docs/KIRO_USAGE.md#k12-evidence-issue-42-in-kiro-cli)).
+- **Hooks:** Of 5 hooks, `Stop` refuses to end a turn on a red gate ([K09](docs/KIRO_USAGE.md#k09-evidence-issue-39-in-kiro-cli)), `PreToolUse` denies writes outside the repository ([K11](docs/KIRO_USAGE.md#k11-evidence-issue-40-in-kiro-cli)), and file-event hooks remain `blocked` because Kiro could not show their output ([K05](docs/KIRO_USAGE.md#k05-evidence-hook-files-no-visible-live-firing-in-a-fresh-session)).
+- **Custom agents:** 2 custom agents support analysis and review; Kiro ran the analyst against the verifier MCP server ([K10](docs/KIRO_USAGE.md#k10-evidence-issue-41-in-kiro-cli), [K20](docs/KIRO_USAGE.md#k20-evidence-reviewer-agent-and-verifier-mcp-server)).
+- **Power and skill:** Kiro CLI installed 1 Power and activated its 1 skill to guide verification ([K16](docs/KIRO_USAGE.md#k16-evidence-issue-43-in-kiro-cli)).
+- **IDE and CLI:** Kiro IDE 1.5.49 built the viewer and design work ([K34](docs/KIRO_USAGE.md#k34-evidence-issue-49-in-kiro-ide), [K41](docs/KIRO_USAGE.md#k41-evidence-issue-11-in-kiro-ide)); Kiro CLI 3.8.1 built backend features ([K10](docs/KIRO_USAGE.md#k10-evidence-issue-41-in-kiro-cli)).
+
+The [usage log](docs/KIRO_USAGE.md) records 46 rows: 38 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 28 CLI rows, 16 IDE rows and 2 IDE and CLI rows.
+
+The first verifier, supervised worker, `arena doctor` and offline analyst predate the Kiro sessions and were written by Claude Code.
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#evidence">Evidence</a> ·
+  <a href="#docs">Docs</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
+<!-- readme-media:start -->
 <details>
 <summary>More recordings of real runs</summary>
 
@@ -100,8 +119,6 @@
 
 </details>
 <!-- readme-media:end -->
-
-> **A CAD kernel measures every candidate pose, and a second number checks the kernel.** For the built-in fixture and the three mechanism families the second number comes from a closed-form formula that imports no CAD code. For a STEP assembly it is a repeat measurement. A verdict exists only when the two numbers agree. Grid sweeps, seeded searches and a language model propose poses, and none of them decides a verdict. A failure goes into an evidence bundle that replays in a fresh process, with no model and no key. The fixture is synthetic, and nothing here certifies a design.
 
 ## Install
 
@@ -383,23 +400,6 @@ The other roles have live records too. The prose-to-fixture path has one complet
 | [Open CASCADE](https://occt3d.com/open-cascade-technology/index.html), [build123d](https://build123d.readthedocs.io/) and [OCP](https://github.com/CadQuery/OCP) | The solids and the minimum-distance query, [`BRepExtrema_DistShapeShape`](https://occt3d.com/dev/doc/refman/html/class_b_rep_extrema___dist_shape_shape.html). |
 | [React](https://react.dev/), [Three.js](https://threejs.org/) and [Cloudscape](https://cloudscape.design/) | The evidence viewer in `web/`. |
 | [uv](https://docs.astral.sh/uv/) and [Hypothesis](https://hypothesis.readthedocs.io/) | The locked environment and the property tests. |
-
-## How Kiro is used
-
-[`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md) is the log. Each Kiro activity gets a row with its date, surface, version, command, output and result. It lists 42 rows at this commit: 35 `passed`, 4 `executed`, 1 `blocked` and 2 `planned`. The sessions ran Kiro CLI 3.8.1 and Kiro IDE 1.5.49 with the model `amazon-ergo`.
-
-Kiro sessions implemented most of the work after the first verifier: bounded search and replay, the typed verifier, the analyst tuning and evaluation runner, the omission analyst, prose to fixture, counterexample reduction, the repair policy and proposal, the report, yield and mesh exports, the STEP assembly loader and assembly pipeline, the local API and the viewer with its design system. The first verifier, the supervised worker, `arena doctor` and the offline analyst, the three assembly families, joint placement, the STEP samples, the assembly export and viewer pose, the README media and the fixes after live runs were written outside Kiro. The development log, `docs/progress.md` and the usage log say so for each.
-
-| Kiro feature | In this repository | State |
-|---|---|---|
-| [Steering](https://kiro.dev/docs/steering/) | 10 files in `.kiro/steering/` | in use: the IDE listed the first seven (K01), and the CLI and IDE added and ran the scoped ones (K12, K13) |
-| [Specs](https://kiro.dev/docs/specs/) and [Correctness](https://kiro.dev/docs/specs/correctness/) | 15 specs in `.kiro/specs/` | in use: the Correctness workflow ran on the first spec (K02), and IDE and CLI sessions wrote the later specs |
-| [Hooks](https://kiro.dev/docs/hooks/) | 5 files in `.kiro/hooks/` | the `Stop`, `PreToolUse` and `UserPromptSubmit` hooks ran in real CLI sessions (K09, K11, K12); the two file-save hooks produced no visible output (K05, blocked) |
-| Custom agents and MCP servers | `.kiro/agents/` (`analyst`, `reviewer`), `.kiro/settings/mcp.json`, `src/tolerance_arena/mcp_server.py` | in use: Kiro ran the analyst through an MCP server with the same budget (K10), and the reviewer agent and the verifier tool ran in a scratch copy (K20) |
-| [Powers](https://kiro.dev/docs/powers/) | `power/tolerance-arena-verification/` | installed from a scratch copy, skill activated, uninstalled (K16) |
-| Kiro CLI | terminal implementation, test first | the CLI rows of the log |
-
-The log records what Kiro ran. The `.kiro/` files are committed inputs. Contest: [Kiroween 2026](https://kiroween.devpost.com/), category Frankenstein, with its [official rules](https://kiroween.devpost.com/rules).
 
 ## Docs
 
