@@ -15543,8 +15543,8 @@ MUTANTS.extend(
         Mutant(
             "HC01",
             HC_TIMELINE,
-            '"hold_ms": 2800',
-            '"hold_ms": 3800',
+            '"hold_ms": 2500',
+            '"hold_ms": 3500',
             "the sweep result is held a second longer, so every later printed result moves a second",
             HC_CLIP,
         ),

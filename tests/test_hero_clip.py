@@ -493,7 +493,10 @@ def test_a_pane_too_short_for_the_caption_is_refused() -> None:
     if node is None:
         pytest.skip("needs node")
     run = subprocess.run(
-        [node, str(MEDIA / "hero-layout.cjs"), "840x120"], capture_output=True, text=True, check=False
+        [node, str(MEDIA / "hero-layout.cjs"), "840x120"],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert run.returncode != 0
     assert "too short" in run.stderr
