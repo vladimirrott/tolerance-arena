@@ -14825,6 +14825,81 @@ MUTANTS.extend(
 )
 
 
+# The repair proposer prompt (issue 16): the live run showed the role spending its four model
+# requests on `describe_problem` and on rationales whose rounded numbers the check rejects.
+RPP_PROMPT = "src/tolerance_arena/agents/prompts/repair_proposer.md"
+RPP_TESTS = ("tests/agents/test_repair_role.py",)
+
+MUTANTS.extend(
+    [
+        Mutant(
+            "RPP01",
+            RPP_PROMPT,
+            "so do not call\n`describe_problem`:",
+            "so call\n`describe_problem` first:",
+            "the prompt asks for describe_problem again",
+            RPP_TESTS,
+        ),
+        Mutant(
+            "RPP02",
+            RPP_PROMPT,
+            "it would use one of your four model requests.",
+            "it would use one of your eight model requests.",
+            "the prompt states a wrong request budget",
+            RPP_TESTS,
+        ),
+        Mutant(
+            "RPP03",
+            RPP_PROMPT,
+            "Write the rationale without any digit.",
+            "Write the rationale with care.",
+            "the rationale may carry digits again",
+            RPP_TESTS,
+        ),
+        Mutant(
+            "RPP04",
+            RPP_PROMPT,
+            "A rejected proposal uses a request you cannot spare.",
+            "A rejected proposal costs nothing.",
+            "the prompt hides the cost of a rejected proposal",
+            RPP_TESTS,
+        ),
+        Mutant(
+            "RPP05",
+            RPP_PROMPT,
+            "If the check rejects it, send one corrected proposal.",
+            "If the check rejects it, stop.",
+            "the prompt drops the single retry",
+            RPP_TESTS,
+        ),
+        Mutant(
+            "RPP06",
+            RPP_PROMPT,
+            "Write it without\nany digit as well:",
+            "Write it in\nplain words as well:",
+            "the summary may carry digits again",
+            RPP_TESTS,
+        ),
+        Mutant(
+            "RPP07",
+            RPP_PROMPT,
+            "the top of the allowed range, the original value and the proposed value are not\nin the stored results",
+            "the proposed value is not\nin the stored results",
+            "the prompt stops naming the top of the allowed range as a rejected number",
+            RPP_TESTS,
+        ),
+        Mutant(
+            "RPP08",
+            RPP_PROMPT,
+            "1. `read_evidence` for the source results you will cite.\n2. `propose_revision`",
+            "1. `propose_revision`",
+            "the prompt drops the read_evidence step and renumbers",
+            RPP_TESTS,
+        ),
+    ]
+)
+
+
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 

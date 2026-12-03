@@ -15,6 +15,7 @@ from scripted import ScriptedModel, tool_call
 from wire import Wire, tool_call_response
 
 from tolerance_arena import repair, repair_policy, verify
+from tolerance_arena.agents.analyst import load_prompt
 from tolerance_arena.agents.budget import Budget
 from tolerance_arena.agents.repair import (
     RepairGateway,
@@ -418,3 +419,102 @@ def test_http_429_maps_to_provider_rate_limited():
         openai.APIStatusError("rate limited", response=response, body=None)
     )
     assert (status, code) == ("provider_rate_limited", "http_429")
+
+
+def repair_prompt() -> str:
+    return load_prompt("repair_proposer")
+
+
+def test_the_repair_prompt_forbids_describe_problem_because_the_first_message_carries_it():
+    prompt = " ".join(repair_prompt().split())
+    # The prompt names the tool once, to forbid it. Any other mention would invite the call.
+    assert prompt.count("describe_problem") == 1
+    assert prompt.count("so do not call `describe_problem`") == 1
+    assert "four model requests" in prompt
+    assert "first user message" in prompt
+
+
+def test_the_repair_prompt_asks_for_a_rationale_without_digits():
+    prompt = " ".join(repair_prompt().split()).lower()
+    assert "write the rationale without any digit" in prompt
+    assert "a rejected proposal uses a request you cannot spare" in prompt
+    assert "new_nominal_value_mm" in prompt
+
+
+def test_the_repair_prompt_orders_read_evidence_then_one_proposal_with_one_retry():
+    prompt = " ".join(repair_prompt().split())
+    read = prompt.index("1. `read_evidence`")
+    propose = prompt.index("2. `propose_revision`")
+    finish = prompt.index("`RepairSubmission`")
+    assert read < propose < finish
+    assert "send one corrected proposal" in prompt
+    assert "exactly once" not in prompt
+
+
+class OrderFollowingModel(ScriptedModel):
+    """Takes the tool order the system prompt gives: `describe_problem` first only when asked."""
+
+    def __init__(self, campaign, rationales: list[str]) -> None:
+        super().__init__([])
+        self.campaign = campaign
+        self.rationales = list(rationales)
+        self.step = 0
+
+    async def stream(self, messages, tool_specs=None, system_prompt=None, **kwargs):
+        self.requests.append({"messages": messages, "system_prompt": system_prompt})
+        prompt = " ".join((system_prompt or "").split())
+        plan = ["read_evidence", "propose_revision", "propose_revision", "RepairSubmission"]
+        if "`describe_problem` to read" in prompt:
+            plan.insert(0, "describe_problem")
+        name = plan[self.step]
+        self.step += 1
+        source = self.campaign.source.result.result_id
+        if name == "describe_problem":
+            turn = tool_call(name, {})
+        elif name == "read_evidence":
+            turn = tool_call(name, {"ids": [source]})
+        elif name == "propose_revision":
+            rationale = self.rationales.pop(0)
+            turn = tool_call(name, proposal_payload(self.campaign, rationale=rationale))
+        else:
+            turn = tool_call(name, {"summary": "Review the cited proposal."})
+        for event in turn:
+            yield event
+
+
+def test_one_rejected_proposal_still_fits_the_four_request_budget():
+    campaign, _ = make_campaign()
+    model = OrderFollowingModel(
+        campaign,
+        [
+            "The gap of 0.8 is below the minimum clearance.",
+            "The gap is below the minimum clearance.",
+        ],
+    )
+    gateway = gateway_for(campaign)
+    run = asyncio.run(run_repair_proposal(model=model, gateway=gateway, budget=gateway.budget))
+    assert run.status == "completed", (run.status, run.detail)
+    assert len(model.requests) == 4
+
+
+def test_the_repair_prompt_extends_the_no_digit_rule_to_the_summary():
+    prompt = " ".join(repair_prompt().split()).lower()
+    after_summary = prompt.split("`repairsubmission`", 1)[1]
+    assert "summary" in after_summary
+    assert "without any digit" in after_summary
+    assert "top of the allowed range" in after_summary
+
+
+def test_a_summary_that_names_the_top_of_the_range_is_refused_as_an_unsupported_number():
+    campaign, _ = make_campaign()
+    source = campaign.source.result.result_id
+    run = run_scripted(
+        [
+            tool_call("read_evidence", {"ids": [source]}),
+            tool_call("propose_revision", proposal_payload(campaign)),
+            tool_call("RepairSubmission", {"summary": "Raise the radius to 47 mm."}),
+        ],
+        campaign,
+    )
+    assert run.status == "unsupported_claim"
+    assert run.error_code == "unsupported_number"
