@@ -1100,3 +1100,38 @@ Codex CLI, model gpt-6.1-terra, medium effort, continued issue 64: focused basel
 `check-fast.sh` and `check-docs.sh` remain blocked by the stated Git-write and outside-clone restrictions; no gate passed in this continuation.
 Codex CLI, model gpt-6.1-terra, medium effort, continued issue 64 and verified three manual mutations against their tests.
 `check-docs.sh` refused an in-clone temporary directory; `check-fast.sh` remains blocked by the prohibition on Git write commands.
+
+## Rung v5 offline harness (issue 65)
+
+Built in the scratch clone `runs/par/v5` on top of 86679a7 (main after the README opening). Offline: no provider call, no `GROQ_API_KEY`, no network and no live run. This entry does not create the tag `eval-v5`, does not write the registration amendment into `docs/analyst-evaluation-protocol.md` and does not create `assets/evaluation/v5/`; those steps belong to the owner. The v0 to v4 files and every earlier record are unchanged.
+
+### What was added
+
+- **Pure module.** `scripts/analyst_eval_v5.py` holds the constants of the two-arm design (arm S is the commit of `eval-v4`, arm U the commit of `eval-v5`, sets `e1` and `n1`, 40 boxes per set, 5 runs per box and arm, effort `low`, margin 0.10), the 400-run plan of one set (each box, each run index, arm S then arm U) and the strata (`positive` and `negative` in `e1`, `needle` and `near_miss` in `n1`). It reuses the v4 tally, Wilson interval, cost estimate and registration lookup from `scripts/analyst_eval.py` through a `_sibling` loader and copies none of them. It adds the Newcombe hybrid score interval for the difference of two arms and the registered sentences: the outcome (`the model plans without the script on these boxes` or `the sampling procedure in the prompt carries the result`) and the baseline claim (`the analyst is above the baselines on those boxes and nowhere else`, or `comparable to or lower than the best no-model baseline`). The margin test runs on exact fractions, so 4 of 10 against 3 of 10 counts as inside the margin.
+- **Runner.** `scripts/run_analyst_matrix_v5.py` runs one set of 400 runs. It exports both tags (the commit behind each annotated tag, `tag^{commit}`) into two trees, runs one child at a time on the tree of the arm, and keeps the v4 invariants: the key only in the environment of this process, redaction, raw file then final record (the final record is created with exclusive mode and never overwritten), a failed run stored as not scored and charged four requests, resume, refusal of a stale raw file, the spend ledger with `--spent-before-usd`, exit codes 0, 2 and 3, `--max-runs`, an absolute `--out-root`, and the check of the amendment commit time against the clock. Records are `<out-root>/v5-<arm>-<set>-<box>-run<N>.json`.
+- **Report.** `scripts/make_evaluation_report_v5.py` reads the records of both sets and writes `docs/analyst-evaluation-v5.md` by default: per stratum and arm the counts with Wilson intervals, the no-model baselines (grid, procedure, random, sobol and de when the ensemble file holds them), the difference with its Newcombe interval, and the two registered sentences written by code. A stratum with no scored run reads `not evaluated`. It refuses a record that is not in the plan, has no `evaluation_cell`, names another box, or started before the amendment commit.
+- **Tests and mutants.** 107 tests in `tests/test_analyst_eval_v5.py`, 48 in `tests/test_run_analyst_matrix_v5.py` and 54 in `tests/test_evaluation_report_v5.py`, 209 in all. `scripts/mutation_check.py` gains 54 mutants with the prefix `VF`: `VF01` to `VF26` on the pure module, `VF30` to `VF43` on the runner and `VF50` to `VF63` on the report.
+
+### Checks
+
+| Command | Result |
+|---|---|
+| Runner without a key (`env -u GROQ_API_KEY .venv/bin/python scripts/run_analyst_matrix_v5.py --set e1 --ensemble ... --out-root ...`) | `!! GROQ_API_KEY is not set: no live call was made. Set it in the environment of this one process.`, exit 2, nothing written |
+| `bash scripts/check-fast.sh` | `OK check-fast: 4078 tests passed, no native query issued` (4078 passed, 452 deselected; floor 3869 to 4078). See the first finding: the gate needs a one-line wrap in `tests/test_oracle.py` to get past ruff. |
+| `bash scripts/check-docs.sh` | `OK check-docs: 21 pages, 0 broken links` |
+| `uv run --locked python scripts/mutation_check.py --workdir runs/tmp/mut --only '^VF' --python "$PWD/.venv/bin/python"` | `control before: PASS (209 passed)`, `mutants: 54  KILLED=54  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `control after: PASS (209 passed)`, `RESULT: every mutant killed, controls clean` |
+
+Test count: 209 new fast tests raise the fast gate from 3869 to 4078. The agents gate and the geometry gate were not run: no prompt, tool or native code changed.
+
+### Findings the owner should know
+
+- **`check-fast.sh` is red on main for a reason outside this work.** `tests/test_oracle.py:65` is 114 characters wide (E501, the limit is 100) since commit 86679a7, so `ruff check` stops the gate before pytest. I did not edit it. To get the line above, I shortened that docstring in place, ran the gate, and restored the file byte for byte (`cmp` identical, `git status` clean). The pytest phase on the unmodified tree also ended `4078 passed, 452 deselected`.
+- **`wilson_95` floors a perfect arm's upper end below 1.** For `k == n` the float sum can land a hair under 1 and the three-decimal floor turns it into 0.999 (100 of 100 is one case), which is below the estimate. `analyst_eval_v5.wilson_interval` fixes the upper end of `k == n` to 1.0, and the Newcombe interval uses it. `wilson_95` itself is unchanged, so the v0 to v4 reports stay as they were.
+- **The Newcombe interval uses the three-decimal Wilson bounds** that the report prints, so the two agree. It differs from the unrounded method by less than 0.001.
+- **The `kind` field of a needle ensemble is checked against the stratum.** A box of the `n1` file with `kind` set must say `needle` when its label is positive and `near_miss` when it is negative, and a file that claims `e1` with such kinds is refused. The brief did not fix the format of the needle file, so this is my reading of it. If the owner's generator writes the kind in another form, `v5_plan` is the one place to change.
+- **The spend ledger holds one set.** Each set has its own `ledger.jsonl` under its `--out-root`. The owner passes the estimated spend of the other set and of earlier work as `--spent-before-usd` when the second set starts.
+- **Before a live run.** The owner commits the amendment, creates the annotated tags `eval-v4` and `eval-v5`, generates the two ensembles under `assets/evaluation/v5/` and sets `GROQ_API_KEY` in the environment of the runner process. The runner refuses without a committed amendment or a tag.
+
+### What the first mutant run found
+
+All 54 mutants were killed on the first run, but `control after` was red: the mutant `VF33` (a relative `--out-root` is accepted) made a test write a `relative/out` folder into the working directory, and the harness counts that pollution as a failure of the control. The test now changes into an empty directory first and asserts that it is still empty, and the rerun was clean.

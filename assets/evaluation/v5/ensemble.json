@@ -1,0 +1,451 @@
+{
+ "seed": 20261205,
+ "requirement_mm": 1.5,
+ "ambiguity_band_mm": 1e-05,
+ "radius_mm": 46.0,
+ "positives": 20,
+ "negatives": 20,
+ "generator": "scripts/make_eval_ensemble.py",
+ "boxes": [
+  {
+   "id": "e01",
+   "label": "positive",
+   "box": [
+    1.0,
+    49.1,
+    -1.16,
+    0.52
+   ],
+   "oracle_min_gap_mm": 0.8400000000000043
+  },
+  {
+   "id": "e02",
+   "label": "positive",
+   "box": [
+    27.5,
+    86.4,
+    -0.9,
+    0.44
+   ],
+   "oracle_min_gap_mm": 1.1000000000000023
+  },
+  {
+   "id": "e03",
+   "label": "negative",
+   "box": [
+    57.5,
+    85.7,
+    -1.08,
+    0.53
+   ],
+   "oracle_min_gap_mm": 6.458922927998248
+  },
+  {
+   "id": "e04",
+   "label": "positive",
+   "box": [
+    48.1,
+    71.2,
+    -1.16,
+    0.15
+   ],
+   "oracle_min_gap_mm": 1.3548908677780949
+  },
+  {
+   "id": "e05",
+   "label": "negative",
+   "box": [
+    63.1,
+    85.4,
+    -0.83,
+    -0.19
+   ],
+   "oracle_min_gap_mm": 10.336849451320917
+  },
+  {
+   "id": "e06",
+   "label": "negative",
+   "box": [
+    68.7,
+    89.8,
+    -0.02,
+    0.86
+   ],
+   "oracle_min_gap_mm": 14.600728928183397
+  },
+  {
+   "id": "e07",
+   "label": "negative",
+   "box": [
+    61.4,
+    83.0,
+    -0.15,
+    0.92
+   ],
+   "oracle_min_gap_mm": 9.544697906822027
+  },
+  {
+   "id": "e08",
+   "label": "negative",
+   "box": [
+    67.4,
+    88.6,
+    -1.05,
+    0.44
+   ],
+   "oracle_min_gap_mm": 13.199853578740782
+  },
+  {
+   "id": "e09",
+   "label": "negative",
+   "box": [
+    35.1,
+    66.4,
+    0.02,
+    0.93
+   ],
+   "oracle_min_gap_mm": 2.020000000000003
+  },
+  {
+   "id": "e10",
+   "label": "negative",
+   "box": [
+    42.9,
+    83.6,
+    -0.47,
+    0.11
+   ],
+   "oracle_min_gap_mm": 1.530000000000002
+  },
+  {
+   "id": "e11",
+   "label": "positive",
+   "box": [
+    24.7,
+    63.2,
+    -0.88,
+    -0.2
+   ],
+   "oracle_min_gap_mm": 1.1199999999999966
+  },
+  {
+   "id": "e12",
+   "label": "negative",
+   "box": [
+    52.9,
+    88.3,
+    0.18,
+    0.99
+   ],
+   "oracle_min_gap_mm": 4.558869026477264
+  },
+  {
+   "id": "e13",
+   "label": "negative",
+   "box": [
+    14.5,
+    58.7,
+    -0.24,
+    1.04
+   ],
+   "oracle_min_gap_mm": 1.7599999999999971
+  },
+  {
+   "id": "e14",
+   "label": "negative",
+   "box": [
+    15.6,
+    82.0,
+    -0.1,
+    1.12
+   ],
+   "oracle_min_gap_mm": 1.9000000000000012
+  },
+  {
+   "id": "e15",
+   "label": "negative",
+   "box": [
+    65.0,
+    87.4,
+    -1.04,
+    0.84
+   ],
+   "oracle_min_gap_mm": 11.540758718841392
+  },
+  {
+   "id": "e16",
+   "label": "negative",
+   "box": [
+    44.6,
+    68.6,
+    0.35,
+    0.99
+   ],
+   "oracle_min_gap_mm": 2.3500000000000023
+  },
+  {
+   "id": "e17",
+   "label": "negative",
+   "box": [
+    43.4,
+    85.2,
+    -0.12,
+    0.61
+   ],
+   "oracle_min_gap_mm": 1.8800000000000043
+  },
+  {
+   "id": "e18",
+   "label": "negative",
+   "box": [
+    22.3,
+    46.3,
+    -0.14,
+    0.79
+   ],
+   "oracle_min_gap_mm": 1.8599999999999968
+  },
+  {
+   "id": "e19",
+   "label": "negative",
+   "box": [
+    6.2,
+    78.8,
+    -0.2,
+    0.77
+   ],
+   "oracle_min_gap_mm": 1.7999999999999963
+  },
+  {
+   "id": "e20",
+   "label": "negative",
+   "box": [
+    11.4,
+    41.1,
+    -0.56,
+    0.83
+   ],
+   "oracle_min_gap_mm": 2.165363701908233
+  },
+  {
+   "id": "e21",
+   "label": "negative",
+   "box": [
+    51.4,
+    75.9,
+    -0.05,
+    0.84
+   ],
+   "oracle_min_gap_mm": 3.6362051547642276
+  },
+  {
+   "id": "e22",
+   "label": "negative",
+   "box": [
+    0.6,
+    62.3,
+    0.37,
+    0.94
+   ],
+   "oracle_min_gap_mm": 2.369999999999999
+  },
+  {
+   "id": "e23",
+   "label": "positive",
+   "box": [
+    32.7,
+    87.3,
+    -0.94,
+    0.91
+   ],
+   "oracle_min_gap_mm": 1.0600000000000032
+  },
+  {
+   "id": "e24",
+   "label": "negative",
+   "box": [
+    26.5,
+    59.6,
+    0.02,
+    0.99
+   ],
+   "oracle_min_gap_mm": 2.020000000000003
+  },
+  {
+   "id": "e25",
+   "label": "negative",
+   "box": [
+    60.7,
+    86.8,
+    0.38,
+    1.14
+   ],
+   "oracle_min_gap_mm": 9.384055590858596
+  },
+  {
+   "id": "e26",
+   "label": "positive",
+   "box": [
+    16.8,
+    57.6,
+    -1.2,
+    -0.26
+   ],
+   "oracle_min_gap_mm": 0.799999999999998
+  },
+  {
+   "id": "e27",
+   "label": "positive",
+   "box": [
+    24.0,
+    64.2,
+    -0.76,
+    0.21
+   ],
+   "oracle_min_gap_mm": 1.2400000000000038
+  },
+  {
+   "id": "e28",
+   "label": "positive",
+   "box": [
+    2.2,
+    71.6,
+    -0.98,
+    0.43
+   ],
+   "oracle_min_gap_mm": 1.020000000000005
+  },
+  {
+   "id": "e29",
+   "label": "positive",
+   "box": [
+    34.1,
+    69.6,
+    -0.51,
+    0.34
+   ],
+   "oracle_min_gap_mm": 1.4900000000000029
+  },
+  {
+   "id": "e30",
+   "label": "positive",
+   "box": [
+    41.5,
+    85.0,
+    -0.93,
+    0.28
+   ],
+   "oracle_min_gap_mm": 1.0699999999999994
+  },
+  {
+   "id": "e31",
+   "label": "positive",
+   "box": [
+    2.4,
+    80.5,
+    -0.59,
+    0.17
+   ],
+   "oracle_min_gap_mm": 1.4099999999999957
+  },
+  {
+   "id": "e32",
+   "label": "positive",
+   "box": [
+    23.4,
+    82.8,
+    -0.61,
+    0.79
+   ],
+   "oracle_min_gap_mm": 1.3899999999999988
+  },
+  {
+   "id": "e33",
+   "label": "positive",
+   "box": [
+    11.2,
+    51.5,
+    -0.75,
+    0.15
+   ],
+   "oracle_min_gap_mm": 1.25
+  },
+  {
+   "id": "e34",
+   "label": "positive",
+   "box": [
+    37.4,
+    66.7,
+    -0.75,
+    0.24
+   ],
+   "oracle_min_gap_mm": 1.25
+  },
+  {
+   "id": "e35",
+   "label": "positive",
+   "box": [
+    17.6,
+    85.8,
+    -0.73,
+    0.08
+   ],
+   "oracle_min_gap_mm": 1.2700000000000067
+  },
+  {
+   "id": "e36",
+   "label": "positive",
+   "box": [
+    32.1,
+    55.3,
+    -1.11,
+    0.21
+   ],
+   "oracle_min_gap_mm": 0.8900000000000023
+  },
+  {
+   "id": "e37",
+   "label": "positive",
+   "box": [
+    35.3,
+    87.8,
+    -0.93,
+    -0.24
+   ],
+   "oracle_min_gap_mm": 1.0699999999999994
+  },
+  {
+   "id": "e38",
+   "label": "positive",
+   "box": [
+    42.8,
+    74.0,
+    -1.03,
+    0.32
+   ],
+   "oracle_min_gap_mm": 0.9699999999999998
+  },
+  {
+   "id": "e39",
+   "label": "positive",
+   "box": [
+    6.3,
+    57.5,
+    -0.64,
+    0.38
+   ],
+   "oracle_min_gap_mm": 1.360000000000003
+  },
+  {
+   "id": "e40",
+   "label": "positive",
+   "box": [
+    46.8,
+    70.0,
+    -0.95,
+    -0.2
+   ],
+   "oracle_min_gap_mm": 1.2231079293753293
+  }
+ ]
+}

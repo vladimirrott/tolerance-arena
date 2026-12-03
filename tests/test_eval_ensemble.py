@@ -300,3 +300,12 @@ def test_load_rejects_missing_kind_in_needle_file(tmp_path):
     path.write_text(json.dumps({"violated_share_lattice": "400 by 400", "boxes": [entry]}))
     with pytest.raises(ValueError, match="regenerate"):
         GEN.load(path)
+
+
+def test_committed_v5_ensemble_matches_generator(tmp_path):
+    out = tmp_path / "ensemble.json"
+    assert GEN.main(["--seed", "20261205", "--out", str(out)]) == 0
+    assert out.read_bytes() == (ROOT / "assets/evaluation/v5/ensemble.json").read_bytes()
+    entries = GEN.load(out)["boxes"]
+    assert sum(entry["label"] == "positive" for entry in entries) == 20
+    assert sum(entry["label"] == "negative" for entry in entries) == 20
