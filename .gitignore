@@ -29,3 +29,6 @@ runs/
 # The contest requires the root .kiro/ directory to be tracked.
 # Never add .kiro or any sub-folder of it to this file.
 # tests/test_repo_contract.py fails if you do.
+
+# in-flight raw output of a v5 run, removed by the runner when the run ends
+assets/evaluation/v5/*/.raw-*
