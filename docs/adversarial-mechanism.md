@@ -147,6 +147,18 @@ The report prints these two sentences, which `outcome_sentence` writes from the 
 - False alarms: 0 of 99 and 0 of 95 on e1 negative boxes (arm S, arm U), 0 of 98 and 0 of 96 on n1 near-miss boxes. No baseline found a violated pose on a negative box.
 - The 800 v5 records hold 2263 model requests and cost about 12.09 USD at the registered prices (0.80 USD per million input tokens, 4.00 USD per million output tokens).
 
+### Adaptive no-model baselines
+
+The five baselines above are one-pass methods or fixed schedules. `docs/analyst-baselines-adaptive.md` (generated offline, no model and no key) adds four that look at their own earlier results, each with at most 24 poses per box and 6000 seeded attempts per set: differential evolution with 24 evaluations, a batch Bayesian optimiser that works in three rounds of 8 poses like the analyst, a multistart Nelder-Mead search, and a sequential Bayesian optimiser. The sequential one sees every result before it picks the next pose, so it sees more than the analyst does and works as an upper bound.
+
+| Set | Analyst, per attempt | Batch Bayesian, rounds of 8 | Sequential Bayesian, upper bound |
+|---|---|---|---|
+| n1 needle boxes | S 0.887 [0.808, 0.935], U 0.794 [0.703, 0.862] | 0.578 | 0.834 |
+| e1 positive boxes | S 0.865, U 0.845 | 0.938 | 0.967 |
+| v4 cell C positive boxes | 0.904 [0.794, 0.958] | 0.988 | 0.997 |
+
+On the needle boxes both analyst arms lie above the batch optimiser and their intervals do not overlap it. Against the sequential optimiser the analyst does not exceed it, and the intervals overlap, so the data detect no difference. On the e1 and v4 positive boxes the analyst lies below both Bayesian optimisers. The multistart search reaches 0.192 and differential evolution 0.086 on the needle boxes. No baseline found a violated pose on a negative box.
+
 ### Not-scored and blocked runs
 
 The records hold 4 provider-error records in v0 to v3 (3 replaced runs and 1 smoke run), 18 of 160 in v4 and 25 of 800 in v5. No run in any rung ended as a rate limit or with zero model calls, and no v4 or v5 run ended as a runner error. The harness blocked the model's summary as `unsupported_claim` in 3 of 160 v4 runs and 11 of 800 v5 runs. The measured outcome of each blocked run stays in its record, and the reports list each run with its error code.
@@ -196,6 +208,7 @@ The empty baseline proposes nothing, so it makes no proposal and raises no alarm
 - Cells A and B of v4 use development boxes, and the false-alarm text screen can miss a claim in words it does not match.
 - No claim about real designs: every box and every planted case comes from the repository author's generator or hand.
 - No speed claim: the reports print the median number of evaluations to the first violated pose and draw no conclusion from it, and no report claims that the analyst is faster or cheaper than numerical search.
+- The adaptive baselines use fixed hyperparameters and an analytic oracle in place of the kernel. Against them the analyst keeps its lead over the batch optimiser on the needle boxes and nowhere else; a Bayesian optimiser that sees every result matches it there and beats it on ordinary positive boxes.
 - A lower bound above the baseline holds on the needle boxes and nowhere else: arm S and arm U clear the best baseline rate, 0.400, on the n1 needle boxes. On the e1 positive boxes the lower ends, 0.782 and 0.760, stay below 0.900, and the v4 cell C end, 0.794, stays below 1.000.
 
 ## Reproduction
