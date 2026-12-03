@@ -6,6 +6,7 @@
 
 # Getting started
 
+- [Install](install.md)
 - [Use cases](use-cases.md)
 
 # How it works
@@ -23,6 +24,7 @@
 - [Assembly families](assembly-families.md)
   - [Evidence log: families](assembly-log/families.md)
 - [Pose placement and measurement](assembly-log/pose-measure.md)
+- [Bring your own STEP](bring-your-own-step.md)
 - [STEP sample mechanisms](assembly-step-samples.md)
   - [Evidence log: STEP samples](assembly-log/step-samples.md)
 - [Assembly export and viewer](assembly-viewer.md)

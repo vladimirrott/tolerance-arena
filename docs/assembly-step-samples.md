@@ -4,6 +4,8 @@
 
 `scripts/make_step_samples.py` writes all four files. `tests/assembly/test_assembly_step_samples.py` checks them. The evidence behind the numbers below is in `docs/assembly-log/step-samples.md`.
 
+Each mechanism also has a sidecar, `<mechanism>.assembly.yaml`, that `arena assembly validate` loads and that `docs/bring-your-own-step.md` uses. The sidecars are written by hand from the truth files and the generator does not write them. A regenerated STEP file with other bytes needs its `sha256` updated in the sidecar; `tests/assembly/test_bring_your_own_step.py` compares each sidecar with the truth file and the STEP bytes.
+
 ## The files
 
 | File | Content | Size |

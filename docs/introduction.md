@@ -120,7 +120,7 @@ The search and the replay both exit with status 1 here, because the stored findi
 
 | Section | What it holds |
 |---|---|
-| Getting started | [Use cases](use-cases.md): who needs this and what the sources say. |
+| Getting started | [Install](install.md): six routes and the fixes for the failures seen in clean containers. [Use cases](use-cases.md): who needs this and what the sources say. |
 | How it works | [Community specification](community-spec.md): the engineering model, data contracts, search, repair and the analyst design. |
 | Evidence and evaluation | [Analyst evaluation protocol](analyst-evaluation-protocol.md) and the [four rungs](analyst-evaluation-rungs.md) it scores. |
 | Assembly and viewer | STEP import with a sidecar file, three mechanism families, mesh export and the web viewer, with an evidence log for each. |

@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Sidecar for assets/step-samples/latch-hook.step. Paths are relative to this file; each sha256
+# pins the bytes of its STEP file. The joint, deviation and requirement match latch-hook.truth.json.
+schema_version: 1
+units: {length: mm, angle: deg}
+parts:
+  - id: arm
+    step: {file: latch-hook.step, sha256: 46faa42d462b724ae395785864ce5cf45f748a47ba60731a8cd60b53c6e9ca32, solid: arm}
+  - id: striker
+    step: {file: latch-hook.step, sha256: 46faa42d462b724ae395785864ce5cf45f748a47ba60731a8cd60b53c6e9ca32, solid: striker}
+# The arm swings about +Z through the origin, from 0 to 30 degrees.
+joint:
+  id: pivot
+  type: revolute
+  fixed_part: striker
+  moving_part: arm
+  axis: [0, 0, 1]
+  origin_mm: [0, 0, 0]
+  range: [0, 30]
+# The arm may sit up to 0.6 mm off its nominal place along +X.
+deviation:
+  id: arm_offset
+  part: arm
+  direction: [1, 0, 0]
+  range_mm: [-0.6, 0.6]
+requirement:
+  id: hook_clearance
+  type: minimum_clearance
+  parts: [arm, striker]
+  minimum_mm: 1.5

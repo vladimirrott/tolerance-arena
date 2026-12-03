@@ -248,8 +248,8 @@ The sample truth of issue 56 gives 1.201089 mm for this pose; the kernel gives 1
 
 ### Not covered
 
-- One pair, one joint and one deviation. The viewer (issue 54) and the worked sample (issue 55) are
-  separate issues.
+- One pair, one joint and one deviation. The viewer is described in `docs/assembly-viewer.md` and
+  the worked sample, with its limits, in `docs/bring-your-own-step.md`.
 - A search is a finite sample. It never says an assembly is safe, and the report says so.
 - Replay needs the sidecar and the STEP files at the recorded paths (or at `--sidecar`).
 - The two queries of a sidecar assembly share the kernel, the loader and the sidecar. They agree when

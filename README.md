@@ -47,17 +47,15 @@
 
 ## Install
 
-<!-- INSTALL-BLOCK -->
-Placeholder: the owner replaces this block with the one in `docs/install.md` at merge. Python 3.12 is required (`pyproject.toml` pins `>=3.12,<3.13`).
-
 ```sh
-uvx --from git+https://github.com/vladimirrott/tolerance-arena arena doctor
-uv tool install git+https://github.com/vladimirrott/tolerance-arena
-arena doctor
+# Linux x86_64, no API key. install.sh asks before it fetches uv and Python 3.12.
+curl -fsSLO https://raw.githubusercontent.com/vladimirrott/tolerance-arena/v0.1.0/install.sh && sh install.sh
+arena sweep --angles-deg 0,30,45,60,90 --offsets-mm=-1.2   # failure_found: a 0.8 mm gap at 45 degrees
+uvx --from git+https://github.com/vladimirrott/tolerance-arena@v0.1.0 arena doctor   # or try it without installing
+# Other routes, requirements and fixes: docs/install.md
 ```
 
-Both commands also ran in their `git+file://` form against a local clone of this repository, with the dependencies already in the uv cache. `uvx` and the installed `arena` each printed `doctor: ok` and exited 0. The `git+https://` URLs above work once the repository is public.
-<!-- /INSTALL-BLOCK -->
+Every route, the requirements and the fixes for the failures seen in clean containers are in [docs/install.md](docs/install.md).
 
 To work from a clone, which the viewer, the scripts and the tests need:
 
@@ -222,6 +220,10 @@ The fixture has two parameters and a known answer, 0.8 mm at 45 degrees and -1.2
 
 "Measured" means the geometry gate runs it against the real OCCT kernel. "Tested offline" means the tests drive the code with a scripted model or a faked HTTP wire. No committed example bundle exists for `omissions` or `repair-replay`, so a reader cannot run them without a model run.
 
+## Bring your own STEP
+
+[`docs/bring-your-own-step.md`](docs/bring-your-own-step.md) walks from a STEP file to a verified, searched and replayed result with the real `arena assembly` commands. It runs on the two samples in `assets/step-samples/`, and a test repeats every run and compares the printed lines and numbers with the page. The tool handles one joint, one scalar deviation and one checked pair of solids per sidecar. It reads solids only, does not apply the placement of a nested sub-assembly, and knows no datums or form tolerances. The result is not a certification. The samples were written by the build123d kernel, and no vendor-exported file was tested.
+
 ## Evidence
 
 **Two numbers must agree.** The [Open CASCADE](https://occt3d.com/open-cascade-technology/index.html) (OCCT) kernel measures the minimum distance between the two solids, through [build123d](https://build123d.readthedocs.io/) and OCP. A second number comes from a different route. Let d_k be the kernel gap, d_o the second number, and c = 1.5 mm the requirement.
@@ -242,11 +244,11 @@ The tool never fills a missing kernel measurement with the second number. A disa
 
 **Every verdict names its scope.** Each run prints what it checked and what it did not.
 
-**The checks.** Three Python gates split the 4129 tests that pytest collects, and a fourth gate covers the viewer:
+**The checks.** Three Python gates split the 4261 tests that pytest collects, and a fourth gate covers the viewer:
 
 ```sh
-bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3298 tests that issue no kernel query
-bash scripts/check-geometry.sh   # 367 tests that run the real OCCT kernel, under a hard timeout
+bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3406 tests that issue no kernel query
+bash scripts/check-geometry.sh   # 380 tests that run the real OCCT kernel, under a hard timeout
 bash scripts/check-agents.sh     # 464 tests of the analyst layer; needs the agents group
 bash scripts/check-web.sh        # typecheck, build and 197 tests of the viewer in web/; needs Node.js
 ```

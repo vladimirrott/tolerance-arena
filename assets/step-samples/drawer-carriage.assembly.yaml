@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Sidecar for assets/step-samples/drawer-carriage.step. Paths are relative to this file; each sha256
+# pins the bytes of its STEP file. The joint, deviation and requirement match
+# drawer-carriage.truth.json.
+schema_version: 1
+units: {length: mm, angle: deg}
+parts:
+  - id: carriage
+    step: {file: drawer-carriage.step, sha256: 14702f7dd79557461cf88b8b3fe0f84f85878eec5fb05643f3ad82f11709bed2, solid: carriage}
+  - id: bracket
+    step: {file: drawer-carriage.step, sha256: 14702f7dd79557461cf88b8b3fe0f84f85878eec5fb05643f3ad82f11709bed2, solid: bracket}
+# The carriage slides along +X from 0 to 30 mm.
+joint:
+  id: slide
+  type: prismatic
+  fixed_part: bracket
+  moving_part: carriage
+  axis: [1, 0, 0]
+  origin_mm: [0, 0, 0]
+  range: [0, 30]
+# The bracket may sit up to 0.5 mm off its nominal place along +Y.
+deviation:
+  id: bracket_offset
+  part: bracket
+  direction: [0, 1, 0]
+  range_mm: [-0.5, 0.5]
+requirement:
+  id: post_clearance
+  type: minimum_clearance
+  parts: [carriage, bracket]
+  minimum_mm: 1.5
