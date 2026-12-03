@@ -57,7 +57,7 @@ describe("DemoTour", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "requestAnimationFrame", "cancelAnimationFrame", "performance", "Date"] });
     setReducedMotion(false);
     hoisted.api = Object.fromEntries(
-      ["resetCamera", "setTheme", "setWitnessPoints", "setClearance", "setStoredGap", "setPinAngle", "seek", "dispose"].map((n) => [n, vi.fn()]),
+      ["resetCamera", "setTheme", "setWitnessPoints", "setClearance", "setStoredGap", "setPinAngle", "setSweepAngles", "seek", "dispose"].map((n) => [n, vi.fn()]),
     );
   });
   afterEach(() => {
@@ -72,6 +72,18 @@ describe("DemoTour", () => {
     expect(scrubber().disabled).toBe(true);
     expect(screen.getByRole("button", { name: "Skip tour" })).toBeTruthy();
     expect(hoisted.api.seek).toHaveBeenCalled();
+  });
+
+  it("keeps the failing verdict out of the scrubber readout until the tour ends", async () => {
+    await mount();
+    expect(screen.getByTestId("scrub-readout").textContent).not.toMatch(/violated|0\.8 mm/);
+    await advance(12100);
+    expect(screen.getByTestId("scrub-readout").textContent).toMatch(/violated/);
+  });
+
+  it("frames the camera on every recorded angle once the scene is ready", async () => {
+    await mount();
+    expect(hoisted.api.setSweepAngles).toHaveBeenCalledWith([0, 30, 45, 60, 90], 45);
   });
 
   it("runs to the last frame: stored gap, requirement, result ID, scope, live scrubber", async () => {

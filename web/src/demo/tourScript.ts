@@ -101,7 +101,7 @@ export function tourFrame(ms: number, record: TourRecord): TourFrame {
   } else if (beat === "gap") {
     caption = { id: "gap-0", text: `Stored gap ${mm(verify.minimum_distance_mm)}. Requirement: at least ${mm(requirement)}. Verdict ${verify.requirement_verdict}. Result ${VERIFY_FILE}.` };
   } else {
-    caption = { id: "hold-0", text: `Verdict ${verify.requirement_verdict}: gap ${mm(verify.minimum_distance_mm)} against ${mm(requirement)}, one pose only. ${verify.scope_statement} Result ${VERIFY_FILE}.` };
+    caption = { id: "hold-0", text: `Verdict ${verify.requirement_verdict}: gap ${mm(verify.minimum_distance_mm)} against ${mm(requirement)}. ${verify.scope_statement} Result ${VERIFY_FILE}.` };
   }
 
   const showGap = time >= TOUR_BEATS[2].startMs;

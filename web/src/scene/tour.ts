@@ -7,6 +7,6 @@ export function cameraAt(ms: number, centre: Vec3, witness: Vec3, size: number):
   const eased = push * push * (3 - 2 * push);
   const angle = t * Math.PI * 0.55;
   const target: Vec3 = centre.map((value, i) => value + (witness[i] - value) * eased) as unknown as Vec3;
-  const distance = size * (1.5 - 0.65 * eased);
+  const distance = size * (1.5 - 0.4 * eased);
   return { position: [target[0] + Math.cos(angle) * distance, target[1] + distance * 0.7, target[2] + Math.sin(angle) * distance], target };
 }

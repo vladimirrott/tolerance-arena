@@ -26,3 +26,25 @@ describe("pin placement for a recorded angle", () => {
     expect(() => pinPlacement(Number.NaN, 45)).toThrow(RangeError);
   });
 });
+
+import { Box3 } from "three";
+import { sweepBounds } from "../src/scene/pinPose";
+
+describe("bounds of the pin over the recorded sweep", () => {
+  it("covers the exported pose and every recorded angle", () => {
+    const pin = new Box3(new Vector3(1, 0, 0), new Vector3(2, 1, 1));
+    const swept = sweepBounds(pin, [0, 45, 90], 45);
+    for (const angle of [0, 45, 90]) {
+      for (const corner of [new Vector3(1, 0, 0), new Vector3(2, 1, 1), new Vector3(1, 1, 1), new Vector3(2, 0, 0)]) {
+        const turned = corner.clone().applyMatrix4(pinPlacement(angle, 45));
+        expect(swept.distanceToPoint(turned)).toBeLessThan(1e-9);
+      }
+    }
+    expect(swept.min.z).toBeLessThan(-1);
+  });
+
+  it("returns the exported box for an empty list", () => {
+    const pin = new Box3(new Vector3(1, 0, 0), new Vector3(2, 1, 1));
+    expect(sweepBounds(pin, [], 45).equals(pin)).toBe(true);
+  });
+});

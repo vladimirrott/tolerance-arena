@@ -37,6 +37,7 @@
 }
 
 .tour-stage {
+  height: clamp(300px, 52vh, 620px);
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -72,9 +73,16 @@
   transform-origin: left center;
 }
 
+.tour-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 24px;
+  align-items: start;
+}
+
 .tour-caption {
   margin: 0;
-  min-height: 4.5em;
+  min-height: 3em;
   font-size: 1.0625rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -163,9 +171,17 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 700px) {
+  .tour-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .tour-caption {
-    min-height: 12em;
+    min-height: 11em;
+  }
+
+  .tour-controls .tour-button {
+    flex: 1 1 8rem;
   }
 }
 

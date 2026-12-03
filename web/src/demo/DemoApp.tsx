@@ -101,15 +101,6 @@ export function DemoApp() {
         ToleranceArena demo
       </Header>
 
-      <aside role="note" aria-label="Recorded output notice" className="demo-note">
-        <strong>Recorded kernel output.</strong> This page replays results that the real CAD kernel
-        produced and the repository stores. It does not run a live verify, needs no API key and
-        sends nothing to a server. To measure a pose yourself, run <code>arena verify</code> on your
-        machine; the steps are in{" "}
-        <a href={INSTALL_URL}>docs/install.md</a>. The source is at{" "}
-        <a href={REPO_URL}>github.com/vladimirrott/tolerance-arena</a>.
-      </aside>
-
       {state.kind === "loading" && (
         <>
           <div className="scene-frame tour-stage">
@@ -134,8 +125,22 @@ export function DemoApp() {
           </Alert>
         </div>
       )}
+      {state.kind !== "ready" && <RecordedNotice />}
       {state.kind === "ready" && <Recording data={state.data} theme={theme.mode} onReady={onReady} onSceneError={onSceneError} />}
     </main>
+  );
+}
+
+function RecordedNotice() {
+  return (
+    <aside role="note" aria-label="Recorded output notice" className="demo-note">
+      <strong>Recorded kernel output.</strong> This page replays results that the real CAD kernel
+      produced and the repository stores. It does not run a live verify, needs no API key and
+      sends nothing to a server. To measure a pose yourself, run <code>arena verify</code> on your
+      machine; the steps are in{" "}
+      <a href={INSTALL_URL}>docs/install.md</a>. The source is at{" "}
+      <a href={REPO_URL}>github.com/vladimirrott/tolerance-arena</a>.
+    </aside>
   );
 }
 
@@ -157,6 +162,7 @@ function Recording({ data, theme, onReady, onSceneError }: RecordingProps) {
         onReady={onReady}
         onSceneError={onSceneError}
       />
+      <RecordedNotice />
       <div role="alert">
         <Alert
           type={violated ? "error" : "info"}

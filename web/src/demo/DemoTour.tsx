@@ -87,19 +87,20 @@ export function DemoTour({ data, theme, onReady, onSceneError }: Props) {
     setScrubIndex(failIndex);
   }, [data, drawFrame, failIndex]);
 
-  // The scene is ready: start the tour, or show the final frame when the visitor prefers less motion.
+  // The scene is ready: frame every recorded pose, then start the tour, or show the final frame when the visitor prefers less motion.
   useEffect(() => {
     if (!api) {
       setPhase("loading");
       return;
     }
+    api.setSweepAngles?.(sweep.results.map((row) => row.scenario.angle_deg), failAngle);
     if (prefersReducedMotion()) {
       showFinal(api);
       setPhase("ready");
     } else {
       setPhase("playing");
     }
-  }, [api, showFinal]);
+  }, [api, showFinal, sweep, failAngle]);
 
   useEffect(() => {
     if (phase !== "playing" || !api) return;
@@ -182,21 +183,23 @@ export function DemoTour({ data, theme, onReady, onSceneError }: Props) {
       <div className="tour-bar" aria-hidden="true">
         <div ref={progressRef} className="tour-progress" style={{ transform: "scaleX(0)" }} />
       </div>
-      <p className="tour-caption" role="status" aria-live="polite" aria-atomic="true" aria-label="Tour caption">
-        {caption.text}
-      </p>
-      <div className="tour-controls">
-        {phase === "ready" && (
-          <button type="button" className="tour-button tour-button-primary" onClick={play}>
-            Play tour
+      <div className="tour-lower">
+        <p className="tour-caption" role="status" aria-live="polite" aria-atomic="true" aria-label="Tour caption">
+          {caption.text}
+        </p>
+        <div className="tour-controls">
+          {phase === "ready" && (
+            <button type="button" className="tour-button tour-button-primary" onClick={play}>
+              Play tour
+            </button>
+          )}
+          <button type="button" className="tour-button" onClick={skip} disabled={phase !== "playing" && phase !== "ready"}>
+            Skip tour
           </button>
-        )}
-        <button type="button" className="tour-button" onClick={skip} disabled={phase !== "playing" && phase !== "ready"}>
-          Skip tour
-        </button>
-        <button type="button" className="tour-button" onClick={play} disabled={!api}>
-          Replay tour
-        </button>
+          <button type="button" className="tour-button" onClick={play} disabled={!api}>
+            Replay tour
+          </button>
+        </div>
       </div>
       <div className="scrub" aria-label="Recorded poses">
         <label htmlFor="scrub-range" className="scrub-label">
@@ -223,10 +226,9 @@ export function DemoTour({ data, theme, onReady, onSceneError }: Props) {
           ))}
         </ol>
         <p className="scrub-readout" data-testid="scrub-readout" data-verdict={row.requirement_verdict}>
-          {scrubbing ? "" : "The scrubber unlocks when the tour ends or you skip it. "}
-          Pose {captionNumber(row.scenario.angle_deg)} deg, {mm(row.scenario.offset_mm)}: gap {mm(row.minimum_distance_mm)} of{" "}
-          {mm(row.minimum_clearance_mm)} required, {row.requirement_verdict}. Result{" "}
-          {resultFor(scrubIndex, failIndex)}. {sweep.scope_statement}
+          {scrubbing
+            ? `Pose ${captionNumber(row.scenario.angle_deg)} deg, ${mm(row.scenario.offset_mm)}: gap ${mm(row.minimum_distance_mm)} of ${mm(row.minimum_clearance_mm)} required, ${row.requirement_verdict}. Result ${resultFor(scrubIndex, failIndex)}. ${sweep.scope_statement}`
+            : "The scrubber unlocks when the tour ends or you skip it."}
         </p>
       </div>
     </section>
