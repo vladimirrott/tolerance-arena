@@ -36,7 +36,7 @@
 <!-- readme-media:end -->
 
 <!-- readme-summary:start -->
-ToleranceArena checks clearance in a moving mechanism under manufacturing variation. The fixture has a 0.8 mm gap against a 1.5 mm requirement at one pose. A CAD kernel measures each candidate, and a second number checks the measurement. You can replay a stored result without a model or key. Try the [live demo](https://vladimirrott.github.io/tolerance-arena/demo/), which replays recorded kernel output.
+ToleranceArena finds the pose where a moving mechanism breaks its clearance. An AI adversary, a language model behind a typed tool gateway with a fixed budget, proposes the poses to measure. A CAD kernel measures each one and only the kernel's number decides the verdict, so every verdict replays offline without a model or a key. On the fixture, four sampled angles pass and a fifth finds a 0.8 mm gap where the requirement is 1.5 mm. Try the [live demo](https://vladimirrott.github.io/tolerance-arena/demo/), which replays recorded kernel output, or read what the [evaluation](docs/analyst-evaluation.md) does and does not show about the adversary.
 <!-- readme-summary:end -->
 
 ## How Kiro is used
