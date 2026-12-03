@@ -37,6 +37,31 @@ LAST_REQUEST_INSTRUCTION = (
     "One model request remains after this tool result. Make your next reply the final answer "
     "through the structured output tool, and do not call another tool."
 )
+# The two ablations of rung v6. Both switches are off by default, and then every byte a tool result
+# carries is what it carried at tag eval-v5. ``omit_coverage`` drops the coverage block.
+# ``withhold_results`` returns the result id and the status of each pose and this notice, nothing
+# else: the pose is still measured and stored, and the harness scores the stored measurement.
+WITHHELD_NOTICE = (
+    "This experiment withholds the gap values, the verdicts and the coverage block from tool "
+    "results: every pose was measured and stored, and only the result id and the status come back."
+)
+ABLATIONS = ("none", "omit_coverage", "withhold_results")
+
+
+def ablation_switches(name: object) -> dict[str, bool]:
+    """The gateway switches that the ablation ``name`` selects. Another name raises ValueError."""
+    if type(name) is not str or name not in ABLATIONS:
+        raise ValueError(f"unknown ablation {name!r}: use one of {', '.join(ABLATIONS)}")
+    return {
+        "omit_coverage": name == "omit_coverage",
+        "withhold_results": name == "withhold_results",
+    }
+
+
+def _switch(name: str, value: object) -> bool:
+    if type(value) is not bool:
+        raise ValueError(f"{name} must be True or False, got {value!r}")
+    return value
 
 
 def compact_json(payload: object) -> str:
@@ -193,11 +218,19 @@ class Gateway:
     """The only path from a model to the verifier. One instance serves one phase."""
 
     def __init__(
-        self, *, budget: Budget, measure: v.MeasureFn, box: ParameterBox | None = None
+        self,
+        *,
+        budget: Budget,
+        measure: v.MeasureFn,
+        box: ParameterBox | None = None,
+        omit_coverage: bool = False,
+        withhold_results: bool = False,
     ) -> None:
         self._budget = budget
         self._box = box or ParameterBox()
         self._measure = measure
+        self._omit_coverage = _switch("omit_coverage", omit_coverage)
+        self._withhold_results = _switch("withhold_results", withhold_results)
         # ``_work`` serialises whole tool calls that measure. ``_lock`` guards the stored results
         # and is held only to copy or insert one, so the controller can read the outcome while a
         # kernel query is in flight.
@@ -318,19 +351,36 @@ class Gateway:
                 raise ToolRejected("budget_exhausted", f"{exc.resource} exhausted") from exc
             results = self._measure_batch(batch)
             snapshot = self._budget.snapshot()
-            output = self._bounded(
-                self._with_last_request_notice(
-                    {
-                        "results": results,
-                        "coverage": coverage_summary(self.measured(), self._box),
-                        "budget": snapshot,
-                    },
-                    snapshot,
-                )
-            )
+            payload = self._evaluation_payload(results, snapshot)
+            output = self._bounded(self._with_last_request_notice(payload, snapshot))
             if request_id is not None:
                 self._deliveries[request_id] = (digest, copy.deepcopy(output))
             return output
+
+    def _evaluation_payload(
+        self, results: list[dict[str, Any]], snapshot: dict[str, dict[str, float]]
+    ) -> dict[str, Any]:
+        """What the model reads of a batch. The stored results always keep every measured value."""
+        if self._withhold_results:
+            return {
+                "results": [self._withheld_row(row) for row in results],
+                "withheld": WITHHELD_NOTICE,
+                "budget": snapshot,
+            }
+        if self._omit_coverage:
+            return {"results": results, "budget": snapshot}
+        return {
+            "results": results,
+            "coverage": coverage_summary(self.measured(), self._box),
+            "budget": snapshot,
+        }
+
+    @staticmethod
+    def _withheld_row(row: dict[str, Any]) -> dict[str, Any]:
+        """The id and the status of an evaluated pose. A rejected input keeps its problem text."""
+        if row["status"] != "evaluated":
+            return row
+        return {"index": row["index"], "status": row["status"], "result_id": row["result_id"]}
 
     def _batch(self, raw: object) -> list[object]:
         body = self._exact_keys(raw, frozenset({"scenarios"}), "evaluate_scenarios")
@@ -428,7 +478,13 @@ class Gateway:
             raise ToolRejected("invalid_request", "every id must be a string")
         evidence = [self._evidence(i) for i in ids]
         snapshot = self._budget.snapshot()
-        return self._bounded(self._with_last_request_notice({"evidence": evidence}, snapshot))
+        payload: dict[str, Any] = {"evidence": evidence}
+        if self._withhold_results:
+            payload = {
+                "evidence": [{"id": row["id"], "status": row["status"]} for row in evidence],
+                "withheld": WITHHELD_NOTICE,
+            }
+        return self._bounded(self._with_last_request_notice(payload, snapshot))
 
     def _evidence(self, key: str) -> dict[str, Any]:
         with self._lock:

@@ -13,6 +13,12 @@ environment only, never printed, never written. The script removes it from its o
 before the CAD worker starts, so the worker process never inherits it. Groq answers some VPN exit
 addresses with HTTP 403 that looks like a bad key: disconnect the VPN for the run if that happens.
 
+--ablation none|omit_coverage|withhold_results (default none) is the switch of rung v6. With
+omit_coverage the evaluate_scenarios results carry no coverage block. With withhold_results they
+carry the result id and the status only, and say that the experiment withholds the rest. The poses
+are still measured and stored, and the record names the ablation. Any other value stops the script
+before it spends anything.
+
 --angle-range LOW HIGH and --offset-range LOW HIGH declare a narrower box the analyst may search.
 The box must lie inside the fixture bounds; the gateway refuses scenarios outside it, and the
 baseline grid in the record is seven angles by three offsets of that box. A box that is empty,
@@ -96,6 +102,12 @@ def main(
         metavar=("LOW", "HIGH"),
         help="offset range in millimetres the analyst may search (default: the fixture bounds)",
     )
+    parser.add_argument(
+        "--ablation",
+        choices=("none", "omit_coverage", "withhold_results"),
+        default="none",
+        help="what the tool results withhold from the analyst (rung v6; default none)",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -141,7 +153,13 @@ def main(
     try:
         with (worker_factory or CadWorker)() as worker:
             record = asyncio.run(
-                execute(env=env, measure=worker.measure, transport=transport, box=box)
+                execute(
+                    env=env,
+                    measure=worker.measure,
+                    transport=transport,
+                    box=box,
+                    ablation=args.ablation,
+                )
             )
         _write_record(handle, record)
     except Exception as exc:

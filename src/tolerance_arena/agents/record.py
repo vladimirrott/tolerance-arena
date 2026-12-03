@@ -21,7 +21,7 @@ import httpx2
 from tolerance_arena import verify as v
 from tolerance_arena.agents.analyst import AnalysisRun, analyse_with_groq, terminal_analysis
 from tolerance_arena.agents.budget import Budget
-from tolerance_arena.agents.gateway import Gateway, ParameterBox
+from tolerance_arena.agents.gateway import Gateway, ParameterBox, ablation_switches
 from tolerance_arena.agents.provider import (
     GROQ_BASE_URL,
     GroqSettings,
@@ -153,6 +153,7 @@ def run_record(
     measured: Sequence[Mapping[str, Any]],
     baseline: Mapping[str, Any],
     box: ParameterBox | None = None,
+    ablation: str = "none",
     started_at: str,
     elapsed_s: float,
     secrets: Sequence[str] = (),
@@ -190,6 +191,7 @@ def run_record(
         "budget": run.budget,
         "counters": run.counters,
         "parameter_box": (box or ParameterBox()).as_json(),
+        "ablation": ablation,
         "baseline": dict(baseline),
         "comparison": _comparison(run, measured, baseline),
         "trace": list(run.trace),
@@ -204,13 +206,19 @@ async def execute(
     measure: v.MeasureFn,
     transport: httpx2.AsyncBaseTransport | None = None,
     box: ParameterBox | None = None,
+    ablation: str = "none",
 ) -> dict[str, Any]:
-    """One recorded run: the analyst on Groq, then the baseline, then the record."""
+    """One recorded run: the analyst on Groq, then the baseline, then the record.
+
+    ``ablation`` names what rung v6 withholds from the tool results (``none``, ``omit_coverage`` or
+    ``withhold_results``). An unknown name raises ValueError before anything is measured or sent.
+    """
+    switches = ablation_switches(ablation)
     box = box or ParameterBox()
     started_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     clock = time.monotonic()
     budget = Budget()
-    gateway = Gateway(budget=budget, measure=measure, box=box)
+    gateway = Gateway(budget=budget, measure=measure, box=box, **switches)
     run = await analyse_with_groq(env=env, gateway=gateway, budget=budget, transport=transport)
     settings: GroqSettings | None
     try:
@@ -228,6 +236,7 @@ async def execute(
         measured=gateway.measured(),
         baseline=baseline,
         box=box,
+        ablation=ablation,
         started_at=started_at,
         elapsed_s=time.monotonic() - clock,
         secrets=secrets,
