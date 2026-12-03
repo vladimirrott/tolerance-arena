@@ -19,6 +19,11 @@ import { makeGhost } from "./ghost";
 import { pinPlacement, sweepBounds } from "./pinPose";
 import { makeGapLabel, type StoredGap } from "./gapLabel";
 
+import type { LatticeCell, Verdict } from "../map/parseLattice";
+import { buildOrbitPath } from "./orbitPath";
+import { applyPieceVisibility, type PieceEntry } from "./pieceVisibility";
+import { buildGapRibbon, IDENTITY_MATRIX } from "./witness";
+
 export { SceneError };
 
 export interface SceneApi {
@@ -33,6 +38,11 @@ export interface SceneApi {
   setSweepAngles: (anglesDeg: readonly number[], exportedAngleDeg: number, focusPointsMm?: readonly Point3[] | null) => void;
   /** Draw the tour camera at a clip time (the same call as `window.__arenaClip.seek`). */
   seek: (ms: number) => void;
+  setPieceVisibility: (visibility: Readonly<Record<string, boolean>>, isolated: string | null) => void;
+  setGapRibbon: (pointA: Point3, pointB: Point3, verdict: Verdict) => void;
+  setGapRibbonFromViewPoints: (pointA: Point3, pointB: Point3, verdict: Verdict) => void;
+  clearGapRibbon: () => void;
+  setOrbitPath: (cells: readonly LatticeCell[], offsetMm: number) => void;
   dispose: () => void;
 }
 
@@ -133,6 +143,24 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   });
   let markerRadius = 0.001;
 
+  const gapRibbonRoot = new THREE.Group();
+  gapRibbonRoot.name = "gap-ribbon-root";
+  scene.add(gapRibbonRoot);
+  const clearGapRibbonChildren = () => {
+    for (const child of [...gapRibbonRoot.children]) {
+      gapRibbonRoot.remove(child);
+      const line = child as THREE.Line;
+      line.geometry.dispose();
+      (line.material as THREE.Material).dispose();
+    }
+  };
+
+  const orbitPathRoot = new THREE.Group();
+  orbitPathRoot.name = "orbit-path-root";
+  scene.add(orbitPathRoot);
+
+  const pieceEntries: PieceEntry[] = [];
+
   const loader = new GLTFLoader();
   for (const piece of manifest.pieces) {
     try {
@@ -156,6 +184,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   });
   const root = posed.root;
   scene.add(root);
+  for (const [name, object] of posed.pieces) pieceEntries.push({ name, object });
   const ghostRoot = new THREE.Group();
   root.add(ghostRoot);
   const postfx = quality === "high" ? createPostfx(renderer, scene, camera, [...posed.pieces.values()], [witnessRoot, ghostRoot, ...(posed.gap ? [posed.gap.object] : [])]) : null;
@@ -327,6 +356,36 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       }
       draw();
     },
+    setPieceVisibility: (visibility, isolated) => {
+      applyPieceVisibility(pieceEntries, visibility, isolated);
+    },
+    setGapRibbon: (pointA: Point3, pointB: Point3, verdict: Verdict) => {
+      clearGapRibbonChildren();
+      const color = token(verdict === "violated" ? "--color-violation" : "--color-gap");
+      const ribbon = buildGapRibbon(pointA, pointB, manifest.cadToView, color);
+      gapRibbonRoot.add(ribbon.object);
+    },
+    setGapRibbonFromViewPoints: (pointA: Point3, pointB: Point3, verdict: Verdict) => {
+      clearGapRibbonChildren();
+      const color = token(verdict === "violated" ? "--color-violation" : "--color-gap");
+      const ribbon = buildGapRibbon(pointA, pointB, IDENTITY_MATRIX, color);
+      gapRibbonRoot.add(ribbon.object);
+    },
+    clearGapRibbon: () => {
+      clearGapRibbonChildren();
+    },
+    setOrbitPath: (cells: readonly LatticeCell[], offsetMm: number) => {
+      for (const child of [...orbitPathRoot.children]) {
+        orbitPathRoot.remove(child);
+        const line = child as THREE.Line;
+        line.geometry.dispose();
+        (line.material as THREE.Material).dispose();
+      }
+      if (cells.length === 0) return;
+      const path = buildOrbitPath(cells, offsetMm);
+      path.object.material = new THREE.LineBasicMaterial({ color: token("--color-gap") });
+      orbitPathRoot.add(path.object);
+    },
     dispose: () => {
       if (clipWindow.__arenaClip === clip) delete clipWindow.__arenaClip;
       controls.removeEventListener("change", draw);
@@ -347,6 +406,11 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       studio.dispose();
       environment.dispose();
       postfx?.dispose();
+      for (const child of [...gapRibbonRoot.children, ...orbitPathRoot.children]) {
+        const line = child as THREE.Line;
+        line.geometry?.dispose();
+        (line.material as THREE.Material | undefined)?.dispose();
+      }
       witnessMaterial.dispose();
       for (const material of materials.values()) material.dispose();
       renderer.dispose();

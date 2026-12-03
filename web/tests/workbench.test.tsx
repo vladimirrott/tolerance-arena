@@ -1,5 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildOrbitPath } from "../src/scene/orbitPath";
+import type { LatticeCell } from "../src/map/parseLattice";
 
 const scene = vi.hoisted(() => ({
   createScene: vi.fn(),
@@ -8,6 +10,11 @@ const scene = vi.hoisted(() => ({
   setWitnessPoints: vi.fn(),
   setClearance: vi.fn(),
   dispose: vi.fn(),
+  setPieceVisibility: vi.fn(),
+  setGapRibbon: vi.fn(),
+  setGapRibbonFromViewPoints: vi.fn(),
+  clearGapRibbon: vi.fn(),
+  setOrbitPath: vi.fn(),
 }));
 
 vi.mock("../src/scene/createScene", () => ({
@@ -114,6 +121,75 @@ const REPLAY = {
   distance_tolerance_mm: 0.00001,
 };
 
+function lattice() {
+  return {
+    schema_version: "1",
+    fixture: "rotating_pin_v1",
+    checked_pair: ["pin", "obstacle"],
+    scope_statement: "Measured on this grid only. Nothing between the grid points was checked.",
+    axes: {
+      angle_deg: { bounds: [0, 90], step: 45, count: 2, values: [0, 45] },
+      offset_mm: { bounds: [-1.2, 1.2], step: 2.4, count: 2, values: [-1.2, 1.2] },
+    },
+    requirement: { minimum_clearance_mm: 1.5, text: "pin-obstacle gap >= 1.5 mm" },
+    cells: [
+      {
+        angle_deg: 0,
+        offset_mm: -1.2,
+        requirement_verdict: "satisfied",
+        minimum_distance_mm: 9.9,
+        reason_codes: [],
+        result_id: "lr0",
+        witness_points_view_m: null,
+        pin_transform: null,
+      },
+      {
+        angle_deg: 0,
+        offset_mm: 1.2,
+        requirement_verdict: "violated",
+        minimum_distance_mm: 0.8,
+        reason_codes: ["clearance_below_minimum"],
+        result_id: "lr1",
+        witness_points_view_m: [
+          [0, 0, 0],
+          [0.0008, 0, 0],
+        ],
+        pin_transform: [
+          [1, 0, 0, 1],
+          [0, 1, 0, 0],
+          [0, 0, 1, 0],
+          [0, 0, 0, 1],
+        ],
+      },
+      {
+        angle_deg: 45,
+        offset_mm: -1.2,
+        requirement_verdict: "indeterminate",
+        minimum_distance_mm: null,
+        reason_codes: [],
+        result_id: "lr2",
+        witness_points_view_m: null,
+        pin_transform: null,
+      },
+      {
+        angle_deg: 45,
+        offset_mm: 1.2,
+        requirement_verdict: "satisfied",
+        minimum_distance_mm: 3.1,
+        reason_codes: [],
+        result_id: "lr3",
+        witness_points_view_m: null,
+        pin_transform: [
+          [1, 0, 0, 2],
+          [0, 1, 0, 0],
+          [0, 0, 1, 0],
+          [0, 0, 0, 1],
+        ],
+      },
+    ],
+  };
+}
+
 function jsonResponse(value: unknown) {
   return { ok: true, status: 200, json: async () => value } as Response;
 }
@@ -125,6 +201,7 @@ function installApi(options: { status?: unknown; findings?: unknown } = {}) {
     const method = init?.method ?? "GET";
     calls.push({ url, method });
     if (url.endsWith("/data/pose/manifest.json")) return jsonResponse(manifest());
+    if (url.endsWith("/data/lattice/lattice.json")) return jsonResponse(lattice());
     if (url.endsWith("/api/v1/runs") && method === "POST") {
       return jsonResponse({ run_id: "run-abc123", status: "running" });
     }
@@ -162,6 +239,11 @@ describe("evidence workbench", () => {
       setWitnessPoints: scene.setWitnessPoints,
       setClearance: scene.setClearance,
       dispose: scene.dispose,
+      setPieceVisibility: scene.setPieceVisibility,
+      setGapRibbon: scene.setGapRibbon,
+      setGapRibbonFromViewPoints: scene.setGapRibbonFromViewPoints,
+      clearGapRibbon: scene.clearGapRibbon,
+      setOrbitPath: scene.setOrbitPath,
     });
     document.documentElement.dataset.theme = "dark";
   });
@@ -191,8 +273,8 @@ describe("evidence workbench", () => {
     expect(gap.textContent).toContain("1.5 mm");
     expect(screen.getAllByText(/45 deg/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/-1.2 mm/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/0 to 90 deg/)).toBeTruthy();
-    expect(screen.getByText(/-1.2 to 1.2 mm/)).toBeTruthy();
+    expect(screen.getAllByText(/0 to 90 deg/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/-1.2 to 1.2 mm/).length).toBeGreaterThan(0);
     expect(screen.getByText(/clearance_below_minimum/)).toBeTruthy();
     expect(screen.getByText(/Result ID: result-1/)).toBeTruthy();
     expect(screen.getByText(/Witness points \(mm\)/)).toBeTruthy();
@@ -231,6 +313,81 @@ describe("evidence workbench", () => {
     expect(screen.getByText(/Stored gap:/).textContent).toContain("0.8 mm");
     expect(screen.getByText(/Difference:/).textContent).toContain("0 mm");
     expect(screen.getAllByText(/0.00001 mm/).length).toBeGreaterThan(0);
+  });
+
+  it("shows the piece panel and the gap map and keeps the scene in agreement", async () => {
+    installApi();
+    render(<App />);
+    await screen.findByTestId("scene-canvas");
+
+    expect(screen.getByText("pin")).toBeTruthy();
+    expect(screen.getByText("obstacle")).toBeTruthy();
+    await screen.findByText(/Measured on this grid only/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide pin" }));
+    expect(scene.setPieceVisibility).toHaveBeenLastCalledWith({ pin: false }, null);
+
+    fireEvent.click(screen.getByRole("button", { name: "Isolate obstacle" }));
+    expect(scene.setPieceVisibility).toHaveBeenLastCalledWith({ pin: false }, "obstacle");
+
+    const violatedCell = screen.getByLabelText(/0 deg, 1.2 mm/);
+    fireEvent.focus(violatedCell);
+    expect(screen.getByText(/lr1/)).toBeTruthy();
+  });
+
+  it("draws a gap ribbon whose rendered length equals the stored gap for the failing pose", async () => {
+    installApi();
+    render(<App />);
+    await screen.findByTestId("scene-canvas");
+    await waitFor(() => expect(scene.setGapRibbonFromViewPoints).toHaveBeenCalled());
+
+    const [pointA, pointB, verdict] = scene.setGapRibbonFromViewPoints.mock.calls.at(-1)!;
+    expect(verdict).toBe("violated");
+    const dx = pointB[0] - pointA[0];
+    const dy = pointB[1] - pointA[1];
+    const dz = pointB[2] - pointA[2];
+    const ribbonLengthMm = Math.sqrt(dx * dx + dy * dy + dz * dz) * 1000;
+
+    const storedGapText = await screen.findByText(/Stored gap \(failing pose\):/);
+    expect(storedGapText.textContent).toContain("0.8 mm");
+    expect(Math.round(ribbonLengthMm * 10000) / 10000).toBeCloseTo(0.8, 4);
+
+    const readoutText = await screen.findByText(/Gap ribbon length:/);
+    expect(readoutText.textContent).toContain("0.8 mm");
+  });
+
+  it("draws the orbit path from the stored sweep at the failing pose's offset", async () => {
+    installApi();
+    render(<App />);
+    await screen.findByTestId("scene-canvas");
+    await waitFor(() => expect(scene.setOrbitPath).toHaveBeenCalled());
+
+    const [cells, offsetMm] = scene.setOrbitPath.mock.calls.at(-1)! as [LatticeCell[], number];
+    expect(offsetMm).toBe(1.2);
+    const path = buildOrbitPath(cells, offsetMm);
+    expect(path.points).toHaveLength(2);
+    expect(path.points.map((point) => point.x)).toEqual([1, 2]);
+  });
+
+  it("shows no ribbon and reads none when the failing pose has no stored witness points", async () => {
+    installApi();
+    const noWitness = lattice();
+    (noWitness.cells[1] as Record<string, unknown>).witness_points_view_m = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/data/pose/manifest.json")) return jsonResponse(manifest());
+        if (url.endsWith("/data/lattice/lattice.json")) return jsonResponse(noWitness);
+        throw new Error(`unexpected request: ${url}`);
+      }),
+    );
+    render(<App />);
+    await screen.findByTestId("scene-canvas");
+    await waitFor(() => expect(scene.clearGapRibbon).toHaveBeenCalled());
+    expect(scene.setGapRibbonFromViewPoints).not.toHaveBeenCalled();
+    const readoutText = await screen.findByText(/Gap ribbon length:/);
+    expect(readoutText.textContent).toContain("none");
   });
 
   it("offers every listed artifact as a same-origin export", async () => {

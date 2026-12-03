@@ -30,6 +30,11 @@ import { SceneCanvas } from "./scene/SceneCanvas";
 import type { SceneApi } from "./scene/createScene";
 import type { Point3 } from "./scene/placePiece";
 import { Scrubber, handoffFindingToScene, noteInputModality } from "./scrub";
+import { findFailingCell } from "./map/failingPose";
+import { GapMap } from "./map/GapMap";
+import { LatticeError, parseLattice, type Lattice, type Verdict } from "./map/parseLattice";
+import { PiecePanel } from "./panels/PiecePanel";
+import { buildGapRibbon, IDENTITY_MATRIX } from "./scene/witness";
 import { useTheme } from "./theme/useTheme";
 
 type ViewState =
@@ -76,6 +81,12 @@ function value(value: number | null, unit: string): string {
   return value === null ? "none" : `${value} ${unit}`;
 }
 
+/** Round a millimetre value to the same display precision the gap ribbon and the stored gap
+ * share, so a float-noise mismatch between the two never shows as a difference on screen. */
+function roundDisplay(mm: number): number {
+  return Math.round(mm * 10000) / 10000;
+}
+
 function verdictLabel(verdict: string | null): string {
   return verdict ?? "none";
 }
@@ -92,6 +103,12 @@ export function App() {
   const [findings, setFindings] = useState<Findings | null>(null);
   const [replay, setReplay] = useState<ReplayResult | null>(null);
   const [witness, setWitness] = useState<readonly Point3[] | null>(null);
+  const [lattice, setLattice] = useState<Lattice | null>(null);
+  const [latticeError, setLatticeError] = useState<{ code: string; message: string } | null>(
+    null,
+  );
+  const [pieceVisibility, setPieceVisibility] = useState<Record<string, boolean>>({});
+  const [isolatedPiece, setIsolatedPiece] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
@@ -139,6 +156,37 @@ export function App() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadLattice = async () => {
+      try {
+        poseDirectory(window.location.search);
+      } catch {
+        return; // the manifest effect names the refused pose; nothing is fetched for it
+      }
+      try {
+        const response = await fetch(assetUrl("data/lattice/lattice.json"));
+        if (!response.ok) {
+          throw new LoadError("lattice_unavailable", `HTTP ${response.status}`);
+        }
+        const raw = await response.json();
+        const parsed = parseLattice(raw);
+        if (!cancelled) setLattice(parsed);
+      } catch (caught) {
+        if (!cancelled) setLatticeError(describeError(caught));
+      }
+    };
+    void loadLattice();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const onPieceVisibilityChange = useCallback((name: string, visible: boolean) => {
+    setPieceVisibility((previous) => ({ ...previous, [name]: visible }));
+  }, []);
+  const onIsolateChange = useCallback((name: string | null) => setIsolatedPiece(name), []);
 
   const onReady = useCallback((api: SceneApi | null) => setSceneApi(api), []);
   const onSceneError = useCallback((code: string, message: string) => {
@@ -198,6 +246,69 @@ export function App() {
   }, [runId, loadRunScene]);
 
   useEffect(() => {
+    sceneApi?.setPieceVisibility(pieceVisibility, isolatedPiece);
+  }, [sceneApi, pieceVisibility, isolatedPiece]);
+
+  const manifest = scene?.manifest ?? null;
+  const firstFinding: Finding | undefined = findings?.findings[0];
+  const failingCell = useMemo(() => (lattice ? findFailingCell(lattice) : null), [lattice]);
+
+  /**
+   * The pair of witness points the gap ribbon draws, picked from a live run's finding when one
+   * exists (CAD millimetres, the manifest matrix), or from the stored lattice's failing pose
+   * otherwise (the lattice's own view-frame points, no manifest matrix). Neither source is
+   * computed; both are read as stored.
+   */
+  const activeGapSource = useMemo(() => {
+    if (witness && witness.length === 2 && firstFinding && manifest) {
+      return {
+        a: witness[0],
+        b: witness[1],
+        verdict: firstFinding.verdict as Verdict,
+        gapMm: firstFinding.distance_mm,
+        matrix: manifest.cadToView,
+        fromRun: true as const,
+      };
+    }
+    if (failingCell && failingCell.witnessPointsViewM) {
+      const [a, b] = failingCell.witnessPointsViewM;
+      return {
+        a,
+        b,
+        verdict: failingCell.verdict,
+        gapMm: failingCell.gapMm,
+        matrix: IDENTITY_MATRIX,
+        fromRun: false as const,
+      };
+    }
+    return null;
+  }, [witness, firstFinding, manifest, failingCell]);
+
+  const ribbonLengthMm = useMemo(() => {
+    if (!activeGapSource) return null;
+    const ribbon = buildGapRibbon(activeGapSource.a, activeGapSource.b, activeGapSource.matrix, "currentColor");
+    return roundDisplay(ribbon.lengthM * 1000);
+  }, [activeGapSource]);
+
+  useEffect(() => {
+    if (!sceneApi) return;
+    if (!activeGapSource) {
+      sceneApi.clearGapRibbon();
+      return;
+    }
+    if (activeGapSource.fromRun) {
+      sceneApi.setGapRibbon(activeGapSource.a, activeGapSource.b, activeGapSource.verdict);
+    } else {
+      sceneApi.setGapRibbonFromViewPoints(activeGapSource.a, activeGapSource.b, activeGapSource.verdict);
+    }
+  }, [sceneApi, activeGapSource]);
+
+  useEffect(() => {
+    if (!sceneApi || !lattice || !failingCell) return;
+    sceneApi.setOrbitPath(lattice.cells, failingCell.offsetMm);
+  }, [sceneApi, lattice, failingCell]);
+
+  useEffect(() => {
     if (!busy || startedAt.current === null) return;
     const timer = setInterval(() => {
       if (startedAt.current !== null) {
@@ -245,9 +356,7 @@ export function App() {
     }
   }, [runId]);
 
-  const manifest = scene?.manifest ?? null;
   const pose = manifest?.pose;
-  const firstFinding: Finding | undefined = findings?.findings[0];
   const artifactNames = runStatus?.artifacts ?? [];
   const fixture = runStatus?.fixture ?? null;
   const assembly = manifest?.assembly;
@@ -417,6 +526,13 @@ export function App() {
                       onError={onSceneError}
                     />
                   </div>
+                  <PiecePanel
+                    pieces={manifest.pieces}
+                    visibility={pieceVisibility}
+                    isolated={isolatedPiece}
+                    onVisibilityChange={onPieceVisibilityChange}
+                    onIsolateChange={onIsolateChange}
+                  />
                   {assembly && (
                     <AssemblyPanels
                       assembly={assembly}
@@ -425,6 +541,32 @@ export function App() {
                   )}
                 </>
               )}
+
+              <div className="panel">
+                <h2>Gap map</h2>
+                {lattice ? (
+                  <GapMap lattice={lattice} />
+                ) : latticeError ? (
+                  <Alert type="error" header={`Cannot show the gap map: ${latticeError.code}`}>
+                    {latticeError.message}
+                  </Alert>
+                ) : (
+                  <div>Gap map: none</div>
+                )}
+              </div>
+
+              <div className="panel">
+                <h2>3D annotations</h2>
+                <div className="status-line">
+                  Gap ribbon length: {value(ribbonLengthMm, "mm")}
+                </div>
+                <div className="status-line">
+                  Stored gap (failing pose): {value(failingCell?.gapMm ?? null, "mm")}
+                </div>
+                <div className="status-line">
+                  Orbit path offset: {value(failingCell?.offsetMm ?? null, "mm")}
+                </div>
+              </div>
 
               <div className="panel">
                 <h2>Findings</h2>

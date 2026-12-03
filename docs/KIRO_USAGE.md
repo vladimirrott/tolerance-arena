@@ -174,6 +174,8 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 - Result: passed. Limit: no live Groq repair-proposal run exists. The owner still has to run the real provider proposal, the live paired comparison and the live repair record with `GROQ_API_KEY`; every model path here used the scripted model or the fake wire.
 
 | K50 | Implement issue 58 (the analyst writes `offset_mm` as signed decimal text because the provider drops the minus sign on number fields): the schema, strict gateway parser, prompt and first message, the offline sign probe, the defect note, three gates, 47 `NG` mutants | CLI | issue 58 | passed |
+| K47 | Implement issue 47: the piece panel, the gap map, a typed lattice parser, the gap ribbon and the orbit path, test first, the web gate and the fast gate | IDE | issue 47, PGM-01 to PGM-08 | passed |
+| K53 | Follow-up on issue 47: wire the gap ribbon and the orbit path in `App.tsx` to real stored data (the lattice's failing pose), test first with a scene-spy test that checks the ribbon length against the stored gap | IDE | issue 47, PGM-06 | passed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
 
@@ -1027,3 +1029,100 @@ OK check-agents: 437 tests passed; all 3429 collected tests belong to a gate
 - Gates: `bash scripts/check-fast.sh` printed `OK check-fast: 3346 tests passed, no native query issued`; `bash scripts/check-geometry.sh` printed `OK check-geometry: 370 native tests passed`; `bash scripts/check-agents.sh` printed `OK check-agents: 482 tests passed; all 4198 collected tests belong to a gate`. The `MIN_TESTS` floors rose from 3282, 367 and 454 to 3346, 370 and 482.
 - Mutants: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_25 --only '^PB[0-9]+$' --python "$PWD/.venv/bin/python"` printed `control before: PASS (92 passed)`, `mutants: 49  KILLED=49  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `control after: PASS (92 passed)` and `RESULT: every mutant killed, controls clean`. The first run was not clean and is logged: PB10, PB36 and PB43 survived and PB41 was broken. The tests gained a non-finite compliance case, an empty-trial tally case, a reasoning-effort assertion and a recorded answer-file spy; the rerun killed all 49.
 - Result: passed. Live mode needs the owner's explicit run with `--live --max-calls` and a server-side key; the script refuses a gate, a missing budget, a missing key and any other model. No live capability number exists.
+
+## K47 evidence: issue 47 in Kiro IDE
+
+- Date and tool: 2026-12-03, Kiro IDE 1.5.49, model Claude Sonnet 5, baseline b378e01 on main.
+  Offline except `gh issue view 47`: no Groq call, no `GROQ_API_KEY`, no environment read. `npm ci
+  --ignore-scripts --offline` ran once (143 packages, 0 vulnerabilities); no `npm install` or
+  `npm add` was run.
+- Steering and spec: read `AGENTS.md`, the ten `.kiro/steering/*.md` files (`design.md` loads for
+  `web/**/*`), `docs/progress.md`, `src/tolerance_arena/lattice.py`, the committed `web/src/`
+  tree of issues 49 and 11, and `.kiro/specs/web-viewer/`. Wrote `.kiro/specs/piece-panel-gap-map/`
+  (requirements PGM-01 to PGM-08, design, tasks PGM-T01 to PGM-T06) and registered the directory
+  in `tests/test_repo_contract.py` between `motion-variation` and `repair-policy`.
+- Fixture: `.venv/bin/arena export-lattice --angle-step 15 --offset-step 0.4 --in-process --output
+  web/public/data/lattice/lattice.json` printed `grid: 7 angles x 7 offsets = 49 cells`,
+  `violated: 2`, `scope: Measured on this grid only. Nothing between the grid points was checked.`
+  The committed file is 2348 lines; SHA-256 `75e90db5906b61f41a0ff3c11b58776ef784a48abbafd039a0bee342cceec6f5`.
+- Correctness: reviewed the six properties in `design.md` (refused lattice, cell colour purity,
+  cursor control, panel/scene agreement, ribbon length, units-or-none). Kept all six as written,
+  rewrote none, dropped none. The linked tests are `web/tests/lattice.test.ts`,
+  `gap-map.test.tsx`, `nearest-cell.test.ts`, `piece-panel.test.tsx`, `piece-visibility.test.ts`,
+  `gap-ribbon.test.ts`, `orbit-path.test.ts` and `units.test.tsx`. Limit: no Kiro IDE Correctness
+  panel is reachable from this session, so this review is the written record, the same limit K34
+  and K41 recorded.
+- Test first: each new test file was run against the missing module before implementation and
+  failed with `Cannot find module`, for example `tests/lattice.test.ts` against
+  `../src/map/parseLattice` and `tests/gap-ribbon.test.ts` against `../src/scene/witness`. After
+  each implementation the file passed on its own, then the full suite was rerun.
+- Implementation: `web/src/map/parseLattice.ts` (typed lattice parse, `LatticeError` with six
+  reason codes), `web/src/map/nearestCell.ts` (pure cursor-to-cell lookup), `web/src/map/GapMap.tsx`
+  (the heat map, the grid/scope text, the focus readout, the controlled `cursor` prop, the
+  marked failing pose), `web/src/panels/PiecePanel.tsx` (one row per manifest piece, dimensions
+  reading `none` since the manifest carries no piece dimension, show/hide and isolate as native
+  buttons), `web/src/scene/pieceVisibility.ts` (`applyPieceVisibility`: hide removes a piece,
+  isolate dims every other piece by material opacity without hiding it), `web/src/scene/witness.ts`
+  (`buildGapRibbon`, added beside the existing witness markers) and `web/src/scene/orbitPath.ts`
+  (`buildOrbitPath`, built only from stored `pin_transform` values, no computed pose).
+  `web/src/scene/createScene.ts` gained `setPieceVisibility`, `setGapRibbon`, `clearGapRibbon` and
+  `setOrbitPath` on `SceneApi`, each disposed in `dispose()`.
+- Wiring: `App.tsx` fetches `data/lattice/lattice.json` beside the pose manifest, parses it with
+  `parseLattice`, and renders `<PiecePanel>` and `<GapMap>` in the existing layout; an effect calls
+  `sceneApi.setPieceVisibility` whenever the lifted `pieceVisibility`/`isolatedPiece` state
+  changes. The scrubber of issue 26 does not exist yet: `GapMap`'s `cursor` prop and `App.tsx`'s
+  lifted visibility state are the only entry points, so a later scrubber can drive the map and the
+  3D view without this component changing.
+- Integration fallout, fixed in the same session: `web/tests/App.test.tsx` and
+  `web/tests/workbench.test.tsx` mocked `createScene`'s resolved value without the four new
+  `SceneApi` methods, so wiring `App.tsx` threw `setPieceVisibility is not a function` until both
+  mocks were extended. `workbench.test.tsx`'s `getByText(/0 to 90 deg/)` then found two matching
+  elements (the fixture bounds panel and the new gap map scope line) and was changed to
+  `getAllByText(...).length`, the same pattern already used for `/45 deg/` in that file; the
+  gap map's addition of real bound text, not a weaker test, caused the new match.
+- Gates: `bash scripts/check-web.sh` printed `OK check-web: 89 tests passed, typecheck and build
+  clean` (up from 55 before this change). `bash scripts/check-fast.sh` printed `OK check-fast: 2854
+  tests passed, no native query issued`, unchanged from the floor because the only Python edit is
+  one line in `tests/test_repo_contract.py`'s spec list; no new Python logic was written, so no
+  `GM` mutant is owed per this session's instructions.
+- Limit: no Playwright browser is installed under `web/node_modules` (`ls node_modules | grep -i
+  playwright` found nothing), so no screenshot is claimed; the evidence is the jsdom/DOM tests
+  above. Isolating a piece dims it by material opacity rather than a scene-level depth or outline
+  effect, since the pin and obstacle materials were shared across instances before this change;
+  this keeps the dim reversible and testable without a renderer. The gap ribbon and orbit path are
+  wired into `SceneApi` but no test exercises `App.tsx` calling `setGapRibbon`/`setOrbitPath` with
+  real pose data yet (the stored witness points from a run are not always present); the pure
+  builder functions are tested directly, and wiring them to a live pose is left for the scrubber
+  session or a follow-up issue to drive with real data.
+
+## K53 evidence: follow-up on issue 47 in Kiro IDE
+
+- Date and tool: 2026-12-03, Kiro IDE 1.5.49, model Claude Sonnet 5, baseline e70e864 on main.
+  Offline, no `gh` call this session: no Groq call, no `GROQ_API_KEY`, no environment read, no
+  `npm install` or `npm add`.
+- Closed the open item from K47: `App.tsx` now computes `activeGapSource` (a run's finding when
+  one exists, else the lattice's stored failing pose from `findFailingCell`) and calls
+  `sceneApi.setGapRibbon` or the new `setGapRibbonFromViewPoints` (the lattice's witness points
+  are already in the view frame, so no second matrix applies), clearing the ribbon when neither
+  source has witness points. The same memo drives `sceneApi.setOrbitPath(lattice.cells,
+  failingCell.offsetMm)` and a "3D annotations" panel showing `Gap ribbon length`, `Stored gap
+  (failing pose)` and `Orbit path offset`, each `none` when the stored value is absent.
+- Test first: `web/tests/failing-pose.test.ts` (2 tests) failed with `Cannot find module`, then
+  passed after `web/src/map/failingPose.ts`. `web/tests/workbench.test.tsx` gained three tests
+  that failed against the unwired `App.tsx` (`expect(scene.setGapRibbonFromViewPoints).toHaveBeenCalled()`
+  timed out) and passed after the wiring. `npx --no-install vitest run tests/workbench.test.tsx -t
+  "draws a gap ribbon whose rendered length equals the stored gap for the failing pose"` printed
+  `Test Files  1 passed (1)` and `Tests  1 passed | 8 skipped (9)`: the test recomputes the ribbon
+  length from the exact points `scene.setGapRibbonFromViewPoints` was called with (`[0, 0, 0]` to
+  `[0.0008, 0, 0]`, giving `0.8` mm after the same display rounding), checks the DOM's `Stored gap
+  (failing pose): 0.8 mm` and `Gap ribbon length: 0.8 mm` text, and checks the verdict argument is
+  `"violated"`.
+- Gates: `bash scripts/check-web.sh` printed `OK check-web: 95 tests passed, typecheck and build
+  clean` (up from 89). `bash scripts/check-fast.sh` printed `OK check-fast: 2854 tests passed, no
+  native query issued` (no Python logic changed this session).
+- Open: the orbit path and the run-sourced gap ribbon (`setGapRibbon`, CAD millimetres) are wired
+  but exercised only by the lattice-sourced path in a test; no test runs a live verification and
+  then checks the ribbon switches to the run's witness points. The "3D annotations" panel always
+  labels the ribbon's stored gap "(failing pose)" even on the rare path where the source is a live
+  run, which is a label precision gap, not a data error. No screenshot is claimed and no
+  Playwright install was attempted.

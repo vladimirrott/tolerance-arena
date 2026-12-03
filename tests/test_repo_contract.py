@@ -495,6 +495,7 @@ def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
         "fixture-from-prose",
         "local-api-viewer",
         "motion-variation",
+        "piece-panel-gap-map",
         "repair-policy",
         "repair-proposal",
         "search-replay",

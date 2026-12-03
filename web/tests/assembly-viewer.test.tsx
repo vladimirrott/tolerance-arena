@@ -7,6 +7,13 @@ const scene = vi.hoisted(() => ({
   createScene: vi.fn(),
   resetCamera: vi.fn(),
   setTheme: vi.fn(),
+  setWitnessPoints: vi.fn(),
+  setClearance: vi.fn(),
+  setPieceVisibility: vi.fn(),
+  setGapRibbon: vi.fn(),
+  setGapRibbonFromViewPoints: vi.fn(),
+  clearGapRibbon: vi.fn(),
+  setOrbitPath: vi.fn(),
   dispose: vi.fn(),
 }));
 
@@ -55,6 +62,13 @@ describe("the viewer shows an exported assembly pose", () => {
     scene.createScene.mockResolvedValue({
       resetCamera: scene.resetCamera,
       setTheme: scene.setTheme,
+      setWitnessPoints: scene.setWitnessPoints,
+      setClearance: scene.setClearance,
+      setPieceVisibility: scene.setPieceVisibility,
+      setGapRibbon: scene.setGapRibbon,
+      setGapRibbonFromViewPoints: scene.setGapRibbonFromViewPoints,
+      clearGapRibbon: scene.clearGapRibbon,
+      setOrbitPath: scene.setOrbitPath,
       dispose: scene.dispose,
     });
     document.documentElement.dataset.theme = "dark";

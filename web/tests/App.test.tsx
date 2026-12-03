@@ -6,6 +6,11 @@ const scene = vi.hoisted(() => ({
   resetCamera: vi.fn(),
   setTheme: vi.fn(),
   dispose: vi.fn(),
+  setPieceVisibility: vi.fn(),
+  setGapRibbon: vi.fn(),
+  setGapRibbonFromViewPoints: vi.fn(),
+  clearGapRibbon: vi.fn(),
+  setOrbitPath: vi.fn(),
 }));
 
 vi.mock("../src/scene/createScene", () => ({
@@ -61,6 +66,11 @@ describe("App", () => {
       resetCamera: scene.resetCamera,
       setTheme: scene.setTheme,
       dispose: scene.dispose,
+      setPieceVisibility: scene.setPieceVisibility,
+      setGapRibbon: scene.setGapRibbon,
+      setGapRibbonFromViewPoints: scene.setGapRibbonFromViewPoints,
+      clearGapRibbon: scene.clearGapRibbon,
+      setOrbitPath: scene.setOrbitPath,
     });
     scene.resetCamera.mockClear();
     scene.setTheme.mockClear();
