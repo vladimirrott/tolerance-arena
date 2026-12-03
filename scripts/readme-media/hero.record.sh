@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: EUPL-1.2
-# length: 19.87
+# length: 19.907
 # colors: 192
 # fps: 15
 # width: 960

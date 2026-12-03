@@ -65,7 +65,7 @@ def test_the_timeline_loads_and_names_the_three_results(timeline) -> None:
 
 def test_every_command_is_a_real_arena_command_with_at_most_a_head_pipe(timeline) -> None:
     for step in timeline["steps"]:
-        match = re.fullmatch(r"arena (\w+)( [A-Za-z0-9_.,=:/+@%-]+)*( \| grep -E '[a-z_|]+')?", step["command"])
+        match = re.fullmatch(r"arena (\w+)( [A-Za-z0-9_.,=:/+@%-]+)*( \| grep -E '[a-z_|^()]+')?", step["command"])
         assert match and match.group(1) in HERO_COMMANDS, step["command"]
 
 

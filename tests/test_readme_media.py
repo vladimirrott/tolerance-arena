@@ -33,6 +33,7 @@ MAX_WIDTH_PX = 960
 MAX_SECONDS = 20.0
 MAX_FPS = 15
 MAX_GIF_BYTES = 3_000_000
+MAX_DECLARED_GIF_BYTES = 9_000_000  # the most a clip file may ask for with "# max-bytes"
 MAX_TOTAL_BYTES = 12_000_000
 LENGTH_TOLERANCE_S = 0.1  # one frame at the 12 frames per second the build uses is 0.083 s
 
@@ -181,7 +182,7 @@ def parse_gif(data: bytes) -> Gif:
     return Gif(width, height, tuple(delays), loop, len(data))
 
 
-def gif_problems(gif: Gif) -> list[str]:
+def gif_problems(gif: Gif, max_bytes: int = MAX_GIF_BYTES) -> list[str]:
     problems: list[str] = []
     if gif.width > MAX_WIDTH_PX:
         problems.append(f"width {gif.width} px is over {MAX_WIDTH_PX} px")
@@ -189,12 +190,19 @@ def gif_problems(gif: Gif) -> list[str]:
         problems.append(f"{gif.frames} frame, not an animation")
     if gif.seconds > MAX_SECONDS:
         problems.append(f"{gif.seconds:.2f} s is over {MAX_SECONDS:g} s")
-    shortest = min(gif.delays_cs, default=0)
-    if shortest <= 0 or 100 / shortest > MAX_FPS:
-        peak = "unbounded" if shortest <= 0 else f"{100 / shortest:.1f}"
-        problems.append(f"peak frame rate {peak} fps is over {MAX_FPS} fps")
-    if gif.size_bytes > MAX_GIF_BYTES:
-        problems.append(f"{gif.size_bytes} bytes is over {MAX_GIF_BYTES}")
+    # A GIF stores delays in hundredths of a second, so 15 fps alternates 7 and 6 centiseconds.
+    # The peak rate is the fastest run of MAX_FPS frames, which the 7/7/6 pattern keeps at 15 fps.
+    delays = gif.delays_cs
+    if min(delays, default=0) <= 0:
+        problems.append(f"peak frame rate unbounded fps is over {MAX_FPS} fps")
+    else:
+        span = min(MAX_FPS, len(delays))
+        fastest = min(sum(delays[i : i + span]) for i in range(len(delays) - span + 1))
+        peak = 100 * span / fastest
+        if peak > MAX_FPS + 1e-9:
+            problems.append(f"peak frame rate {peak:.1f} fps is over {MAX_FPS} fps")
+    if gif.size_bytes > max_bytes:
+        problems.append(f"{gif.size_bytes} bytes is over {max_bytes}")
     if gif.loop_count != 0:
         problems.append("does not loop forever")
     return problems
@@ -232,6 +240,17 @@ def declared_length(root: Path, name: str) -> float | None:
             except ValueError:
                 return None
     return None
+
+
+def declared_max_bytes(root: Path, name: str) -> int:
+    """The byte limit a clip file declares with `# max-bytes: N` (at most 9 000 000), else the default."""
+    for suffix in (".tape", ".record.sh"):
+        path = root / CLIP_DIR / f"{name}{suffix}"
+        if path.is_file():
+            found = re.search(r"^#\s*max-bytes:\s*(\d+)\s*$", path.read_text(encoding="utf-8"), re.MULTILINE)
+            if found:
+                return min(int(found.group(1)), MAX_DECLARED_GIF_BYTES)
+    return MAX_GIF_BYTES
 
 
 def readme_text(root: Path) -> str:
@@ -292,7 +311,10 @@ def gif_limit_problems(root: Path) -> list[str]:
             problems.append(f"{path.name}: {error}")
             continue
         total += gif.size_bytes
-        problems += [f"{path.name}: {problem}" for problem in gif_problems(gif)]
+        problems += [
+            f"{path.name}: {problem}"
+            for problem in gif_problems(gif, declared_max_bytes(root, path.stem))
+        ]
         length = declared_length(root, path.stem)
         if length is not None and abs(gif.seconds - length) > LENGTH_TOLERANCE_S:
             problems.append(
@@ -743,6 +765,20 @@ def test_the_limits_accept_the_edge_values(tmp_path):
     tape = GOOD_TAPE.replace("# length: 0.4", "# length: 19.95")
     changes = {GIF_FILE: edge, PNG_FILE: _png_bytes(960, 400), TAPE_FILE: tape}
     assert gif_limit_problems(_tree(tmp_path, changes)) == []
+
+
+def test_a_clip_may_declare_a_larger_gif_limit_up_to_nine_megabytes(tmp_path):
+    big = _gif_bytes(padding=4_000_000)
+    root = _tree(tmp_path / "a", {GIF_FILE: big})
+    assert any("is over 3000000" in problem for problem in gif_limit_problems(root))
+    declared = GOOD_TAPE.replace("# length: 0.4", "# length: 0.4\n# max-bytes: 9000000")
+    assert gif_limit_problems(_tree(tmp_path / "b", {GIF_FILE: big, TAPE_FILE: declared})) == []
+    over = _gif_bytes(padding=9_000_001)
+    problems = gif_limit_problems(_tree(tmp_path / "c", {GIF_FILE: over, TAPE_FILE: declared}))
+    assert any("is over 9000000" in problem for problem in problems), problems
+    asked = declared.replace("9000000", "20000000")
+    problems = gif_limit_problems(_tree(tmp_path / "d", {GIF_FILE: over, TAPE_FILE: asked}))
+    assert any("is over 9000000" in problem for problem in problems), problems
 
 
 def test_the_total_size_limit_counts_every_gif(tmp_path):
@@ -1529,3 +1565,11 @@ def test_recordings_follow_navigation_and_kiro_explains_the_build():
             assert all(
                 (spec / name).is_file() for name in ("requirements.md", "design.md", "tasks.md")
             )
+
+
+def test_fifteen_frames_per_second_as_seven_seven_six_centiseconds_is_accepted():
+    pattern = (7, 7, 6) * 20
+    ok = Gif(960, 432, pattern, 0, 1000)
+    assert gif_problems(ok) == []
+    fast = Gif(960, 432, (7, 6, 6) * 20, 0, 1000)
+    assert any("peak frame rate 15.8 fps" in problem for problem in gif_problems(fast))

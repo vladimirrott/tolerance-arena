@@ -17,7 +17,7 @@
   "steps": [
     {
       "id": "sweep",
-      "command": "arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2 | grep -E 'satisfied|conclusion'",
+      "command": "arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2 | grep -E '^(satisfied|campaign)'",
       "result": "campaign_conclusion: no_failure_found",
       "viewer_to_tour_ms": 3000,
       "viewer_glide_ms": 2400,
