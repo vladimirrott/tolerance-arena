@@ -198,7 +198,7 @@ async function coldLoad(browser, origin, sent) {
 async function shoot(browser, origin, dir, scheme, size, label, moments) {
   const { context, page } = await openPage(browser, { colorScheme: scheme, width: size.width, height: size.height });
   await page.clock.install();
-  await page.goto(`${origin}/demo/`, { waitUntil: "load" });
+  await page.goto(`${origin}/demo/?quality=high`, { waitUntil: "load" });
   await sceneReady(page);
   await page.getByRole("button", { name: "Replay tour" }).click();
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500));
@@ -220,7 +220,7 @@ async function writePosters(browser, origin, dir) {
   for (const scheme of ["dark", "light"]) {
     const { context, page } = await openPage(browser, { colorScheme: scheme, width: 1280, height: 1000 });
     await page.clock.install();
-    await page.goto(`${origin}/demo/`, { waitUntil: "load" });
+    await page.goto(`${origin}/demo/?quality=high`, { waitUntil: "load" });
     await sceneReady(page);
     await page.getByRole("button", { name: "Replay tour" }).click();
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500));

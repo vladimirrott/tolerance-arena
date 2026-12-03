@@ -48,6 +48,89 @@
   background: var(--scene-background);
 }
 
+/* A vignette over the scene and the poster: dark edges pull the eye to the pieces. */
+.tour-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, transparent 52%, color-mix(in srgb, var(--scene-vignette) 78%, transparent) 100%);
+}
+
+.tour-stage[data-readout="on"] .scene-label {
+  visibility: hidden;
+}
+
+/* The on-stage readout of the violation: the recorded gap in large type, the requirement under it. */
+.tour-readout {
+  position: absolute;
+  z-index: 2;
+  left: 5%;
+  top: 50%;
+  display: grid;
+  gap: 4px;
+  max-width: min(30%, 21rem);
+  transform: translate(0, calc(-50% + 8px));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 250ms cubic-bezier(0.23, 1, 0.32, 1), transform 250ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tour-readout[data-visible="true"] {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.tour-readout p {
+  margin: 0;
+}
+
+.tour-readout-number {
+  color: var(--color-violation);
+  font-family: var(--font-family-mono);
+  font-size: clamp(3rem, 7.2vw, 6rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tour-readout-unit {
+  color: var(--color-violation);
+  font-family: var(--font-family-mono);
+  font-size: clamp(1.25rem, 2.6vw, 2.25rem);
+}
+
+.tour-readout-line {
+  color: var(--color-text);
+  font-size: clamp(1rem, 1.7vw, 1.5rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.tour-readout-verdict {
+  justify-self: start;
+  padding: 2px 10px;
+  border: 1px solid var(--color-violation);
+  border-radius: 4px;
+  color: var(--color-violation);
+  font-family: var(--font-family-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tour-readout-id {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.tour-readout-scope {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
 .tour-poster {
   position: absolute;
   inset: 0;
@@ -186,6 +269,27 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .tour-readout {
+    left: 4%;
+    right: 4%;
+    top: auto;
+    bottom: 4%;
+    max-width: none;
+    transform: translate(0, 8px);
+  }
+
+  .tour-readout[data-visible="true"] {
+    transform: none;
+  }
+
+  .tour-readout-number {
+    font-size: 2.5rem;
+  }
+
+  .tour-readout-scope {
+    display: none;
+  }
+
   .tour-caption {
     min-height: 8em;
   }
@@ -200,7 +304,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tour-poster {
+  .tour-poster,
+  .tour-readout {
     transition: none;
   }
 }

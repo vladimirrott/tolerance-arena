@@ -13,13 +13,19 @@ export function createShell(bounds: Box3, radiusMm: number, requirementMm: numbe
   const radius = shellRadius(radiusMm, requirementMm) / 1000;
   const geometry = new CylinderGeometry(radius, radius, size.y, 64, 1, true);
   const material = new ShaderMaterial({
-    uniforms: { shellColor: { value: new Color(color) } },
+    uniforms: { shellColor: { value: new Color(color) }, pulse: { value: 0 } },
     transparent: true,
     depthWrite: false,
     vertexShader: `varying vec3 vNormal; varying vec3 vView;
       void main() { vec4 view = modelViewMatrix * vec4(position, 1.0); vView = normalize(-view.xyz); vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * view; }`,
-    fragmentShader: `uniform vec3 shellColor; varying vec3 vNormal; varying vec3 vView;
-      void main() { float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.0); gl_FragColor = vec4(shellColor, 0.08 + 0.55 * edge); }`,
+    fragmentShader: `uniform vec3 shellColor; uniform float pulse; varying vec3 vNormal; varying vec3 vView;
+      void main() {
+        float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vView)));
+        float edge = pow(rim, 2.0);
+        float glow = pow(rim, 5.0);
+        vec3 colour = shellColor * (1.0 + 0.9 * glow) + vec3(0.35) * pulse;
+        gl_FragColor = vec4(colour, 0.08 + 0.55 * edge + 0.3 * glow + 0.35 * pulse);
+      }`,
   });
   const mesh = new Mesh(geometry, material);
   bounds.getCenter(mesh.position);

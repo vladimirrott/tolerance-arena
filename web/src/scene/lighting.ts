@@ -22,9 +22,9 @@ export function radialTexture(inner: string, outer: string): THREE.CanvasTexture
 
 export function createStudioLights(centre: THREE.Vector3, size: number, quality: Quality, groundY = centre.y - size * 0.51) {
   const sky = new THREE.HemisphereLight();
-  const rim = new THREE.DirectionalLight(0xffffff, 3.2);
+  const rim = new THREE.DirectionalLight(0xffffff, 1.1);
   rim.target.position.copy(centre);
-  const key = new THREE.DirectionalLight(0xffffff, 2);
+  const key = new THREE.DirectionalLight(0xffffff, 1.1);
   key.position.copy(centre).add(new THREE.Vector3(size, size * 2, size));
   key.target.position.copy(centre);
   key.castShadow = quality === "high";
@@ -38,7 +38,7 @@ export function createStudioLights(centre: THREE.Vector3, size: number, quality:
   const fade = radialTexture("white", "black");
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(size * 1.1, 64),
-    new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 0.32, metalness: 0.35, transparent: true, alphaMap: fade, opacity: 0.88 }),
+    new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 0.55, metalness: 0.05, transparent: true, alphaMap: fade, opacity: 0.8 }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.copy(centre);

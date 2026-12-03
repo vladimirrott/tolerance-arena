@@ -7,11 +7,13 @@ import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
+const BLOOM_STRENGTH = 0.45;
+
 export function createPostfx(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, pieces: Object3D[], luminous: Object3D[] = []) {
   const bloomComposer = new EffectComposer(renderer);
   bloomComposer.renderToScreen = false;
   bloomComposer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.35, 0.4, 0);
+  const bloom = new UnrealBloomPass(new Vector2(1, 1), BLOOM_STRENGTH, 0.4, 0);
   bloomComposer.addPass(bloom);
   const composer = new EffectComposer(renderer);
   const combine = new ShaderPass({
@@ -27,6 +29,8 @@ export function createPostfx(renderer: WebGLRenderer, scene: Scene, camera: Pers
   composer.addPass(output);
   return {
     composer, bloomComposer, outline,
+    /** Lift the bloom above its resting strength; 0 restores it. */
+    setBloomLift(lift: number) { bloom.strength = BLOOM_STRENGTH + lift; },
     setSize(width: number, height: number) { composer.setSize(width, height); bloomComposer.setSize(width, height); },
     render() {
       const background = scene.background;
