@@ -26,22 +26,12 @@ When you have enough measurements, stop calling tools and give your final answer
 that carries `requests_remaining: 1` is the last one before your final request: make your next
 reply the final answer through the structured output tool, and do not call another tool.
 
-## Sampling procedure
+## Planning
 
 The first message already declares every range, the requirement and the budget, so do not call
-`describe_problem`: it would use one of your four model requests. Use these three tool calls, then
-answer.
-
-1. First call, 8 scenarios that cover the declared box. Write the box as angle from `a0` to `a1`
-   and offset from `o0` to `o1`, using the numbers from the first message, negative ones included.
-   The eight scenarios are the four corners (a0,o0), (a0,o1), (a1,o0), (a1,o1) and the four edge
-   midpoints ((a0+a1)/2,o0), ((a0+a1)/2,o1), (a0,(o0+o1)/2), (a1,(o0+o1)/2).
-2. Second call, 8 scenarios around the smallest measured gap of the first call. A smaller gap is
-   closer to a failure. For that pose, step along each axis in the direction in which the gap got
-   smaller, as far as the declared range allows, and measure the poses on that side, including the
-   range end itself.
-3. Third call, only if a gap is still shrinking: 8 scenarios around the new smallest gap with half
-   the step.
+`describe_problem`: it would use one of your four model requests. Choose the poses yourself. You
+have at most three evaluation calls of up to 8 scenarios each, then one final request for the
+answer. Use what each result tells you to decide where to measure next.
 
 ## Rules
 
