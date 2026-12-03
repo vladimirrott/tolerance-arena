@@ -194,19 +194,19 @@ async function coldLoad(browser, origin, sent) {
   await context.close();
 }
 
-/** Step the page clock so each frame is deterministic, then screenshot. */
+/** Jump the page clock so each frame is deterministic and cheap to render, then screenshot. */
 async function shoot(browser, origin, dir, scheme, size, label, moments) {
   const { context, page } = await openPage(browser, { colorScheme: scheme, width: size.width, height: size.height });
   await page.clock.install();
   await page.goto(`${origin}/demo/?quality=high`, { waitUntil: "load" });
   await sceneReady(page);
   await page.getByRole("button", { name: "Replay tour" }).click();
-  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500));
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
   await page.clock.runFor(16);
   // The progress bar holds the tour time, so the steps below start from the true position.
   let at = await page.evaluate(() => Number(/scaleX\(([\d.]+)\)/.exec(document.querySelector(".tour-progress").style.transform)?.[1]) * 12000);
   for (const [name, ms] of moments) {
-    if (ms > at) await page.clock.runFor(Math.round(ms - at));
+    if (ms > at) await page.clock.fastForward(Math.round(ms - at));
     at = ms;
     await page.waitForTimeout(400);
     const file = path.join(dir, `demo-tour-${label}-${name}-${scheme}.png`);
@@ -218,16 +218,18 @@ async function shoot(browser, origin, dir, scheme, size, label, moments) {
 
 async function writePosters(browser, origin, dir) {
   for (const scheme of ["dark", "light"]) {
-    const { context, page } = await openPage(browser, { colorScheme: scheme, width: 1280, height: 1000 });
+    const { context, page } = await openPage(browser, { colorScheme: scheme, width: 1440, height: 900 });
     await page.clock.install();
     await page.goto(`${origin}/demo/?quality=high`, { waitUntil: "load" });
     await sceneReady(page);
     await page.getByRole("button", { name: "Replay tour" }).click();
-    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500));
-    await page.clock.runFor(12_100);
-    await page.waitForTimeout(500);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
+    await page.clock.fastForward(12_100);
+    // The poster is the stage at the closing hold: scene and readout, without the live frame, border and vignette.
+    await page.addStyleTag({ content: ".tour-stage { border: 0; border-radius: 0; } .tour-stage::after { display: none; }" });
+    await page.waitForTimeout(600);
     const file = path.join(dir, `poster-${scheme}.png`);
-    await page.locator(".tour-stage canvas").screenshot({ path: file });
+    await page.locator(".tour-stage").screenshot({ path: file });
     console.log(`poster ${file}`);
     await context.close();
   }

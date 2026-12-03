@@ -86,6 +86,7 @@ function applySceneColors(
   sky.groundColor.set(token("--scene-ground"));
   key.color.set(token("--scene-key"));
   rim.color.set(token("--scene-rim"));
+  scene.environmentIntensity = Number(token("--scene-env-intensity"));
   for (const [tokenName, material] of materials) {
     material.color.set(token(tokenName));
   }
@@ -125,7 +126,6 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const environment = createStudioEnvironment(renderer);
   scene.environment = environment.texture;
-  scene.environmentIntensity = 0.4;
   const materials: Materials = new Map();
 
   const objects = new Map<string, THREE.Object3D>();

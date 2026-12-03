@@ -22,9 +22,10 @@ export function radialTexture(inner: string, outer: string): THREE.CanvasTexture
 
 export function createStudioLights(centre: THREE.Vector3, size: number, quality: Quality, groundY = centre.y - size * 0.51) {
   const sky = new THREE.HemisphereLight();
+  sky.intensity = 0.55;
   const rim = new THREE.DirectionalLight(0xffffff, 1.1);
   rim.target.position.copy(centre);
-  const key = new THREE.DirectionalLight(0xffffff, 1.1);
+  const key = new THREE.DirectionalLight(0xffffff, 0.9);
   key.position.copy(centre).add(new THREE.Vector3(size, size * 2, size));
   key.target.position.copy(centre);
   key.castShadow = quality === "high";
