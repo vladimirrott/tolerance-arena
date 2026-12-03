@@ -33,7 +33,7 @@
     },
     {
       "id": "replay",
-      "command": "arena replay bundle | grep -E 'scenario|^replay|verdict'",
+      "command": "arena replay bundle | grep -E 'replay: |verdict'",
       "result": "replay: match",
       "viewer_to_tour_ms": 12000,
       "viewer_glide_ms": 1800,
