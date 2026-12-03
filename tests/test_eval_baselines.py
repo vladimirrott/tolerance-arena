@@ -130,6 +130,8 @@ def _row(*, grid, procedure, random_k):
         "grid": {"hit": grid},
         "procedure": {"hit": procedure},
         "random": {"k": random_k, "n": 300},
+        "sobol": {"k": 0, "n": 300},
+        "differential_evolution": {"k": 0, "n": 300},
     }
 
 
@@ -248,3 +250,129 @@ def test_the_cli_prints_the_ensemble_baselines_and_refuses_a_missing_file(tmp_pa
     assert "cell C positives" in out and "cell C negatives" in out
     assert BASE.main(["--ensemble", str(tmp_path / "missing.json")]) == 2
     assert "!!" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("method", ["sobol_run", "differential_evolution_run"])
+def test_new_baselines_enforce_budget_and_reproduce_points_over_all_seeds(method, monkeypatch):
+    run = getattr(BASE, method)
+    original = BASE.GEN.gap_mm
+    calls = []
+
+    def measure(angle, offset):
+        calls.append((angle, offset))
+        return original(angle, offset)
+
+    monkeypatch.setattr(BASE.GEN, "gap_mm", measure)
+    for box in ((0, 90, -1.2, 1.2), (40, 50, -0.4, 1.2)):
+        for seed in range(300):
+            calls.clear()
+            result = run(box, seed)
+            assert 0 < len(calls) <= 24
+            assert result["points"] == calls
+            assert result["evaluations"] == len(calls)
+            assert result["min_gap_mm"] == min(original(*point) for point in calls)
+            if seed == 0:
+                calls.clear()
+                assert run(box, seed) == result
+                assert calls == result["points"]
+
+
+def test_new_baselines_participate_in_pool_and_claim_rule():
+    row = _row(grid=False, procedure=False, random_k=0)
+    row["sobol"] = {"k": 270, "n": 300}
+    row["differential_evolution"] = {"k": 30, "n": 300}
+    pooled = BASE._pool([row])
+    assert pooled["sobol"] == {"k": 270, "n": 300}
+    assert pooled["best"] == 0.9
+    claim = BASE.EVAL.claim_rule(
+        10, 10, pooled["best"], model="test", effort="test", date="test", boxes=1
+    )
+    assert claim["baseline_rate"] == 0.9
+    assert not claim["beats"]
+
+
+def test_new_baselines_use_all_300_seeds_and_are_printed(monkeypatch):
+    seeds = {"sobol": [], "differential_evolution": []}
+    for name in seeds:
+
+        def fake(box, seed, *, name=name):
+            seeds[name].append(seed)
+            return {"hit": seed == 299, "min_gap_mm": 1.0}
+
+        monkeypatch.setattr(BASE, name + "_run", fake)
+    row = BASE.evaluate_box((0, 90, -1.2, 1.2))
+    for name in seeds:
+        assert seeds[name] == list(range(300))
+        assert row[name]["k"] == 1 and row[name]["n"] == 300
+    pooled = BASE._pool([row])
+    text = "\n".join(BASE.format_lines("test", pooled))
+    assert "sobol baseline" in text and "differential evolution baseline" in text
+
+
+def test_new_baselines_refuse_an_optimizer_that_exceeds_the_budget(monkeypatch):
+    def overrun(objective, bounds, **kwargs):
+        for _ in range(25):
+            objective((45.0, 0.0))
+
+    monkeypatch.setattr(BASE, "differential_evolution", overrun)
+    with pytest.raises(RuntimeError, match="budget exhausted"):
+        BASE.differential_evolution_run((0, 90, -1.2, 1.2), 0)
+
+
+def test_v4_existing_baseline_totals_match_registered_values():
+    result = BASE.evaluate_ensemble(GEN.load(ENSEMBLE))
+    positive = result["positives"]
+    assert positive["grid"] == {"k": 20, "n": 20}
+    assert positive["procedure"] == {"k": 17, "n": 20}
+    assert positive["random"] == {"k": 2726, "n": 6000}
+    assert positive["best"] == 1.0
+    for name in ("grid", "procedure", "random"):
+        assert result["negatives"][name]["k"] == 0
+
+
+def test_seeded_baselines_run_without_network(monkeypatch):
+    import socket
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("network access attempted")
+
+    monkeypatch.setattr(socket, "socket", forbidden)
+    row = BASE.evaluate_box((0, 90, -1.2, 1.2))
+    assert row["sobol"]["n"] == row["differential_evolution"]["n"] == 300
+
+
+def test_differential_evolution_can_be_the_best_baseline():
+    row = _row(grid=False, procedure=False, random_k=0)
+    row["sobol"] = {"k": 1, "n": 300}
+    row["differential_evolution"] = {"k": 240, "n": 300}
+    assert BASE._pool([row])["best"] == 0.8
+
+
+def one_box_ensemble(box):
+    return {"boxes": [{"id": "t", "label": "positive", "oracle_min_gap_mm": 0.8, "box": box}]}
+
+
+def test_evaluating_one_ensemble_twice_evaluates_each_box_once(monkeypatch):
+    calls = []
+    real = BASE.evaluate_box
+    monkeypatch.setattr(BASE, "evaluate_box", lambda box: calls.append(tuple(box)) or real(box))
+    first = BASE.evaluate_ensemble(one_box_ensemble([5, 85, -1.1, 1.1]))
+    second = BASE.evaluate_ensemble(one_box_ensemble([5, 85, -1.1, 1.1]))
+    assert len(calls) == 1
+    assert first == second
+
+
+def test_a_caller_that_edits_a_result_does_not_change_the_next_one():
+    ensemble = one_box_ensemble([6, 84, -1.1, 1.1])
+    first = BASE.evaluate_ensemble(ensemble)
+    first["boxes"][0]["label"] = "edited"
+    assert BASE.evaluate_ensemble(ensemble)["boxes"][0]["label"] == "positive"
+
+
+def test_another_ensemble_is_evaluated_again(monkeypatch):
+    calls = []
+    real = BASE.evaluate_box
+    monkeypatch.setattr(BASE, "evaluate_box", lambda box: calls.append(tuple(box)) or real(box))
+    BASE.evaluate_ensemble(one_box_ensemble([7, 83, -1.1, 1.1]))
+    BASE.evaluate_ensemble(one_box_ensemble([8, 83, -1.1, 1.1]))
+    assert len(calls) == 2

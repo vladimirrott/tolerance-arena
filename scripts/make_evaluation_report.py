@@ -803,6 +803,9 @@ def v4_cell_block(
         f"baseline hits on negative boxes: grid={negatives_hit['grid']['k']} "
         f"scripted procedure={negatives_hit['procedure']['k']} "
         f"random={negatives_hit['random']['k']} of {negatives_hit['random']['n']} seeds "
+        f"sobol={negatives_hit['sobol']['k']} of {negatives_hit['sobol']['n']} seeds "
+        f"differential evolution={negatives_hit['differential_evolution']['k']} of "
+        f"{negatives_hit['differential_evolution']['n']} seeds "
         "(the oracle labels these boxes negative)",
     ]
     return "\n".join(lines)
@@ -896,17 +899,22 @@ def v4_section(v4_dir: Path) -> str:
         "",
         "### v4 baselines on the cell C boxes",
         "",
-        "Smallest gap in mm that each baseline measured with 24 poses, and the seeds out of 300 "
-        "whose random draws found a violated pose.",
+        "Smallest gap in mm measured by each baseline with at most 24 poses per run. "
+        "For seeded methods, the minimum is across 300 runs; counts show seeds that found "
+        "a violated pose.",
         "",
-        "| Box | Label | Oracle minimum gap | Grid | Scripted procedure | Random seeds hit |",
-        "|---|---|---|---|---|---|",
+        "| Box | Label | Oracle minimum gap | Grid | Scripted procedure | Random seeds hit "
+        "| Sobol minimum gap | Sobol seeds hit | Differential evolution minimum gap "
+        "| Differential evolution seeds hit |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for row in baselines["boxes"]:
         lines.append(
             f"| {row['id']} | {row['label']} | {row['oracle_min_gap_mm']:.3f} "
             f"| {row['grid']['min_gap_mm']:.3f} | {row['procedure']['min_gap_mm']:.3f} "
-            f"| {row['random']['k']} |"
+            f"| {row['random']['k']} | {row['sobol']['min_gap_mm']:.3f} "
+            f"| {row['sobol']['k']} | {row['differential_evolution']['min_gap_mm']:.3f} "
+            f"| {row['differential_evolution']['k']} |"
         )
     lines.append("")
     return "\n".join(lines)

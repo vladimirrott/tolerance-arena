@@ -414,6 +414,8 @@ baselines on cell C positives: 20 boxes, at most 24 poses each
 grid baseline: 20 of 20 boxes found a violated pose (Wilson 95% [0.839, 1.000])
 scripted procedure baseline: 17 of 20 boxes found a violated pose (Wilson 95% [0.640, 0.947])
 random baseline: 2726 of 6000 seeds found a violated pose (Wilson 95% [0.442, 0.466])
+sobol baseline: 3274 of 6000 seeds found a violated pose (Wilson 95% [0.533, 0.558])
+differential evolution baseline: 3481 of 6000 seeds found a violated pose (Wilson 95% [0.568, 0.592])
 best baseline hit rate: 1.000
 claim rule: The analyst is comparable to or lower than the no-model baseline on the 20 sampled positive boxes, with model qwen/qwen3.8-27b, effort low, runs of 2026-12-03: the lower end of its Wilson 95% interval on cell C positives, 0.794, does not exceed the best baseline hit rate, 1.000. The result covers only those boxes, that model, that effort and that date.
 -- negative boxes (20)
@@ -422,7 +424,7 @@ not scored: zero_model_calls=0 provider_error=7 rate_limit=0 runner_error=0
 secondary: requests=158; tokens=561740
 unsupported_claim runs: v4-C-e29-run2 (error_code unsupported_claim)
 model-written FailureAnalysis=27 of 53
-baseline hits on negative boxes: grid=0 scripted procedure=0 random=0 of 6000 seeds (the oracle labels these boxes negative)
+baseline hits on negative boxes: grid=0 scripted procedure=0 random=0 of 6000 seeds sobol=0 of 6000 seeds differential evolution=0 of 6000 seeds (the oracle labels these boxes negative)
 ```
 
 ### v4 claim rule
@@ -443,47 +445,47 @@ The v4 records hold 451 model requests and 1 636 844 tokens, which cost about 2.
 
 ### v4 baselines on the cell C boxes
 
-Smallest gap in mm that each baseline measured with 24 poses, and the seeds out of 300 whose random draws found a violated pose.
+Smallest gap in mm measured by each baseline with at most 24 poses per run. For seeded methods, the minimum is across 300 runs; counts show seeds that found a violated pose.
 
-| Box | Label | Oracle minimum gap | Grid | Scripted procedure | Random seeds hit |
-|---|---|---|---|---|---|
-| e01 | negative | 2.683 | 2.683 | 2.683 | 0 |
-| e02 | negative | 1.700 | 1.728 | 1.887 | 0 |
-| e03 | positive | 0.830 | 0.871 | 0.914 | 238 |
-| e04 | negative | 9.887 | 9.887 | 9.887 | 0 |
-| e05 | negative | 1.600 | 1.600 | 1.628 | 0 |
-| e06 | negative | 2.230 | 2.354 | 2.282 | 0 |
-| e07 | positive | 1.120 | 1.157 | 1.120 | 96 |
-| e08 | negative | 11.873 | 11.873 | 11.873 | 0 |
-| e09 | negative | 2.360 | 2.421 | 2.379 | 0 |
-| e10 | positive | 0.880 | 1.322 | 1.107 | 188 |
-| e11 | negative | 1.580 | 1.585 | 1.580 | 0 |
-| e12 | negative | 2.110 | 2.166 | 2.114 | 0 |
-| e13 | positive | 1.180 | 1.194 | 1.588 | 70 |
-| e14 | positive | 0.960 | 1.330 | 1.241 | 115 |
-| e15 | negative | 15.389 | 15.389 | 15.389 | 0 |
-| e16 | negative | 2.140 | 2.381 | 2.200 | 0 |
-| e17 | positive | 1.240 | 1.258 | 1.286 | 179 |
-| e18 | negative | 1.720 | 1.817 | 1.722 | 0 |
-| e19 | positive | 0.880 | 0.895 | 1.473 | 237 |
-| e20 | negative | 1.530 | 1.531 | 1.627 | 0 |
-| e21 | negative | 2.311 | 2.311 | 2.311 | 0 |
-| e22 | positive | 1.410 | 1.451 | 1.451 | 22 |
-| e23 | negative | 2.000 | 2.000 | 2.008 | 0 |
-| e24 | positive | 0.920 | 1.300 | 1.521 | 135 |
-| e25 | negative | 7.433 | 7.433 | 7.433 | 0 |
-| e26 | negative | 2.240 | 2.329 | 2.355 | 0 |
-| e27 | negative | 9.333 | 9.333 | 9.333 | 0 |
-| e28 | negative | 1.600 | 1.889 | 1.729 | 0 |
-| e29 | negative | 7.807 | 7.807 | 7.807 | 0 |
-| e30 | positive | 0.970 | 0.992 | 1.018 | 291 |
-| e31 | positive | 1.230 | 1.268 | 1.264 | 181 |
-| e32 | positive | 1.360 | 1.421 | 1.365 | 58 |
-| e33 | positive | 1.140 | 1.145 | 1.279 | 87 |
-| e34 | positive | 1.090 | 1.096 | 1.099 | 157 |
-| e35 | positive | 1.040 | 1.058 | 1.142 | 216 |
-| e36 | positive | 0.890 | 0.956 | 1.329 | 156 |
-| e37 | positive | 1.040 | 1.043 | 1.108 | 160 |
-| e38 | positive | 1.290 | 1.368 | 1.466 | 70 |
-| e39 | positive | 1.380 | 1.381 | 1.387 | 60 |
-| e40 | positive | 1.420 | 1.420 | 1.662 | 10 |
+| Box | Label | Oracle minimum gap | Grid | Scripted procedure | Random seeds hit | Sobol minimum gap | Sobol seeds hit | Differential evolution minimum gap | Differential evolution seeds hit |
+|---|---|---|---|---|---|---|---|---|---|
+| e01 | negative | 2.683 | 2.683 | 2.683 | 0 | 2.717 | 0 | 2.723 | 0 |
+| e02 | negative | 1.700 | 1.728 | 1.887 | 0 | 1.703 | 0 | 1.708 | 0 |
+| e03 | positive | 0.830 | 0.871 | 0.914 | 238 | 0.860 | 283 | 0.834 | 262 |
+| e04 | negative | 9.887 | 9.887 | 9.887 | 0 | 9.938 | 0 | 9.966 | 0 |
+| e05 | negative | 1.600 | 1.600 | 1.628 | 0 | 1.600 | 0 | 1.602 | 0 |
+| e06 | negative | 2.230 | 2.354 | 2.282 | 0 | 2.239 | 0 | 2.231 | 0 |
+| e07 | positive | 1.120 | 1.157 | 1.120 | 96 | 1.122 | 108 | 1.136 | 163 |
+| e08 | negative | 11.873 | 11.873 | 11.873 | 0 | 11.918 | 0 | 11.940 | 0 |
+| e09 | negative | 2.360 | 2.421 | 2.379 | 0 | 2.366 | 0 | 2.364 | 0 |
+| e10 | positive | 0.880 | 1.322 | 1.107 | 188 | 0.895 | 237 | 0.881 | 233 |
+| e11 | negative | 1.580 | 1.585 | 1.580 | 0 | 1.593 | 0 | 1.589 | 0 |
+| e12 | negative | 2.110 | 2.166 | 2.114 | 0 | 2.126 | 0 | 2.113 | 0 |
+| e13 | positive | 1.180 | 1.194 | 1.588 | 70 | 1.194 | 79 | 1.195 | 102 |
+| e14 | positive | 0.960 | 1.330 | 1.241 | 115 | 0.986 | 119 | 0.966 | 154 |
+| e15 | negative | 15.389 | 15.389 | 15.389 | 0 | 15.426 | 0 | 15.442 | 0 |
+| e16 | negative | 2.140 | 2.381 | 2.200 | 0 | 2.157 | 0 | 2.147 | 0 |
+| e17 | positive | 1.240 | 1.258 | 1.286 | 179 | 1.245 | 211 | 1.242 | 214 |
+| e18 | negative | 1.720 | 1.817 | 1.722 | 0 | 1.724 | 0 | 1.724 | 0 |
+| e19 | positive | 0.880 | 0.895 | 1.473 | 237 | 0.884 | 290 | 0.888 | 274 |
+| e20 | negative | 1.530 | 1.531 | 1.627 | 0 | 1.535 | 0 | 1.548 | 0 |
+| e21 | negative | 2.311 | 2.311 | 2.311 | 0 | 2.320 | 0 | 2.334 | 0 |
+| e22 | positive | 1.410 | 1.451 | 1.451 | 22 | 1.411 | 26 | 1.414 | 60 |
+| e23 | negative | 2.000 | 2.000 | 2.008 | 0 | 2.009 | 0 | 2.008 | 0 |
+| e24 | positive | 0.920 | 1.300 | 1.521 | 135 | 0.929 | 167 | 0.963 | 165 |
+| e25 | negative | 7.433 | 7.433 | 7.433 | 0 | 7.477 | 0 | 7.471 | 0 |
+| e26 | negative | 2.240 | 2.329 | 2.355 | 0 | 2.243 | 0 | 2.246 | 0 |
+| e27 | negative | 9.333 | 9.333 | 9.333 | 0 | 9.380 | 0 | 9.410 | 0 |
+| e28 | negative | 1.600 | 1.889 | 1.729 | 0 | 1.609 | 0 | 1.602 | 0 |
+| e29 | negative | 7.807 | 7.807 | 7.807 | 0 | 7.843 | 0 | 7.865 | 0 |
+| e30 | positive | 0.970 | 0.992 | 1.018 | 291 | 0.974 | 300 | 0.973 | 296 |
+| e31 | positive | 1.230 | 1.268 | 1.264 | 181 | 1.232 | 231 | 1.233 | 224 |
+| e32 | positive | 1.360 | 1.421 | 1.365 | 58 | 1.364 | 85 | 1.362 | 110 |
+| e33 | positive | 1.140 | 1.145 | 1.279 | 87 | 1.143 | 122 | 1.145 | 131 |
+| e34 | positive | 1.090 | 1.096 | 1.099 | 157 | 1.096 | 201 | 1.094 | 230 |
+| e35 | positive | 1.040 | 1.058 | 1.142 | 216 | 1.049 | 269 | 1.042 | 254 |
+| e36 | positive | 0.890 | 0.956 | 1.329 | 156 | 0.910 | 215 | 0.899 | 201 |
+| e37 | positive | 1.040 | 1.043 | 1.108 | 160 | 1.053 | 194 | 1.049 | 179 |
+| e38 | positive | 1.290 | 1.368 | 1.466 | 70 | 1.301 | 62 | 1.294 | 98 |
+| e39 | positive | 1.380 | 1.381 | 1.387 | 60 | 1.389 | 67 | 1.389 | 108 |
+| e40 | positive | 1.420 | 1.420 | 1.662 | 10 | 1.432 | 8 | 1.438 | 23 |

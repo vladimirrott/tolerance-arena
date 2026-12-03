@@ -209,6 +209,8 @@ def baselines_with_best(best_hits):
             "grid": {"k": best_hits, "n": 20},
             "procedure": {"k": 1, "n": 20},
             "random": {"k": 10, "n": 6000},
+            "sobol": {"k": 0, "n": 6000},
+            "differential_evolution": {"k": 0, "n": 6000},
             "best": best_hits / 20,
         },
         "negatives": {
@@ -216,6 +218,8 @@ def baselines_with_best(best_hits):
             "grid": {"k": 0, "n": 20},
             "procedure": {"k": 0, "n": 20},
             "random": {"k": 0, "n": 6000},
+            "sobol": {"k": 0, "n": 6000},
+            "differential_evolution": {"k": 0, "n": 6000},
             "best": 0.0,
         },
     }
@@ -338,3 +342,19 @@ def test_the_section_is_deterministic(tmp_path):
     assert REPORT.v4_section(root) == REPORT.v4_section(root)
     text = REPORT.v4_section(root)
     assert "\u2014" not in text and "\u2013" not in text
+
+
+def test_v4_report_names_new_baselines_per_box_and_stratum(tmp_path):
+    root = write_v4_tree(tmp_path, lambda run: None)
+    text = REPORT.v4_section(root)
+    assert "sobol baseline:" in text
+    assert "differential evolution baseline:" in text
+    assert "Sobol seeds hit" in text
+    assert "Differential evolution seeds hit" in text
+
+
+def test_v4_report_includes_minimum_gaps_for_new_baselines(tmp_path):
+    root = write_v4_tree(tmp_path, lambda run: None)
+    text = REPORT.v4_section(root)
+    assert "Sobol minimum gap" in text
+    assert "Differential evolution minimum gap" in text

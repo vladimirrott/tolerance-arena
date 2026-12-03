@@ -43,9 +43,9 @@ SCOPED_STEERING = {
 }
 # Digests of the steering files as of b03ae56, except development-workflow.md, which issue 40
 # rewrote on purpose (a4bce94) and is pinned to its current text (the owner label list changed on
-# 2026-12-02).
+# 2026-12-02). design.md left this map when issue 59 added its studio-look paragraph: the viewer
+# issues keep extending it, and the design steering invariants test below pins the rules it keeps.
 STEERING_AT_B03AE56 = {
-    "design.md": "2985029da38b6b9a3580e05623d78090fed631e8dd8f50938e61edf65343f0c4",
     "development-workflow.md": "4c36be8eb5b90735e421762d932018b8e381d6e32618f698ea265e07e9aaad0e",
     "engineering-invariants.md": "dca24598f94f75442810dbdf4e82fe922acfafa84bdc37b5af07e0d47dbb897a",
     "product.md": "01f5602dea431939daaf33082945ce8d75f97739fe47c06fcfdc53912a4c4fc3",

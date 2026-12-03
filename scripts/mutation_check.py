@@ -15027,6 +15027,59 @@ MUTANTS.extend(
 )
 
 
+# Baseline budget and selection (issue 64).
+MUTANTS.extend(
+    [
+        Mutant(
+            "BL01",
+            "scripts/eval_baselines.py",
+            "        if len(points) >= EVALUATION_BUDGET:\n",
+            "        if False:\n",
+            "the oracle call cap is removed",
+            (
+                "tests/test_eval_baselines.py::test_new_baselines_refuse_an_optimizer_that_exceeds_the_budget",
+            ),
+        ),
+        Mutant(
+            "BL02",
+            "scripts/eval_baselines.py",
+            "results = [run(box, seed) for seed in range(RANDOM_SEEDS)]",
+            "results = [run(box, seed) for seed in range(RANDOM_SEEDS - 1)]",
+            "the seeded baselines omit seed 299",
+            ("tests/test_eval_baselines.py::test_new_baselines_use_all_300_seeds_and_are_printed",),
+        ),
+        Mutant(
+            "BL03",
+            "scripts/eval_baselines.py",
+            'for name in ("grid", "procedure", "random", "sobol", "differential_evolution")',
+            'for name in ("grid", "procedure", "random", "differential_evolution")',
+            "the best baseline ignores Sobol",
+            (
+                "tests/test_eval_baselines.py::test_new_baselines_participate_in_pool_and_claim_rule",
+            ),
+        ),
+        Mutant(
+            "BL04",
+            "scripts/eval_baselines.py",
+            "    key = json.dumps(ensemble, sort_keys=True)\n",
+            '    key = ""\n',
+            "the ensemble cache ignores which ensemble it holds",
+            ("tests/test_eval_baselines.py::test_another_ensemble_is_evaluated_again",),
+        ),
+        Mutant(
+            "BL05",
+            "scripts/eval_baselines.py",
+            "    return copy.deepcopy(_ENSEMBLE_RESULTS[key])\n",
+            "    return _ENSEMBLE_RESULTS[key]\n",
+            "a caller edits the cached result",
+            (
+                "tests/test_eval_baselines.py::test_a_caller_that_edits_a_result_does_not_change_the_next_one",
+            ),
+        ),
+    ]
+)
+
+
 def requires_git_repository(scope: tuple[str, ...]) -> bool:
     """Skip repository setup only for the independent ensemble tests."""
     return any(not item.split("::", 1)[0] == "tests/test_eval_ensemble.py" for item in scope)

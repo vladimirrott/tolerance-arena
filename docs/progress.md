@@ -1091,3 +1091,12 @@ Gates: `scripts/check-web.sh` passed with 228 tests; `scripts/check-design.sh` p
 
 2026-12-03: Codex CLI, model gpt-6.1-terra, medium effort, issue #59: added the stored-pose ghost and gap label.
 `scripts/check-web.sh`: 231 tests passed, typecheck and build clean. `scripts/check-design.sh`: passed.
+
+## Baseline comparison (issue 64, in progress)
+
+Codex CLI, model gpt-6.1-terra, medium effort, implemented issue 64 baselines; focused tests passed and the BL run killed 3 of 3 mutants.
+`check-docs.sh` refused the in-clone temporary directory. `check-fast.sh` and `check-agents.sh` were interrupted because tests execute Git write commands; complete gate validation remains open.
+Codex CLI, model gpt-6.1-terra, medium effort, continued issue 64: focused baseline and v4 report tests passed (64 tests).
+`check-fast.sh` and `check-docs.sh` remain blocked by the stated Git-write and outside-clone restrictions; no gate passed in this continuation.
+Codex CLI, model gpt-6.1-terra, medium effort, continued issue 64 and verified three manual mutations against their tests.
+`check-docs.sh` refused an in-clone temporary directory; `check-fast.sh` remains blocked by the prohibition on Git write commands.

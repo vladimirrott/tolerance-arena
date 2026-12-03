@@ -22,6 +22,7 @@ imports no CAD kernel and no model and makes no network call.
 from __future__ import annotations
 
 import argparse
+import copy
 import importlib.util
 import itertools
 import json
@@ -31,6 +32,9 @@ import sys
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
+
+from scipy.optimize import differential_evolution
+from scipy.stats import qmc
 
 EVALUATION_BUDGET = 24
 RANDOM_SEEDS = 300
@@ -136,13 +140,72 @@ def random_draws(
     }
 
 
+def _measured_run(box: Sequence[float], seed: int, *, sobol: bool) -> dict[str, Any]:
+    points: list[Point] = []
+    gaps: list[float] = []
+
+    def measure(point: Sequence[float]) -> float:
+        if len(points) >= EVALUATION_BUDGET:
+            raise RuntimeError("baseline oracle budget exhausted")
+        pose = (float(point[0]), float(point[1]))
+        points.append(pose)
+        gap = float(GEN.gap_mm(*pose))
+        gaps.append(gap)
+        return gap
+
+    a0, a1, o0, o1 = box
+    if sobol:
+        samples = qmc.Sobol(d=2, scramble=True, seed=seed).random_base2(m=5)
+        for point in qmc.scale(samples[:EVALUATION_BUDGET], [a0, o0], [a1, o1]):
+            measure(point)
+    else:
+        differential_evolution(
+            measure,
+            [(a0, a1), (o0, o1)],
+            seed=seed,
+            popsize=3,
+            maxiter=3,
+            polish=False,
+            tol=0,
+            atol=0,
+        )
+    gap = min(gaps)
+    return {"points": points, "evaluations": len(points), "min_gap_mm": gap, "hit": is_hit(gap)}
+
+
+def sobol_run(box: Sequence[float], seed: int) -> dict[str, Any]:
+    """Measure a scrambled Sobol sequence under the oracle budget."""
+    return _measured_run(box, seed, sobol=True)
+
+
+def differential_evolution_run(box: Sequence[float], seed: int) -> dict[str, Any]:
+    """Measure a seeded differential-evolution population under the oracle budget."""
+    return _measured_run(box, seed, sobol=False)
+
+
+def _seeded_draws(box: Sequence[float], run: Any) -> dict[str, Any]:
+    results = [run(box, seed) for seed in range(RANDOM_SEEDS)]
+    return {
+        "k": sum(result["hit"] for result in results),
+        "n": len(results),
+        "min_gap_mm": min(result["min_gap_mm"] for result in results),
+    }
+
+
 def evaluate_box(box: Sequence[float]) -> dict[str, Any]:
-    """All three baselines on one box."""
+    """All five baselines on one box."""
     return {
         "box": list(box),
         "grid": aspect_matched_grid(box),
         "procedure": scripted_procedure(box),
         "random": random_draws(box),
+        **{
+            name: _seeded_draws(box, run)
+            for name, run in (
+                ("sobol", sobol_run),
+                ("differential_evolution", differential_evolution_run),
+            )
+        },
     }
 
 
@@ -159,12 +222,31 @@ def _pool(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "k": sum(r["random"]["k"] for r in rows),
         "n": sum(r["random"]["n"] for r in rows),
     }
-    pooled["best"] = max(_rate(pooled[name]) for name in ("grid", "procedure", "random"))
+    for name in ("sobol", "differential_evolution"):
+        pooled[name] = {"k": sum(r[name]["k"] for r in rows), "n": sum(r[name]["n"] for r in rows)}
+    pooled["best"] = max(
+        _rate(pooled[name])
+        for name in ("grid", "procedure", "random", "sobol", "differential_evolution")
+    )
     return pooled
 
 
+_ENSEMBLE_RESULTS: dict[str, dict[str, Any]] = {}
+
+
 def evaluate_ensemble(ensemble: Mapping[str, Any]) -> dict[str, Any]:
-    """Per-box rows in ensemble order, pooled over the positive boxes and over the negative ones."""
+    """Per-box rows in ensemble order, pooled over the positive boxes and over the negative ones.
+
+    The result is a pure function of the ensemble, and the 300-seed baselines take seconds per
+    ensemble, so one process measures an ensemble once and hands every caller its own copy.
+    """
+    key = json.dumps(ensemble, sort_keys=True)
+    if key not in _ENSEMBLE_RESULTS:
+        _ENSEMBLE_RESULTS[key] = _evaluate_ensemble(ensemble)
+    return copy.deepcopy(_ENSEMBLE_RESULTS[key])
+
+
+def _evaluate_ensemble(ensemble: Mapping[str, Any]) -> dict[str, Any]:
     rows = []
     for entry in ensemble["boxes"]:
         row = evaluate_box(entry["box"])
@@ -199,6 +281,8 @@ def format_lines(title: str, pooled: Mapping[str, Any]) -> list[str]:
         _line("grid baseline", pooled["grid"], "boxes"),
         _line("scripted procedure baseline", pooled["procedure"], "boxes"),
         _line("random baseline", pooled["random"], "seeds"),
+        _line("sobol baseline", pooled["sobol"], "seeds"),
+        _line("differential evolution baseline", pooled["differential_evolution"], "seeds"),
         f"best baseline hit rate: {pooled['best']:.3f}",
     ]
 
