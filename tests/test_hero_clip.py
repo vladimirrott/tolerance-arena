@@ -289,11 +289,12 @@ def pixels():
 
 
 def _poster_regions(timeline, width: int, height: int):
-    """The viewer half of the poster (right of the terminal pane, below the bar), upper 60 %."""
+    """The viewer half of the poster (right of the terminal pane, below the bar): the stage, which
+    fills all of it but the caption strip at the bottom."""
     term = timeline["terminal"]
     pane = round(width * term["width"] / (term["width"] + 840))
     bar = round(height * 32 / 720)
-    stage_bottom = bar + round((height - bar) * 0.6)
+    stage_bottom = bar + round((height - bar) * 0.88)
     return (pane, bar, width, stage_bottom), (0, bar, pane, height)
 
 
@@ -436,9 +437,9 @@ def test_the_recorder_draws_the_violation_colour_at_the_last_time_and_not_at_the
         )
         assert run.returncode == 0, run.stdout + run.stderr
         width, height, _, _ = pixels.read_png(out / "viewer.png")
-        # The stage of the page: above the caption, scrubber and ticks.
+        # The stage fills the pane above the caption strip.
         seen[tour_ms] = pixels.count_violation(
-            out / "viewer.png", (0, 0, width, round(height * 0.62))
+            out / "viewer.png", (0, 0, width, round(height * 0.88))
         )
     assert seen[12000] >= 700, seen
     assert seen[3000] * 10 < seen[12000], seen
@@ -448,3 +449,51 @@ def test_the_clip_length_is_a_whole_number_of_frames(ht, timeline) -> None:
     frames = ht.total_ms(timeline) * timeline["fps"] / 1000
     assert frames == int(frames), frames
     assert ht.total_ms(timeline) >= ht.step_times(timeline)[-1]["end_ms"]
+
+
+# --- the viewer pane: the 3D stage over a caption strip ------------------------------------------
+
+
+def _layout(size: str) -> dict:
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("needs node")
+    run = subprocess.run(
+        [node, str(MEDIA / "hero-layout.cjs"), size],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout)
+
+
+def test_the_viewer_pane_is_a_tall_stage_over_a_two_line_caption_strip() -> None:
+    layout = _layout("840x688")
+    assert layout["stage_height"] + layout["caption_height"] == 688
+    assert layout["stage_height"] >= 600
+    assert layout["caption_height"] >= 2 * layout["line_height"]
+    assert layout["font_size"] >= 14
+
+
+def test_the_viewer_pane_scales_with_the_requested_size() -> None:
+    layout = _layout("1500x1000")
+    assert layout["stage_height"] + layout["caption_height"] == 1000
+    assert layout["stage_height"] / 1000 > 0.85
+
+
+def test_a_pane_too_short_for_the_caption_is_refused() -> None:
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("needs node")
+    run = subprocess.run(
+        [node, str(MEDIA / "hero-layout.cjs"), "840x120"], capture_output=True, text=True, check=False
+    )
+    assert run.returncode != 0
+    assert "too short" in run.stderr

@@ -7,7 +7,7 @@
     "padding": 16,
     "font_size": 25,
     "columns": 44,
-    "typing_ms": 30,
+    "typing_ms": 26,
     "typing_overhead_ms": 5,
     "recording_lead_ms": 150,
     "enter_delay_ms": 400,
@@ -21,7 +21,7 @@
       "result": "campaign_conclusion: no_failure_found",
       "viewer_to_tour_ms": 3000,
       "viewer_glide_ms": 2400,
-      "hold_ms": 2800
+      "hold_ms": 2500
     },
     {
       "id": "search",
@@ -29,15 +29,15 @@
       "result": "conclusion: failure_found",
       "viewer_to_tour_ms": 7000,
       "viewer_glide_ms": 3000,
-      "hold_ms": 3500
+      "hold_ms": 3300
     },
     {
       "id": "replay",
-      "command": "arena replay bundle",
+      "command": "arena replay bundle | grep -E 'scenario|^replay|verdict'",
       "result": "replay: match",
       "viewer_to_tour_ms": 12000,
       "viewer_glide_ms": 1800,
-      "hold_ms": 3500
+      "hold_ms": 3700
     }
   ]
 }

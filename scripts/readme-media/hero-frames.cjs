@@ -10,7 +10,8 @@
 //   --schedule   the JSON of `hero_timeline.py schedule`: { fps, frames: [{ frame, tour_ms }] }
 //   --out        the folder that receives frame_00000.png, frame_00001.png, ...
 //   --only-tour-ms T   write one frame, viewer.png, for the tour time T and stop
-//   --size WxH   the viewer pane in pixels (default 840x688)
+//   --size WxH   the viewer pane in pixels (default 840x688): the 3D stage on top and a caption
+//                strip under it that shows the caption text the page itself displays
 //
 // The tour runs on the page clock. The recorder installs a controlled clock before the page loads
 // and advances it to each tour time, so the page draws the pose, the clearance shell, the gap
@@ -24,6 +25,7 @@ const http = require('node:http');
 const path = require('node:path');
 
 const { chromium } = require('playwright');
+const { layout } = require('./hero-layout.cjs');
 
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -60,6 +62,21 @@ function serve(root) {
   });
 }
 
+// The pane keeps only the stage and the caption of the page: the tour section is pinned over the
+// whole viewport, its controls, progress bar, scrubber and the readout's scope line (the caption says it) are hidden, the stage grows to the pane
+// and the caption fills a fixed strip.
+function paneStyle(pane) {
+  return `
+    html, body { margin: 0 !important; overflow: hidden !important; }
+    body { background: var(--color-background, #101418) !important; }
+    .tour { position: fixed !important; left: 0; top: 0; z-index: 99999; width: ${pane.width}px; height: ${pane.height}px; gap: 0 !important; background: #101418; }
+    .tour-stage { aspect-ratio: auto !important; height: ${pane.stage_height}px !important; max-height: none !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; }
+    .tour-bar, .tour-controls, .scrub, .tour-readout-scope { display: none !important; }
+    .tour-lower { display: block !important; }
+    .tour-caption { box-sizing: border-box !important; height: ${pane.caption_height}px !important; min-height: 0 !important; padding: ${pane.padding}px 16px !important; font-size: ${pane.font_size}px !important; line-height: ${pane.line_height}px !important; overflow: hidden !important; background: #161b21 !important; border-top: 1px solid #2b333d !important; }
+  `;
+}
+
 async function main() {
   const dist = argument('--dist');
   const scheduleFile = argument('--schedule');
@@ -74,6 +91,7 @@ async function main() {
     ? [{ frame: 0, tour_ms: Number(only) }]
     : JSON.parse(fs.readFileSync(scheduleFile, 'utf8')).frames;
   if (!Array.isArray(frames) || frames.length === 0) throw new Error('the schedule holds no frame');
+  const pane = layout(width, height);
   fs.mkdirSync(out, { recursive: true });
 
   const { server, origin } = await serve(dist);
@@ -104,6 +122,7 @@ async function main() {
     });
     await page.waitForTimeout(300);
     await page.clock.runFor(1);
+    await page.addStyleTag({ content: paneStyle(pane) });
     let tourMs = 0;
     let written = 0;
     for (const row of frames) {
@@ -118,7 +137,12 @@ async function main() {
       tourMs = row.tour_ms;
       await page.evaluate(async (ms) => { await window.__arenaClip.seek(ms); }, tourMs);
       const name = only !== null ? 'viewer.png' : `frame_${String(row.frame).padStart(5, '0')}.png`;
-      await page.screenshot({ path: path.join(out, name), type: 'png' });
+      const clipped = await page.evaluate(() => {
+        const caption = document.querySelector('.tour-caption');
+        return caption.scrollHeight > caption.clientHeight + 1;
+      });
+      if (clipped) throw new Error(`the caption does not fit its strip at frame ${row.frame}`);
+      await page.screenshot({ path: path.join(out, name), type: 'png', clip: { x: 0, y: 0, width, height } });
       written += 1;
     }
     if (errors.length) throw new Error(`the page reported an error: ${errors[0]}`);
