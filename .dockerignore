@@ -1,0 +1,8 @@
+# The build context holds only what the Containerfile copies.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+**/__pycache__

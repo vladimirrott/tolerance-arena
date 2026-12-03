@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.scripts]
-arena = "tolerance_arena.cli:main"
+arena = "tolerance_arena.entry:main"
 
 [dependency-groups]
 dev = [
@@ -45,6 +45,7 @@ addopts = "-ra --strict-markers"
 markers = [
     "native: needs the real OCCT kernel through build123d/OCP (run by scripts/check-geometry.sh)",
     "agents: needs the optional Strands runtime, dependency group 'agents' (scripts/check-agents.sh)",
+    "install: builds packages and installs from the network (scripts/check-install.sh, not in the three gates)",
 ]
 
 [tool.ruff]

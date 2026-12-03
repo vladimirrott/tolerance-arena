@@ -4,7 +4,8 @@
 # the optional dependency group "agents".
 # A missing runtime is a failure, never a skip: a gate that skips reads as green.
 # Exit 0 only when the runtime imports, pytest exits 0, at least MIN_TESTS agents tests ran, and every
-# collected test belongs to exactly one gate (fast, geometry or agents).
+# collected test belongs to exactly one gate (fast, geometry, agents or install; the install tests
+# run only through scripts/check-install.sh, which the pre-push hook leaves out).
 # Lower MIN_TESTS only with a recorded reason: it is the guard against a silent drop in coverage.
 MIN_TESTS=464
 set -uo pipefail
@@ -42,15 +43,16 @@ collected() {
     printf '%s' "${line%%/*}"
 }
 all="$(collected)"
-fast="$(collected -m 'not native and not agents' --ignore=tests/agents)"
+fast="$(collected -m 'not native and not agents and not install' --ignore=tests/agents)"
 native="$(collected -m native --ignore=tests/agents)"
 agents="$(collected -m agents)"
-if [ -z "$all" ] || [ -z "$fast" ] || [ -z "$native" ] || [ -z "$agents" ]; then
-    echo "!! could not count the collected tests (all='$all' fast='$fast' native='$native' agents='$agents')" >&2
+install="$(collected -m install)"
+if [ -z "$all" ] || [ -z "$fast" ] || [ -z "$native" ] || [ -z "$agents" ] || [ -z "$install" ]; then
+    echo "!! could not count the collected tests (all='$all' fast='$fast' native='$native' agents='$agents' install='$install')" >&2
     exit 1
 fi
-if [ $((fast + native + agents)) -ne "$all" ]; then
-    echo "!! $all tests are collected but the gates select $((fast + native + agents)) (fast $fast, geometry $native, agents $agents): a test belongs to no gate" >&2
+if [ $((fast + native + agents + install)) -ne "$all" ]; then
+    echo "!! $all tests are collected but the gates select $((fast + native + agents + install)) (fast $fast, geometry $native, agents $agents, install $install): a test belongs to no gate" >&2
     exit 1
 fi
 echo "OK check-agents: ${passed} tests passed; all ${all} collected tests belong to a gate"

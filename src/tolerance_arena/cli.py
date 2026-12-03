@@ -1281,15 +1281,26 @@ def _repair_replay(args: argparse.Namespace, measure: v.MeasureFn | None) -> int
     return code
 
 
+NO_VIEWER_NOTE = (
+    "note: no built web viewer was found, so this serves the API only. The viewer needs a "
+    "source checkout and Node.js: run `npm ci && npm run build` in web/, or pass --web-dir DIR."
+)
+
+
+def _checkout_web_dir() -> Path | None:
+    """``web/dist`` of the source checkout this file sits in, or None for an installed copy."""
+    candidate = Path(__file__).resolve().parents[2] / "web" / "dist"
+    return candidate if candidate.is_dir() else None
+
+
 def _serve(args: argparse.Namespace) -> int:
     if not 0 <= args.port <= 65535:
         print(f"invalid input: port must be 0 to 65535, got {args.port}", file=sys.stderr)
         return FAIL_CLOSED
     run_dir = Path(args.run_dir_option or args.run_dir or "runs/api")
-    web_dir = Path(args.web_dir) if args.web_dir else None
+    web_dir = Path(args.web_dir) if args.web_dir else _checkout_web_dir()
     if web_dir is None:
-        candidate = Path(__file__).resolve().parents[2] / "web" / "dist"
-        web_dir = candidate if candidate.is_dir() else None
+        print(NO_VIEWER_NOTE, file=sys.stderr)
     try:
         return api.serve(host=api.HOST, port=args.port, run_dir=run_dir, web_dir=web_dir)
     except (OSError, ValueError) as exc:

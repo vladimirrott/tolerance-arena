@@ -229,3 +229,7 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 - LICENSE: the GitHub API reports `EUPL-1.2`, and the file matches the joinup English text byte for byte.
 - Gates: `OK check-fast: 3319 tests passed, no native query issued` (floor 3282 to 3319), `OK check-agents: 454 tests passed; all 4140 collected tests belong to a gate`, `OK check-geometry: 367 native tests passed`. The first geometry run hit the 900 s hard timeout at a load average near 22 from other sessions on the machine (`!! native tests hit the hard timeout (exit 124)`). The rerun with `GEOMETRY_TIMEOUT_S=3000` finished in 650 s.
 - Limits: the inventory is no legal review; the inbound-equals-outbound licensing line in `CONTRIBUTING.md` states an intent and no written policy; GitHub Discussions is off; `arena --version` does not exist.
+
+## 2026-12-03: install routes and proof (outside Kiro)
+- Added `install.sh`, `Containerfile`, `scripts/build-release.sh`, `scripts/check-install.sh`, `src/tolerance_arena/entry.py`, `docs/install.md` and `docs/install-readme-block.md`. Tests first: `tests/test_install_script.py` ran 31 failed before the scripts existed.
+- Real runs in clean ubuntu:24.04, ubuntu:22.04 and fedora containers found the missing system libraries and the Python 3.15 pick; both are fixed and tested. Details in `docs/progress.md`, section "Install routes and proof".

@@ -79,7 +79,7 @@ def issue_form_errors(form: object) -> list[str]:
 
 
 def gate_scripts_mentioned(text: str) -> set[str]:
-    return set(re.findall(r"scripts/(check-[a-z]+\.sh)", text))
+    return set(re.findall(r"scripts/(check-[a-z-]+\.sh)", text))
 
 
 # --- the checks must bite ---------------------------------------------------------------------

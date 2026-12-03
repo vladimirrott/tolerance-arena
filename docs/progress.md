@@ -817,3 +817,14 @@ Findings the owner may want to decide on:
 - `CONTRIBUTING.md` says that a pull request offers its change under EUPL-1.2. The repository holds no written contributor policy, so this line states an intent.
 - The issue config links GitHub Discussions, and `gh api repos/vladimirrott/tolerance-arena` reported `has_discussions: false` on 2026-12-03. The owner has to switch Discussions on before the release, or the link leads to a missing page.
 - The issue counts in `CHANGELOG.md` for #58 (126 recorded runs, 120 scored, 1 violated pose) come from the issue text, and the changelog says so.
+
+
+## Install routes and proof (2026-12-03)
+
+Outside Kiro, offline except package, image and uv installer downloads. Record of the routes: `docs/install.md`; the five-line README block is `docs/install-readme-block.md`.
+
+- Routes: `install.sh`, `uvx` and `uv tool install` from a git tag, the release wheel URL, a Containerfile (python:3.12-slim-bookworm, user 10001, `arena doctor` by default) and the source checkout. `scripts/build-release.sh` builds `dist/` and `SHA256SUMS` and prints the release commands; it uploads nothing. Two builds of one tree are byte-identical.
+- Defects found: the CAD kernel wheel links libGL, libX11 and libexpat, which minimal Ubuntu, Fedora and Debian-slim images lack, so `arena` died with a traceback before `doctor` could speak. `tolerance_arena.entry` now guards the import and prints cause and fix. uv picked CPython 3.15 for a source archive on a machine with no Python; `install.sh` passes `--python 3.12`. `arena serve` said nothing when `web/dist` was missing; it now says it serves the API only. The wheel already held every runtime file (prompts); a test lists the three modules that read outside the package.
+- Clean containers (one run each, load average 12 to 25): ubuntu:24.04 with libraries first, `install.sh` start to doctor ok 96 s, demo 8 s; ubuntu:24.04, ubuntu:22.04 and fedora:latest each stopped at the missing libraries, printed the fix, and passed after it and a second run (154, 165, 166 s in all). Alpine fails: no musl wheel. aarch64, macOS and Windows not verified.
+- Mutants: 14 hand mutants of the new guards, all killed, control green before and after, restores hash-checked. They are not in `scripts/mutation_check.py`.
+- Gates: `OK check-fast: 3335 tests passed` (3334 after one skip-prone shellcheck test was removed), `OK check-agents: 454 tests passed; all 4167 collected tests belong to a gate`, `OK check-geometry: 367 native tests passed`. 11 install tests run only through `scripts/check-install.sh`, which the pre-push hook leaves out.
