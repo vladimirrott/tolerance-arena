@@ -43,14 +43,14 @@ ToleranceArena finds the pose where a moving mechanism breaks its clearance. An 
 
 For the Frankenstein category, ToleranceArena stitches a CAD kernel, a language-model analyst and a 3D viewer into a clearance investigation tool. Kiro drove the build across the IDE and CLI.
 
-- **Specs:** 15 specs each contain requirements, design and tasks; Kiro IDE reviewed properties and built features against them ([K14](docs/KIRO_USAGE.md#k14-evidence-issue-7-in-kiro-ide)).
+- **Specs:** 16 specs each contain requirements, design and tasks; Kiro IDE reviewed properties and built features against them ([K14](docs/KIRO_USAGE.md#k14-evidence-issue-7-in-kiro-ide)).
 - **Steering:** 10 steering files guide project work; Kiro IDE added evaluation guidance and CLI added testing and writing guidance ([K13](docs/KIRO_USAGE.md#k13-evidence-analyst-tuning-spec-correctness-review-and-evaluation-steering), [K12](docs/KIRO_USAGE.md#k12-evidence-issue-42-in-kiro-cli)).
 - **Hooks:** Of 5 hooks, `Stop` refuses to end a turn on a red gate ([K09](docs/KIRO_USAGE.md#k09-evidence-issue-39-in-kiro-cli)), `PreToolUse` denies writes outside the repository ([K11](docs/KIRO_USAGE.md#k11-evidence-issue-40-in-kiro-cli)), and file-event hooks remain `blocked` because Kiro could not show their output ([K05](docs/KIRO_USAGE.md#k05-evidence-hook-files-no-visible-live-firing-in-a-fresh-session)).
 - **Custom agents:** 2 custom agents support analysis and review; Kiro ran the analyst against the verifier MCP server ([K10](docs/KIRO_USAGE.md#k10-evidence-issue-41-in-kiro-cli), [K20](docs/KIRO_USAGE.md#k20-evidence-reviewer-agent-and-verifier-mcp-server)).
 - **Power and skill:** Kiro CLI installed 1 Power and activated its 1 skill to guide verification ([K16](docs/KIRO_USAGE.md#k16-evidence-issue-43-in-kiro-cli)).
 - **IDE and CLI:** Kiro IDE 1.5.49 built the viewer and design work ([K34](docs/KIRO_USAGE.md#k34-evidence-issue-49-in-kiro-ide), [K41](docs/KIRO_USAGE.md#k41-evidence-issue-11-in-kiro-ide)); Kiro CLI 3.8.1 built backend features ([K10](docs/KIRO_USAGE.md#k10-evidence-issue-41-in-kiro-cli)).
 
-The [usage log](docs/KIRO_USAGE.md) records 46 rows: 38 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 28 CLI rows, 16 IDE rows and 2 IDE and CLI rows.
+The [usage log](docs/KIRO_USAGE.md) records 48 rows: 40 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 28 CLI rows, 18 IDE rows and 2 IDE and CLI rows.
 
 The first verifier, supervised worker, `arena doctor` and offline analyst predate the Kiro sessions and were written by Claude Code.
 
