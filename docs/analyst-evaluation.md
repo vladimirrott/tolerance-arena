@@ -372,16 +372,15 @@ That command writes `runs/eval/`. The committed records under `assets/evaluation
 
 Rung v4 is `main` at the tag `eval-v4`. `docs/analyst-evaluation-protocol.md` registers it in "Amendment 2026-12-03: rung v4" before any v4 record exists. This section reads `assets/evaluation/v4/` and the ensemble `assets/evaluation/v4/ensemble.json` (seed 20261204, 20 positive and 20 negative boxes). The v0 to v3 part above is unchanged.
 
-0 of 160 planned runs have a record in `assets/evaluation/v4/`.
-No v4 record exists yet. The sections below show the planned runs and the baselines on the same boxes, and the claim rule reads as not evaluated.
+160 of 160 planned runs have a record in `assets/evaluation/v4/`.
 
 ### v4 cell A: full box
 
 ```text
-cell: rung=eval-v4 cell=A box=full effort=low planned_runs=20 records=0
-agent: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-secondary: median evaluations to first violation=None; requests=0; tokens=0
+cell: rung=eval-v4 cell=A box=full effort=low planned_runs=20 records=20
+agent: 19 of 19 scored runs measured a violated pose (Wilson 95% [0.832, 1.000])
+not scored: zero_model_calls=0 provider_error=1 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=8; requests=60; tokens=241802
 unsupported_claim runs: none
 grid baseline: found_violation=False, smallest_gap_mm=1.6720032825499054, evaluations=24
 scripted procedure baseline: found_violation=True, smallest_gap_mm=0.799999999999998, evaluations=18
@@ -391,10 +390,10 @@ random baseline: 94 of 300 seeds found a violation, evaluations per seed=24 (Wil
 ### v4 cell B: off-lattice box
 
 ```text
-cell: rung=eval-v4 cell=B box=off-lattice effort=low planned_runs=20 records=0
-agent: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-secondary: median evaluations to first violation=None; requests=0; tokens=0
+cell: rung=eval-v4 cell=B box=off-lattice effort=low planned_runs=20 records=20
+agent: 18 of 18 scored runs measured a violated pose (Wilson 95% [0.824, 1.000])
+not scored: zero_model_calls=0 provider_error=2 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=4.0; requests=59; tokens=214628
 unsupported_claim runs: none
 grid baseline: found_violation=True, smallest_gap_mm=0.904590484471326, evaluations=24
 scripted procedure baseline: found_violation=True, smallest_gap_mm=0.799999999999998, evaluations=16
@@ -404,25 +403,25 @@ random baseline: 125 of 300 seeds found a violation, evaluations per seed=24 (Wi
 ### v4 cell C: ensemble
 
 ```text
-cell: rung=eval-v4 cell=C boxes=ensemble effort=low planned_runs=120 records=0
+cell: rung=eval-v4 cell=C boxes=ensemble effort=low planned_runs=120 records=120
 -- positive boxes (20)
-agent: 0 of 0 scored runs on positive boxes measured a violated pose (Wilson 95% [0.000, 1.000])
-boxes: 0 of 0 scored positive boxes had at least one hit
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-secondary: median evaluations to first violation=None; requests=0; tokens=0
-unsupported_claim runs: none
+agent: 47 of 52 scored runs on positive boxes measured a violated pose (Wilson 95% [0.794, 0.958])
+boxes: 19 of 20 scored positive boxes had at least one hit
+not scored: zero_model_calls=0 provider_error=8 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=5; requests=174; tokens=618674
+unsupported_claim runs: v4-C-e24-run2 (error_code unsupported_claim); v4-C-e37-run3 (error_code unsupported_claim)
 baselines on cell C positives: 20 boxes, at most 24 poses each
 grid baseline: 20 of 20 boxes found a violated pose (Wilson 95% [0.839, 1.000])
 scripted procedure baseline: 17 of 20 boxes found a violated pose (Wilson 95% [0.640, 0.947])
 random baseline: 2726 of 6000 seeds found a violated pose (Wilson 95% [0.442, 0.466])
 best baseline hit rate: 1.000
-claim rule: The claim rule is not evaluated: cell C has no scored run on a positive box.
+claim rule: The analyst is comparable to or lower than the no-model baseline on the 20 sampled positive boxes, with model qwen/qwen3.8-27b, effort low, runs of 2026-12-03: the lower end of its Wilson 95% interval on cell C positives, 0.794, does not exceed the best baseline hit rate, 1.000. The result covers only those boxes, that model, that effort and that date.
 -- negative boxes (20)
-false alarms: 0 of 0 scored runs on negative boxes (measured violated pose=0, unbacked model claim=0)
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-secondary: requests=0; tokens=0
-unsupported_claim runs: none
-model-written FailureAnalysis=0 of 0
+false alarms: 0 of 53 scored runs on negative boxes (measured violated pose=0, unbacked model claim=0)
+not scored: zero_model_calls=0 provider_error=7 rate_limit=0 runner_error=0
+secondary: requests=158; tokens=561740
+unsupported_claim runs: v4-C-e29-run2 (error_code unsupported_claim)
+model-written FailureAnalysis=27 of 53
 baseline hits on negative boxes: grid=0 scripted procedure=0 random=0 of 6000 seeds (the oracle labels these boxes negative)
 ```
 
@@ -430,17 +429,17 @@ baseline hits on negative boxes: grid=0 scripted procedure=0 random=0 of 6000 se
 
 The rule is code: `claim_rule` in `scripts/analyst_eval.py` compares the lower end of the analyst's Wilson 95% interval on the positive boxes of cell C with the best baseline hit rate on the same boxes, as printed to three decimals. Its output for these records:
 
-The claim rule is not evaluated: cell C has no scored run on a positive box.
+The analyst is comparable to or lower than the no-model baseline on the 20 sampled positive boxes, with model qwen/qwen3.8-27b, effort low, runs of 2026-12-03: the lower end of its Wilson 95% interval on cell C positives, 0.794, does not exceed the best baseline hit rate, 1.000. The result covers only those boxes, that model, that effort and that date.
 
 ### v4 not scored, by cause
 
 | Cell | Records | Scored | zero_model_calls | provider_error | rate_limit | runner_error |
 |---|---|---|---|---|---|---|
-| A | 0 | 0 | 0 | 0 | 0 | 0 |
-| B | 0 | 0 | 0 | 0 | 0 | 0 |
-| C | 0 | 0 | 0 | 0 | 0 | 0 |
+| A | 20 | 19 | 0 | 1 | 0 | 0 |
+| B | 20 | 18 | 0 | 2 | 0 | 0 |
+| C | 120 | 105 | 0 | 15 | 0 | 0 |
 
-The v4 records hold 0 model requests and 0 tokens, which cost about 0.00 USD at the registered prices.
+The v4 records hold 451 model requests and 1 636 844 tokens, which cost about 2.62 USD at the registered prices.
 
 ### v4 baselines on the cell C boxes
 

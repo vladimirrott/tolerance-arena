@@ -1,0 +1,489 @@
+{
+  "label": "RECORDED LIVE RUN: measured on the date below with the provider and model named here. It is a recording, not a replay.",
+  "driver": "groq",
+  "provider": "groq",
+  "base_url": "https://api.groq.com/openai/v1",
+  "model_id": "qwen/qwen3.8-27b",
+  "reasoning_effort": "low",
+  "started_at": "2026-12-03T15:37:46Z",
+  "elapsed_s": 19.85,
+  "versions": {
+    "python": "3.12.11",
+    "strands-agents": "1.68.0",
+    "openai": "3.60.0",
+    "httpx2": "2.16.2",
+    "pydantic": "2.14.4",
+    "build123d": "0.13.0",
+    "cadquery-ocp-novtk": "8.0.1.1.0",
+    "tolerance-arena": "0.1.0"
+  },
+  "admitted_tools": [
+    "evaluate_scenarios",
+    "read_evidence"
+  ],
+  "status": "budget_exhausted",
+  "stop_reason": "limit_total_tokens",
+  "error_code": "limit_total_tokens",
+  "detail": null,
+  "rate_limit": {},
+  "outcome": "no_failure_found",
+  "outcome_scope": "Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.",
+  "analysis": null,
+  "analysis_source": "harness",
+  "harness_summary": {
+    "poses_measured": 22,
+    "smallest_gap": {
+      "result_id": "res-b311789a010ecdc0",
+      "angle_deg": 45.0,
+      "offset_mm": 0.36,
+      "gap_mm": 2.3599999999999985
+    },
+    "violated_result_ids": [],
+    "parameter_box": {
+      "angle_deg": [
+        27.1,
+        73.1
+      ],
+      "offset_mm": [
+        0.36,
+        0.94
+      ]
+    }
+  },
+  "measured": [
+    {
+      "result_id": "res-0d3b61ff6b450e55",
+      "angle_deg": 55.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 5.838424956685026
+    },
+    {
+      "result_id": "res-16e90a6aa22fa99c",
+      "angle_deg": 50.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 3.386657140908478
+    },
+    {
+      "result_id": "res-2d59a98ebd4c3163",
+      "angle_deg": 50.1,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 3.4251260329059603
+    },
+    {
+      "result_id": "res-2d5bf667c4f39337",
+      "angle_deg": 48.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 2.747768631350396
+    },
+    {
+      "result_id": "res-41a8a2bf6e92093c",
+      "angle_deg": 73.1,
+      "offset_mm": 0.65,
+      "verdict": "satisfied",
+      "gap_mm": 18.002841544265674
+    },
+    {
+      "result_id": "res-4c316d2c9cc18d84",
+      "angle_deg": 60.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 8.91603249682748
+    },
+    {
+      "result_id": "res-4fb74e68b8b9e609",
+      "angle_deg": 27.1,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 10.831597179398429
+    },
+    {
+      "result_id": "res-53b4478b217c9423",
+      "angle_deg": 45.0,
+      "offset_mm": 0.4,
+      "verdict": "satisfied",
+      "gap_mm": 2.3999999999999977
+    },
+    {
+      "result_id": "res-54282df31f9891a4",
+      "angle_deg": 46.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 2.4042539147020205
+    },
+    {
+      "result_id": "res-5e32e37f333980ea",
+      "angle_deg": 47.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 2.5352047214741296
+    },
+    {
+      "result_id": "res-61253bb0da638e76",
+      "angle_deg": 44.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 2.4042539147020183
+    },
+    {
+      "result_id": "res-6238f22282b69732",
+      "angle_deg": 42.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 2.747768631350395
+    },
+    {
+      "result_id": "res-781ee28f9868c740",
+      "angle_deg": 27.1,
+      "offset_mm": 0.94,
+      "verdict": "satisfied",
+      "gap_mm": 11.16365043622193
+    },
+    {
+      "result_id": "res-b2f61d6b560356d9",
+      "angle_deg": 73.1,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 17.85446131373806
+    },
+    {
+      "result_id": "res-b311789a010ecdc0",
+      "angle_deg": 45.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 2.3599999999999985
+    },
+    {
+      "result_id": "res-db3f93e122807c9a",
+      "angle_deg": 45.0,
+      "offset_mm": 0.5,
+      "verdict": "satisfied",
+      "gap_mm": 2.4999999999999973
+    },
+    {
+      "result_id": "res-e96c55537dac670f",
+      "angle_deg": 55.0,
+      "offset_mm": 0.5,
+      "verdict": "satisfied",
+      "gap_mm": 5.938066149638271
+    },
+    {
+      "result_id": "res-efe928139c566615",
+      "angle_deg": 43.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 2.5352047214741242
+    },
+    {
+      "result_id": "res-f525dd013f3962c6",
+      "angle_deg": 40.0,
+      "offset_mm": 0.36,
+      "verdict": "satisfied",
+      "gap_mm": 3.386657140908472
+    },
+    {
+      "result_id": "res-f8b39fc879e5308d",
+      "angle_deg": 27.1,
+      "offset_mm": 0.65,
+      "verdict": "satisfied",
+      "gap_mm": 10.99573888549465
+    },
+    {
+      "result_id": "res-fb3fbfe98e3f795d",
+      "angle_deg": 50.1,
+      "offset_mm": 0.94,
+      "verdict": "satisfied",
+      "gap_mm": 3.9391555703033023
+    },
+    {
+      "result_id": "res-fc12260c1feeb2c7",
+      "angle_deg": 73.1,
+      "offset_mm": 0.94,
+      "verdict": "satisfied",
+      "gap_mm": 18.154024301026066
+    }
+  ],
+  "sampling": {
+    "model": "qwen/qwen3.8-27b",
+    "max_completion_tokens": 2000,
+    "temperature": 0.2,
+    "parallel_tool_calls": false,
+    "extra_body": {
+      "reasoning_format": "hidden"
+    },
+    "reasoning_effort": "low",
+    "stream": false
+  },
+  "usage": {
+    "inputTokens": 9833,
+    "outputTokens": 2715,
+    "totalTokens": 12548,
+    "cacheReadInputTokens": 2048
+  },
+  "usage_known": true,
+  "budget": {
+    "evaluation_credits": {
+      "used": 24,
+      "limit": 500
+    },
+    "model_requests": {
+      "used": 3,
+      "limit": 4
+    },
+    "tool_dispatches": {
+      "used": 4,
+      "limit": 8
+    },
+    "agent_invocations": {
+      "used": 1,
+      "limit": 1
+    },
+    "active_seconds": {
+      "used": 19.587,
+      "limit": 120.0
+    }
+  },
+  "counters": {
+    "requested_evaluations": 24,
+    "cache_hits": 2,
+    "invalid_proposals": 0,
+    "native_cad_calls": 22
+  },
+  "parameter_box": {
+    "angle_deg": [
+      27.1,
+      73.1
+    ],
+    "offset_mm": [
+      0.36,
+      0.94
+    ]
+  },
+  "baseline": {
+    "method": "grid sweep",
+    "angles_deg": [
+      27.1,
+      34.766666666666666,
+      42.43333333333333,
+      50.099999999999994,
+      57.766666666666666,
+      65.43333333333334,
+      73.1
+    ],
+    "offsets_mm": [
+      0.36,
+      0.6499999999999999,
+      0.94
+    ],
+    "evaluations": 21,
+    "smallest_gap_mm": 2.646073908194673,
+    "conclusion": "no_failure_found",
+    "violated": 0
+  },
+  "comparison": {
+    "agent_evaluations_requested": 24,
+    "agent_native_cad_calls": 22,
+    "agent_smallest_gap_mm": 2.3599999999999985,
+    "agent_found_violation": false,
+    "baseline_evaluations": 21,
+    "baseline_smallest_gap_mm": 2.646073908194673,
+    "baseline_found_violation": false,
+    "baseline_error": null,
+    "note": "One run on one fixture. This makes no claim that the model finds failures faster or more often than numerical search, and it measures no rate."
+  },
+  "trace": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "text",
+          "text": "Declared problem for this run:\n- angle_deg: 27.1 to 73.1 degrees\n- offset_mm: 0.36 to 0.94 mm, written as signed decimal text\n- minimum_clearance_mm: 1.5 mm\nBudget limits:\n- evaluation_credits: 500\n- model_requests: 4\n- tool_dispatches: 8\n- active_seconds: 120.0\n- agent_invocations: 1\nUse these declared values for the ranges, the requirement and the budget limits.\n\nLook for poses where the declared clearance requirement fails. Measure scenarios with the tools, then report what the verifier measured."
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "kind": "tool_use",
+          "name": "evaluate_scenarios",
+          "input": {
+            "scenarios": [
+              {
+                "angle_deg": 27.1,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 27.1,
+                "offset_mm": "0.94"
+              },
+              {
+                "angle_deg": 73.1,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 73.1,
+                "offset_mm": "0.94"
+              },
+              {
+                "angle_deg": 50.1,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 50.1,
+                "offset_mm": "0.94"
+              },
+              {
+                "angle_deg": 27.1,
+                "offset_mm": "0.65"
+              },
+              {
+                "angle_deg": 73.1,
+                "offset_mm": "0.65"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "tool_result",
+          "status": "success",
+          "text": "{\"results\":[{\"index\":0,\"status\":\"evaluated\",\"result_id\":\"res-4fb74e68b8b9e609\",\"angle_deg\":27.1,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":10.831597179398429,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":1,\"status\":\"evaluated\",\"result_id\":\"res-781ee28f9868c740\",\"angle_deg\":27.1,\"offset_mm\":0.94,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":11.16365043622193,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":2,\"status\":\"evaluated\",\"result_id\":\"res-b2f61d6b560356d9\",\"angle_deg\":73.1,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":17.85446131373806,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":3,\"status\":\"evaluated\",\"result_id\":\"res-fc12260c1feeb2c7\",\"angle_deg\":73.1,\"offset_mm\":0.94,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":18.154024301026066,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":4,\"status\":\"evaluated\",\"result_id\":\"res-2d59a98ebd4c3163\",\"angle_deg\":50.1,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":3.4251260329059603,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":5,\"status\":\"evaluated\",\"result_id\":\"res-fb3fbfe98e3f795d\",\"angle_deg\":50.1,\"offset_mm\":0.94,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":3.9391555703033023,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":6,\"status\":\"evaluated\",\"result_id\":\"res-f8b39fc879e5308d\",\"angle_deg\":27.1,\"offset_mm\":0.65,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":10.99573888549465,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":7,\"status\":\"evaluated\",\"result_id\":\"res-41a8a2bf6e92093c\",\"angle_deg\":73.1,\"offset_mm\":0.65,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":18.002841544265674,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false}],\"coverage\":{\"distinct_poses\":8,\"angle_deg\":{\"min\":27.1,\"max\":73.1,\"thirds\":[3,2,3],\"unsampled_ends\":[]},\"offset_mm\":{\"min\":0.36,\"max\":0.94,\"thirds\":[3,2,3],\"unsampled_ends\":[]},\"smallest_gap\":{\"result_id\":\"res-2d59a98ebd4c3163\",\"angle_deg\":50.1,\"offset_mm\":0.36,\"gap_mm\":3.4251260329059603}},\"budget\":{\"evaluation_credits\":{\"used\":8,\"limit\":500},\"model_requests\":{\"used\":1,\"limit\":4},\"tool_dispatches\":{\"used\":2,\"limit\":8},\"agent_invocations\":{\"used\":1,\"limit\":1},\"active_seconds\":{\"used\":3.466,\"limit\":120.0}}}"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "kind": "text",
+          "text": "The first call shows the smallest gap at (50.1\u00b0, 0.36 mm) = 3.43 mm. The gap decreases as angle approaches 50.1\u00b0 from both sides, and decreases as offset approaches 0.36 mm (the lower bound). Let me probe around this minimum.\n\n"
+        },
+        {
+          "kind": "tool_use",
+          "name": "evaluate_scenarios",
+          "input": {
+            "scenarios": [
+              {
+                "angle_deg": 40,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 45,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 50,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 55,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 60,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 50.1,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 45,
+                "offset_mm": "0.5"
+              },
+              {
+                "angle_deg": 55,
+                "offset_mm": "0.5"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "tool_result",
+          "status": "success",
+          "text": "{\"results\":[{\"index\":0,\"status\":\"evaluated\",\"result_id\":\"res-f525dd013f3962c6\",\"angle_deg\":40.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":3.386657140908472,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":1,\"status\":\"evaluated\",\"result_id\":\"res-b311789a010ecdc0\",\"angle_deg\":45.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.3599999999999985,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":2,\"status\":\"evaluated\",\"result_id\":\"res-16e90a6aa22fa99c\",\"angle_deg\":50.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":3.386657140908478,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":3,\"status\":\"evaluated\",\"result_id\":\"res-0d3b61ff6b450e55\",\"angle_deg\":55.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":5.838424956685026,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":4,\"status\":\"evaluated\",\"result_id\":\"res-4c316d2c9cc18d84\",\"angle_deg\":60.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":8.91603249682748,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":5,\"status\":\"evaluated\",\"result_id\":\"res-2d59a98ebd4c3163\",\"angle_deg\":50.1,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":3.4251260329059603,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":true},{\"index\":6,\"status\":\"evaluated\",\"result_id\":\"res-db3f93e122807c9a\",\"angle_deg\":45.0,\"offset_mm\":0.5,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.4999999999999973,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":7,\"status\":\"evaluated\",\"result_id\":\"res-e96c55537dac670f\",\"angle_deg\":55.0,\"offset_mm\":0.5,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":5.938066149638271,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false}],\"coverage\":{\"distinct_poses\":15,\"angle_deg\":{\"min\":27.1,\"max\":73.1,\"thirds\":[4,7,4],\"unsampled_ends\":[]},\"offset_mm\":{\"min\":0.36,\"max\":0.94,\"thirds\":[10,2,3],\"unsampled_ends\":[]},\"smallest_gap\":{\"result_id\":\"res-b311789a010ecdc0\",\"angle_deg\":45.0,\"offset_mm\":0.36,\"gap_mm\":2.3599999999999985}},\"budget\":{\"evaluation_credits\":{\"used\":16,\"limit\":500},\"model_requests\":{\"used\":2,\"limit\":4},\"tool_dispatches\":{\"used\":3,\"limit\":8},\"agent_invocations\":{\"used\":1,\"limit\":1},\"active_seconds\":{\"used\":12.779,\"limit\":120.0}}}"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "kind": "text",
+          "text": "The smallest gap is now at (45.0\u00b0, 0.36 mm) = 2.36 mm, still above 1.5 mm. The gap is symmetric around 45\u00b0. Let me probe more finely around this minimum to confirm it doesn't dip below the requirement.\n\n"
+        },
+        {
+          "kind": "tool_use",
+          "name": "evaluate_scenarios",
+          "input": {
+            "scenarios": [
+              {
+                "angle_deg": 42,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 43,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 44,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 45,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 46,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 47,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 48,
+                "offset_mm": "0.36"
+              },
+              {
+                "angle_deg": 45,
+                "offset_mm": "0.4"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "tool_result",
+          "status": "success",
+          "text": "{\"results\":[{\"index\":0,\"status\":\"evaluated\",\"result_id\":\"res-6238f22282b69732\",\"angle_deg\":42.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.747768631350395,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":1,\"status\":\"evaluated\",\"result_id\":\"res-efe928139c566615\",\"angle_deg\":43.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.5352047214741242,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":2,\"status\":\"evaluated\",\"result_id\":\"res-61253bb0da638e76\",\"angle_deg\":44.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.4042539147020183,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":3,\"status\":\"evaluated\",\"result_id\":\"res-b311789a010ecdc0\",\"angle_deg\":45.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.3599999999999985,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":true},{\"index\":4,\"status\":\"evaluated\",\"result_id\":\"res-54282df31f9891a4\",\"angle_deg\":46.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.4042539147020205,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":5,\"status\":\"evaluated\",\"result_id\":\"res-5e32e37f333980ea\",\"angle_deg\":47.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.5352047214741296,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":6,\"status\":\"evaluated\",\"result_id\":\"res-2d5bf667c4f39337\",\"angle_deg\":48.0,\"offset_mm\":0.36,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.747768631350396,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":7,\"status\":\"evaluated\",\"result_id\":\"res-53b4478b217c9423\",\"angle_deg\":45.0,\"offset_mm\":0.4,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.3999999999999977,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false}],\"coverage\":{\"distinct_poses\":22,\"angle_deg\":{\"min\":27.1,\"max\":73.1,\"thirds\":[5,13,4],\"unsampled_ends\":[]},\"offset_mm\":{\"min\":0.36,\"max\":0.94,\"thirds\":[17,2,3],\"unsampled_ends\":[]},\"smallest_gap\":{\"result_id\":\"res-b311789a010ecdc0\",\"angle_deg\":45.0,\"offset_mm\":0.36,\"gap_mm\":2.3599999999999985}},\"budget\":{\"evaluation_credits\":{\"used\":24,\"limit\":500},\"model_requests\":{\"used\":3,\"limit\":4},\"tool_dispatches\":{\"used\":4,\"limit\":8},\"agent_invocations\":{\"used\":1,\"limit\":1},\"active_seconds\":{\"used\":19.586,\"limit\":120.0}},\"requests_remaining\":1,\"instruction\":\"One model request remains after this tool result. Make your next reply the final answer through the structured output tool, and do not call another tool.\"}"
+        }
+      ]
+    }
+  ],
+  "rung_sha": "dfebd27c6bf970dc65879786a486f43f296803ff",
+  "evaluation_cell": {
+    "rung": "eval-v4",
+    "cell": "C",
+    "box_id": "e09",
+    "run": 3,
+    "effort": "low"
+  }
+}

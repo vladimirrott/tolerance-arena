@@ -1,0 +1,137 @@
+{
+  "label": "RECORDED LIVE RUN: measured on the date below with the provider and model named here. It is a recording, not a replay.",
+  "driver": "groq",
+  "provider": "groq",
+  "base_url": "https://api.groq.com/openai/v1",
+  "model_id": "qwen/qwen3.8-27b",
+  "reasoning_effort": "low",
+  "started_at": "2026-12-03T15:37:22Z",
+  "elapsed_s": 3.142,
+  "versions": {
+    "python": "3.12.11",
+    "strands-agents": "1.68.0",
+    "openai": "3.60.0",
+    "httpx2": "2.16.2",
+    "pydantic": "2.14.4",
+    "build123d": "0.13.0",
+    "cadquery-ocp-novtk": "8.0.1.1.0",
+    "tolerance-arena": "0.1.0"
+  },
+  "admitted_tools": [
+    "evaluate_scenarios",
+    "read_evidence"
+  ],
+  "status": "provider_error",
+  "stop_reason": null,
+  "error_code": "BadRequestError",
+  "detail": "http_400; code=tool_use_failed; tool call validation failed: parameters for tool evaluate_scenarios did not match schema: errors: [missing properties: 'scenarios']",
+  "rate_limit": {},
+  "outcome": "inconclusive",
+  "outcome_scope": "Sampled: 0 poses measured in this run (0 completed). Nothing else was checked.",
+  "analysis": null,
+  "analysis_source": null,
+  "harness_summary": null,
+  "measured": [],
+  "sampling": {
+    "model": "qwen/qwen3.8-27b",
+    "max_completion_tokens": 2000,
+    "temperature": 0.2,
+    "parallel_tool_calls": false,
+    "extra_body": {
+      "reasoning_format": "hidden"
+    },
+    "reasoning_effort": "low",
+    "stream": false
+  },
+  "usage": null,
+  "usage_known": false,
+  "budget": {
+    "evaluation_credits": {
+      "used": 0,
+      "limit": 500
+    },
+    "model_requests": {
+      "used": 1,
+      "limit": 4
+    },
+    "tool_dispatches": {
+      "used": 1,
+      "limit": 8
+    },
+    "agent_invocations": {
+      "used": 1,
+      "limit": 1
+    },
+    "active_seconds": {
+      "used": 1.105,
+      "limit": 120.0
+    }
+  },
+  "counters": {
+    "requested_evaluations": 0,
+    "cache_hits": 0,
+    "invalid_proposals": 0,
+    "native_cad_calls": 0
+  },
+  "parameter_box": {
+    "angle_deg": [
+      27.1,
+      73.1
+    ],
+    "offset_mm": [
+      0.36,
+      0.94
+    ]
+  },
+  "baseline": {
+    "method": "grid sweep",
+    "angles_deg": [
+      27.1,
+      34.766666666666666,
+      42.43333333333333,
+      50.099999999999994,
+      57.766666666666666,
+      65.43333333333334,
+      73.1
+    ],
+    "offsets_mm": [
+      0.36,
+      0.6499999999999999,
+      0.94
+    ],
+    "evaluations": 21,
+    "smallest_gap_mm": 2.646073908194673,
+    "conclusion": "no_failure_found",
+    "violated": 0
+  },
+  "comparison": {
+    "agent_evaluations_requested": 0,
+    "agent_native_cad_calls": 0,
+    "agent_smallest_gap_mm": null,
+    "agent_found_violation": false,
+    "baseline_evaluations": 21,
+    "baseline_smallest_gap_mm": 2.646073908194673,
+    "baseline_found_violation": false,
+    "baseline_error": null,
+    "note": "One run on one fixture. This makes no claim that the model finds failures faster or more often than numerical search, and it measures no rate."
+  },
+  "trace": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "text",
+          "text": "Declared problem for this run:\n- angle_deg: 27.1 to 73.1 degrees\n- offset_mm: 0.36 to 0.94 mm, written as signed decimal text\n- minimum_clearance_mm: 1.5 mm\nBudget limits:\n- evaluation_credits: 500\n- model_requests: 4\n- tool_dispatches: 8\n- active_seconds: 120.0\n- agent_invocations: 1\nUse these declared values for the ranges, the requirement and the budget limits.\n\nLook for poses where the declared clearance requirement fails. Measure scenarios with the tools, then report what the verifier measured."
+        }
+      ]
+    }
+  ],
+  "rung_sha": "dfebd27c6bf970dc65879786a486f43f296803ff",
+  "evaluation_cell": {
+    "rung": "eval-v4",
+    "cell": "C",
+    "box_id": "e09",
+    "run": 1,
+    "effort": "low"
+  }
+}
