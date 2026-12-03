@@ -127,3 +127,27 @@ def test_the_sync_wrapper_returns_only_the_proposal():
     )
     assert isinstance(proposal, FixtureProposal)
     assert len(wire.requests) == 1
+
+
+def _object_schemas(node: object):
+    if isinstance(node, dict):
+        if "properties" in node:
+            yield node
+        for value in node.values():
+            yield from _object_schemas(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _object_schemas(item)
+
+
+def test_the_tool_schema_sent_to_the_model_requires_every_property():
+    # A live Groq run on 2026-12-03 failed on every request when the nested quantity fields were
+    # optional: the model wrote keys such as "quote**: " and the validation never passed. The same
+    # schema with every property required returned a valid proposal each time.
+    wire = Wire([tool_call_response("FixtureProposal", PROPOSAL)])
+    fixture_builder.run_fixture_proposal(DESCRIPTION, settings=SETTINGS, transport=wire.transport())
+    parameters = wire.bodies()[0]["tools"][0]["function"]["parameters"]
+    objects = list(_object_schemas(parameters))
+    assert len(objects) >= 2
+    for schema in objects:
+        assert set(schema["required"]) == set(schema["properties"]), schema.get("title")

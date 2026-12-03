@@ -332,6 +332,9 @@ def write_bundle(
     root = Path(directory)
     if root.exists() and not root.is_dir():
         raise EvidenceError(f"{root} is not a directory")
+    linked = [name for name in BUNDLE_FILES if (root / name).is_symlink()]
+    if linked:
+        raise EvidenceError(f"bundle file is a symbolic link: {', '.join(sorted(linked))}")
     if not replace:
         existing = [name for name in BUNDLE_FILES if (root / name).exists()]
         if existing:

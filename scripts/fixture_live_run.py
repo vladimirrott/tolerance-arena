@@ -117,7 +117,7 @@ def main(
     try:
         run = run_fixture_proposal(description, settings=settings, transport=transport)
     except FixtureBuildError as exc:
-        record.update({"status": exc.code, "detail": type(exc.__cause__).__name__})
+        record.update({"status": exc.code, "detail": str(exc)})
         _write_record(handle, record)
         handle.close()
         print(f"status={exc.code} wrote={args.out}")

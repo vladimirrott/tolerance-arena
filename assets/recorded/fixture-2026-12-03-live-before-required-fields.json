@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "kind": "fixture_live_run",
+  "started_at": "20261203T021520Z",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "reasoning_effort": "low",
+  "sampling": {
+    "model": "qwen/qwen3.8-27b",
+    "max_completion_tokens": 2000,
+    "temperature": 0.2,
+    "parallel_tool_calls": false,
+    "extra_body": {
+      "reasoning_format": "hidden"
+    },
+    "reasoning_effort": "low",
+    "stream": false
+  },
+  "description": "A pin of 2 mm radius rides on a 40 mm arm. A post of 2 mm radius stands at 46 mm and 45 degrees. The post sits 8 mm high, with plus or minus 1.2 mm of placement. The clearance requirement is 1.5 mm.\n",
+  "clearance_verification": "not_run",
+  "status": "no_structured_output",
+  "detail": "NoneType"
+}

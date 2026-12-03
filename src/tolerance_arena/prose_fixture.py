@@ -25,7 +25,7 @@ from typing import Annotated, Any, Literal, cast
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from tolerance_arena import hashing, models
-from tolerance_arena.units import UnitError, parse_quantity
+from tolerance_arena.units import UnitError, canonical_unit, parse_quantity
 
 MEASUREMENT_TOLERANCE_MM = 1e-6
 MEASUREMENT_TOLERANCE_DEG = 1e-6
@@ -37,6 +37,7 @@ Finite = Annotated[float, Field(strict=True, allow_inf_nan=False)]
 QuantityState = Literal["given", "missing", "ambiguous"]
 
 _NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
+_UNIT_WORD = re.compile(r"[\s-]*([A-Za-zµμ°]+)")
 
 # Instruction-like text is refused before the model sees it. The list is deliberately narrow:
 # a normal description names values, it does not address an assistant.
@@ -93,10 +94,23 @@ _UNSUPPORTED_MECHANISMS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 
+def _require_every_property(schema: dict[str, Any]) -> None:
+    """List every field as required in the schema the model reads.
+
+    Python keeps the defaults, so a test or a caller can still omit a field. The model gets no
+    optional field: a live Groq run on 2026-12-03 with optional nested fields never returned a
+    valid proposal (the keys came back as "quote**: "), and the same schema with every field
+    required returned one each time.
+    """
+    schema["required"] = list(schema.get("properties", ()))
+
+
 class ProseModel(BaseModel):
     """Frozen, closed proposal model. Numeric fields are strict."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", json_schema_extra=_require_every_property
+    )
 
 
 class Quantity(ProseModel):
@@ -135,6 +149,24 @@ class FixtureProposal(ProseModel):
     placement_offset: Quantity = Field(default_factory=Quantity)
     minimum_clearance: Quantity = Field(default_factory=Quantity)
     unsupported: tuple[str, ...] = ()
+
+    @classmethod
+    def model_json_schema(cls, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        """The schema the model reads, with each quantity written out in place.
+
+        A field with a default factory counts as optional for the tool-spec converter, which
+        would turn every quantity into ``object | null``. A property that already carries its
+        own ``properties`` is left as written, so the model sees all eight quantities as
+        required objects. Python still fills an omitted one with a missing quantity.
+        """
+        schema: dict[str, Any] = super().model_json_schema(*args, **kwargs)
+        definitions = schema.get("$defs", {})
+        for name, prop in schema["properties"].items():
+            reference = prop.get("$ref", "")
+            target = definitions.get(reference.rsplit("/", 1)[-1])
+            if target is not None:
+                schema["properties"][name] = dict(target)
+        return schema
 
 
 @dataclass(frozen=True)
@@ -293,6 +325,24 @@ def _first_number(text: str) -> float | None:
     return float(match.group(0)) if match else None
 
 
+def _unit_follows_number(quote: str, unit: str, dimension: Literal["length", "angle"]) -> bool:
+    """True when the word right after the quoted number is the claimed unit in some spelling.
+
+    A substring test would accept ``m`` for ``2 mm`` and any unit that sits next to another number.
+    """
+    number = _NUMBER.search(quote)
+    word = _UNIT_WORD.match(quote, number.end()) if number else None
+    if word is None:
+        return False
+    spelled = word.group(1)
+    if spelled.lower() == unit.strip().lower():
+        return True  # an unsupported unit word is refused later, with its own code
+    try:
+        return canonical_unit(spelled, dimension) == canonical_unit(unit, dimension)
+    except UnitError:
+        return False
+
+
 def _resolve_quantity(
     name: str,
     label: str,
@@ -337,11 +387,14 @@ def _resolve_quantity(
         )
         return None
     if quantity.unit is not None:
-        if quantity.unit.strip().lower() not in lowered:
+        if not _unit_follows_number(quote, quantity.unit, dimension):
             refusals.append(
                 Refusal(
                     "ungrounded_value",
-                    (f"{label}: the quoted words {quote!r} do not use {quantity.unit!r}",),
+                    (
+                        f"{label}: the quoted words {quote!r} do not give {quantity.unit!r} "
+                        "right after the number",
+                    ),
                 )
             )
             return None

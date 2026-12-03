@@ -161,3 +161,47 @@ def test_typed_verification_refuses_a_different_scenario(tmp_path):
     )
     with pytest.raises(evidence.EvidenceError, match="different scenarios"):
         evidence.typed_verification(spec, other, finding.result)
+
+
+@pytest.mark.parametrize("name", ["result.json", "events.jsonl", "report.md", "reduction.json"])
+@pytest.mark.parametrize("replace", [False, True])
+def test_a_bundle_refuses_a_symlinked_bundle_file(tmp_path, name, replace):
+    spec = m.fixture_spec()
+    outcome = make_outcome()
+    finding = outcome.findings[0]
+    victim = tmp_path / "victim.txt"
+    victim.write_text("keep me", encoding="utf-8")
+    directory = tmp_path / "bundle"
+    directory.mkdir()
+    (directory / name).symlink_to(victim)
+    with pytest.raises(evidence.EvidenceError, match="symbolic link"):
+        evidence.write_bundle(
+            directory,
+            spec=spec,
+            scenario_document=evidence.scenario_document_for(spec, finding.scenario),
+            clearance=finding.result,
+            outcome=outcome,
+            command="arena search",
+            replace=replace,
+        )
+    assert victim.read_text(encoding="utf-8") == "keep me"
+
+
+def test_a_bundle_refuses_a_dangling_symlink_too(tmp_path):
+    spec = m.fixture_spec()
+    outcome = make_outcome()
+    finding = outcome.findings[0]
+    target = tmp_path / "not-yet.txt"
+    directory = tmp_path / "bundle"
+    directory.mkdir()
+    (directory / "result.json").symlink_to(target)
+    with pytest.raises(evidence.EvidenceError, match="symbolic link"):
+        evidence.write_bundle(
+            directory,
+            spec=spec,
+            scenario_document=evidence.scenario_document_for(spec, finding.scenario),
+            clearance=finding.result,
+            outcome=outcome,
+            command="arena search",
+        )
+    assert not target.exists()

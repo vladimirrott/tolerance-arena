@@ -19,7 +19,7 @@ from test_prose_fixture import FULL_DESCRIPTION, fake_builder
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests" / "agents"))
 
-from wire import Wire, tool_call_response  # noqa: E402
+from wire import Wire, text_response, tool_call_response  # noqa: E402
 
 pytestmark = pytest.mark.agents
 
@@ -169,3 +169,23 @@ def test_a_missing_description_writes_nothing(tmp_path, capsys):
     assert code == 2
     assert not out.exists()
     assert "description" in capsys.readouterr().err
+
+
+def test_a_failed_extraction_records_why_without_the_key(tmp_path, capsys):
+    # The first live run on 2026-12-03 recorded the detail "NoneType", which names nothing.
+    out = tmp_path / "record.json"
+    wire = Wire([text_response("I cannot call the tool.")])
+    code = SCRIPT.main(
+        ["--description", str(write_description(tmp_path)), "--out", str(out)],
+        environ=ENV,
+        transport=wire.transport(),
+        builder=fake_builder,
+    )
+    captured = capsys.readouterr()
+    assert code == 1
+    text = out.read_text(encoding="utf-8")
+    record = json.loads(text)
+    assert record["status"] == "no_structured_output"
+    assert "stop reason" in record["detail"]
+    assert "NoneType" not in record["detail"]
+    assert KEY not in text + captured.out + captured.err

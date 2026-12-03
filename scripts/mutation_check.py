@@ -8713,6 +8713,46 @@ MUTANTS = [
         "the script starts without a key",
         FB_LIVE,
     ),
+    Mutant(
+        "FB23",
+        "src/tolerance_arena/prose_fixture.py",
+        "    if word is None:\n        return False\n    spelled",
+        "    if word is None:\n        return True\n    spelled",
+        "a quote with no unit word after the number passes the unit check",
+        FB_FAST,
+    ),
+    Mutant(
+        "FB24",
+        "src/tolerance_arena/prose_fixture.py",
+        "        return True  # an unsupported unit word is refused later, with its own code",
+        "        return False",
+        "an unsupported unit word is refused as ungrounded instead of unsupported",
+        FB_FAST,
+    ),
+    Mutant(
+        "FB25",
+        "src/tolerance_arena/prose_fixture.py",
+        '    schema["required"] = list(schema.get("properties", ()))',
+        '    schema["required"] = []',
+        "the schema lists no property as required",
+        FB_AGENTS,
+    ),
+    Mutant(
+        "FB26",
+        "src/tolerance_arena/prose_fixture.py",
+        '                schema["properties"][name] = dict(target)',
+        '                schema["properties"][name] = prop',
+        "the quantities are left as references and the converter makes them optional",
+        FB_AGENTS,
+    ),
+    Mutant(
+        "FB27",
+        "scripts/fixture_live_run.py",
+        '"detail": str(exc)})',
+        '"detail": type(exc.__cause__).__name__})',
+        "a failed live run records a class name that names nothing",
+        FB_LIVE,
+    ),
     # counterexample reduction (issue 13)
     Mutant(
         "CR01",
@@ -9019,6 +9059,14 @@ MUTANTS = [
         "    if original_mm == 0:\n        return (0.0, 0.0)\n",
         "the zero grid repeats zero",
         CR_REDUCE,
+    ),
+    Mutant(
+        "CR39",
+        "src/tolerance_arena/evidence.py",
+        "    linked = [name for name in BUNDLE_FILES if (root / name).is_symlink()]",
+        "    linked = []",
+        "a bundle file that is a symbolic link is written through",
+        SR_EVIDENCE,
     ),
 ]
 

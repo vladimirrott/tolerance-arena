@@ -288,6 +288,39 @@ def test_a_unit_that_is_not_in_the_quote_is_refused():
     assert result.code == "ungrounded_value"
 
 
+@pytest.mark.parametrize(
+    ("unit", "quote"),
+    [
+        ("m", "pin of 2 mm radius"),  # "m" is a substring of "mm"
+        ("cm", "pin of 2 mm and 3 cm radius"),  # the unit sits after a different number
+        ("um", "pin of 2 mm (about 2000 um) radius"),
+        ("mm", "pin of 2 radius"),  # another word follows the number
+        ("mm", "radius of the pin: 2"),  # nothing follows the number
+    ],
+)
+def test_the_unit_must_follow_the_quoted_number(unit: str, quote: str):
+    description = FULL_DESCRIPTION.replace("pin of 2 mm radius", quote)
+    proposal = full_proposal(pin_radius=given(2, unit, quote))
+    result = prose_fixture.build_spec(proposal, description)
+    assert isinstance(result, prose_fixture.Refusal)
+    assert result.code == "ungrounded_value"
+
+
+@pytest.mark.parametrize(
+    ("unit", "quote"),
+    [
+        ("mm", "pin of 2 mm radius"),
+        ("millimetres", "pin of 2 mm radius"),
+        ("mm", "pin of 2mm radius"),
+        ("mm", "pin of 2-mm radius"),
+    ],
+)
+def test_the_unit_may_be_any_spelling_of_the_word_after_the_number(unit: str, quote: str):
+    description = FULL_DESCRIPTION.replace("pin of 2 mm radius", quote)
+    built = prose_fixture.build_spec(full_proposal(pin_radius=given(2, unit, quote)), description)
+    assert isinstance(built, prose_fixture.BuiltSpec), built
+
+
 # --- out of bounds and unsupported -------------------------------------------------------------
 
 
