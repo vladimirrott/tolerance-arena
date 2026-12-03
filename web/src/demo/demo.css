@@ -38,7 +38,10 @@
 }
 
 .tour-stage {
-  height: clamp(300px, 52vh, 620px);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100vh - 290px);
+  min-height: 300px;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -173,6 +176,12 @@
 }
 
 @media (max-width: 700px) {
+  .tour-stage {
+    aspect-ratio: auto;
+    height: min(58vh, 480px);
+    max-height: none;
+  }
+
   .tour-lower {
     grid-template-columns: minmax(0, 1fr);
   }

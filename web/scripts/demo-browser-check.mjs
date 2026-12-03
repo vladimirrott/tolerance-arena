@@ -247,10 +247,10 @@ async function main() {
       await writePosters(browser, origin, posterDir);
     } else if (shots) {
       mkdirSync(shots, { recursive: true });
-      const moments = [["1-first-frame", 100], ["2-mid-tour", 4000], ["3-failing-pose", 8500], ["4-scrubber-live", 12100]];
+      const moments = [["1-first-frame", 100], ["2-mid-tour", 4000], ["2b-violation-pulse", 5200], ["3-failing-pose", 8500], ["3b-hold", 11500], ["4-scrubber-live", 12100]];
       const phoneOnly = process.argv.includes("--phone-only");
       for (const scheme of phoneOnly ? [] : ["dark", "light"]) await shoot(browser, origin, shots, scheme, { width: 1440, height: 900 }, "1440", moments);
-      await shoot(browser, origin, shots, "dark", { width: 390, height: 844 }, "390", [["3-failing-pose", 8500], ["4-scrubber-live", 12100]]);
+      await shoot(browser, origin, shots, "dark", { width: 390, height: 844 }, "390", [["2b-violation-pulse", 5200], ["3-failing-pose", 8500], ["3b-hold", 11500], ["4-scrubber-live", 12100]]);
     } else {
       await checkPosterFirst(browser, origin);
       await checkOfflineTour(browser, origin);

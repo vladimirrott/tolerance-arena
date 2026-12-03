@@ -3,8 +3,27 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { Quality } from "./quality";
 
-export function createStudioLights(centre: THREE.Vector3, size: number, quality: Quality) {
+/** A soft radial gradient used as a scene backdrop (inner glow to outer colour) and as the alpha of the floor. */
+export function radialTexture(inner: string, outer: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const context = canvas.getContext("2d");
+  if (context) {
+    const gradient = context.createRadialGradient(256, 256, 0, 256, 256, 256);
+    gradient.addColorStop(0, inner);
+    gradient.addColorStop(1, outer);
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 512, 512);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+export function createStudioLights(centre: THREE.Vector3, size: number, quality: Quality, groundY = centre.y - size * 0.51) {
   const sky = new THREE.HemisphereLight();
+  const rim = new THREE.DirectionalLight(0xffffff, 3.2);
+  rim.target.position.copy(centre);
   const key = new THREE.DirectionalLight(0xffffff, 2);
   key.position.copy(centre).add(new THREE.Vector3(size, size * 2, size));
   key.target.position.copy(centre);
@@ -16,15 +35,17 @@ export function createStudioLights(centre: THREE.Vector3, size: number, quality:
   key.shadow.camera.bottom = -size;
   key.shadow.camera.far = size * 10;
   key.shadow.bias = -0.0001;
+  const fade = radialTexture("white", "black");
   const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(size * 1.2, 64),
-    new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 1 }),
+    new THREE.CircleGeometry(size * 1.1, 64),
+    new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 0.32, metalness: 0.35, transparent: true, alphaMap: fade, opacity: 0.88 }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.copy(centre);
-  ground.position.y -= size * 0.51;
+  ground.position.y = groundY;
   ground.receiveShadow = true;
-  return { sky, key, ground, dispose() { ground.geometry.dispose(); ground.material.dispose(); } };
+  ground.renderOrder = 1;
+  return { sky, key, rim, ground, dispose() { ground.geometry.dispose(); ground.material.dispose(); fade.dispose(); } };
 }
 
 export function createStudioEnvironment(renderer: THREE.WebGLRenderer) {

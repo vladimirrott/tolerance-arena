@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TOUR_DURATION_MS } from "../src/scene/tour";
 import { SWEEP_FILE, VERIFY_FILE, type SweepRecord, type VerifyRecord } from "../src/demo/recorded";
-import { TOUR_BEATS, TOUR_CAPTION_COUNT, tourFrame, type TourRecord } from "../src/demo/tourScript";
+import { captionNumber, TOUR_BEATS, TOUR_CAPTION_COUNT, tourFrame, type TourRecord } from "../src/demo/tourScript";
 
 const ROOT = path.resolve(__dirname, "../public-demo/recorded");
 const read = (name: string) => JSON.parse(readFileSync(path.join(ROOT, name), "utf8"));
@@ -113,5 +113,50 @@ describe("tour script", () => {
   it("refuses a record without a failing pose", () => {
     const passing = { ...sweep, results: sweep.results.filter((r) => r.requirement_verdict === "satisfied") };
     expect(() => tourFrame(0, { verify, sweep: passing })).toThrow(/failing pose/);
+  });
+
+  it("pulses the shell for 700 ms from the moment the pin lands, never before", () => {
+    expect(tourFrame(4999, rec).pulse).toBe(0);
+    expect(tourFrame(5000, rec).pulse).toBe(1);
+    const mid = tourFrame(5350, rec).pulse;
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(1);
+    expect(tourFrame(5700, rec).pulse).toBe(0);
+    expect(tourFrame(11000, rec).pulse).toBe(0);
+  });
+
+  it("grows the gap ribbon from 7 s over 800 ms", () => {
+    expect(tourFrame(6999, rec).gapGrow).toBe(0);
+    expect(tourFrame(7000, rec).gapGrow).toBe(0);
+    const part = tourFrame(7400, rec).gapGrow;
+    expect(part).toBeGreaterThan(0);
+    expect(part).toBeLessThan(1);
+    expect(tourFrame(7800, rec).gapGrow).toBe(1);
+    expect(tourFrame(TOUR_DURATION_MS, rec).gapGrow).toBe(1);
+  });
+
+  it("shows the on-stage readout from the gap beat with numbers read from the record", () => {
+    expect(tourFrame(6999, rec).readout).toBeNull();
+    const gap = tourFrame(8000, rec).readout!;
+    expect(gap.gap).toBe(captionNumber(verify.minimum_distance_mm));
+    expect(gap.requirement).toBe(captionNumber(verify.minimum_clearance_mm));
+    expect(gap.unit).toBe("mm");
+    expect(gap.resultId).toBe(VERIFY_FILE);
+    expect(gap.verdict).toBe(verify.requirement_verdict);
+    expect(gap.scope).toBeNull();
+    const hold = tourFrame(11000, rec).readout!;
+    expect(hold.scope).toBe(verify.scope_statement);
+    expect(hold.scope).toContain("one pose only");
+  });
+
+  it("builds every number of the readout from the record", () => {
+    const allowed = new Set([verify.minimum_distance_mm, verify.minimum_clearance_mm].map((v) => captionNumber(v)));
+    for (let ms = 0; ms <= TOUR_DURATION_MS; ms += 50) {
+      const readout = tourFrame(ms, rec).readout;
+      if (!readout) continue;
+      const text = [readout.gap, readout.requirement, readout.unit, readout.verdict].join(" ");
+      for (const match of text.match(/-?\d+(?:\.\d+)?/g) ?? []) expect(allowed.has(match), match).toBe(true);
+      expect(readout.resultId).toMatch(/^recorded\/[\w./-]+\.json$/);
+    }
   });
 });
