@@ -270,11 +270,13 @@ The fixture has two parameters and a known answer, 0.8 mm at 45 degrees and -1.2
 | Three mechanism families with closed-form references | `arena assembly ... --family` | built, measured |
 | STEP assemblies from a sidecar file, two STEP sample mechanisms | `arena assembly ... --sidecar`, `assets/step-samples/` | built, measured |
 | Local API and evidence viewer | `arena serve`, `web/` | built, API run over real HTTP |
-| AI failure analyst ([Strands Agents SDK](https://strandsagents.com/docs/) on [Groq](https://console.groq.com/docs)) | `scripts/analyst_live_run.py` | built, tested offline, live runs recorded, no capability claim |
-| Omission analyst | `arena omissions` (renders and replays a stored report) | built, tested offline, no live run |
+| AI failure analyst ([Strands Agents SDK](https://strandsagents.com/docs/) on [Groq](https://console.groq.com/docs)) | `scripts/analyst_live_run.py` | built, tested offline, 160 registered live runs, no claim of an advantage over a grid |
+| Omission analyst | `arena omissions` (renders and replays a stored report) | built, tested offline, two live planted-case runs |
 | Prose to fixture | `arena fixture-from-prose`, `arena verify-fixture` | built, tested offline, one live request recorded |
-| AI repair proposal with a frozen paired comparison | `arena repair-replay` | built, tested offline, no live model run |
-| Hosted demo, sketch input, planted-case benchmark | none | not built |
+| AI repair proposal with a frozen paired comparison | `arena repair-replay` | built, tested offline, two live planted-case runs, the first one poor |
+| Planted-case benchmark of the omission and repair roles | `scripts/planted_benchmark.py` | built, offline run committed, two live runs recorded |
+| Hosted demo (a replay of recorded output) | GitHub Pages | built |
+| Sketch image input | none | not built |
 
 "Measured" means the geometry gate runs it against the real OCCT kernel. "Tested offline" means the tests drive the code with a scripted model or a faked HTTP wire. No committed example bundle exists for `omissions` or `repair-replay`, so a reader cannot run them without a model run.
 
@@ -335,9 +337,16 @@ GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --out runs/analyst
 
 `TOLERANCE_ARENA_REASONING_EFFORT` is optional (`none`, `default`, `low`, `medium` or `high`). The run writes a labelled record next to a fixed 21-point grid-sweep baseline.
 
-**What the runs have shown.** No live analyst result supports a capability claim yet. Four recorded runs of 2026-12-02 sit in `assets/recorded/`: three ended with no failure found and one, at reasoning effort `none`, measured the 0.8 mm pose. The registered evaluation ([report](docs/analyst-evaluation.md), [protocol](docs/analyst-evaluation-protocol.md), [rungs](docs/analyst-evaluation-rungs.md)) fixed 12 cells of 10 runs before any recorded run and ran on 2026-12-03. Its records and the runner's tallies are in `assets/evaluation/` (`matrix.log` holds one tally per cell). Eleven cells read 0 of 10 scored runs measured a violated pose, and one (rung v2, full box, effort low) read 1 of 10. Those runs carried a provider defect: the model drops the minus sign of a negative number in a tool argument (issue 58 tracks the fix). The planted failure needs a negative offset, and in the 125 records 4 of 1607 measured poses have one, all in a single run. The tallies reflect that defect as much as the analyst, so this README quotes no hit rate as a capability and makes no comparison with numerical search. A rerun after the fix is the next step: rung v4 is registered (amendment of 2026-12-03 in `docs/analyst-evaluation-protocol.md`) and its runner `scripts/run_analyst_matrix_v4.py` is built and tested offline, and no v4 record exists yet.
+**What the runs have shown.** The registered evaluation ([report](docs/analyst-evaluation.md), [protocol](docs/analyst-evaluation-protocol.md), [rungs](docs/analyst-evaluation-rungs.md)) fixed its cells before any run. Rungs v0 to v3 ran 12 cells of 10 runs on 2026-12-03. Eleven cells read 0 of 10 scored runs measured a violated pose and one read 1 of 10, because the provider dropped the minus sign of negative tool arguments (issue 58). Rung v4 sits on the fix and on a three-call sampling procedure in the prompt, and its 160 runs finished on 2026-12-03 (`assets/evaluation/v4/`):
 
-The prose-to-fixture path has one completed live request on Groq (`assets/recorded/fixture-2026-12-03-live-completed.json`, no clearance verification). The repair proposal has no live model run. The omission analyst has one live run (`assets/recorded/omission-2026-12-03-live-unsupported-claim-3-results.json`): the verifier measured 3 proposals and the summary guard refused the model's text as `unsupported_claim`. The planted-case benchmark of both roles (`docs/evaluation.md`) publishes its counts unchanged. The committed run is scripted, not a live model: the scripted repair role met 13 of 30 hidden constraints and the constraint-blind optimizer met 20 of 30, so these are not capability numbers.
+- Full box: 19 of 19 scored runs measured a violated pose. The 24-pose grid baseline misses the 0.8 mm pose, the scripted three-round procedure finds it, and 31 percent of random seeds find it.
+- Off-lattice box: 18 of 18.
+- 20 sampled positive boxes, 3 runs each: 47 of 52 (Wilson 95 percent [0.794, 0.958]). The grid baseline hit all 20 boxes, so the claim rule prints "comparable to or lower than the no-model baseline". This README claims no advantage over numerical search.
+- 20 negative boxes: no false alarm in 53 scored runs.
+- 18 of 160 runs were not scored. The provider refused 14 tool calls as `tool_use_failed` (the model named a tool that does not exist in 7, left out `scenarios` in 6 and gave `ids` as a string in 1), 3 runs stopped at the token limit and 1 timed out. 3 runs ended as `unsupported_claim`.
+- Rung v4 bundles three changes, so no run says which one helped.
+
+The other roles have live records too. The prose-to-fixture path has one completed live request on Groq (`assets/recorded/fixture-2026-12-03-live-completed.json`, no clearance verification). The omission analyst has one live run on the real fixture (`assets/recorded/omission-2026-12-03-live-unsupported-claim-3-results.json`): the verifier measured 3 proposals and the summary guard refused the model's text as `unsupported_claim`. Two live runs of the planted-case benchmark ([docs/evaluation-live.md](docs/evaluation-live.md)) scored both roles on 15 cases that the repository author planted. The omission analyst ranked the planted contributor first in 29 of 29 scored variants and raised no false alarm on 15 negative runs. The repair proposer scored 0 of 26 on its first live run, because it spent its four requests on a redundant tool and on a rounded number that the number check rejects. After a prompt change it met the hidden constraint in 24 of 28 runs and fixed the source case in 17 of 28, against 20 of 30 and 30 of 30 for the constraint-blind optimizer. The prompt was tuned on those same six cases, so the second run is not a held-out result, and both runs stay published.
 
 <p align="center">
   <picture>
@@ -359,7 +368,7 @@ The prose-to-fixture path has one completed live request on Groq (`assets/record
 - It checks one named pair at the poses you give it and nothing else. A STEP assembly has one joint, one deviation and one requirement.
 - A search that finds nothing proves nothing about the poses it did not sample.
 - It makes no claim that the model beats numerical search, and no accuracy or speed claim for any model role until a recorded run measures one.
-- The repair proposal, the omission analyst and the planted-case benchmark have no live model run.
+- The omission and repair results rest on 15 cases that the repository author planted. They say nothing about real designs.
 - A STEP assembly has no independent formula behind its second number.
 - Hosting for many users, GD&T, finite-element analysis and dynamics are out of scope.
 - It does not certify a design.

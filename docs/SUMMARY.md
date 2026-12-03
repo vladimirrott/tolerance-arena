@@ -17,6 +17,7 @@
 
 - [Analyst evaluation protocol](analyst-evaluation-protocol.md)
 - [Analyst evaluation rungs](analyst-evaluation-rungs.md)
+- [Live planted-case evaluation](evaluation-live.md)
 
 # Assembly and viewer
 
