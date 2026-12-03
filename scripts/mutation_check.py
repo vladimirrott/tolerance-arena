@@ -12507,8 +12507,9 @@ MUTANTS.extend(
         Mutant(
             "GE53",
             "src/tolerance_arena/search.py",
+            "        scenario = verify.validate_scenario(angle_deg, offset_mm)\n"
             "        if not self.contains(scenario):\n",
-            "        if False:\n",
+            "        scenario = verify.validate_scenario(angle_deg, offset_mm)\n        if False:\n",
             "scenario outside declared search bounds accepted",
             (
                 "tests/test_search.py::test_scenario_checks_declared_space_bounds_after_global_validation",
@@ -12549,8 +12550,8 @@ MUTANTS.extend(
         Mutant(
             "GE58",
             "src/tolerance_arena/search.py",
-            '        except ValidationError as exc:\n            self._ledger.reject(None, "invalid scenario")\n            raise verify.InvalidScenario(str(exc)) from exc\n',
-            '        except ZeroDivisionError as exc:\n            self._ledger.reject(None, "invalid scenario")\n            raise verify.InvalidScenario(str(exc)) from exc\n',
+            '        except (ValidationError, verify.InvalidScenario) as exc:\n            self._ledger.reject(None, "invalid scenario")\n',
+            '        except verify.InvalidScenario as exc:\n            self._ledger.reject(None, "invalid scenario")\n',
             "invalid scenario escapes as a raw validation error",
             ("tests/test_search.py::test_an_invalid_scenario_is_rejected_and_spends_nothing",),
         ),

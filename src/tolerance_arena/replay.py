@@ -39,18 +39,9 @@ class ReplayedBundle:
     counterexample: evidence.Counterexample
 
 
-@dataclass(frozen=True)
-class ReplayComparison:
-    """The stored result against a fresh measurement of the same scenario."""
+class _MatchReport:
+    """The two match flags of a replay and the words that name them."""
 
-    bundle: ReplayedBundle
-    replayed: verify.ClearanceResult
-    stored_verdict: str
-    replayed_verdict: str
-    stored_distance_mm: float | None
-    replayed_distance_mm: float | None
-    distance_difference_mm: float | None
-    tolerance_mm: float
     verdict_match: bool
     numerical_match: bool
 
@@ -67,6 +58,22 @@ class ReplayComparison:
         if not self.verdict_match:
             return "verdict mismatch"
         return "numerical mismatch"
+
+
+@dataclass(frozen=True)
+class ReplayComparison(_MatchReport):
+    """The stored result against a fresh measurement of the same scenario."""
+
+    bundle: ReplayedBundle
+    replayed: verify.ClearanceResult
+    stored_verdict: str
+    replayed_verdict: str
+    stored_distance_mm: float | None
+    replayed_distance_mm: float | None
+    distance_difference_mm: float | None
+    tolerance_mm: float
+    verdict_match: bool
+    numerical_match: bool
 
 
 def _read_model[ModelT: m.DomainModel](path: Path, model: type[ModelT], label: str) -> ModelT:
@@ -292,7 +299,7 @@ def replay_bundle(
 
 
 @dataclass(frozen=True)
-class VerificationReplay:
+class VerificationReplay(_MatchReport):
     """A stored typed result re-measured without a counterexample bundle."""
 
     result_id: str
@@ -305,20 +312,6 @@ class VerificationReplay:
     tolerance_mm: float
     verdict_match: bool
     numerical_match: bool
-
-    @property
-    def matched(self) -> bool:
-        return self.verdict_match and self.numerical_match
-
-    @property
-    def reason(self) -> str:
-        if self.matched:
-            return "match"
-        if not self.verdict_match and not self.numerical_match:
-            return "verdict and numerical mismatch"
-        if not self.verdict_match:
-            return "verdict mismatch"
-        return "numerical mismatch"
 
 
 def replay_verification_result(
