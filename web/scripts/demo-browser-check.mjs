@@ -225,8 +225,7 @@ async function writePosters(browser, origin, dir) {
     await page.getByRole("button", { name: "Replay tour" }).click();
     await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 3000));
     await page.clock.fastForward(12_100);
-    // The poster is the stage at the closing hold: scene and readout, without the live frame, border and vignette.
-    await page.addStyleTag({ content: ".tour-stage::after { display: none; }" });
+    // The poster is the stage at the closing hold: scene and readout, without the live frame and border.
     await page.waitForTimeout(600);
     const box = await page.locator(".tour-stage").boundingBox();
     if (!box) throw new Error("no stage to capture");

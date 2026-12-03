@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { Quality } from "./quality";
 
-/** A soft radial gradient used as a scene backdrop (inner glow to outer colour) and as the alpha of the floor. */
+/** A soft radial gradient used as a scene backdrop (inner glow to vignette edge) and as the alpha of the floor. */
 export function radialTexture(inner: string, outer: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;

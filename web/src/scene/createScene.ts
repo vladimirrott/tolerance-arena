@@ -81,7 +81,7 @@ function applySceneColors(
   witnessMaterial?: THREE.MeshStandardMaterial,
 ) {
   if (scene.background instanceof THREE.Texture) scene.background.dispose();
-  scene.background = radialTexture(token("--scene-glow"), token("--scene-background"));
+  scene.background = radialTexture(token("--scene-glow"), token("--scene-vignette"));
   sky.color.set(token("--scene-sky"));
   sky.groundColor.set(token("--scene-ground"));
   key.color.set(token("--scene-key"));

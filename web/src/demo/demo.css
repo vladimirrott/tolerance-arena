@@ -48,15 +48,6 @@
   background: var(--scene-background);
 }
 
-/* A vignette over the scene and the poster: dark edges pull the eye to the pieces. */
-.tour-stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 46%, transparent 52%, color-mix(in srgb, var(--scene-vignette) 78%, transparent) 100%);
-}
-
 .tour-stage[data-readout="on"] .scene-label {
   visibility: hidden;
 }
