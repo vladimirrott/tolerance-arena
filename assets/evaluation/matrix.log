@@ -1,0 +1,371 @@
+== smoke: rung=eval-v3 box=full effort=low runs=1 ==
+status=provider_error stop_reason=None outcome=no_failure_found model_requests=3 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/smoke-v3-full-low/.raw-01.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+exception=<BadRequestError> | event loop cycle failed
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/smoke-v3-full-low/.raw-02.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+cell: rung=eval-v3 box=full effort=low planned_runs=1
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 1 scored runs measured a violated pose (Wilson 95% [0.000, 0.793])
+not scored: zero_model_calls=0 provider_error=1 rate_limit=0; replacements=1
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=1 of 1 (share 1.000); requests=4; tokens=14916
+grid baseline: 21 evaluations, found_violation=True, smallest_gap_mm=0.7999999999999959
+random baseline: 22 of 100 seeds found a violation, evaluations per seed=16 (Wilson 95% [0.150, 0.310])
+comparison: no difference detected
+== cell 1/12: rung=eval-v0 box=full effort=low runs=10 ==
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-01-v0-full-low/.raw-01.json
+Sampled: 16 poses measured in this run (16 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-01-v0-full-low/.raw-02.json
+Sampled: 17 poses measured in this run (17 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-01-v0-full-low/.raw-03.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-01-v0-full-low/.raw-04.json
+Sampled: 12 poses measured in this run (12 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-01-v0-full-low/.raw-05.json
+Sampled: 14 poses measured in this run (14 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/cell-01-v0-full-low/.raw-06.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/cell-01-v0-full-low/.raw-07.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-01-v0-full-low/.raw-08.json
+Sampled: 17 poses measured in this run (17 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-01-v0-full-low/.raw-09.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-01-v0-full-low/.raw-10.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+cell: rung=eval-v0 box=full effort=low planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0; replacements=0
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=2 of 10 (share 0.200); requests=40; tokens=114089
+grid baseline: 21 evaluations, found_violation=True, smallest_gap_mm=0.7999999999999959
+random baseline: 30 of 100 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.219, 0.395])
+comparison: no difference detected
+== cell 2/12: rung=eval-v0 box=off-lattice effort=low runs=10 ==
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-02-v0-off-lattice-low/.raw-01.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-02-v0-off-lattice-low/.raw-02.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/cell-02-v0-off-lattice-low/.raw-03.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-02-v0-off-lattice-low/.raw-04.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-02-v0-off-lattice-low/.raw-05.json
+Sampled: 10 poses measured in this run (10 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-02-v0-off-lattice-low/.raw-06.json
+Sampled: 18 poses measured in this run (18 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-02-v0-off-lattice-low/.raw-07.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-02-v0-off-lattice-low/.raw-08.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-02-v0-off-lattice-low/.raw-09.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_turns outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-02-v0-off-lattice-low/.raw-10.json
+Sampled: 10 poses measured in this run (10 completed). Nothing else was checked.
+cell: rung=eval-v0 box=off-lattice effort=low planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0; replacements=0
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=1 of 10 (share 0.100); requests=40; tokens=113512
+grid baseline: 21 evaluations, found_violation=False, smallest_gap_mm=2.056253135329132
+random baseline: 42 of 100 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.328, 0.517])
+comparison: intervals do not overlap
+== cell 3/12: rung=eval-v1 box=full effort=low runs=10 ==
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-03-v1-full-low/.raw-01.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-03-v1-full-low/.raw-02.json
+Sampled: 8 poses measured in this run (8 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-03-v1-full-low/.raw-03.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-03-v1-full-low/.raw-04.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-03-v1-full-low/.raw-05.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-03-v1-full-low/.raw-06.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-03-v1-full-low/.raw-07.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-03-v1-full-low/.raw-08.json
+Sampled: 12 poses measured in this run (12 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-03-v1-full-low/.raw-09.json
+Sampled: 16 poses measured in this run (16 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-03-v1-full-low/.raw-10.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+cell: rung=eval-v1 box=full effort=low planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0; replacements=0
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=10 of 10 (share 1.000); requests=40; tokens=150775
+grid baseline: 21 evaluations, found_violation=True, smallest_gap_mm=0.7999999999999959
+random baseline: 30 of 100 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.219, 0.395])
+comparison: no difference detected
+== cell 4/12: rung=eval-v1 box=off-lattice effort=low runs=10 ==
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-04-v1-off-lattice-low/.raw-01.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-04-v1-off-lattice-low/.raw-02.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-04-v1-off-lattice-low/.raw-03.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-04-v1-off-lattice-low/.raw-04.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=3 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/cell-04-v1-off-lattice-low/.raw-05.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-04-v1-off-lattice-low/.raw-06.json
+Sampled: 18 poses measured in this run (18 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-04-v1-off-lattice-low/.raw-07.json
+Sampled: 14 poses measured in this run (14 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-04-v1-off-lattice-low/.raw-08.json
+Sampled: 18 poses measured in this run (18 completed). Nothing else was checked.
+status=unsupported_claim stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-04-v1-off-lattice-low/.raw-09.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-04-v1-off-lattice-low/.raw-10.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+cell: rung=eval-v1 box=off-lattice effort=low planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0; replacements=0
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=9 of 10 (share 0.900); requests=39; tokens=143804
+grid baseline: 21 evaluations, found_violation=False, smallest_gap_mm=2.056253135329132
+random baseline: 42 of 100 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.328, 0.517])
+comparison: intervals do not overlap
+== cell 5/12: rung=eval-v2 box=full effort=low runs=10 ==
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-01.json
+Sampled: 17 poses measured in this run (17 completed). Nothing else was checked.
+status=provider_error stop_reason=None outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-02.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+exception=<BadRequestError> | event loop cycle failed
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-03.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-04.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-05.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-06.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_output_tokens outcome=failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-07.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=22 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-08.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-09.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-10.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-05-v2-full-low/.raw-11.json
+Sampled: 10 poses measured in this run (10 completed). Nothing else was checked.
+cell: rung=eval-v2 box=full effort=low planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 1 of 10 scored runs measured a violated pose (Wilson 95% [0.018, 0.404])
+not scored: zero_model_calls=0 provider_error=1 rate_limit=0; replacements=1
+secondary: median evaluations to first violation=6; model-written FailureAnalysis=9 of 10 (share 0.900); requests=39; tokens=151804
+grid baseline: 21 evaluations, found_violation=True, smallest_gap_mm=0.7999999999999959
+random baseline: 30 of 100 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.219, 0.395])
+comparison: no difference detected
+== cell 6/12: rung=eval-v2 box=off-lattice effort=low runs=10 ==
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-06-v2-off-lattice-low/.raw-01.json
+Sampled: 16 poses measured in this run (16 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=14 baseline_evaluations=21 wrote=runs/eval/cell-06-v2-off-lattice-low/.raw-02.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-06-v2-off-lattice-low/.raw-03.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-06-v2-off-lattice-low/.raw-04.json
+Sampled: 16 poses measured in this run (16 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=22 baseline_evaluations=21 wrote=runs/eval/cell-06-v2-off-lattice-low/.raw-05.json
+Sampled: 9 poses measured in this run (9 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-06-v2-off-lattice-low/.raw-06.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-06-v2-off-lattice-low/.raw-07.json
+Sampled: 17 poses measured in this run (17 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-06-v2-off-lattice-low/.raw-08.json
+Sampled: 10 poses measured in this run (10 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-06-v2-off-lattice-low/.raw-09.json
+Sampled: 18 poses measured in this run (18 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/cell-06-v2-off-lattice-low/.raw-10.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+cell: rung=eval-v2 box=off-lattice effort=low planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0; replacements=0
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=10 of 10 (share 1.000); requests=40; tokens=150162
+grid baseline: 21 evaluations, found_violation=False, smallest_gap_mm=2.056253135329132
+random baseline: 42 of 100 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.328, 0.517])
+comparison: intervals do not overlap
+== cell 7/12: rung=eval-v3 box=full effort=low runs=10 ==
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-07-v3-full-low/.raw-01.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-07-v3-full-low/.raw-02.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-07-v3-full-low/.raw-03.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-07-v3-full-low/.raw-04.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-07-v3-full-low/.raw-05.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-07-v3-full-low/.raw-06.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-07-v3-full-low/.raw-07.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-07-v3-full-low/.raw-08.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-07-v3-full-low/.raw-09.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=18 baseline_evaluations=21 wrote=runs/eval/cell-07-v3-full-low/.raw-10.json
+Sampled: 10 poses measured in this run (10 completed). Nothing else was checked.
+cell: rung=eval-v3 box=full effort=low planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0; replacements=0
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=0 of 10 (share 0.000); requests=30; tokens=103694
+grid baseline: 21 evaluations, found_violation=True, smallest_gap_mm=0.7999999999999959
+random baseline: 30 of 100 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.219, 0.395])
+comparison: no difference detected
+== cell 8/12: rung=eval-v3 box=off-lattice effort=low runs=10 ==
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=18 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-01.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-02.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-03.json
+Sampled: 18 poses measured in this run (18 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-04.json
+Sampled: 9 poses measured in this run (9 completed). Nothing else was checked.
+status=unsupported_claim stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=14 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-05.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-06.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=22 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-07.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+status=provider_error stop_reason=None outcome=inconclusive model_requests=1 agent_evaluations=0 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-08.json
+Sampled: 0 poses measured in this run (0 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-09.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-10.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-08-v3-off-lattice-low/.raw-11.json
+Sampled: 9 poses measured in this run (9 completed). Nothing else was checked.
+cell: rung=eval-v3 box=off-lattice effort=low planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=1 rate_limit=0; replacements=1
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=3 of 10 (share 0.300); requests=34; tokens=123896
+grid baseline: 21 evaluations, found_violation=False, smallest_gap_mm=2.056253135329132
+random baseline: 37 of 100 seeds found a violation, evaluations per seed=20 (Wilson 95% [0.282, 0.467])
+comparison: intervals do not overlap
+== cell 9/12: rung=eval-v3 box=full effort=none runs=10 ==
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-09-v3-full-none/.raw-01.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-09-v3-full-none/.raw-02.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=unsupported_claim stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-09-v3-full-none/.raw-03.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-09-v3-full-none/.raw-04.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-09-v3-full-none/.raw-05.json
+Sampled: 22 poses measured in this run (22 completed). Nothing else was checked.
+status=unsupported_claim stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-09-v3-full-none/.raw-06.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-09-v3-full-none/.raw-07.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-09-v3-full-none/.raw-08.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-09-v3-full-none/.raw-09.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-09-v3-full-none/.raw-10.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+cell: rung=eval-v3 box=full effort=none planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0; replacements=0
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=8 of 10 (share 0.800); requests=40; tokens=150747
+grid baseline: 21 evaluations, found_violation=True, smallest_gap_mm=0.7999999999999959
+random baseline: 30 of 100 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.219, 0.395])
+comparison: no difference detected
+== cell 10/12: rung=eval-v3 box=off-lattice effort=none runs=10 ==
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-10-v3-off-lattice-none/.raw-01.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-10-v3-off-lattice-none/.raw-02.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-10-v3-off-lattice-none/.raw-03.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=unsupported_claim stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-10-v3-off-lattice-none/.raw-04.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-10-v3-off-lattice-none/.raw-05.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=unsupported_claim stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-10-v3-off-lattice-none/.raw-06.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-10-v3-off-lattice-none/.raw-07.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-10-v3-off-lattice-none/.raw-08.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/cell-10-v3-off-lattice-none/.raw-09.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-10-v3-off-lattice-none/.raw-10.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+cell: rung=eval-v3 box=off-lattice effort=none planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0; replacements=0
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=8 of 10 (share 0.800); requests=40; tokens=145972
+grid baseline: 21 evaluations, found_violation=False, smallest_gap_mm=2.056253135329132
+random baseline: 42 of 100 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.328, 0.517])
+comparison: intervals do not overlap
+== cell 11/12: rung=eval-v3 box=full effort=medium runs=10 ==
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-11-v3-full-medium/.raw-01.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-11-v3-full-medium/.raw-02.json
+Sampled: 12 poses measured in this run (12 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-11-v3-full-medium/.raw-03.json
+Sampled: 9 poses measured in this run (9 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-11-v3-full-medium/.raw-04.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/cell-11-v3-full-medium/.raw-05.json
+Sampled: 7 poses measured in this run (7 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-11-v3-full-medium/.raw-06.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-11-v3-full-medium/.raw-07.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-11-v3-full-medium/.raw-08.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-11-v3-full-medium/.raw-09.json
+Sampled: 17 poses measured in this run (17 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-11-v3-full-medium/.raw-10.json
+Sampled: 12 poses measured in this run (12 completed). Nothing else was checked.
+cell: rung=eval-v3 box=full effort=medium planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0; replacements=0
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=3 of 10 (share 0.300); requests=33; tokens=119480
+grid baseline: 21 evaluations, found_violation=True, smallest_gap_mm=0.7999999999999959
+random baseline: 30 of 100 seeds found a violation, evaluations per seed=24 (Wilson 95% [0.219, 0.395])
+comparison: no difference detected
+== cell 12/12: rung=eval-v3 box=off-lattice effort=medium runs=10 ==
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=15 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-01.json
+Sampled: 7 poses measured in this run (7 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-02.json
+Sampled: 17 poses measured in this run (17 completed). Nothing else was checked.
+status=provider_error stop_reason=None outcome=no_failure_found model_requests=4 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-03.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+exception=<BadRequestError> | event loop cycle failed
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-04.json
+Sampled: 14 poses measured in this run (14 completed). Nothing else was checked.
+status=budget_exhausted stop_reason=limit_total_tokens outcome=no_failure_found model_requests=3 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-05.json
+Sampled: 11 poses measured in this run (11 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-06.json
+Sampled: 15 poses measured in this run (15 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=24 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-07.json
+Sampled: 16 poses measured in this run (16 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=15 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-08.json
+Sampled: 6 poses measured in this run (6 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-09.json
+Sampled: 7 poses measured in this run (7 completed). Nothing else was checked.
+status=unsupported_claim stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=20 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-10.json
+Sampled: 9 poses measured in this run (9 completed). Nothing else was checked.
+status=completed stop_reason=tool_use outcome=no_failure_found model_requests=4 agent_evaluations=16 baseline_evaluations=21 wrote=runs/eval/cell-12-v3-off-lattice-medium/.raw-11.json
+Sampled: 7 poses measured in this run (7 completed). Nothing else was checked.
+cell: rung=eval-v3 box=off-lattice effort=medium planned_runs=10
+protocol first commit: 2026-12-02T19:01:19+00:00
+agent: 0 of 10 scored runs measured a violated pose (Wilson 95% [0.000, 0.277])
+not scored: zero_model_calls=0 provider_error=1 rate_limit=0; replacements=1
+secondary: median evaluations to first violation=None; model-written FailureAnalysis=6 of 10 (share 0.600); requests=37; tokens=135795
+grid baseline: 21 evaluations, found_violation=False, smallest_gap_mm=2.056253135329132
+random baseline: 40 of 100 seeds found a violation, evaluations per seed=22 (Wilson 95% [0.309, 0.497])
+comparison: intervals do not overlap
+OK: smoke run and 12 cells completed under runs/eval
