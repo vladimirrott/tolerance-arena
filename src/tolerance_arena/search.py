@@ -369,8 +369,6 @@ def run_search(
         )
     if ledger.status != "running":
         raise lg.SearchStopped(f"ledger is {ledger.status}")
-    if ledger.status != "running":
-        raise lg.SearchStopped(f"ledger is {ledger.status}")
     if not callable(measure):
         raise ValueError("measure must be callable")
     now = clock or time.monotonic

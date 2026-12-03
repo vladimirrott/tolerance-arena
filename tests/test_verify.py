@@ -90,6 +90,14 @@ def test_rejected_scenario_never_reaches_the_kernel():
     assert calls == []
 
 
+def test_variation_must_be_a_variation_instance():
+    scenario = validate_scenario(45.0, 0.0)
+    with pytest.raises(InvalidScenario, match="variation must be a Variation"):
+        evaluate(scenario, lambda s: None, variation="coating")
+    with pytest.raises(InvalidScenario, match="variation must be a Variation"):
+        sweep([45.0], [0.0], lambda s: None, variation="coating")
+
+
 # --- CV-04 verdict rules ----------------------------------------------------------------------
 
 

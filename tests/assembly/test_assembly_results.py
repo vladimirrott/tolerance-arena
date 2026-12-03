@@ -72,6 +72,12 @@ def test_no_reference_at_all_is_never_satisfied() -> None:
     assert result.abs_difference_mm is None
 
 
+@pytest.mark.parametrize("repeat", [math.nan, math.inf, -math.inf, -0.1])
+def test_a_repeat_distance_must_be_finite_and_not_negative(repeat: float) -> None:
+    with pytest.raises(ValueError):
+        measurement(1.0, repeat_mm=repeat)
+
+
 def test_an_overlap_is_not_separated_and_a_non_finite_distance_is_not_judged() -> None:
     overlap = evaluate(0.0, reference=0.0, overlap=True)
     assert overlap.relation == "unknown" and overlap.requirement_verdict == "violated"

@@ -248,16 +248,17 @@ The tool never fills a missing kernel measurement with the second number. A disa
 
 **Every verdict names its scope.** Each run prints what it checked and what it did not.
 
-**The checks.** Three Python gates split the 4291 tests that pytest collects, and a fourth gate covers the viewer:
+**The checks.** Four Python gates split the 4305 tests that pytest collects, and a fifth gate covers the viewer:
 
 ```sh
-bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3436 tests that issue no kernel query
+bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3450 tests that issue no kernel query
 bash scripts/check-geometry.sh   # 380 tests that run the real OCCT kernel, under a hard timeout
 bash scripts/check-agents.sh     # 464 tests of the analyst layer; needs the agents group
-bash scripts/check-web.sh        # typecheck, build and 197 tests of the viewer in web/; needs Node.js
+bash scripts/check-install.sh    # 11 install tests and the install routes; needs uv, podman and a network
+bash scripts/check-web.sh        # typecheck, build and 204 tests of the viewer in web/; needs Node.js
 ```
 
-Each Python gate fails below a floor read from its `MIN_TESTS=` line, `check-agents.sh` fails if a collected test belongs to no gate, and the web gate fails when Vitest selects no test. A git pre-push hook runs the three Python gates (`git config core.hooksPath .githooks`). The repository has no CI workflow.
+Each Python gate fails below a floor read from its `MIN_TESTS=` line, `check-agents.sh` fails if a collected test belongs to no gate, and the web gate fails when Vitest selects no test. A git pre-push hook runs the fast, geometry and agents gates (`git config core.hooksPath .githooks`). No CI workflow runs the gates; one workflow publishes the docs site.
 
 The mutation harness (`scripts/mutation_check.py`) removes one guard at a time and requires a test to fail for each. It defines 1601 mutants. [docs/progress.md](docs/progress.md) records a full run of 2026-12-01 over the first 273 mutants (272 killed, 0 survived, 1 capped) and the batches that followed, and it states that no full run has been repeated since. Run it with `.venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>`, or with `--only REGEX` for a subset.
 

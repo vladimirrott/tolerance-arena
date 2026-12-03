@@ -640,10 +640,6 @@ def render_text(report: Mapping[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_json(report: Mapping[str, Any]) -> str:
-    return json.dumps(report, indent=2, allow_nan=False) + "\n"
-
-
 def write_bundle(directory: str | Path, record: Mapping[str, Any]) -> Path:
     """Write ``omission.json`` exclusively. An existing bundle is never overwritten."""
     validate_record(record)

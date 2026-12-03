@@ -66,8 +66,10 @@ class AssemblyMeasurement:
         if type(self.overlap) is not bool or self.overlap != (self.distance_mm == 0.0):
             raise ValueError("overlap must be true exactly when distance_mm is 0")
         again = self.repeat_distance_mm
-        if again is not None and (type(again) is not float or not math.isfinite(again)):
-            raise ValueError(f"repeat_distance_mm must be a finite float, got {again!r}")
+        if again is not None and (
+            type(again) is not float or not math.isfinite(again) or again < 0.0
+        ):
+            raise ValueError(f"repeat_distance_mm must be a finite float >= 0, got {again!r}")
 
 
 MeasureFn = Callable[[AssemblyScenario], AssemblyMeasurement]

@@ -4,7 +4,7 @@
 # the network (the install tests have their own script, scripts/check-install.sh).
 # Exit 0 only when ruff is clean, pytest exits 0, and at least MIN_TESTS tests ran.
 # Lower MIN_TESTS only with a recorded reason: it is the guard against a silent drop in coverage.
-MIN_TESTS=3436
+MIN_TESTS=3450
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 export PYTHONDONTWRITEBYTECODE=1

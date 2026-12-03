@@ -150,6 +150,8 @@ def test_invalid_run_input_is_rejected_before_any_query(tmp_path: Path) -> None:
         {"kind": "verify", "angle_deg": True, "offset_mm": 0.0},
         {"kind": "verify", "angle_deg": "45", "offset_mm": 0.0},
         {"kind": "verify", "angle_deg": float("nan"), "offset_mm": 0.0},
+        {"kind": "verify", "angle_deg": 45.0, "offset_mm": 0.0, "extra": 1},
+        {"kind": "verify", "angle_deg": 45.0},
         {"kind": "unknown"},
     ):
         response = app.dispatch("POST", "/api/v1/runs", payload)
@@ -193,6 +195,19 @@ def search_payload(**overrides: object) -> dict[str, object]:
     }
     payload.update(overrides)
     return payload
+
+
+def test_a_search_run_needs_exactly_its_declared_keys(tmp_path: Path) -> None:
+    app = make_app(tmp_path)
+    spec = m.fixture_spec().model_dump(mode="json")
+    for payload in (
+        {"kind": "search"},
+        {"kind": "search", "spec": spec, "extra": 1},
+    ):
+        response = app.dispatch("POST", "/api/v1/runs", payload)
+        assert response.status == 422, (payload, response)
+        assert response.body["error"]["code"] == "invalid_request"
+    assert app.registry.runs() == []
 
 
 def test_a_search_writes_a_bundle_findings_and_replays(tmp_path: Path) -> None:
@@ -384,6 +399,31 @@ def test_a_failed_engine_query_is_indeterminate_and_never_the_oracle(tmp_path: P
     assert result["constraints"][0]["reason_codes"] == ["kernel_query_failed"]
     assert result["query"]["minimum_distance_mm"] is None
     assert result["query"]["witness_points_mm"] is None
+
+
+def test_a_failed_fixture_query_writes_no_mesh(tmp_path: Path) -> None:
+    calls: list[tuple[float, float]] = []
+
+    def exporter(directory: Path, angle_deg: float, offset_mm: float) -> dict[str, str]:
+        calls.append((angle_deg, offset_mm))
+        return {}
+
+    app = api.ApiApp(tmp_path / "runs", measure=OracleMeasure(fail=True), exporter=exporter)
+    run_id = start_fixture(app)
+    status = wait(app, run_id)
+    assert status["status"] == "completed"
+    assert status["verdict"] == "indeterminate"
+    assert calls == []
+    assert "mesh-manifest.json" not in status["artifacts"]
+
+
+@pytest.mark.parametrize(
+    ("rate", "burst"),
+    [(0.0, 1.0), (-1.0, 1.0), (float("nan"), 1.0), (1.0, 0.0), (1.0, float("inf"))],
+)
+def test_the_token_bucket_refuses_a_non_positive_or_non_finite_rate(rate, burst) -> None:
+    with pytest.raises(ValueError):
+        api._TokenBucket(rate, burst, clock=lambda: 0.0)
 
 
 def test_evaluate_is_rate_limited_per_client(tmp_path: Path) -> None:
