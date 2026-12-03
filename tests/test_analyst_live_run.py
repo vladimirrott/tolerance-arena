@@ -254,3 +254,55 @@ def test_an_unusable_box_exits_2_before_any_request_worker_or_file(tmp_path, ext
     assert code == 2 and wire.requests == [] and FakeWorker.created == 0
     assert not out.exists() and not out.parent.exists()
     assert "!!" in capsys.readouterr().out
+
+
+# --- the ablation switch of rung v6 -------------------------------------------------------------
+
+
+def evaluation_wire():
+    return Wire(
+        [
+            tool_call_response("evaluate_scenarios", ADVERSE),
+            tool_call_response("FailureAnalysis", ANALYSIS),
+        ]
+    )
+
+
+def tool_text(wire):
+    return next(m["content"] for m in wire.bodies()[-1]["messages"] if m["role"] == "tool")
+
+
+def test_without_the_argument_the_run_keeps_the_coverage_block_and_records_no_ablation(tmp_path):
+    wire = evaluation_wire()
+    code, out = run_script(tmp_path, wire)
+    assert code == 0 and json.loads(out.read_text())["ablation"] == "none"
+    assert '"coverage":' in tool_text(wire) and '"gap_mm":' in tool_text(wire)
+
+
+def test_the_omit_coverage_argument_drops_the_block_and_the_record_says_so(tmp_path):
+    wire = evaluation_wire()
+    code, out = run_script(tmp_path, wire, extra=["--ablation", "omit_coverage"])
+    assert code == 0 and json.loads(out.read_text())["ablation"] == "omit_coverage"
+    assert '"coverage"' not in tool_text(wire) and '"gap_mm":' in tool_text(wire)
+
+
+def test_the_withhold_results_argument_hides_the_gap_and_still_records_the_measurement(tmp_path):
+    wire = evaluation_wire()
+    code, out = run_script(tmp_path, wire, extra=["--ablation", "withhold_results"])
+    record = json.loads(out.read_text())
+    assert code == 0 and record["ablation"] == "withhold_results"
+    text = tool_text(wire)
+    assert '"gap_mm":' not in text and '"verdict":' not in text and '"coverage"' not in text
+    assert "withholds" in text and ADVERSE_ID in text
+    assert [row["verdict"] for row in record["measured"]] == ["violated"]
+    assert record["measured"][0]["gap_mm"] == pytest.approx(0.8)
+
+
+@pytest.mark.parametrize("value", ["", "None", "omit", "both", "withhold", "OMIT_COVERAGE"])
+def test_an_unknown_ablation_stops_the_script_before_anything_starts(tmp_path, value):
+    wire = evaluation_wire()
+    with pytest.raises(SystemExit) as stopped:
+        run_script(tmp_path, wire, extra=["--ablation", value])
+    assert stopped.value.code == 2
+    assert wire.requests == [] and FakeWorker.created == 0
+    assert not (tmp_path / "out").exists()
