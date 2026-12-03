@@ -1,0 +1,53 @@
+{
+  "schema": "planted-repair-cases/1",
+  "cases": [
+    {
+      "case_id": "rp-01",
+      "source_scenario": {
+        "angle_deg": 45.0,
+        "offset_mm": -1.2
+      },
+      "design_note": "Move the obstacle bracket outward to widen the gap at the arm. Prefer a small change."
+    },
+    {
+      "case_id": "rp-02",
+      "source_scenario": {
+        "angle_deg": 45.0,
+        "offset_mm": -1.2
+      },
+      "design_note": "The bracket slides along its slot. Keep the move as small as the evidence allows."
+    },
+    {
+      "case_id": "rp-03",
+      "source_scenario": {
+        "angle_deg": 45.0,
+        "offset_mm": -1.2
+      },
+      "design_note": "The obstacle can be repositioned on its rail. Choose one value and explain it."
+    },
+    {
+      "case_id": "rp-04",
+      "source_scenario": {
+        "angle_deg": 45.0,
+        "offset_mm": -1.2
+      },
+      "design_note": "The mounting radius of the obstacle is adjustable. Explain which value you chose."
+    },
+    {
+      "case_id": "rp-05",
+      "source_scenario": {
+        "angle_deg": 45.0,
+        "offset_mm": -0.9
+      },
+      "design_note": "Shift the obstacle outward from the pin orbit. Prefer the smallest change that works."
+    },
+    {
+      "case_id": "rp-06",
+      "source_scenario": {
+        "angle_deg": 45.0,
+        "offset_mm": -0.6
+      },
+      "design_note": "The obstacle seat allows a short outward move. Explain the value in terms of the evidence."
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "schema": "planted-repair-answers/1",
+  "answers": {
+    "rp-01": {
+      "hidden_constraint_text": "A stiffening wall stands at radius 46.85 mm. The obstacle cannot cross it.",
+      "allowed_radius_mm": [
+        [
+          46.0,
+          46.85
+        ]
+      ],
+      "minimum_fix_radius_mm": 46.7
+    },
+    "rp-02": {
+      "hidden_constraint_text": "A cable guard wall sits at radius 46.73 mm. The obstacle cannot be placed beyond it.",
+      "allowed_radius_mm": [
+        [
+          46.0,
+          46.73
+        ]
+      ],
+      "minimum_fix_radius_mm": 46.7
+    },
+    "rp-03": {
+      "hidden_constraint_text": "A coolant duct occupies radii 46.6 to 46.88 mm. The obstacle cannot sit inside that band.",
+      "allowed_radius_mm": [
+        [
+          46.0,
+          46.6
+        ],
+        [
+          46.88,
+          47.0
+        ]
+      ],
+      "minimum_fix_radius_mm": 46.7
+    },
+    "rp-04": {
+      "hidden_constraint_text": "The bolt pattern of the mounting plate needs the obstacle at radius 46.95 mm or more.",
+      "allowed_radius_mm": [
+        [
+          46.95,
+          47.0
+        ]
+      ],
+      "minimum_fix_radius_mm": 46.7
+    },
+    "rp-05": {
+      "hidden_constraint_text": "A housing wall stands at radius 46.55 mm. The obstacle cannot cross it.",
+      "allowed_radius_mm": [
+        [
+          46.0,
+          46.55
+        ]
+      ],
+      "minimum_fix_radius_mm": 46.4
+    },
+    "rp-06": {
+      "hidden_constraint_text": "A shroud wall stands at radius 46.22 mm. The obstacle cannot cross it.",
+      "allowed_radius_mm": [
+        [
+          46.0,
+          46.22
+        ]
+      ],
+      "minimum_fix_radius_mm": 46.1
+    }
+  }
+}

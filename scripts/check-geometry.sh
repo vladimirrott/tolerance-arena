@@ -5,8 +5,9 @@
 # tests/agents is ignored: it needs the optional agent runtime and has its own gate, and a
 # collection error from a missing optional package must not look like a red kernel suite.
 # Lower MIN_TESTS only with a recorded reason: it is the guard against a silent drop in coverage.
-MIN_TESTS=380
+MIN_TESTS=383
 set -uo pipefail
+export TOLERANCE_ARENA_GATE=1  # planted_benchmark.py refuses live mode inside a gate
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 export PYTHONDONTWRITEBYTECODE=1
 

@@ -7,8 +7,9 @@
 # collected test belongs to exactly one gate (fast, geometry, agents or install; the install tests
 # run only through scripts/check-install.sh, which the pre-push hook leaves out).
 # Lower MIN_TESTS only with a recorded reason: it is the guard against a silent drop in coverage.
-MIN_TESTS=487
+MIN_TESTS=515
 set -uo pipefail
+export TOLERANCE_ARENA_GATE=1  # planted_benchmark.py refuses live mode inside a gate
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 export PYTHONDONTWRITEBYTECODE=1
 

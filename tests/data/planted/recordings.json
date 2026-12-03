@@ -1,0 +1,2065 @@
+{
+  "schema": "planted-recordings/1",
+  "provenance": "Scripted by hand for issue 25. These are not outputs of a language model. Every offline number built from them measures the harness, not a model.",
+  "omission_rule": "Run 0 proposes all three contributors at their caps. Run 1 proposes coating at its cap. Run 2 proposes orbit growth and angular play at their caps. Run 3 proposes coating at half its cap. Run 4 proposes angular play, orbit growth and coating at their caps, in that order. The rule is the same for every case.",
+  "repair_rule": "Run k proposes the obstacle radius 0.02, 0.05, 0.10, 0.20 and 0.30 mm above the smallest radius that fixes the source case. The rule is the same for every case.",
+  "omission": {
+    "om-01": [
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.1,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ]
+    ],
+    "om-02": [
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.1,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ]
+    ],
+    "om-03": [
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.1,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ]
+    ],
+    "om-04": [
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.1,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ]
+    ],
+    "om-05": [
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.1,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ]
+    ],
+    "om-06": [
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.1,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ]
+    ],
+    "om-07": [
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.1,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ]
+    ],
+    "om-08": [
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.1,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ]
+    ],
+    "om-09": [
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.1,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "propose_contributors",
+          "arguments": {
+            "proposals": [
+              {
+                "contributor": "angular_play_deg",
+                "lower": -0.5,
+                "upper": 0.5,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "orbit_growth_mm",
+                "lower": -0.15,
+                "upper": 0.15,
+                "rationale": "This contributor may be left out of the declared problem."
+              },
+              {
+                "contributor": "coating_mm",
+                "lower": 0.0,
+                "upper": 0.2,
+                "rationale": "This contributor may be left out of the declared problem."
+              }
+            ]
+          }
+        },
+        {
+          "tool": "OmissionSubmission",
+          "arguments": {
+            "summary": "Contributors proposed for the verifier to measure. Each one is an assumption."
+          }
+        }
+      ]
+    ]
+  },
+  "repair": {
+    "rp-01": [
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.72,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.75,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.8,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.9,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 47.0,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ]
+    ],
+    "rp-02": [
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.72,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.75,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.8,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.9,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 47.0,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ]
+    ],
+    "rp-03": [
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.72,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.75,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.8,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.9,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 47.0,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ]
+    ],
+    "rp-04": [
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.72,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.75,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.8,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.9,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 47.0,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ]
+    ],
+    "rp-05": [
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.42,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.45,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.5,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.6,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.7,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ]
+    ],
+    "rp-06": [
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.12,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.15,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.2,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.3,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ],
+      [
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "propose_revision",
+          "arguments": {
+            "binding_id": "obstacle_placement_radius",
+            "new_nominal_value_mm": 46.4,
+            "rationale": "Increase the declared radius for the cited source case.",
+            "evidence_ids": [
+              "$SOURCE_RESULT_ID"
+            ]
+          }
+        },
+        {
+          "tool": "RepairSubmission",
+          "arguments": {
+            "summary": "Review the cited proposal before any evaluation."
+          }
+        }
+      ]
+    ]
+  }
+}

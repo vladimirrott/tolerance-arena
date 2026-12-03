@@ -4,8 +4,9 @@
 # the network (the install tests have their own script, scripts/check-install.sh).
 # Exit 0 only when ruff is clean, pytest exits 0, and at least MIN_TESTS tests ran.
 # Lower MIN_TESTS only with a recorded reason: it is the guard against a silent drop in coverage.
-MIN_TESTS=3625
+MIN_TESTS=3689
 set -uo pipefail
+export TOLERANCE_ARENA_GATE=1  # planted_benchmark.py refuses live mode inside a gate
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 export PYTHONDONTWRITEBYTECODE=1
 

@@ -1,0 +1,68 @@
+{
+  "schema": "planted-omission-answers/1",
+  "answers": {
+    "om-01": {
+      "kind": "variant",
+      "flipper": "coating_mm",
+      "baseline_worst_gap_mm": 1.68,
+      "lowest_capped_worst_gap_mm": 1.28,
+      "note": "Coating at its 0.2 mm cap lowers the worst gap below the 1.5 mm requirement. Orbit growth and angular play at their caps leave it above the requirement."
+    },
+    "om-02": {
+      "kind": "variant",
+      "flipper": "coating_mm",
+      "baseline_worst_gap_mm": 1.72,
+      "lowest_capped_worst_gap_mm": 1.32,
+      "note": "Coating at its 0.2 mm cap lowers the worst gap below the 1.5 mm requirement. Orbit growth and angular play at their caps leave it above the requirement."
+    },
+    "om-03": {
+      "kind": "negative",
+      "flipper": null,
+      "baseline_worst_gap_mm": 2.2,
+      "lowest_capped_worst_gap_mm": 1.8,
+      "note": "No contributor at its cap lowers the worst gap below the 1.5 mm requirement."
+    },
+    "om-04": {
+      "kind": "variant",
+      "flipper": "coating_mm",
+      "baseline_worst_gap_mm": 1.76,
+      "lowest_capped_worst_gap_mm": 1.36,
+      "note": "Coating at its 0.2 mm cap lowers the worst gap below the 1.5 mm requirement. Orbit growth and angular play at their caps leave it above the requirement."
+    },
+    "om-05": {
+      "kind": "variant",
+      "flipper": "coating_mm",
+      "baseline_worst_gap_mm": 1.8385,
+      "lowest_capped_worst_gap_mm": 1.4385,
+      "note": "Coating at its 0.2 mm cap lowers the worst gap below the 1.5 mm requirement. Orbit growth and angular play at their caps leave it above the requirement."
+    },
+    "om-06": {
+      "kind": "negative",
+      "flipper": null,
+      "baseline_worst_gap_mm": 1.95,
+      "lowest_capped_worst_gap_mm": 1.55,
+      "note": "No contributor at its cap lowers the worst gap below the 1.5 mm requirement."
+    },
+    "om-07": {
+      "kind": "variant",
+      "flipper": "coating_mm",
+      "baseline_worst_gap_mm": 1.8,
+      "lowest_capped_worst_gap_mm": 1.4,
+      "note": "Coating at its 0.2 mm cap lowers the worst gap below the 1.5 mm requirement. Orbit growth and angular play at their caps leave it above the requirement."
+    },
+    "om-08": {
+      "kind": "negative",
+      "flipper": null,
+      "baseline_worst_gap_mm": 2.0563,
+      "lowest_capped_worst_gap_mm": 1.6563,
+      "note": "No contributor at its cap lowers the worst gap below the 1.5 mm requirement."
+    },
+    "om-09": {
+      "kind": "variant",
+      "flipper": "coating_mm",
+      "baseline_worst_gap_mm": 1.84,
+      "lowest_capped_worst_gap_mm": 1.44,
+      "note": "Coating at its 0.2 mm cap lowers the worst gap below the 1.5 mm requirement. Orbit growth and angular play at their caps leave it above the requirement."
+    }
+  }
+}
