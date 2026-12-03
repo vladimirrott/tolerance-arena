@@ -23,8 +23,8 @@ export function createShell(bounds: Box3, radiusMm: number, requirementMm: numbe
         float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vView)));
         float edge = pow(rim, 2.0);
         float glow = pow(rim, 5.0);
-        vec3 colour = shellColor * (1.0 + 0.9 * glow) + vec3(0.35) * pulse;
-        gl_FragColor = vec4(colour, 0.08 + 0.55 * edge + 0.3 * glow + 0.35 * pulse);
+        vec3 colour = shellColor * (1.0 + 0.9 * glow) + vec3(0.2) * pulse;
+        gl_FragColor = vec4(colour, 0.08 + 0.55 * edge + 0.3 * glow + 0.6 * pulse);
       }`,
   });
   const mesh = new Mesh(geometry, material);
