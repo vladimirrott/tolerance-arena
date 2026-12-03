@@ -130,3 +130,96 @@ def test_the_build_refuses_a_bad_option_before_it_records(tmp_path: Path, key: s
     assert result.returncode == 1, (result.stdout, result.stderr)
     assert f"invalid {key}: {bad}" in result.stderr, result.stderr
     assert "record.sh failed" not in result.stderr, "the build recorded before it read the option"
+
+
+def _clip_tree(tmp_path: Path, header: str, seconds: int = 2) -> Path:
+    """A scratch tree whose clip records a still 320 by 240 video and the text it must show."""
+    tree = _scratch_tree(tmp_path, header)
+    script = tree / "scripts" / "readme-media" / "demo.record.sh"
+    script.write_text(
+        "#!/usr/bin/env bash\n"
+        f"# length: {seconds}\n# needs: ffmpeg\n{header}\n"
+        "set -euo pipefail\n"
+        'echo anything > "$RM_TEXT"\n'
+        f'ffmpeg -v error -y -f lavfi -i color=c=0x101418:s=320x240:r=15:d={seconds + 1} -pix_fmt yuv420p "$RM_MASTER"\n'
+    )
+    return tree
+
+
+def _build(tree: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", str(tree / "scripts" / "readme-media" / "build.sh"), "--only", "demo"],
+        cwd=tree,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+
+
+def _probe(path: Path, *entries: str) -> list[str]:
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries",
+         "stream=" + ",".join(entries), "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True, check=True,
+    )
+    return result.stdout.strip().split(",")
+
+
+needs_ffmpeg = pytest.mark.skipif(
+    shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None, reason="needs ffmpeg and ffprobe"
+)
+
+
+@needs_ffmpeg
+def test_the_options_shape_the_gif_width_and_frame_rate(tmp_path: Path) -> None:
+    tree = _clip_tree(tmp_path, "# colors: 32\n# fps: 5\n# width: 100\n# max-bytes: 500000")
+    result = _build(tree)
+    assert result.returncode == 0, result.stdout + result.stderr
+    gif = tree / "assets" / "media" / "demo.gif"
+    width, frames = _probe(gif, "width", "nb_read_frames")
+    assert int(width) == 100
+    assert int(frames) == 10  # two seconds at five frames per second
+    assert (tree / "assets" / "media" / "demo.png").is_file()
+
+
+@needs_ffmpeg
+def test_the_default_gif_keeps_twelve_frames_per_second_and_960_pixels_at_most(tmp_path: Path) -> None:
+    tree = _clip_tree(tmp_path, "")
+    result = _build(tree)
+    assert result.returncode == 0, result.stdout + result.stderr
+    width, frames = _probe(tree / "assets" / "media" / "demo.gif", "width", "nb_read_frames")
+    assert int(width) == 320  # a picture narrower than the limit is not enlarged
+    assert int(frames) == 24
+
+
+@needs_ffmpeg
+def test_the_build_refuses_a_gif_over_the_declared_byte_limit(tmp_path: Path) -> None:
+    tree = _clip_tree(tmp_path, "# max-bytes: 1")
+    result = _build(tree)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "over the 1 this clip allows" in result.stderr, result.stderr
+    assert not (tree / "assets" / "media" / "demo.gif").exists()
+
+
+@needs_ffmpeg
+def test_a_clip_that_declares_an_mp4_limit_gets_an_mp4_within_it(tmp_path: Path) -> None:
+    tree = _clip_tree(tmp_path, "# mp4-max-bytes: 200000")
+    result = _build(tree)
+    assert result.returncode == 0, result.stdout + result.stderr
+    mp4 = tree / "assets" / "media" / "demo.mp4"
+    assert 0 < mp4.stat().st_size <= 200000
+    assert _probe(mp4, "codec_name", "pix_fmt")[:2] == ["h264", "yuv420p"]
+
+
+@needs_ffmpeg
+def test_a_clip_without_an_mp4_limit_gets_no_mp4_and_a_too_small_limit_is_refused(tmp_path: Path) -> None:
+    plain = _clip_tree(tmp_path / "a", "")
+    assert _build(plain).returncode == 0
+    assert not (plain / "assets" / "media" / "demo.mp4").exists()
+    tiny = _clip_tree(tmp_path / "b", "# mp4-max-bytes: 1")
+    result = _build(tiny)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "over the 1 this clip allows" in result.stderr
+    assert not (tiny / "assets" / "media" / "demo.mp4").exists()

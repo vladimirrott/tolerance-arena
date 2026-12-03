@@ -15528,6 +15528,158 @@ MUTANTS.extend(
 )
 
 
+HC_TIMELINE = "scripts/readme-media/hero.timeline.json"
+HC_HELPER = "scripts/readme-media/hero_timeline.py"
+HC_PIXELS = "scripts/readme-media/hero_pixels.py"
+HC_OPTIONS = "scripts/readme-media/options.sh"
+HC_BUILD = "scripts/readme-media/build.sh"
+HC_CLIP = ("tests/test_hero_clip.py",)
+HC_OPT = ("tests/test_hero_options.py",)
+
+MUTANTS.extend(
+    [
+        # hero clip: the shared timeline and the code that reads it
+        Mutant(
+            "HC01",
+            HC_TIMELINE,
+            '"hold_ms": 2800',
+            '"hold_ms": 3800',
+            "the sweep result is held a second longer, so every later printed result moves a second",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC02",
+            HC_TIMELINE,
+            '"viewer_to_tour_ms": 7000',
+            '"viewer_to_tour_ms": 6000',
+            "the search result moves the viewer to a pose before the gap ribbon shows",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC03",
+            HC_TIMELINE,
+            '"typing_overhead_ms": 5',
+            '"typing_overhead_ms": 0',
+            "the typing overhead of vhs is dropped, so every printed result moves earlier",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC04",
+            HC_TIMELINE,
+            '"result": "conclusion: failure_found"',
+            '"result": "conclusion: no_failure_found"',
+            "the search prints the wrong conclusion in the timeline",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC05",
+            HC_HELPER,
+            "    if len(bursts) != 2 * steps - 1:\n",
+            "    if False:\n",
+            "a recording with the wrong number of screen bursts is timed anyway",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC06",
+            HC_HELPER,
+            "        if result <= points[-1][0]:\n",
+            "        if False:\n",
+            "measured result times out of order are accepted",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC07",
+            HC_HELPER,
+            "        if points[-1][0] > total_ms(timeline) - MIN_FINAL_HOLD_MS:\n",
+            "        if False:\n",
+            "a viewer that reaches its last pose too late for a still end is accepted",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC08",
+            HC_HELPER,
+            "    frames = math.ceil(total_ms(timeline) * fps / 1000)\n",
+            "    frames = int(total_ms(timeline) * fps / 1000)\n",
+            "the schedule drops the last partial frame",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC09",
+            HC_HELPER,
+            "            f\"Wait+Screen /{step['result']}/\",\n",
+            "",
+            "the tape stops waiting for the printed result",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC10",
+            HC_PIXELS,
+            "RED_LEAD = 40\n",
+            "RED_LEAD = 0\n",
+            "the orange obstacle counts as the violation colour",
+            HC_CLIP,
+        ),
+        # clip options of the build
+        Mutant(
+            "HC11",
+            HC_OPTIONS,
+            "colors) default=64; min=2; max=256 ;;",
+            "colors) default=64; min=2; max=300 ;;",
+            "a palette of more than 256 colours is accepted",
+            HC_OPT,
+        ),
+        Mutant(
+            "HC12",
+            HC_OPTIONS,
+            "fps) default=12; min=1; max=15 ;;",
+            "fps) default=12; min=1; max=60 ;;",
+            "a frame rate above 15 is accepted",
+            HC_OPT,
+        ),
+        Mutant(
+            "HC13",
+            HC_OPTIONS,
+            "width) default=960; min=1; max=1600 ;;",
+            "width) default=800; min=1; max=1600 ;;",
+            "the default GIF width changes for the old clips",
+            HC_OPT,
+        ),
+        Mutant(
+            "HC14",
+            HC_OPTIONS,
+            "max-bytes) default=3000000; min=1; max=9000000 ;;",
+            "max-bytes) default=3000000; min=1; max=90000000 ;;",
+            "a GIF limit above 9 000 000 bytes is accepted",
+            HC_OPT,
+        ),
+        Mutant(
+            "HC15",
+            HC_BUILD,
+            '    if [ "$gif_bytes" -gt "$GIF_MAX_BYTES" ]; then\n',
+            "    if false; then\n",
+            "the build keeps a GIF over the byte limit of its clip",
+            HC_OPT,
+        ),
+        Mutant(
+            "HC16",
+            HC_BUILD,
+            '    GIF_FPS="$(bash "$ROOT/$SRC/options.sh" "$clip_file" fps)" || { failed=1; continue; }\n',
+            "    GIF_FPS=12\n",
+            "the build ignores the fps option of a clip",
+            HC_OPT,
+        ),
+        Mutant(
+            "HC17",
+            HC_BUILD,
+            '        [ "$(wc -c < "$mp4")" -le "$max" ] && return 0\n',
+            "        return 0\n",
+            "the build keeps an MP4 over the byte limit of its clip",
+            HC_OPT,
+        ),
+    ]
+)
+
+
 def requires_git_repository(scope: tuple[str, ...]) -> bool:
     """Skip repository setup only for the independent ensemble tests."""
     return any(not item.split("::", 1)[0] == "tests/test_eval_ensemble.py" for item in scope)

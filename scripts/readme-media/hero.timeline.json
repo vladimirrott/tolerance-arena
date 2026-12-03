@@ -8,8 +8,8 @@
     "font_size": 25,
     "columns": 44,
     "typing_ms": 30,
-    "typing_overhead_ms": 7,
-    "recording_lead_ms": 300,
+    "typing_overhead_ms": 5,
+    "recording_lead_ms": 150,
     "enter_delay_ms": 400,
     "pre_roll_ms": 400,
     "clear_ms": 200

@@ -97,7 +97,13 @@ def step_times(timeline: dict[str, Any]) -> list[dict[str, int]]:
 
 
 def total_ms(timeline: dict[str, Any]) -> int:
-    return step_times(timeline)[-1]["end_ms"]
+    """The clip length: the end of the last step, rounded up to a whole number of frames.
+
+    A multiple of 200 ms is a whole number of frames at 15 fps (three frames), so the frame count
+    follows from the length without a rounding rule.
+    """
+    end = step_times(timeline)[-1]["end_ms"]
+    return -(-end // 200) * 200
 
 
 def tape(timeline: dict[str, Any]) -> str:
@@ -212,7 +218,7 @@ def measure(timeline: dict[str, Any], video: Path) -> list[int]:
     A result more than MAX_DRIFT_MS from its nominal time means the shell ran at another speed.
     """
     run = subprocess.run(
-        ["ffmpeg", "-v", "info", "-i", str(video), "-vf", "select='gt(scene,0.02)',showinfo", "-f", "null", "-"],
+        ["ffmpeg", "-v", "info", "-i", str(video), "-vf", "select='gt(scene,0.01)',showinfo", "-f", "null", "-"],
         capture_output=True,
         text=True,
         check=False,

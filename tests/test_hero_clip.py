@@ -321,7 +321,7 @@ def _browser_tools() -> tuple[str, str] | None:
     browser = next((shutil.which(name) for name in ("google-chrome", "chromium", "chromium-browser") if shutil.which(name)), None)
     node = shutil.which("node")
     npm = shutil.which("npm")
-    if not (browser and node and npm):
+    if not (browser and node and npm) or not (ROOT / "web" / "node_modules").is_dir():
         return None
     root = subprocess.run([npm, "root", "-g"], capture_output=True, text=True, check=False).stdout.strip()
     if not root or not (Path(root) / "playwright").is_dir():
@@ -329,7 +329,7 @@ def _browser_tools() -> tuple[str, str] | None:
     return browser, root
 
 
-@pytest.mark.skipif(_browser_tools() is None, reason="needs node, the playwright module and a Chromium browser")
+@pytest.mark.skipif(_browser_tools() is None, reason="needs node, the playwright module, web/node_modules and a Chromium browser")
 def test_the_recorder_draws_the_violation_colour_at_the_last_time_and_not_at_the_third_second(pixels, tmp_path: Path) -> None:
     import os
     import shutil
@@ -357,3 +357,9 @@ def test_the_recorder_draws_the_violation_colour_at_the_last_time_and_not_at_the
         seen[tour_ms] = pixels.count_violation(out / "viewer.png", (0, 0, width, round(height * 0.62)))
     assert seen[12000] >= 700, seen
     assert seen[3000] * 10 < seen[12000], seen
+
+
+def test_the_clip_length_is_a_whole_number_of_frames(ht, timeline) -> None:
+    frames = ht.total_ms(timeline) * timeline["fps"] / 1000
+    assert frames == int(frames), frames
+    assert ht.total_ms(timeline) >= ht.step_times(timeline)[-1]["end_ms"]
