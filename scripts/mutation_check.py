@@ -71,6 +71,8 @@ CR_REDUCE = ("tests/test_reduce.py",)
 CR_REPLAY = ("tests/test_reduce.py", "tests/test_replay.py")
 ST_SCOPE = ("tests/assembly/test_assembly_sample_truth.py",)
 SX_SCOPE = ("tests/assembly", "tests/test_repo_contract.py")
+LATTICE_FAST = ("tests/test_lattice.py",)
+LATTICE_ALL = ("tests/test_lattice.py", "tests/test_lattice_native.py")
 
 
 @dataclass(frozen=True)
@@ -9854,6 +9856,226 @@ MUTANTS = [
         "file={part.file} sha256={part.sha256} ",
         "a part file name reaches the terminal unfiltered",
         SX_SCOPE,
+    ),
+    # lattice.py: the dense export guards (issue 48)
+    Mutant(
+        "LX01",
+        "src/tolerance_arena/lattice.py",
+        "    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):\n"
+        '        raise LatticeError("non_finite_axis", f"{label} must be a finite number, got {value!r}")\n',
+        "    if False:\n"
+        '        raise LatticeError("non_finite_axis", f"{label} must be a finite number, got {value!r}")\n',
+        "a non-finite axis bound is accepted",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX02",
+        "src/tolerance_arena/lattice.py",
+        "    if not finite:\n"
+        "        raise LatticeError(\n"
+        '            "invalid_step", f"{label} step must be a finite number > 0, got {value!r}"\n'
+        "        )\n",
+        "    if False:\n"
+        "        raise LatticeError(\n"
+        '            "invalid_step", f"{label} step must be a finite number > 0, got {value!r}"\n'
+        "        )\n",
+        "a non-finite step is accepted",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX03",
+        "src/tolerance_arena/lattice.py",
+        "    if value <= 0.0:\n"
+        "        raise LatticeError(\n"
+        '            "invalid_step", f"{label} step must be a finite number > 0, got {value!r}"\n'
+        "        )\n",
+        "    if False:\n"
+        "        raise LatticeError(\n"
+        '            "invalid_step", f"{label} step must be a finite number > 0, got {value!r}"\n'
+        "        )\n",
+        "a zero or negative step is accepted",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX04",
+        "src/tolerance_arena/lattice.py",
+        "    if low_f > high_f:\n"
+        '        raise LatticeError("empty_axis", f"{label} axis [{low_f}, {high_f}] has no values")\n',
+        "    if False:\n"
+        '        raise LatticeError("empty_axis", f"{label} axis [{low_f}, {high_f}] has no values")\n',
+        "a reversed axis is accepted",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX05",
+        "src/tolerance_arena/lattice.py",
+        "    if low_f < bounds[0] or high_f > bounds[1]:\n",
+        "    if False:\n",
+        "an axis outside the fixture bounds is accepted",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX06",
+        "src/tolerance_arena/lattice.py",
+        "    if math.isclose(low_f + (intervals + 1) * step_f, high_f, rel_tol=0.0, abs_tol=1e-12):\n"
+        "        intervals += 1\n",
+        "    if False:\n        intervals += 1\n",
+        "the exact upper bound is dropped when binary division lands below it",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX07",
+        "src/tolerance_arena/lattice.py",
+        "    rounded = round(value, 12)\n    return 0.0 if rounded == 0 else rounded\n",
+        "    return value\n",
+        "grid values carry binary accumulation noise",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX08",
+        "src/tolerance_arena/lattice.py",
+        "    if not grid.angles_deg or not grid.offsets_mm:\n"
+        '        raise LatticeError("empty_axis", "an export needs at least one angle and one offset")\n',
+        "    if False:\n"
+        '        raise LatticeError("empty_axis", "an export needs at least one angle and one offset")\n',
+        "a hand-built empty axis reaches the export",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX09",
+        "src/tolerance_arena/lattice.py",
+        "            if checked < bounds[0] or checked > bounds[1]:\n"
+        "                raise LatticeError(\n"
+        '                    "outside_fixture_bounds",\n'
+        '                    f"{label} grid value {checked} leaves [{bounds[0]}, {bounds[1]}]",\n'
+        "                )\n",
+        "            if False:\n"
+        "                raise LatticeError(\n"
+        '                    "outside_fixture_bounds",\n'
+        '                    f"{label} grid value {checked} leaves [{bounds[0]}, {bounds[1]}]",\n'
+        "                )\n",
+        "a hand-built out-of-bounds axis reaches the export",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX10",
+        "src/tolerance_arena/lattice.py",
+        "    if grid.angles_deg != expected.angles_deg or grid.offsets_mm != expected.offsets_mm:\n"
+        "        raise LatticeError(\n"
+        '            "invalid_grid",\n'
+        '            "grid axes do not match the declared bounds and steps",\n'
+        "        )\n",
+        "    if False:\n"
+        "        raise LatticeError(\n"
+        '            "invalid_grid",\n'
+        '            "grid axes do not match the declared bounds and steps",\n'
+        "        )\n",
+        "a hand-built grid can contradict its declared steps",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX11",
+        "src/tolerance_arena/lattice.py",
+        "    else:\n        gap = None\n        witness_view = None\n",
+        "    else:\n        gap = result.reference_distance_mm\n        witness_view = None\n",
+        "a failed query borrows the oracle value",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX12",
+        "src/tolerance_arena/lattice.py",
+        "        if gap is None or witness is None:\n"
+        "            raise LatticeError(\n"
+        '                "incomplete_result",\n'
+        '                f"{scenario.angle_deg} deg, {scenario.offset_mm} mm has no measurement",\n'
+        "            )\n",
+        "        if False:\n"
+        "            raise LatticeError(\n"
+        '                "incomplete_result",\n'
+        '                f"{scenario.angle_deg} deg, {scenario.offset_mm} mm has no measurement",\n'
+        "            )\n",
+        "a completed result without a measurement becomes a null cell",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX13",
+        "src/tolerance_arena/lattice.py",
+        '        {key: value for key, value in cell.items() if key != "result_id"}\n',
+        "        {key: value for key, value in cell.items()}\n",
+        "the cell result id hashes its own previous id",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX14",
+        "src/tolerance_arena/lattice.py",
+        '        {key: value for key, value in document.items() if key not in {"input_sha256", "cells"}}\n',
+        '        {key: value for key, value in document.items() if key != "input_sha256"}\n',
+        "the input hash covers measured cells instead of only the inputs",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX15",
+        "src/tolerance_arena/lattice.py",
+        "    if path.exists() and path.is_dir():\n"
+        '        raise LatticeError("invalid_output", f"{path} is a directory, not a JSON file")\n',
+        "    if False:\n"
+        '        raise LatticeError("invalid_output", f"{path} is a directory, not a JSON file")\n',
+        "an output directory is accepted as a JSON file",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX16",
+        "src/tolerance_arena/lattice.py",
+        "allow_nan=False",
+        "allow_nan=True",
+        "a non-finite cell value is written as JSON",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX17",
+        "src/tolerance_arena/lattice.py",
+        "sort_keys=True",
+        "sort_keys=False",
+        "the same document writes different bytes",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX18",
+        "src/tolerance_arena/lattice.py",
+        "    relative = realized.pin_transform.compose(nominal.pin_transform.inverse())\n",
+        "    relative = realized.pin_transform\n",
+        "the pin transform is not relative to the nominal mesh",
+        LATTICE_ALL,
+    ),
+    Mutant(
+        "LX19",
+        "src/tolerance_arena/lattice.py",
+        "        meshes.VIEW_TO_CAD_MATRIX,\n",
+        "        meshes.CAD_TO_VIEW_MATRIX,\n",
+        "the pin transform uses the wrong view basis",
+        LATTICE_ALL,
+    ),
+    Mutant(
+        "LX20",
+        "src/tolerance_arena/lattice.py",
+        'SCOPE_SENTENCE = "Measured on this grid only. Nothing between the grid points was checked."\n',
+        'SCOPE_SENTENCE = "Measured on this grid only."\n',
+        "the export drops the between-points scope warning",
+        LATTICE_FAST,
+    ),
+    Mutant(
+        "LX21",
+        "src/tolerance_arena/cli.py",
+        "def _export_lattice(args: argparse.Namespace, measure: v.MeasureFn | None) -> int:\n"
+        "    try:\n"
+        "        grid = lattice.build_grid(\n",
+        "def _export_lattice(args: argparse.Namespace, measure: v.MeasureFn | None) -> int:\n"
+        "    if measure is None and not args.in_process:\n"
+        "        CadWorker()\n"
+        "    try:\n"
+        "        grid = lattice.build_grid(\n",
+        "the worker starts before the grid is validated",
+        LATTICE_FAST,
     ),
 ]
 

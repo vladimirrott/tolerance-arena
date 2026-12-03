@@ -26,6 +26,7 @@ from tolerance_arena import (
     doctor,
     evidence,
     fixture,
+    lattice,
     meshes,
     omissions,
     prose_fixture,
@@ -111,7 +112,7 @@ def _parser() -> argparse.ArgumentParser:
         required=True,
         metavar=(
             "{verify,sweep,yield,doctor,fixture,validate-spec,fixture-from-prose,verify-fixture,"
-            "report,export-meshes,search,replay,omissions,reduce,assembly}"
+            "report,export-meshes,export-lattice,search,replay,omissions,reduce,assembly}"
         ),
     )
 
@@ -338,6 +339,50 @@ def _parser() -> argparse.ArgumentParser:
     )
     omitted.add_argument("--json", action="store_true", help="print one JSON document")
     omitted.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
+
+    dense = commands.add_parser(
+        "export-lattice",
+        help="write one JSON file with the measured clearance of a dense angle-by-offset grid",
+    )
+    dense.add_argument(
+        "--angle-step",
+        type=_number,
+        default=lattice.DEFAULT_ANGLE_STEP_DEG,
+        help=f"angle step in degrees (default: {lattice.DEFAULT_ANGLE_STEP_DEG:g})",
+    )
+    dense.add_argument(
+        "--offset-step",
+        type=_number,
+        default=lattice.DEFAULT_OFFSET_STEP_MM,
+        help=f"offset step in mm (default: {lattice.DEFAULT_OFFSET_STEP_MM:g})",
+    )
+    dense.add_argument(
+        "--angle-low",
+        type=_number,
+        default=ANGLE_RANGE_DEG[0],
+        help=f"angle lower bound (default: {ANGLE_RANGE_DEG[0]:g})",
+    )
+    dense.add_argument(
+        "--angle-high",
+        type=_number,
+        default=ANGLE_RANGE_DEG[1],
+        help=f"angle upper bound (default: {ANGLE_RANGE_DEG[1]:g})",
+    )
+    dense.add_argument(
+        "--offset-low",
+        type=_number,
+        default=OFFSET_RANGE_MM[0],
+        help=f"offset lower bound (default: {OFFSET_RANGE_MM[0]:g})",
+    )
+    dense.add_argument(
+        "--offset-high",
+        type=_number,
+        default=OFFSET_RANGE_MM[1],
+        help=f"offset upper bound (default: {OFFSET_RANGE_MM[1]:g})",
+    )
+    dense.add_argument("--output", required=True, help="JSON file for the measured lattice")
+    dense.add_argument("--in-process", action="store_true", help=IN_PROCESS_HELP)
+    dense.add_argument("--json", action="store_true", help="print the lattice as JSON")
     return parser
 
 
@@ -1098,6 +1143,56 @@ def _verify_fixture(
     return exit_code_for(result.requirement_verdict)
 
 
+def _lattice_write(
+    args: argparse.Namespace,
+    grid: lattice.LatticeGrid,
+    measure: v.MeasureFn,
+) -> int:
+    try:
+        document = lattice.export_lattice(args.output, grid=grid, measure=measure)
+    except (lattice.LatticeError, OSError) as exc:
+        print(f"invalid input: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    if args.json:
+        _emit(document)
+    else:
+        violated = sum(cell["requirement_verdict"] == "violated" for cell in document["cells"])
+        print(f"ToleranceArena lattice export: {PAIR_TEXT}")
+        print(
+            f"grid: {len(grid.angles_deg)} angles x {len(grid.offsets_mm)} offsets"
+            f" = {len(document['cells'])} cells"
+        )
+        print(f"violated: {violated}")
+        print(f"scope: {document['scope_statement']}")
+        print(f"wrote {args.output}")
+    return 0
+
+
+def _export_lattice(args: argparse.Namespace, measure: v.MeasureFn | None) -> int:
+    try:
+        grid = lattice.build_grid(
+            angle_step_deg=args.angle_step,
+            offset_step_mm=args.offset_step,
+            angle_bounds_deg=(args.angle_low, args.angle_high),
+            offset_bounds_mm=(args.offset_low, args.offset_high),
+        )
+    except lattice.LatticeError as exc:
+        print(f"invalid input: {safe_text(exc)}", file=sys.stderr)
+        return FAIL_CLOSED
+    if measure is not None:
+        return _lattice_write(args, grid, measure)
+    if args.in_process:
+        return _lattice_write(args, grid, v.measure_scenario)
+    worker = CadWorker()
+    try:
+        code = _lattice_write(args, grid, worker.measure)
+    except BaseException:
+        _close(worker, result_printed=False)
+        raise
+    _close(worker, result_printed=True)
+    return code
+
+
 def _run(
     args: argparse.Namespace,
     measure: v.MeasureFn | None,
@@ -1132,6 +1227,8 @@ def _run(
         return _omissions(args, measure)
     if args.command == "reduce":
         return _dispatch_measure(args, measure, lambda fn: _reduce(args, fn))
+    if args.command == "export-lattice":
+        return _export_lattice(args, measure)
     if measure is not None:
         return _check(args, measure)
     if args.in_process:
