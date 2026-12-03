@@ -21,6 +21,7 @@
 - [Analyst evaluation](analyst-evaluation.md)
 - [Analyst evaluation, rung v5](analyst-evaluation-v5.md)
 - [Live planted-case evaluation](evaluation-live.md)
+- [Adaptive no-model baselines](analyst-baselines-adaptive.md)
 
 # Assembly and viewer
 

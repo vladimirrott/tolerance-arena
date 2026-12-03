@@ -16446,6 +16446,141 @@ MUTANTS.extend(
 )
 
 
+# adaptive no-model baselines (experiment A): the pose cap and clip, the batch rule, the seeds,
+# the hit rule, the negative-box guards and the numbers of the page
+AB_BASE = "scripts/eval_baselines_adaptive.py"
+AB_REPORT = "scripts/make_adaptive_baselines_report.py"
+AB_PAGE = "docs/analyst-baselines-adaptive.md"
+AB_SCOPE = (
+    "tests/test_eval_baselines_adaptive.py",
+    "tests/test_make_adaptive_baselines_report.py",
+)
+MUTANTS.extend(
+    [
+        Mutant(
+            "AB01",
+            AB_BASE,
+            "        if len(self.poses) >= self.budget:\n",
+            "        if len(self.poses) > self.budget:\n",
+            "the pose log allows a 25th pose",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB02",
+            AB_BASE,
+            "        unit = np.clip(unit, 0.0, 1.0)\n",
+            "        unit = unit\n",
+            "a pose outside the unit square is measured as it is: the clip is gone",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB03",
+            AB_BASE,
+            "        if constant_liar and index < size - 1:\n",
+            "        if False:\n",
+            "a batch pick never joins the process: the constant liar is gone",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB04",
+            AB_BASE,
+            "    return np.random.default_rng(np.random.SeedSequence([seed, stream]))\n",
+            "    return np.random.default_rng(np.random.SeedSequence([0, stream]))\n",
+            "every seed draws the same points: the seed is ignored",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB05",
+            AB_BASE,
+            "    return bool(gap_mm < GEN.REQUIREMENT_MM - GEN.AMBIGUITY_BAND_MM)\n",
+            "    return bool(gap_mm < GEN.REQUIREMENT_MM + GEN.AMBIGUITY_BAND_MM)\n",
+            "a gap inside the ambiguity band counts as a hit",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB06",
+            AB_BASE,
+            "    if hits:\n        named = ",
+            "    if False:\n        named = ",
+            "a hit on a negative box passes the guard",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB07",
+            AB_PAGE,
+            "| 5003 of 6000 | 0.834 | [0.824, 0.843] |",
+            "| 5004 of 6000 | 0.834 | [0.824, 0.843] |",
+            "a pooled count of the generated page differs from the stored results by one",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB08",
+            AB_REPORT,
+            '                "k": 86,\n',
+            '                "k": 87,\n',
+            "an analyst count in the report differs from the committed v5 report by one",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB09",
+            AB_BASE,
+            "BATCH = 8\n",
+            "BATCH = 7\n",
+            "the batch size is 7, so a batch run measures 22 poses",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB10",
+            AB_BASE,
+            "    gain = best - mean\n",
+            "    gain = mean - best\n",
+            "expected improvement rewards a high gap instead of a low one",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB11",
+            AB_BASE,
+            "NM_START_BUDGET = 6\n",
+            "NM_START_BUDGET = 5\n",
+            "a Nelder-Mead start spends 5 poses, so a run measures 20",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB12",
+            AB_BASE,
+            "            z = np.append(z, best)\n",
+            "            z = np.append(z, 0.0)\n",
+            "the constant liar pretends the mean gap, not the smallest gap",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB13",
+            AB_BASE,
+            "            if gap <= fitness[index]:\n",
+            "            if gap >= fitness[index]:\n",
+            "a differential evolution trial replaces its parent when it is worse",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB14",
+            AB_REPORT,
+            'if AD.SHAPE[m] == "batches of 8")',
+            "if AD.SHAPE[m])",
+            "the batch-shaped comparison block includes the sequential methods",
+            AB_SCOPE,
+        ),
+        Mutant(
+            "AB15",
+            AB_REPORT,
+            "            AD.assert_no_negative_hit(row)\n",
+            "            pass\n",
+            "the page renderer accepts stored results with a hit on a negative box",
+            AB_SCOPE,
+        ),
+    ]
+)
+
+
 def requires_git_repository(scope: tuple[str, ...]) -> bool:
     """Skip repository setup only for the independent ensemble tests."""
     return any(not item.split("::", 1)[0] == "tests/test_eval_ensemble.py" for item in scope)
