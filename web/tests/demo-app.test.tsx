@@ -36,6 +36,17 @@ function stubFetch() {
   return calls;
 }
 
+/** Under reduced motion the page opens on the final frame, which carries the recorded verdict and gap. */
+const ORIGINAL_MATCH_MEDIA = window.matchMedia;
+function reduceMotion() {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: query.includes("prefers-reduced-motion"),
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
+
 describe("DemoApp", () => {
   beforeEach(() => {
     scene.createScene.mockReset();
@@ -49,6 +60,7 @@ describe("DemoApp", () => {
     });
   });
   afterEach(() => {
+    window.matchMedia = ORIGINAL_MATCH_MEDIA;
     cleanup();
     vi.unstubAllGlobals();
   });
@@ -79,6 +91,7 @@ describe("DemoApp", () => {
   });
 
   it("passes the recorded requirement and verdict to the scene", async () => {
+    reduceMotion();
     stubFetch();
     render(<DemoApp />);
     await screen.findByRole("alert");
@@ -86,6 +99,7 @@ describe("DemoApp", () => {
   });
 
   it("passes the stored gap and its record identifier to the scene", async () => {
+    reduceMotion();
     stubFetch();
     render(<DemoApp />);
     await screen.findByRole("alert");
@@ -123,7 +137,9 @@ describe("DemoApp", () => {
       expect(call.startsWith("http://localhost:3000/recorded/")).toBe(true);
       expect(DEMO_FILES).toContain(call.slice("http://localhost:3000/".length));
     }
-    expect(container.querySelectorAll("input, textarea, select, form, [type=file]")).toHaveLength(0);
+    // The only control that reads a value is the pose scrubber over the recorded sweep.
+    expect(container.querySelectorAll("textarea, select, form, [type=file], input:not([type=range])")).toHaveLength(0);
+    expect(container.querySelectorAll("input[type=range]")).toHaveLength(1);
   });
 
   it("says plainly when a recorded file is missing", async () => {

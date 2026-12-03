@@ -2,14 +2,12 @@ import { Alert, Button, Header, SpaceBetween } from "@cloudscape-design/componen
 import { useCallback, useEffect, useState } from "react";
 import { formatNumber } from "../lib/formatNumber";
 import { parseManifest, type Manifest } from "../manifest/parseManifest";
-import { SceneCanvas } from "../scene/SceneCanvas";
 import type { SceneApi } from "../scene/createScene";
 import { useTheme } from "../theme/useTheme";
 import {
   ANALYST_FILE,
   fetchRecorded,
   POSE_MANIFEST_FILE,
-  recordedPieceUrl,
   SWEEP_FILE,
   VERIFY_FILE,
   type AnalystRecord,
@@ -17,6 +15,7 @@ import {
   type VerifyRecord,
 } from "./recorded";
 import { INSTALL_URL, REPO_URL } from "./links";
+import { DemoTour, Poster } from "./DemoTour";
 
 interface Loaded {
   manifest: Manifest;
@@ -112,9 +111,14 @@ export function DemoApp() {
       </aside>
 
       {state.kind === "loading" && (
-        <div role="status" className="scene-status">
-          Loading recorded results...
-        </div>
+        <>
+          <div className="scene-frame tour-stage">
+            <Poster theme={theme.mode} />
+          </div>
+          <div role="status" className="scene-status">
+            Loading recorded results...
+          </div>
+        </>
       )}
       {state.kind === "error" && (
         <div role="alert">
@@ -147,6 +151,12 @@ function Recording({ data, theme, onReady, onSceneError }: RecordingProps) {
   const violated = verify.requirement_verdict === "violated";
   return (
     <SpaceBetween size="l">
+      <DemoTour
+        data={{ manifest, verify, sweep }}
+        theme={theme}
+        onReady={onReady}
+        onSceneError={onSceneError}
+      />
       <div role="alert">
         <Alert
           type={violated ? "error" : "info"}
@@ -156,19 +166,6 @@ function Recording({ data, theme, onReady, onSceneError }: RecordingProps) {
           the pin and the obstacle are {mm(verify.minimum_distance_mm)} apart. The requirement is at
           least {mm(verify.minimum_clearance_mm)}. Reason: {verify.reason_codes.join(", ") || "none"}.
         </Alert>
-      </div>
-      <div className="scene-frame">
-        <SceneCanvas
-          manifest={manifest}
-          pieceUrl={recordedPieceUrl}
-          theme={theme}
-          witnessPoints={verify.witness_points_mm}
-          minimumClearanceMm={verify.minimum_clearance_mm}
-          verdict={verify.requirement_verdict}
-          storedGap={{ distanceMm: verify.minimum_distance_mm, resultId: VERIFY_FILE }}
-          onReady={onReady}
-          onError={onSceneError}
-        />
       </div>
       <p className="panel-note">{verify.scope_statement}</p>
 

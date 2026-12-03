@@ -56,8 +56,10 @@ export interface SweepRecord {
   scope_statement: string;
   results: {
     scenario: { angle_deg: number; offset_mm: number };
+    minimum_clearance_mm: number;
     minimum_distance_mm: number;
     requirement_verdict: string;
+    witness_points_mm: [number, number, number][];
   }[];
 }
 
@@ -70,3 +72,6 @@ export interface AnalystRecord {
   analysis: { summary: string };
   comparison: { note: string };
 }
+
+/** The still frame of the failing pose that the page paints before the scene chunk arrives. */
+export const POSTER_FILES = { dark: "poster-dark.png", light: "poster-light.png" } as const;
