@@ -9068,6 +9068,39 @@ MUTANTS = [
         "a bundle file that is a symbolic link is written through",
         SR_EVIDENCE,
     ),
+    # Issue 35: the matrix runner guards. Each mutant is killed by tests/test_run_analyst_matrix.py.
+    Mutant(
+        "EM01",
+        "scripts/run_analyst_matrix.sh",
+        'if [ -z "${GROQ_API_KEY:-}" ]; then\n',
+        "if false; then\n",
+        "the matrix runs without the provider key (issue 35)",
+        ("tests/test_run_analyst_matrix.py",),
+    ),
+    Mutant(
+        "EM02",
+        "scripts/run_analyst_matrix.sh",
+        '        --runs "$runs" \\\n        --out-dir "$out"\n',
+        '        --runs "$runs" \\\n        --out-dir "$out" \\\n        --api-key "$GROQ_API_KEY"\n',
+        "the provider key is passed to the runner in argv (issue 35)",
+        ("tests/test_run_analyst_matrix.py",),
+    ),
+    Mutant(
+        "EM03",
+        "scripts/run_analyst_matrix.sh",
+        '        run_cell "$cell" "$rung" "$box" low\n        rc=$?\n        if [ "$rc" -ne 0 ]; then\n            exit "$rc"\n        fi\n',
+        '        run_cell "$cell" "$rung" "$box" low\n        rc=$?\n        if [ "$rc" -ne 0 ]; then\n            :\n        fi\n',
+        "a cell that stops is ignored and the matrix continues (issue 35)",
+        ("tests/test_run_analyst_matrix.py",),
+    ),
+    Mutant(
+        "EM04",
+        "scripts/run_analyst_matrix.sh",
+        '    echo "!! smoke run failed (exit $rc): no matrix cell ran" >&2\n    exit "$rc"\nfi\n',
+        '    echo "!! smoke run failed (exit $rc): no matrix cell ran" >&2\n    :\nfi\n',
+        "a failed smoke run does not stop the matrix (issue 35)",
+        ("tests/test_run_analyst_matrix.py",),
+    ),
 ]
 
 
