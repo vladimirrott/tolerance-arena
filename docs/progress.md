@@ -21,10 +21,10 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 
 | Command | Result |
 |---|---|
-| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (231 files), `mypy --strict` clean (56 source files), 3012 passed, 405 deselected (2026-12-03, one run on the merged tree of issues 40, 42, 7, 6, 27, 43, 44, 41, 14, 8, 30, 31, 32, 33, 45, 12, 5, 34, 46, 9, 37, 22, 52, 51, 10, 23, 13, 35 phase 1, 56, 50, 48, 15, 11, 54 and the README media of 57, plus the schema, unit, symlink, evaluation-runner and Hypothesis-deadline fixes) |
+| `bash scripts/check-fast.sh` | exit 0: ruff clean, format clean (240 files), `mypy --strict` clean (56 source files), 3029 passed, 405 deselected (2026-12-03, one run on the merged tree of issues 40, 42, 7, 6, 27, 43, 44, 41, 14, 8, 30, 31, 32, 33, 45, 12, 5, 34, 46, 9, 37, 22, 52, 51, 10, 23, 13, 35 phase 1, 56, 50, 48, 15, 11, 54, 26 and the README media of 57, plus the schema, unit, symlink, evaluation-runner and Hypothesis-deadline fixes) |
 | `bash scripts/check-geometry.sh` | exit 0: 355 native tests passed (2026-12-03, one run) |
-| `bash scripts/check-agents.sh` | exit 0: 437 passed (2026-12-03, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 3804 collected tests belong to one gate |
-| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 1403 mutants (36 new `AX` mutants of issue 54, 22 new `VW` mutants of issue 11, 125 new `GE` mutants of issue 15, 21 new `LX` mutants of issue 48, 47 new `SX` mutants of issue 50, 43 new `ST` mutants of issue 56, 7 new `EM` mutants of issue 35 and its runner fixes, 1 `CF` mutant,  27 new `FB` mutants of issue 23, 39 new `CR` mutants of issue 13, 66 new `PJ`, 44 new `AS` and 53 new `PI` mutants, 84 `FY` mutants of issue 52, 34 new `OM` mutants of issue 22, 17 new `CM` mutants of issue 37, 52 new `BS` mutants of issue 9, 22 new `FM`, `EA`, `BV` and `CS` mutants, 186 `AG` mutants, 19 `AGM` mutants, 14 `RP` mutants, 39 `MV` mutants and 405 others, including the 15 `PW` and 8 `KG` mutants, the 97 `TV`, 6 `IH` and 11 `SP` mutants and the 7 `AT`, 10 new `KH`, 16 `KF`, 17 `KP`, 8 `RQ`, 21 `YE`, 14 `RV`, 12 `TL` and 18 `MX` mutants). Full run of 2026-12-01 at 3bb0a44 over the first 273: 272 killed, 0 survived, 1 capped (`W10`), 0 invalid, 0 broken; control 1093 passed before and after. `W10` was then rescoped to one test and killed on its own in 3.5 s, and the 11 mutants added on 2026-12-02 (`F04`, `F05`, `C13` to `C16`, `AGP15` to `AGP19`) were killed in a separate run, controls clean. The 21 mutants added for issue 29 (`AGX29` to `AGX49`) were killed in a separate run on 2026-12-02, controls clean. The 25 mutants added for issue 39 (`KH01` to `KH25`) were killed in a separate run on 2026-12-02, controls clean. The 7 mutants added for issue 36 (`AT01` to `AT07`) were killed in a separate run on 2026-12-02, controls clean. The 60 mutants added for issues 23 and 13 (`FB01` to `FB22`, `CR01` to `CR38`) were killed in a separate run on 2026-12-03 on the merged tree, controls clean (314 passed before and after). The 6 mutants added with the review fixes (`FB23` to `FB27`, `CR39`) were killed in a second run, controls clean (104 passed before and after); the first run left `FB23` alive until the test gained a quote with no word after the number. The 4 `EM` mutants of issue 35 were killed in their own run on 2026-12-03 on the merged tree, controls clean (5 passed before and after). `EM05` to `EM07` (the runner fixes) and `CF01` (the Hypothesis profile) were killed in their own runs, controls clean (17 to 24 passed before and after). The 43 `ST` mutants of issue 56 were killed in one run on 2026-12-03 on the merged tree: `mutants: 43  KILLED=43  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean (107 passed before and after). No single run covers all 619 |
+| `bash scripts/check-agents.sh` | exit 0: 437 passed (2026-12-03, one run); needs `uv sync --group agents` and fails, never skips, without it; also checks that all 3821 collected tests belong to one gate |
+| `.venv/bin/python scripts/mutation_check.py --workdir <empty dir>` | 1418 mutants (15 new `DS` mutants of issue 26, 36 new `AX` mutants of issue 54, 22 new `VW` mutants of issue 11, 125 new `GE` mutants of issue 15, 21 new `LX` mutants of issue 48, 47 new `SX` mutants of issue 50, 43 new `ST` mutants of issue 56, 7 new `EM` mutants of issue 35 and its runner fixes, 1 `CF` mutant,  27 new `FB` mutants of issue 23, 39 new `CR` mutants of issue 13, 66 new `PJ`, 44 new `AS` and 53 new `PI` mutants, 84 `FY` mutants of issue 52, 34 new `OM` mutants of issue 22, 17 new `CM` mutants of issue 37, 52 new `BS` mutants of issue 9, 22 new `FM`, `EA`, `BV` and `CS` mutants, 186 `AG` mutants, 19 `AGM` mutants, 14 `RP` mutants, 39 `MV` mutants and 405 others, including the 15 `PW` and 8 `KG` mutants, the 97 `TV`, 6 `IH` and 11 `SP` mutants and the 7 `AT`, 10 new `KH`, 16 `KF`, 17 `KP`, 8 `RQ`, 21 `YE`, 14 `RV`, 12 `TL` and 18 `MX` mutants). Full run of 2026-12-01 at 3bb0a44 over the first 273: 272 killed, 0 survived, 1 capped (`W10`), 0 invalid, 0 broken; control 1093 passed before and after. `W10` was then rescoped to one test and killed on its own in 3.5 s, and the 11 mutants added on 2026-12-02 (`F04`, `F05`, `C13` to `C16`, `AGP15` to `AGP19`) were killed in a separate run, controls clean. The 21 mutants added for issue 29 (`AGX29` to `AGX49`) were killed in a separate run on 2026-12-02, controls clean. The 25 mutants added for issue 39 (`KH01` to `KH25`) were killed in a separate run on 2026-12-02, controls clean. The 7 mutants added for issue 36 (`AT01` to `AT07`) were killed in a separate run on 2026-12-02, controls clean. The 60 mutants added for issues 23 and 13 (`FB01` to `FB22`, `CR01` to `CR38`) were killed in a separate run on 2026-12-03 on the merged tree, controls clean (314 passed before and after). The 6 mutants added with the review fixes (`FB23` to `FB27`, `CR39`) were killed in a second run, controls clean (104 passed before and after); the first run left `FB23` alive until the test gained a quote with no word after the number. The 4 `EM` mutants of issue 35 were killed in their own run on 2026-12-03 on the merged tree, controls clean (5 passed before and after). `EM05` to `EM07` (the runner fixes) and `CF01` (the Hypothesis profile) were killed in their own runs, controls clean (17 to 24 passed before and after). The 43 `ST` mutants of issue 56 were killed in one run on 2026-12-03 on the merged tree: `mutants: 43  KILLED=43  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean (107 passed before and after). No single run covers all 619 |
 | `.venv/bin/python scripts/kernel_error_survey.py` | 37 angles x 25 offsets = 925 queries; largest kernel/oracle difference 8.882e-15 mm (at 70 deg, offset 0.3 mm); 8.12 s in all, about 8.8 ms per query including solid construction (one run) |
 | `.venv/bin/arena verify --angle-deg 45 --offset-mm 0` | gap 2 mm, relation `separated`, `satisfied`, exit 0 |
 | `.venv/bin/arena verify --angle-deg 45 --offset-mm=-1.2` | gap 0.8 mm, relation `separated`, `violated` (`clearance_below_minimum`), exit 1 |
@@ -33,7 +33,7 @@ Checkpoint commit: the commit that contains this file (`git log -1 --format=%h -
 | `.venv/bin/arena sweep --angles-deg 0,30,45,60,90 --offsets-mm=-1.2` | `failure_found`, 1 violated point, smallest gap 0.8 mm, exit 1 |
 | `arena export-lattice` (default 91 by 49 grid) | 4459 cells in 333.816 s: 4388 `satisfied`, 70 `violated`, 1 `indeterminate`; header `input_sha256 b0ea8550906aec5a1c95a18b1c5d0220c57ec824c2a6db932625daea64b6fd8f`, file SHA-256 `d05537d30eb43136fca4f3e5667883cc404d505aa9421adfba8cc0b176179237` (2026-12-02, one run) |
 
-Test count: 3804 collected = 3012 selected by the fast gate (3012 passed) + 355 native tests + 437 selected by the agents gate (437 passed). Each gate prints its passed count and fails below a floor (3012, 355 and 437), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (1198 mutants, including `AT01` to `AT07`, `OM01` to `OM34`, `FY01` to `FY84`, `PJ`, `AS`, `PI`, `FB`, `CR`, `ST`, `SX`, `LX`, `GE`, `VW` and `AX`) and `--only '^AG'` (205 mutants, counted from the `MUTANTS` list on 2026-12-03; the earlier 433 and 186 were stale). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
+Test count: 3821 collected = 3029 selected by the fast gate (3029 passed) + 355 native tests + 437 selected by the agents gate (437 passed). Each gate prints its passed count and fails below a floor (3029, 355 and 437), and `check-agents.sh` fails when a collected test belongs to no gate. The mutation harness selections are `--only '^(?!AG)'` (1213 mutants, including `AT01` to `AT07`, `OM01` to `OM34`, `FY01` to `FY84`, `PJ`, `AS`, `PI`, `FB`, `CR`, `ST`, `SX`, `LX`, `GE`, `VW`, `AX` and `DS`) and `--only '^AG'` (205 mutants, counted from the `MUTANTS` list on 2026-12-03; the earlier 433 and 186 were stale). The AG mutants need `--python` set to an interpreter that has the agents group; the default `.venv/bin/python` has it.
 
 ### The mutation check found real gaps
 
@@ -44,7 +44,7 @@ The harness copies the tree, applies one mutant at a time, reads the edit back a
 - **First agent batch (2026-11-28).** 77 mutants: 75 killed, 2 survived (`AGT05` and `AGF12`). `AGT05` only echoed the model's own call back, which leaks nothing, so a mutant that sends `str(exc)` to the model replaced it. That is the leak the adapter exists to prevent. `AGF12` (prompt caching switched on) proved equivalent and was removed.
 - **Next batch (2026-11-28).** 33 mutants: 3 survived (`C12`, `AGA01`, `AGA12`). Each got a test, and the rerun killed all three (see the defects below).
 - **Full run (2026-11-28).** 235 mutants: 4 survived (`V10`, `V11`, `W18`, `AGP13`) and 1 was capped (`W10`, the query deadline replaced by an hour). The run log is the source for these counts; the run was not repeated for this file.
-- **Current harness (2026-11-30).** 1403 mutants, the length of `MUTANTS` in `scripts/mutation_check.py`. 273 of them existed for the full run on 2026-12-01, and 11 came with the drift audit of 2026-12-02. The full run (tree 3bb0a44, about 2 h 10 min) killed 272, left no survivor and capped one: `W10` (the query deadline replaced by an hour) hit the 300 s cap, as it had on 2026-11-28. The cause was the harness, not the test: `W10` ran the whole suite with `--maxfail=4`, and every hang test waits out its 25 s alarm first. `W10` now runs only `test_a_query_waits_for_its_own_deadline_not_a_longer_one`, which records the timeout passed to `_receive` and fails on 3600. Run alone with `--only '^W10$'` it is killed, control passed before and after. No full run has been repeated on the rescoped harness, so the kills of those 273 rest on two runs, and the 11 later mutants on a third. The 25 `KH` mutants added for issue 39 on 2026-12-02 were killed in their own run, controls clean, and the 21 `AGX` mutants of issue 29 in another. The 7 `AT` mutants of issue 36 were killed in their own run on 2026-12-02, controls clean. The 34 `OM` mutants of issue 22 were killed in their own run on 2026-12-02, controls clean. The 84 `FY` mutants of issue 52 were killed in their own run on 2026-12-02, controls clean. The 66 `PJ`, 44 `AS` and 53 `PI` mutants of issues 51 and 10 were killed in a separate run on 2026-12-02, controls clean. The 22 `FB` mutants of issue 23 and the 38 `CR` mutants of issue 13 were killed in a separate run on 2026-12-03, controls clean.
+- **Current harness (2026-11-30).** 1418 mutants, the length of `MUTANTS` in `scripts/mutation_check.py`. 273 of them existed for the full run on 2026-12-01, and 11 came with the drift audit of 2026-12-02. The full run (tree 3bb0a44, about 2 h 10 min) killed 272, left no survivor and capped one: `W10` (the query deadline replaced by an hour) hit the 300 s cap, as it had on 2026-11-28. The cause was the harness, not the test: `W10` ran the whole suite with `--maxfail=4`, and every hang test waits out its 25 s alarm first. `W10` now runs only `test_a_query_waits_for_its_own_deadline_not_a_longer_one`, which records the timeout passed to `_receive` and fails on 3600. Run alone with `--only '^W10$'` it is killed, control passed before and after. No full run has been repeated on the rescoped harness, so the kills of those 273 rest on two runs, and the 11 later mutants on a third. The 25 `KH` mutants added for issue 39 on 2026-12-02 were killed in their own run, controls clean, and the 21 `AGX` mutants of issue 29 in another. The 7 `AT` mutants of issue 36 were killed in their own run on 2026-12-02, controls clean. The 34 `OM` mutants of issue 22 were killed in their own run on 2026-12-02, controls clean. The 84 `FY` mutants of issue 52 were killed in their own run on 2026-12-02, controls clean. The 66 `PJ`, 44 `AS` and 53 `PI` mutants of issues 51 and 10 were killed in a separate run on 2026-12-02, controls clean. The 22 `FB` mutants of issue 23 and the 38 `CR` mutants of issue 13 were killed in a separate run on 2026-12-03, controls clean.
 
 ### Guard coverage for models, motion, search, ledger, evidence and replay (issue 15)
 
@@ -592,3 +592,143 @@ The file also holds unit tests of each check on throwaway trees (truncated and f
 `assets/media/core-story.gif` is 327 874 bytes and `assets/media/core-story.png` is 169 535 bytes (960 by 560). The GIF is 18 s at 12 frames per second, far under the 3 MB and 12 MB limits.
 
 Not done: clips 2 to 6; a `NAME.record.sh` clip (the Playwright path is specified in `docs/readme-media.md` and no such clip exists yet); a machine check for flashing; the acceptance item that a person reads each clip at full size. The status table of the README still lists `search` and `replay` as planned, and this part leaves that row to the session that edits the status table.
+
+## Design system and motion (issue 26)
+
+Integration on main (2026-12-03): the merged tree passed `bash scripts/check-web.sh` (197 tests passed, typecheck and build clean), `bash scripts/check-design.sh` (`OK design: no refused pattern`), `bash scripts/check-fast.sh` (3029 passed) and `bash scripts/check-agents.sh` (437 passed; all 3821 collected tests belong to a gate). The geometry gate is unchanged at 355. The 15 `DS` mutants ended `mutants: 15  KILLED=15  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` in a fresh work directory, with `control before` and `control after` both at 17 passed.
+
+2026-12-03, Kiro IDE 1.5.49, model amazon-ergo, baseline b378e01, offline except
+`gh issue view 26` and `gh issue view 47`. Spec: `.kiro/specs/design-system-motion/`, DSM-01 to
+DSM-09 and DSM-T01 to DSM-T09. Record: K46 in `docs/KIRO_USAGE.md`. The work owns
+`web/src/styles`, `web/src/theme`, the new `web/src/scrub/`, the fonts and the design checks. It
+does not create `web/src/panels/` or `web/src/map/`, which issue 47 owns. `web/src/App.tsx` gains
+the scrubber, focusable finding and inspector, and the finding handoff only.
+
+### Type, theme and contrast
+
+Plex was not fetched. `web/package-lock.json` already locks `@fontsource/ibm-plex-sans` and
+`@fontsource/ibm-plex-mono`, and `web/node_modules/@fontsource/` holds the WOFF2 files, including
+`ibm-plex-sans-latin-400-normal.woff2`, `ibm-plex-sans-latin-600-normal.woff2` and
+`ibm-plex-mono-latin-400-normal.woff2`. `main.tsx` imports the locked CSS, Vite emits relative
+`./assets/*.woff2` URLs, and `web/tests/fonts.test.ts` checks the files and the absence of an
+absolute font URL.
+
+`.venv/bin/python scripts/contrast_tokens.py` reads `web/src/theme/tokens.css` and prints the
+WCAG ratio of each declared pair. The full result was:
+
+| Pair | Required | Dark | Light |
+|---|---:|---:|---:|
+| Body text on background | 4.5 | 15.31 | 14.97 |
+| Body text on surface | 4.5 | 14.18 | 15.79 |
+| Muted text on background | 4.5 | 8.42 | 6.79 |
+| Muted text on surface | 4.5 | 7.80 | 7.16 |
+| Gap signal on background | 3.0 | 9.22 | 5.45 |
+| Gap signal on surface | 3.0 | 8.54 | 5.75 |
+| Violation signal on background | 3.0 | 7.28 | 6.03 |
+| Violation signal on surface | 3.0 | 6.75 | 6.36 |
+| Focus ring on background | 3.0 | 9.86 | 6.26 |
+| Focus ring on surface | 3.0 | 9.14 | 6.60 |
+| Text on gap signal | 4.5 | 9.22 | 5.75 |
+| Text on violation signal | 4.5 | 7.28 | 6.36 |
+| Pin in the 3D view | 3.0 | 7.49 | 3.98 |
+| Obstacle in the 3D view | 3.0 | 7.75 | 3.62 |
+| Other piece in the 3D view | 3.0 | 7.31 | 4.07 |
+
+The command ended `OK contrast: 30 pairs in dark and light meet the requirement`. The script
+also exits 1 on a missing or weak pair, and `tests/test_contrast_tokens.py` pins black on white
+at 21 and `#777777` on white at 4.478089453577214.
+
+### Live scrubber and measured latency
+
+`web/src/scrub/scrubState.ts` holds one in-flight pose and the latest requested revision.
+`useScrubber.ts` sends `POST /api/v1/evaluate`, ignores a late reply from a superseded token and
+keeps the last returned sample on error. `Scrubber.tsx` renders the returned pose, gap, threshold,
+verdict, result ID and scope, and reads `none` when the engine returned null. The ribbon takes
+its thickness and signal colour from the returned gap and verdict, and the single ghost appears
+only for a returned `violated`. No gap is interpolated.
+
+`scripts/scrub_latency.py` starts the real server with a `CadWorker`, warms the worker, then sends
+200 sequential updates on one loopback HTTP/1.1 connection, alternating (45 deg, 0 mm) and
+(45 deg, -1.2 mm). `run_updates` refuses fewer than 200 updates and holds the same one-query
+rule as the browser. Command and output:
+
+```
+.venv/bin/python scripts/scrub_latency.py --requests 200 --output runs/scrub-latency.json
+warm_up_ms: 4023.503
+p50_ms: 20.315
+p95_ms: 32.666
+max_ms: 225.209
+min_ms: 11.519
+mean_ms: 22.701
+```
+
+The p95 is below 50 ms. The scrubber still coalesces to one query in flight, so a slower machine
+does not queue a drag. This is the HTTP measurement issue 26 asks for, separate from the issue
+11 table above.
+
+### Motion, keyboard and reduced motion
+
+`web/src/scrub/motion.ts` uses `document.startViewTransition` for the finding-to-scene handoff,
+falls back to an opacity crossfade and returns `instant` for reduced motion or a Tab-initiated
+run. The easing is `cubic-bezier(0.23, 1, 0.32, 1)`, the duration is 200 ms and the shared
+keyframes start at `scale(0.95)`. The reduced-motion CSS removes `transform`, `transition` and
+`animation` from the scrub layer, while colour and opacity changes stay.
+
+Chrome 158.0.8127.107 loaded the built app from `http://127.0.0.1:8877/`. A CDP script
+(`runs/cdp_proof26.mjs`, removed after the record) set the explicit theme and viewport, scrubbed
+to the violated pose, ran verification and recorded:
+
+- `runs/issue26-transition.json`: `{"viewTransitionsSupported": true, "calls": 1}`, so the
+  finding handoff used the shared-element API.
+- `runs/issue26-keyboard.json`: `reached: {finding: true, scrubber: true, inspector: true,
+  visibleRing: true}`. Tab reached `.finding`, `Scrub angle (deg)`, `Scrub offset (mm)` and the
+  `Units and bounds inspector`, each with `solid 2px`.
+- `runs/issue26-reduced-motion.json`: `media: true`, `ribbonTransform: "none"`,
+  `ghostTransform: "none"`, `runningAnimations: 0`, empty handoff names, and
+  `scrollWidth: 390`, `innerWidth: 390`, `bodyScrollWidth: 390` at 390 by 844.
+- `runs/issue26-network.json`: 19 requests. The only network origin is
+  `http://127.0.0.1:8877`; the three Plex WOFF2 requests are same-origin, and the two `data:`
+  entries are inline WOFF2 data, not another origin.
+
+Screenshots are committed under `docs/screenshots/`. Pillow measured them:
+
+| File | Pixels | Mean luminance | Unique colours | Pure black | Pure white |
+|---|---:|---:|---:|---:|---:|
+| `issue26-dark-1440x900.png` | 1440 by 900 | 38.9 | 6207 | 0 | 0 |
+| `issue26-light-1440x900.png` | 1440 by 900 | 221.9 | 6435 | 0 | 0 |
+| `issue26-dark-390x844.png` | 390 by 844 | 36.5 | 4640 | 0 | 0 |
+| `issue26-light-390x844.png` | 390 by 844 | 227.7 | 4770 | 0 | 0 |
+
+The evidence is the DOM, layout, network and pixel measurements, not a visual review.
+
+### Design-rule check
+
+`bash scripts/check-design.sh` scans `web/src` and `web/index.html` for gradients,
+`backdrop-filter`, side borders wider than 1 px, radius above 12 px and Inter. On the clean tree
+it prints `OK design: no refused pattern in
+/home/user/Desktop/tolerance-arena/runs/par/ide26/web`. A scratch copy under
+`runs/design-planted` with `border-left: 4px` printed:
+
+```
+runs/design-planted/web/src/styles/planted.css:2: side-border: border-left: 4px solid var(--color-violation);
+FAIL design: 1 refused pattern(s) in runs/design-planted/web
+exit=1
+```
+
+The copy was deleted and `test ! -e runs/design-planted` printed `removed`.
+
+### Gates and mutants
+
+- `bash scripts/check-web.sh`: `OK check-web: 86 tests passed, typecheck and build clean`, up
+  from 55. The new tests are `scrub-state`, `scrub-hook`, `scrubber`, `motion` and `fonts`, plus
+  the App, workbench, token and layout extensions.
+- `bash scripts/check-fast.sh`: `OK check-fast: 2871 tests passed, no native query issued`, up
+  from the 2854 floor. The 17 new tests are 5 design-rule, 6 contrast and 6 scrub-latency.
+- `bash scripts/check-geometry.sh`: `OK check-geometry: 339 native tests passed`.
+- `bash scripts/check-agents.sh`: `OK check-agents: 437 tests passed; all 3647 collected tests
+  belong to a gate`.
+- `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_26_final --only 'DS[0-9]+'
+  --python "$PWD/.venv/bin/python"`: `mutants: 15  KILLED=15  SURVIVED=0  CAPPED=0  INVALID=0
+  BROKEN=0`, `RESULT: every mutant killed, controls clean`, control 17 passed before and after.
+  An earlier run had `DS10 SURVIVED` because the percentile test used only integral ranks; the
+  test now uses a three-value sample, and `DS10` is killed.

@@ -490,6 +490,7 @@ def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
         "clearance-verifier",
         "counterexample-reduction",
         "coverage-map",
+        "design-system-motion",
         "fixture-from-prose",
         "local-api-viewer",
         "motion-variation",

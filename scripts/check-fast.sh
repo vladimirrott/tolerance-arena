@@ -3,7 +3,7 @@
 # Lint, format check, and every test that needs neither the native kernel nor the agent runtime.
 # Exit 0 only when ruff is clean, pytest exits 0, and at least MIN_TESTS tests ran.
 # Lower MIN_TESTS only with a recorded reason: it is the guard against a silent drop in coverage.
-MIN_TESTS=3012
+MIN_TESTS=3029
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 export PYTHONDONTWRITEBYTECODE=1

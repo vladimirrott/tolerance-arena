@@ -175,7 +175,7 @@ describe("evidence workbench", () => {
     await screen.findByTestId("scene-canvas");
     await runPose();
 
-    const gap = await screen.findByText(/Gap:/);
+    const gap = await screen.findByText(/Gap: 0\.8 mm/);
     expect(gap.textContent).toContain("0.8 mm");
     expect(gap.textContent).toContain("1.5 mm");
     expect(screen.getAllByText(/45 deg/).length).toBeGreaterThan(0);
@@ -205,7 +205,7 @@ describe("evidence workbench", () => {
     installApi({ findings: custom });
     render(<App />);
     await runPose();
-    const gap = await screen.findByText(/Gap:/);
+    const gap = await screen.findByText(/Gap: 9\.9 mm/);
     expect(gap.textContent).toContain("9.9 mm");
     expect(gap.textContent).toContain("1.5 mm");
     expect(screen.getByText("violated")).toBeTruthy();
@@ -249,5 +249,17 @@ describe("evidence workbench", () => {
     const alert = await screen.findByText(/Request failed: run_failed/);
     expect(alert.textContent).toContain("run_failed");
     expect(screen.getByText("Findings: none")).toBeTruthy();
+  });
+
+  it("makes the findings and the inspector reachable by keyboard", async () => {
+    installApi();
+    render(<App />);
+    await runPose();
+    const finding = document.querySelector(".finding");
+    expect(finding?.getAttribute("tabindex")).toBe("0");
+    const inspector = screen.getByRole("region", { name: /units and bounds inspector/i });
+    expect(inspector.getAttribute("tabindex")).toBe("0");
+    expect(screen.getByLabelText("Scrub angle (deg)")).toBeTruthy();
+    expect(screen.getByLabelText("Scrub offset (mm)")).toBeTruthy();
   });
 });

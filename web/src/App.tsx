@@ -29,6 +29,7 @@ import { AssemblyPanels } from "./panels/AssemblyPanels";
 import { SceneCanvas } from "./scene/SceneCanvas";
 import type { SceneApi } from "./scene/createScene";
 import type { Point3 } from "./scene/placePiece";
+import { Scrubber, handoffFindingToScene, noteInputModality } from "./scrub";
 import { useTheme } from "./theme/useTheme";
 
 type ViewState =
@@ -95,6 +96,12 @@ export function App() {
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const startedAt = useRef<number | null>(null);
+
+  useEffect(() => noteInputModality(), []);
+
+  useEffect(() => {
+    if (findings && findings.findings.length > 0) handoffFindingToScene();
+  }, [findings]);
 
   useEffect(() => {
     let cancelled = false;
@@ -333,7 +340,14 @@ export function App() {
                 </div>
               </div>
 
-              <div className="panel">
+              <Scrubber
+                onPoseChange={({ angleDeg, offsetMm }) => {
+                  setAngle(String(angleDeg));
+                  setOffset(String(offsetMm));
+                }}
+              />
+
+              <section className="panel" tabIndex={0} aria-label="Units and bounds inspector">
                 <h2>Units and bounds</h2>
                 {fixture ? (
                   <dl className="facts">
@@ -363,7 +377,7 @@ export function App() {
                 ) : (
                   <p>Bounds: none. Start a run to read the fixture units and bounds.</p>
                 )}
-              </div>
+              </section>
 
               {manifest && (
                 <>
@@ -419,7 +433,7 @@ export function App() {
                     <div className="status-line">Scope: {findings.scope ?? "none"}</div>
                     {findings.findings.length === 0 && <div>Findings: none</div>}
                     {findings.findings.map((finding) => (
-                      <div className="finding" key={finding.result_id ?? "finding"}>
+                      <div className="finding" tabIndex={0} key={finding.result_id ?? "finding"}>
                         <div>
                           Verdict: <strong>{finding.verdict}</strong>
                         </div>

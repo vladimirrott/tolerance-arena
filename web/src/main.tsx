@@ -5,6 +5,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@cloudscape-design/global-styles/index.css";
 import "./theme/tokens.css";
 import "./styles/app.css";
+import "./styles/scrub.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

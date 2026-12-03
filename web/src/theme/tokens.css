@@ -24,6 +24,7 @@
   --scene-key: #f4f7fb;
   --focus-ring: #7cc4ff;
 
+  --ghost-opacity: 0.45;
   --motion-duration: 200ms;
   --motion-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }

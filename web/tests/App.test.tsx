@@ -101,8 +101,8 @@ describe("App", () => {
     await waitFor(() => {
       expect(canvas.getAttribute("data-ready")).toBe("true");
     });
-    expect(screen.getByText(/0 deg/)).toBeTruthy();
-    expect(screen.getByText(/0 mm/)).toBeTruthy();
+    expect(screen.getAllByText(/0 deg/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/0 mm/).length).toBeGreaterThan(0);
 
     const reset = screen.getByRole("button", { name: /reset camera/i });
     await waitFor(() => {
@@ -126,5 +126,55 @@ describe("App", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("piece_load_failed");
     expect(screen.queryByTestId("scene-canvas")).toBeNull();
+  });
+
+  it("wires the live scrubber to the run pose", async () => {
+    const evaluateResult = {
+      result: {
+        result_id: "scrub-result-1",
+        execution: "completed",
+        scenario: { angle_deg: 20, offset_mm: 0 },
+        query: {
+          minimum_distance_mm: 2.25,
+          witness_points_mm: null,
+          relation: "separated",
+        },
+        constraints: [
+          {
+            verdict: "satisfied",
+            measured_distance_mm: 2.25,
+            threshold_mm: 1.5,
+            reason_codes: [],
+          },
+        ],
+        scope: {
+          checked_pair: ["pin", "obstacle"],
+          statement: "Checked the pair pin/obstacle at this one pose only.",
+        },
+      },
+    };
+    const calls: { url: string; body: string }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/evaluate")) {
+          calls.push({ url, body: String(init?.body) });
+          return jsonResponse(evaluateResult);
+        }
+        return jsonResponse(manifest());
+      }),
+    );
+    render(<App />);
+    await screen.findByTestId("scene-canvas");
+    fireEvent.change(screen.getByLabelText("Scrub angle (deg)"), {
+      target: { value: "20" },
+    });
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+      expect(JSON.parse(calls[0].body)).toEqual({ angle_deg: 20, offset_mm: 0 });
+      expect((screen.getByRole("textbox", { name: "Angle (deg)" }) as HTMLInputElement).value).toBe("20");
+    });
+    expect(await screen.findByText(/2\.25 mm/)).toBeTruthy();
   });
 });

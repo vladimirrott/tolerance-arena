@@ -138,6 +138,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K34 | Scaffold the static web viewer (React, TypeScript, Three.js, Cloudscape), typed manifest refusals, matrix-only placement, tokens, relative base, the web gate and the committed nominal pose | IDE | issue 49, WV-01 to WV-09 | passed |
 | K33 | Implement issue 48 (one JSON lattice of kernel-measured clearances and pin transforms for a server-free viewer), test first, three gates, 21 `LX` mutants, one full 91 by 49 export | CLI | issue 48 | passed |
 | K41 | Implement the local API and evidence viewer: stdlib loopback server, run registry, fixture and search runs, findings, replay, cancel, scoped artifacts, evaluate with limits, latency evidence, the web controls and units panel, witness markers, 22 `AP` mutants | IDE | issue 11, LAV-01 to LAV-13 | passed |
+| K46 | Implement issue 26 (the design system and motion): `design-system-motion` spec, same-origin Plex, measured contrast, one-in-flight live scrubber and latency, shared-element handoff, reduced-motion proof, design-rule check, four screenshots, 15 `DS` mutants | IDE | issue 26, DSM-01 to DSM-09 | passed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
 
@@ -441,6 +442,8 @@ Integration of issue 48 (K33, Kiro CLI): the session's commit was applied as one
 Integration of issue 15 (K38, Kiro CLI): the session's commit was applied as one net diff onto main. The only conflicts were in `tests/test_evidence.py`, where the six new tests interleaved with the symlink tests that main had gained meanwhile; the file was rebuilt from main plus the six new tests, and `.venv/bin/python -m pytest -q tests/test_evidence.py` printed `25 passed`. The doc tables and the fast-gate floor merged by keeping both sides. The three gates on the merged tree: `OK check-fast: 2822 tests passed, no native query issued`, `OK check-geometry: 338 native tests passed`, `OK check-agents: 437 tests passed; all 3597 collected tests belong to a gate`. The floors are now 2822, 338 and 437. The 125 `GE` mutants ran in two chunks on the merged tree and all ended killed: `mutants: 59  KILLED=59  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` (control 66 passed before and after) and `mutants: 66  KILLED=66  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` (control 69 passed before and after).
 
 Integration of issue 11 (K41, Kiro IDE): the session's commit was applied as one net diff onto main. The conflicts were the imports, the subcommand list, the parser block and the dispatch of `src/tolerance_arena/cli.py` (resolved by hand, `serve` added beside the other subcommands), the spec list in `tests/test_repo_contract.py` (`local-api-viewer` sits after `fixture-from-prose`), the mutant list in `scripts/mutation_check.py` and the three docs. The session named its 22 mutants `AP01` to `AP22` and its scope constant `AP_TESTS`; the prefix `AP` is reserved for the issue 53 pipeline, so the integrator renamed them `VW01` to `VW22` and `VW_TESTS`. The K41 record above quotes the command the session ran, with its original `AP` pattern. The checks on the merged tree: `OK check-fast: 2854 tests passed, no native query issued`, `OK check-geometry: 339 native tests passed`, `OK check-agents: 437 tests passed; all 3630 collected tests belong to a gate`, `OK check-web: 55 tests passed, typecheck and build clean`, and the 22 `VW` mutants `mutants: 22  KILLED=22  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` (control 32 passed before and after). The floors are now 2854, 339 and 437.
+
+Integration of issue 26 (K46, Kiro IDE): the session's two commits were applied as one net diff onto main. The conflicts were the mutant list in `scripts/mutation_check.py` and the count lines in `docs/progress.md` (kept both sides); `web/src/App.tsx` merged without a conflict. The checks on the merged tree: `OK check-web: 197 tests passed, typecheck and build clean`, `OK design: no refused pattern`, `OK check-fast: 3029 tests passed, no native query issued`, `OK check-agents: 437 tests passed; all 3821 collected tests belong to a gate`, and the 15 `DS` mutants `mutants: 15  KILLED=15  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` (control 17 passed before and after). The floors are now 3029, 355 and 437.
 
 ## K24 evidence: issue 33 in Kiro CLI
 
@@ -867,3 +870,51 @@ OK check-agents: 411 tests passed; all 2015 collected tests belong to a gate
   browser tabs share one client. A run thread cannot be resumed after a restart; a stale running
   run is marked `interrupted`. The image tool could not render the screenshots, and no visual
   review is claimed.
+## K46 evidence: issue 26 in Kiro IDE
+
+- Date and tool: 2026-12-03, Kiro IDE 1.5.49, model amazon-ergo, baseline b378e01 on main.
+  Offline except `gh issue view 26` and `gh issue view 47`. Spec `.kiro/specs/design-system-motion/`
+  with nine Correctness properties reviewed before implementation. The boundary held:
+  `web/src/styles`, `web/src/theme`, `web/src/scrub/`, the fonts and the design scripts; no
+  `web/src/panels/`, no `web/src/map/`, and only the scrubber, focus and handoff wiring in
+  `App.tsx`.
+- TDD: each new suite failed first. The Python scripts failed with `FileNotFoundError`, the web
+  suites failed with `Cannot find module '../src/scrub/scrubState'` and `Failed to resolve import`
+  for `useScrubber`, `Scrubber` and `motion`, and the App and keyboard tests failed with
+  `Unable to find a label with the text of: Scrub angle (deg)` and `expected null to be '0'`.
+- Contrast and design checks: `.venv/bin/python scripts/contrast_tokens.py` printed
+  `OK contrast: 30 pairs in dark and light meet the requirement`; the ratios are in
+  `docs/progress.md`. `bash scripts/check-design.sh` printed
+  `OK design: no refused pattern in /home/user/Desktop/tolerance-arena/runs/par/ide26/web`.
+  A planted `border-left: 4px` in `runs/design-planted` printed
+  `runs/design-planted/web/src/styles/planted.css:2: side-border: border-left: 4px solid
+  var(--color-violation);`, `FAIL design: 1 refused pattern(s)` and `exit=1`; the scratch copy
+  was deleted.
+- Scrub latency: `.venv/bin/python scripts/scrub_latency.py --requests 200 --output
+  runs/scrub-latency.json` measured one loopback HTTP/1.1 connection at p50 20.315 ms, p95
+  32.666 ms, max 225.209 ms, min 11.519 ms, mean 22.701 ms and warm-up 4023.503 ms, 200
+  updates, one query in flight.
+- Browser: Chrome 158.0.8127.107 loaded the built app from `http://127.0.0.1:8877/`. CDP
+  recorded `viewTransitionsSupported: true, calls: 1`, keyboard `reached: {finding: true,
+  scrubber: true, inspector: true, visibleRing: true}`, reduced motion `media: true`,
+  `ribbonTransform: "none"`, `ghostTransform: "none"`, `runningAnimations: 0`, and 390 by 844
+  `scrollWidth: 390`, `innerWidth: 390`. The network log holds only the loopback origin and
+  three same-origin Plex WOFF2 files; two inline `data:` font URLs are not another origin.
+  `docs/screenshots/` holds the four captures: dark 1440 by 900 at mean luminance 38.9, light
+  1440 by 900 at 221.9, dark 390 by 844 at 36.5 and light 390 by 844 at 227.7, all with zero
+  pure black and zero pure white pixels. The first 1440 captures were identical because headless
+  Chrome followed the system light theme and the script clicked a label that was not present;
+  the script now sets the theme explicitly and waits for `data-theme`, and the recapture shows
+  the two modes. No visual review is claimed.
+- Gates: `bash scripts/check-web.sh` printed
+  `OK check-web: 86 tests passed, typecheck and build clean`; `bash scripts/check-fast.sh`
+  printed `OK check-fast: 2871 tests passed, no native query issued`;
+  `bash scripts/check-geometry.sh` printed `OK check-geometry: 339 native tests passed`;
+  `bash scripts/check-agents.sh` printed `OK check-agents: 437 tests passed; all 3647 collected
+  tests belong to a gate`. The floors stay 2854 and the web count rose from 55 to 86. `.venv/bin/python scripts/mutation_check.py --workdir
+  runs/mut_26_final --only 'DS[0-9]+' --python "$PWD/.venv/bin/python"` printed `mutants: 15
+  KILLED=15  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `RESULT: every mutant killed, controls
+  clean`, control 17 passed before and after. The first run had `DS10 SURVIVED` because its
+  percentile test used only integral ranks; the three-value 0.95 case killed it.
+- Result: passed. Limit: one fixture and two poses for the latency run; the scrubber renders
+  only the typed evaluate result, and the 3D annotations remain issue 47's boundary.

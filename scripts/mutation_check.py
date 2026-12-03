@@ -77,6 +77,11 @@ VW_TESTS = ("tests/test_api.py",)
 EX_FAST = ("tests/assembly/test_assembly_export.py",)
 EX_NATIVE = ("tests/assembly/test_assembly_export_native.py",)
 MESH_GUARD = ("tests/test_meshes_empty_file.py", "tests/test_meshes.py")
+DS_TESTS = (
+    "tests/test_design_rules.py",
+    "tests/test_contrast_tokens.py",
+    "tests/test_scrub_latency.py",
+)
 
 
 @dataclass(frozen=True)
@@ -11617,6 +11622,127 @@ MUTANTS.extend(
             '        if False:\n            return data\n        out = dict(data)\n        bindings = out.get("bindings")\n',
             "mechanism spec normalizer accepts a non-mapping",
             ("tests/test_model_guards.py::test_model_normalizers_reject_non_mapping_input",),
+        ),
+        # issue 26: the design scan, the token contrast math and the scrub latency path
+        Mutant(
+            "DS01",
+            "scripts/check_design.py",
+            "if any(width > 1.0 for width in widths):",
+            "if any(width > 2.0 for width in widths):",
+            "a 2 px side border passes the design scan",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS02",
+            "scripts/check_design.py",
+            "if any(radius > 12.0 for radius in radii):",
+            "if any(radius > 20.0 for radius in radii):",
+            "a 16 px panel radius passes the design scan",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS03",
+            "scripts/check_design.py",
+            '        ("gradient", GRADIENT),',
+            '        ("gradient", re.compile(r"(?!x)x")),',
+            "the gradient rule is disabled",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS04",
+            "scripts/check_design.py",
+            '        ("backdrop-filter", BACKDROP_FILTER),',
+            '        ("backdrop-filter", re.compile(r"(?!x)x")),',
+            "the backdrop-filter rule is disabled",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS05",
+            "scripts/check_design.py",
+            '        ("inter-font", INTER_FONT),',
+            '        ("inter-font", re.compile(r"(?!x)x")),',
+            "the Inter rule is disabled",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS06",
+            "scripts/check_design.py",
+            '    if findings:\n        print(f"FAIL design:',
+            '    if False:\n        print(f"FAIL design:',
+            "a design scan with hits exits zero",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS07",
+            "scripts/contrast_tokens.py",
+            "                    ratio >= pair.required,",
+            "                    True,",
+            "a contrast pair below the requirement passes",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS08",
+            "scripts/contrast_tokens.py",
+            "((channel + 0.055) / 1.055) ** 2.4",
+            "((channel + 0.055) / 1.055) ** 2.2",
+            "the WCAG transfer exponent is wrong",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS09",
+            "scripts/contrast_tokens.py",
+            "return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]",
+            "return 0.2 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]",
+            "the red luminance coefficient is wrong",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS10",
+            "scripts/scrub_latency.py",
+            "rank = max(1, math.ceil(fraction * len(sorted_values)))",
+            "rank = max(1, math.floor(fraction * len(sorted_values)))",
+            "the nearest-rank percentile rounds down",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS11",
+            "scripts/scrub_latency.py",
+            '    if count < 200:\n        raise ValueError("scrub latency needs at least 200 updates")',
+            '    if count < 1:\n        raise ValueError("scrub latency needs at least 200 updates")',
+            "a short latency sample is accepted",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS12",
+            "scripts/scrub_latency.py",
+            '        if self.active:\n            raise RuntimeError("one evaluate query is already in flight")',
+            '        if False:\n            raise RuntimeError("one evaluate query is already in flight")',
+            "a second query starts while one is in flight",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS13",
+            "scripts/scrub_latency.py",
+            '    if scenario["angle_deg"] != angle or scenario["offset_mm"] != offset:',
+            "    if False:",
+            "a result for another pose is accepted",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS14",
+            "scripts/scrub_latency.py",
+            '    if result["query"]["minimum_distance_mm"] is None:',
+            "    if False:",
+            "a result without a measured gap is accepted",
+            DS_TESTS,
+        ),
+        Mutant(
+            "DS15",
+            "scripts/scrub_latency.py",
+            '"p95_ms": round(percentile(ordered, 0.95), 3),',
+            '"p95_ms": round(percentile(ordered, 0.50), 3),',
+            "the p95 is reported as the median",
+            DS_TESTS,
         ),
     ]
 )
