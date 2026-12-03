@@ -302,6 +302,11 @@ def _markdown(value: str) -> str:
 
 def render_markdown(bundle: Bundle) -> str:
     title, sections = build_document(bundle)
+    return render_document_markdown(title, sections)
+
+
+def render_document_markdown(title: str, sections: tuple[Section, ...]) -> str:
+    """The Markdown page of ``title`` and ``sections``. Shared with the assembly report."""
     lines = [f"# {_markdown(title)}", ""]
     for section in sections:
         lines.extend([f"## {section.heading}", ""])
@@ -322,6 +327,11 @@ def _escaped(value: str) -> str:
 
 def render_html(bundle: Bundle) -> str:
     title, sections = build_document(bundle)
+    return render_document_html(title, sections)
+
+
+def render_document_html(title: str, sections: tuple[Section, ...]) -> str:
+    """The HTML page of ``title`` and ``sections``. Shared with the assembly report."""
     parts = [
         "<!DOCTYPE html>",
         '<html lang="en">',

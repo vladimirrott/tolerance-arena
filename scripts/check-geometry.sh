@@ -5,7 +5,7 @@
 # tests/agents is ignored: it needs the optional agent runtime and has its own gate, and a
 # collection error from a missing optional package must not look like a red kernel suite.
 # Lower MIN_TESTS only with a recorded reason: it is the guard against a silent drop in coverage.
-MIN_TESTS=355
+MIN_TESTS=363
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 export PYTHONDONTWRITEBYTECODE=1

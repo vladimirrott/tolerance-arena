@@ -14,7 +14,7 @@ import random
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import ValidationError
 
@@ -85,6 +85,10 @@ class SearchSpace:
     angle_max_deg: float = ANGLE_RANGE_DEG[1]
     offset_min_mm: float = OFFSET_RANGE_MM[0]
     offset_max_mm: float = OFFSET_RANGE_MM[1]
+    # An assembly passes its own outer limits and a domain object that validates a candidate
+    # (``scenario(q, delta)``) and answers ``contains(scenario)``. The defaults are the fixture.
+    limits: tuple[tuple[float, float], tuple[float, float]] = (ANGLE_RANGE_DEG, OFFSET_RANGE_MM)
+    domain: Any = None
 
     def __post_init__(self) -> None:
         values = (
@@ -99,11 +103,12 @@ class SearchSpace:
             raise ValueError("search bounds must be finite")
         if self.angle_min_deg > self.angle_max_deg or self.offset_min_mm > self.offset_max_mm:
             raise ValueError("search bounds are reversed")
+        angle_limits, offset_limits = self.limits
         if not (
-            ANGLE_RANGE_DEG[0] <= self.angle_min_deg <= ANGLE_RANGE_DEG[1]
-            and ANGLE_RANGE_DEG[0] <= self.angle_max_deg <= ANGLE_RANGE_DEG[1]
-            and OFFSET_RANGE_MM[0] <= self.offset_min_mm <= OFFSET_RANGE_MM[1]
-            and OFFSET_RANGE_MM[0] <= self.offset_max_mm <= OFFSET_RANGE_MM[1]
+            angle_limits[0] <= self.angle_min_deg <= angle_limits[1]
+            and angle_limits[0] <= self.angle_max_deg <= angle_limits[1]
+            and offset_limits[0] <= self.offset_min_mm <= offset_limits[1]
+            and offset_limits[0] <= self.offset_max_mm <= offset_limits[1]
         ):
             raise ValueError("search bounds leave the fixture domain")
 
@@ -125,7 +130,14 @@ class SearchSpace:
             offset_max_mm=high_offset,
         )
 
-    def scenario(self, angle_deg: float, offset_mm: float) -> verify.Scenario:
+    def scenario(self, angle_deg: float, offset_mm: float) -> Any:
+        if self.domain is not None:
+            scenario = self.domain.scenario(angle_deg, offset_mm)
+            if not self.contains(scenario):
+                raise verify.InvalidScenario(
+                    f"scenario ({angle_deg}, {offset_mm}) is outside the search bounds"
+                )
+            return scenario
         scenario = verify.validate_scenario(angle_deg, offset_mm)
         if not self.contains(scenario):
             raise verify.InvalidScenario(
@@ -136,6 +148,8 @@ class SearchSpace:
         return scenario
 
     def contains(self, scenario: object) -> bool:
+        if self.domain is not None:
+            return bool(self.domain.contains(scenario))
         try:
             if not isinstance(scenario, verify.Scenario):
                 return False
@@ -148,7 +162,7 @@ class SearchSpace:
         )
 
 
-def scenario_key(scenario: verify.Scenario) -> str:
+def scenario_key(scenario: Any) -> str:
     """The stable identity of one candidate scenario."""
     return hashing.canonical_sha256(scenario)
 
@@ -168,6 +182,10 @@ class SearchEvaluator:
         *,
         variation: Variation | None = None,
         retries: int = 0,
+        settings: verify.Settings | None = None,
+        check: Callable[[object], Any] | None = None,
+        evaluate: Callable[..., Any] | None = None,
+        result_type: Any = None,
     ) -> None:
         if not callable(measure):
             raise ValueError("measure must be callable")
@@ -176,7 +194,10 @@ class SearchEvaluator:
         self._ledger = ledger
         self._measure = measure
         self._variation = variation if variation is not None else Variation()
-        self._settings = verify.Settings()
+        self._settings = settings if settings is not None else verify.Settings()
+        self._check = check if check is not None else verify.Scenario.model_validate
+        self._evaluate = evaluate if evaluate is not None else verify.evaluate
+        self._result_type = result_type if result_type is not None else verify.ClearanceResult
         self._retries = retries
         self._native_calls = 0
 
@@ -184,22 +205,22 @@ class SearchEvaluator:
     def native_calls(self) -> int:
         return self._native_calls
 
-    def _checked(self, scenario: object) -> verify.Scenario:
+    def _checked(self, scenario: object) -> Any:
         try:
-            return verify.Scenario.model_validate(scenario)
-        except ValidationError as exc:
+            return self._check(scenario)
+        except (ValidationError, verify.InvalidScenario) as exc:
             self._ledger.reject(None, "invalid scenario")
             raise verify.InvalidScenario(str(exc)) from exc
 
     def _evaluate_once(
         self,
-        scenario: verify.Scenario,
+        scenario: Any,
         *,
         phase: Phase,
         use_cache: bool,
         retry: bool,
         confirmation: bool,
-    ) -> verify.ClearanceResult:
+    ) -> Any:
         key = scenario_key(scenario)
         polishing = phase == "polish"
         if use_cache:
@@ -209,7 +230,7 @@ class SearchEvaluator:
                     key, native=False, cache_hit=True, polishing=polishing
                 )
                 self._ledger.complete(seq, cached)
-                return verify.ClearanceResult.model_validate(cached)
+                return self._result_type.model_validate(cached)
         seq = self._ledger.reserve_evaluation(
             key,
             native=True,
@@ -218,13 +239,11 @@ class SearchEvaluator:
             polishing=polishing,
         )
         self._native_calls += 1
-        result = verify.evaluate(scenario, self._measure, self._settings, self._variation)
+        result = self._evaluate(scenario, self._measure, self._settings, self._variation)
         self._ledger.complete(seq, result.model_dump(mode="json"))
         return result
 
-    def evaluate(
-        self, scenario: verify.Scenario, *, phase: Phase = "search", use_cache: bool = True
-    ) -> verify.ClearanceResult:
+    def evaluate(self, scenario: Any, *, phase: Phase = "search", use_cache: bool = True) -> Any:
         if phase not in {"search", "polish"}:
             raise ValueError(f"unknown evaluation phase {phase!r}")
         checked = self._checked(scenario)
@@ -239,7 +258,7 @@ class SearchEvaluator:
             )
         return result
 
-    def confirm(self, scenario: verify.Scenario) -> verify.ClearanceResult:
+    def confirm(self, scenario: Any) -> Any:
         """A fresh, cache-bypassing measurement of a candidate violation."""
         checked = self._checked(scenario)
         return self._evaluate_once(
@@ -251,9 +270,9 @@ class SearchEvaluator:
 class SearchFinding:
     """A violation and the independent measurement that confirmed it."""
 
-    scenario: verify.Scenario
-    result: verify.ClearanceResult
-    confirmation: verify.ClearanceResult
+    scenario: Any
+    result: Any
+    confirmation: Any
 
 
 @dataclass(frozen=True)
@@ -306,11 +325,11 @@ def _diagnostic_points(space: SearchSpace) -> tuple[tuple[float, float], ...]:
     return tuple(unique)
 
 
-def _score(result: verify.ClearanceResult) -> float:
+def _score(result: Any) -> float:
     """A search aid in millimetres. A failed query is never rewarded."""
     if result.minimum_distance_mm is None:
         return FAILED_QUERY_SCORE
-    return result.minimum_distance_mm - result.minimum_clearance_mm
+    return float(result.minimum_distance_mm - result.minimum_clearance_mm)
 
 
 def _scipy_stop(exc: RuntimeError) -> str | None:
@@ -336,6 +355,11 @@ def run_search(
     *,
     should_stop: Callable[[], bool] | None = None,
     clock: Callable[[], float] | None = None,
+    settings: verify.Settings | None = None,
+    check: Callable[[object], Any] | None = None,
+    evaluate: Callable[..., Any] | None = None,
+    result_type: Any = None,
+    pair_label: str = "pin/obstacle",
 ) -> SearchOutcome:
     """Run diagnostics and the selected strategy, then return the scoped outcome."""
     if ledger.budget != budget.max_evaluations:
@@ -351,11 +375,19 @@ def run_search(
         raise ValueError("measure must be callable")
     now = clock or time.monotonic
     started = now()
-    evaluator = SearchEvaluator(ledger, measure, retries=budget.retries)
+    evaluator = SearchEvaluator(
+        ledger,
+        measure,
+        retries=budget.retries,
+        settings=settings,
+        check=check,
+        evaluate=evaluate,
+        result_type=result_type,
+    )
     diagnostics = _diagnostic_points(space)
     proposed: list[tuple[float, float]] = []
     proposed_keys: set[str] = set()
-    results: list[verify.ClearanceResult] = []
+    results: list[Any] = []
     findings: list[SearchFinding] = []
     finding_keys: set[str] = set()
     confirmation_attempted: set[str] = set()
@@ -378,7 +410,7 @@ def run_search(
         if budget.max_wall_time_s is not None and now() - started > budget.max_wall_time_s:
             raise _WallTimeExhausted
 
-    def consider(angle_deg: float, offset_mm: float, phase: Phase) -> verify.ClearanceResult:
+    def consider(angle_deg: float, offset_mm: float, phase: Phase) -> Any:
         nonlocal unconfirmed
         scenario = space.scenario(angle_deg, offset_mm)
         key = scenario_key(scenario)
@@ -562,7 +594,7 @@ def run_search(
     scope = (
         f"Bounded search only: {len(proposed)} candidate scenarios proposed by "
         f"{budget.strategy} (seed {budget.seed}) with {counters.evaluation_credits} of "
-        f"{budget.max_evaluations} evaluation credits for the pair pin/obstacle. This says "
+        f"{budget.max_evaluations} evaluation credits for the pair {pair_label}. This says "
         "nothing about scenarios between or beyond the evaluated points, other occurrence "
         "pairs, or any assembly."
     )

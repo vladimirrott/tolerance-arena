@@ -153,3 +153,107 @@ length_unit: millimetre (1 unit = 1 mm)
 solids: 1
   [0] name='pin' volume_mm3=565.4866776 bbox_min_mm=(27, -3, -10) bbox_max_mm=(33, 3, 10) valid=yes
 ```
+
+## Clearance commands (issue 53)
+
+Issue 53 runs the verify, sweep, search, replay and report code of the rotating pin on a sidecar
+assembly or on a named family. The pin commands and their output do not change. Code:
+`src/tolerance_arena/assembly/` (`context.py`, `results.py`, `provenance.py`, `pipeline.py`,
+`bundle.py`, `replay.py`, `report.py`, `commands.py`). Spec: `.kiro/specs/assembly-pipeline/`.
+
+```
+arena assembly verify --sidecar S.assembly.yaml --q 15 --delta-mm=-0.5
+arena assembly sweep  --sidecar S.assembly.yaml --four-point --delta-values=-0.5
+arena assembly search --sidecar S.assembly.yaml --output runs/s1
+arena assembly replay runs/s1
+arena assembly report runs/s1 --format html --output runs/s1.html
+arena assembly search --family hinged-flap-post --planted --output runs/f1
+arena assembly verify --family lever-stop --param swing_deg=90 --param ... --q 45 --delta-mm=-1.2
+```
+
+- **Source.** Give `--sidecar PATH`, or `--family ID` with `--planted` (the planted configuration of
+  `docs/assembly-families.md`) or one `--param NAME=VALUE` for every parameter. Both sources, neither,
+  or `--planted` with a sidecar exit 2.
+- **Domain and pair.** They come from the assembly: the joint range, the deviation range and the
+  two parts of the requirement. A joint value or a deviation outside its range, a boolean, text or a
+  non-finite number is refused with exit 2 and is not measured, clamped or rounded. The pin domain
+  (0 to 90 degrees, plus or minus 1.2 mm) is not touched.
+- **Verdict.** The decision rule, the 1e-5 mm comparison tolerance and the 1e-5 mm ambiguity band are
+  the pin's (`verify.classify_clearance`); the requirement minimum is the one in the sidecar or the
+  family. A failed query, a placement error or a mismatch is `indeterminate`.
+- **Reference.** A family has a closed-form gap (`reference_source: analytic`). A sidecar assembly has
+  none, so a second query of the same pose in a second, independent kernel process stands in
+  (`reference_source: remeasure`). This catches an unstable placement. It does not catch an error that
+  both queries share, such as a wrong model or a loader error.
+- **Sweep and search.** `sweep` takes `--q-values a,b,c` or `--four-point` (the joint range in three
+  equal parts) and `--delta-values` (default: both ends and zero). `search` takes `--budget` (default
+  100), `--seed` (default 42), `--strategy` and `--output`. The ledger, the credit rules and the
+  confirmation query are the pin's. With `--output` the directory gets `ledger.json` and, on a
+  finding, the bundle.
+- **Exit codes.** `exit_code_for` of the verdict or conclusion: 0 satisfied and no_failure_found, 1
+  violated and failure_found, 2 indeterminate, inconclusive, a replay mismatch, a refused input or a
+  refused bundle, 130 a cancelled search. A matching replay of a violated bundle exits 1.
+
+### Bundle and replay
+
+A bundle holds `specification.json`, `scenario.json`, `result.json`, `provenance.json`,
+`counterexample.json`, `events.jsonl`, `report.md` and `manifest.json`. The manifest has
+`kind: "assembly"`, so `arena replay` refuses it, and `arena assembly replay` refuses a pin bundle.
+`provenance.json` records the SHA-256 of the sidecar and of every STEP file (with the sidecar path as
+given), or the family id, version and parameters. The counterexample records the SHA-256 of every
+other evidence file, so a manifest recomputed after an edit no longer agrees with it.
+
+`replay` loads the bundle, re-hashes the sidecar and the STEP files (or compares the family version),
+opens the assembly again and compares it with `specification.json`, all before the first
+measurement. It then measures the stored pose once and compares the verdict exactly and the distance
+within 1e-5 mm. It imports no agent runtime and makes no network call. The sidecar is looked up at its
+recorded path; `--sidecar PATH` names it elsewhere, and its files are still checked by hash. Nothing
+is searched for: a file that is not where the record says is reported missing.
+
+A bundle that was changed and resealed consistently in every document cannot be told from a genuine
+one by hashes. Replay then re-measures, and a different verdict or distance reads as a mismatch. A
+family version is a constant string in `families.py`; a geometry change without a version change is
+not detected.
+
+### Observed on 2026-12-03
+
+One family, `hinged-flap-post --planted` (the real kernel, one run, a loaded machine):
+
+```
+sweep:  q_values_deg: 0.0, 30.0, 60.0, 90.0   delta_values_mm: -1.2
+        satisfied: 4   minimum_measured_distance_mm: 7.80710776301604   campaign_conclusion: no_failure_found   exit 0
+search: budget: 100   credits_spent: 100   native_queries: 100   confirmation_queries: 2   findings: 2
+        q=45.0 delta_mm=-1.2 native_gap_mm=0.9063058585151829 verdict=violated   latency_s: 9.305895   exit 1
+replay: replay: match   stored_distance_mm: 0.9063058585151829   replayed_distance_mm: 0.9063058585151829
+        reference_source: analytic   exit 1
+```
+
+One STEP sidecar, the `drawer-carriage` sample of `assets/step-samples/` written as a sidecar:
+
+```
+verify --q 15.0 --delta-mm=-0.5:  native_gap_mm: 1.1999999999999993   reference_source: remeasure   verdict: violated   exit 1
+sweep --four-point --delta-values=-0.5:  q_values_mm: 0.0, 10.0, 20.0, 30.0   satisfied: 4
+        minimum_measured_distance_mm: 2.0   campaign_conclusion: no_failure_found   exit 0
+search: credits_spent: 100   native_queries: 100   confirmation_queries: 3   findings: 3   latency_s: 55.334919   exit 1
+replay: replay: match   stored_distance_mm: 1.1999999999999993   replayed_distance_mm: 1.1999999999999993   exit 1
+```
+
+After one byte of the STEP file was changed, `replay` printed `invalid bundle: STEP file
+drawer-carriage.step of part bracket changed: recorded sha256 14702f77...bed2, current 3a6f3df4...86fd`
+and exited 2. After one line was added to the sidecar it printed `invalid bundle: sidecar
+drawer-carriage.assembly.yaml changed: recorded sha256 98d9366c...0964, current 3f1c1c88...3c23` and
+exited 2. With both files restored it printed `replay: match`.
+
+The sample truth of issue 56 gives 1.201089 mm for this pose; the kernel gives 1.1999999999999993 mm.
+
+### Not covered
+
+- One pair, one joint and one deviation. The viewer (issue 54) and the worked sample (issue 55) are
+  separate issues.
+- A search is a finite sample. It never says an assembly is safe, and the report says so.
+- Replay needs the sidecar and the STEP files at the recorded paths (or at `--sidecar`).
+- The two queries of a sidecar assembly share the kernel, the loader and the sidecar. They agree when
+  the placement is stable, not when the model is right.
+- The native tests of `tests/assembly/test_assembly_pipeline_native.py` start a kernel child per
+  measurer. On a loaded machine `scripts/check-geometry.sh` needed 865.71 s, close to its default
+  900 s limit; `GEOMETRY_TIMEOUT_S` raises it.

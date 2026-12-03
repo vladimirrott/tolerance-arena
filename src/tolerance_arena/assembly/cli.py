@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: EUPL-1.2
-"""``arena assembly validate``, ``inspect`` and ``export-meshes``.
+"""``arena assembly`` commands: ``validate``, ``inspect`` and ``export-meshes``, then the five
+measuring commands.
 
 ``validate`` loads a sidecar and the STEP files beside it and prints what it loaded. It measures
 nothing. ``inspect`` prints what one STEP file declares and holds, so a sidecar can be written by
 hand. ``export-meshes`` writes one glTF per part of a sidecar assembly or a named family at one
 pose, with a manifest that holds the measured gap (``assembly/export.py``). Each has a ``--json``
 form. A refusal exits 2 and names the field; success exits 0.
+
+``verify``, ``sweep``, ``search``, ``replay`` and ``report`` (issue 53) are defined in
+``commands.py`` and added to this parser, so ``arena assembly`` keeps one entry point.
 """
 
 from __future__ import annotations
@@ -16,11 +20,12 @@ import json
 import math
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 from tolerance_arena import meshes
-from tolerance_arena.assembly import export, families, sidecar, step_import
+from tolerance_arena.assembly import commands, export, families, sidecar, step_import
 from tolerance_arena.assembly import types as t
 from tolerance_arena.kernel_types import NativeQueryError
 from tolerance_arena.verify import printable_ascii
@@ -46,22 +51,24 @@ def _number(text: str) -> float:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="arena assembly",
-        description="Load a STEP assembly from a sidecar file, or inspect one STEP file.",
+        description=(
+            "Load a STEP assembly from a sidecar file, inspect one STEP file, or run the clearance "
+            "checks on a sidecar or a family."
+        ),
     )
-    commands = parser.add_subparsers(
-        dest="command", required=True, metavar="{validate,inspect,export-meshes}"
-    )
-    validate = commands.add_parser(
+    names = "{validate,inspect,export-meshes," + ",".join(commands.NAMES) + "}"
+    sub = parser.add_subparsers(dest="command", required=True, metavar=names)
+    validate = sub.add_parser(
         "validate", help="load a sidecar and its STEP files; print what loaded, measure nothing"
     )
     validate.add_argument("sidecar", help="the sidecar YAML file, beside its STEP files")
     validate.add_argument("--json", action="store_true", help="print one JSON document")
-    inspect = commands.add_parser(
+    inspect = sub.add_parser(
         "inspect", help="print the declared unit, the solids, volumes, boxes and validity"
     )
     inspect.add_argument("step", help="a STEP file")
     inspect.add_argument("--json", action="store_true", help="print one JSON document")
-    exported = commands.add_parser(
+    exported = sub.add_parser(
         "export-meshes",
         help="write one glTF per part of a pose, plus a manifest with the measured gap",
     )
@@ -103,6 +110,7 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     exported.add_argument("--json", action="store_true", help="print the manifest as JSON")
+    commands.add_parsers(sub)
     return parser
 
 
@@ -351,8 +359,13 @@ def main(
     *,
     reader: sidecar.Reader | None = None,
     measure: export.MeasureFn | None = None,
+    measurer_factory: Callable[[Any], Any] | None = None,
 ) -> int:
-    """Run a command. ``reader`` replaces the STEP importer and ``measure`` the kernel query."""
+    """Run one ``arena assembly`` command.
+
+    ``reader`` replaces the STEP importer, ``measure`` the kernel query of ``export-meshes`` and
+    ``measurer_factory`` the kernel measurer of the measuring commands, in tests.
+    """
     try:
         args = _parser().parse_args(list(argv))
     except SystemExit as exc:  # argparse: 0 for --help, 2 for a usage error
@@ -361,4 +374,6 @@ def main(
         return _validate(args, reader)
     if args.command == "export-meshes":
         return _export(args, reader, measure)
-    return _inspect(args, reader)
+    if args.command == "inspect":
+        return _inspect(args, reader)
+    return commands.run(args, reader=reader, measurer_factory=measurer_factory)

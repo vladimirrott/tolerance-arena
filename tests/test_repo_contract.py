@@ -487,6 +487,7 @@ def test_every_feature_spec_has_the_three_kiro_files_and_traceability():
     specs = sorted(p for p in SPECS.iterdir() if p.is_dir()) if SPECS.is_dir() else []
     assert [p.name for p in specs] == [
         "analyst-tuning",
+        "assembly-pipeline",
         "clearance-verifier",
         "counterexample-reduction",
         "coverage-map",
