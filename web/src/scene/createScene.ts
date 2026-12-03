@@ -1,9 +1,15 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import type { Manifest, Piece } from "../manifest/parseManifest";
 import type { ThemeMode } from "../theme/useTheme";
-import { placePiece, transformPoint, type Point3 } from "./placePiece";
+import { assemblePose } from "./assemblePose";
+import { transformPoint, type Point3 } from "./placePiece";
+import { partToken } from "./partTokens";
+import { SceneError } from "./sceneError";
+
+export { SceneError };
 
 export interface SceneApi {
   resetCamera: () => void;
@@ -19,34 +25,30 @@ export interface SceneOptions {
   theme: ThemeMode;
 }
 
-export class SceneError extends Error {
-  readonly code: string;
-  readonly detail: string;
-
-  constructor(code: string, detail: string) {
-    super(`${code}: ${detail}`);
-    this.name = "SceneError";
-    this.code = code;
-    this.detail = detail;
-  }
-}
-
 function token(name: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   if (!value) throw new SceneError("missing_token", name);
   return value;
 }
 
-function materialFor(piece: Piece, materials: Map<string, THREE.MeshStandardMaterial>) {
-  const key = piece.name === "pin" || piece.name === "obstacle" ? piece.name : "other";
-  let material = materials.get(key);
+/** One material per colour token, so two pieces with one token share it. */
+type Materials = Map<string, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial>;
+
+function materialFor(
+  manifest: Manifest,
+  piece: Piece,
+  index: number,
+  materials: Materials,
+): THREE.Material {
+  const tokenName = partToken(manifest, piece, index);
+  let material = materials.get(tokenName);
   if (!material) {
     material = new THREE.MeshStandardMaterial({
-      color: token(`--scene-${key === "other" ? "piece-other" : key}`),
+      color: token(tokenName),
       roughness: 0.72,
       metalness: 0.08,
     });
-    materials.set(key, material);
+    materials.set(tokenName, material);
   }
   return material;
 }
@@ -55,16 +57,14 @@ function applySceneColors(
   scene: THREE.Scene,
   sky: THREE.HemisphereLight,
   key: THREE.DirectionalLight,
-  materials: Map<string, THREE.MeshStandardMaterial>,
+  materials: Materials,
   witnessMaterial?: THREE.MeshStandardMaterial,
 ) {
   scene.background = new THREE.Color(token("--scene-background"));
   sky.color.set(token("--scene-sky"));
   sky.groundColor.set(token("--scene-ground"));
   key.color.set(token("--scene-key"));
-  for (const [name, material] of materials) {
-    const tokenName =
-      name === "pin" || name === "obstacle" ? `--scene-${name}` : "--scene-piece-other";
+  for (const [tokenName, material] of materials) {
     material.color.set(token(tokenName));
   }
   witnessMaterial?.color.set(token("--color-gap"));
@@ -99,12 +99,10 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   key.position.set(1, 2, 1.5);
   scene.add(sky, key);
 
-  const materials = new Map<string, THREE.MeshStandardMaterial>();
+  const materials: Materials = new Map();
   applySceneColors(scene, sky, key, materials);
 
-  const root = new THREE.Group();
-  root.name = "exported-pose";
-  scene.add(root);
+  const objects = new Map<string, THREE.Object3D>();
 
   const witnessRoot = new THREE.Group();
   witnessRoot.name = "witness-points";
@@ -118,10 +116,9 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
 
   const loader = new GLTFLoader();
   for (const piece of manifest.pieces) {
-    let object: THREE.Object3D;
     try {
       const gltf = await loader.loadAsync(pieceUrl(piece.fileName));
-      object = gltf.scene;
+      objects.set(piece.name, gltf.scene);
     } catch (error) {
       renderer.dispose();
       throw new SceneError(
@@ -131,13 +128,21 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
         }`,
       );
     }
-    const material = materialFor(piece, materials);
-    object.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        (child as THREE.Mesh).material = material;
-      }
-    });
-    root.add(placePiece(object, manifest.cadToView));
+  }
+  const gapMaterial = new THREE.MeshBasicMaterial({ color: token("--color-gap") });
+  materials.set("--color-gap", gapMaterial);
+  const posed = assemblePose(manifest, objects, {
+    material: (piece, index) => materialFor(manifest, piece, index, materials),
+    gapMaterial,
+  });
+  const root = posed.root;
+  scene.add(root);
+
+  let labelRenderer: CSS2DRenderer | null = null;
+  if (posed.labels.length > 0) {
+    labelRenderer = new CSS2DRenderer();
+    labelRenderer.domElement.className = "scene-labels";
+    (canvas.parentElement ?? document.body).appendChild(labelRenderer.domElement);
   }
 
   root.updateMatrixWorld(true);
@@ -163,6 +168,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
     const width = Math.max(parent?.clientWidth ?? canvas.clientWidth, 1);
     const height = Math.max(parent?.clientHeight ?? canvas.clientHeight, 1);
     renderer.setSize(width, height, false);
+    labelRenderer?.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   };
@@ -174,6 +180,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   renderer.setAnimationLoop(() => {
     controls.update();
     renderer.render(scene, camera);
+    labelRenderer?.render(scene, camera);
   });
 
   return {
@@ -206,6 +213,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       renderer.setAnimationLoop(null);
       observer?.disconnect();
       controls.dispose();
+      labelRenderer?.domElement.remove();
       root.traverse((child) => {
         const mesh = child as THREE.Mesh;
         if (mesh.isMesh) mesh.geometry.dispose();

@@ -15,7 +15,10 @@ to metres, which is :data:`CAD_TO_VIEW_MATRIX` applied to the CAD placement. The
 never moved.
 
 The exporter takes any list of named solids. It refuses a missing, empty or non-finite solid before
-it writes anything, so a refused piece never becomes an empty mesh.
+it writes anything, so a refused piece never becomes an empty mesh. After each file is written it
+reads the glTF header back and refuses a file with no vertex: the OCCT writer reports success and
+writes an empty container for a root shape that has a parent, which is what a solid read from a
+STEP file is. The exporter re-wraps such a shape without the parent before it writes.
 """
 
 from __future__ import annotations
@@ -24,12 +27,13 @@ import hashlib
 import json
 import math
 import re
+import struct
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from build123d import Location, Unit, export_gltf
+from build123d import Location, Shape, Unit, export_gltf
 
 CAD_UNIT = "mm"
 VIEW_UNIT = "m"
@@ -60,6 +64,8 @@ _CAD_TO_VIEW_ROTATION = Location((0, 0, 0), (1, 0, 0), -90)
 _VIEW_TO_CAD_ROTATION = Location((0, 0, 0), (1, 0, 0), 90)
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z")
 _GLB_MAGIC = b"glTF"
+_GLB_JSON_CHUNK = 0x4E4F534A
+_GLB_FIRST_CHUNK_OFFSET = 12
 
 
 class MeshExportError(ValueError):
@@ -160,6 +166,26 @@ def _validate_solid(name: str, solid: object) -> None:
         raise MeshExportError("non_finite_solid", f"{name}: bounding box {bounds!r} is not finite")
 
 
+def _holds_a_vertex(payload: bytes) -> bool:
+    """True when the binary glTF in ``payload`` has a mesh primitive with a position vertex."""
+    try:
+        length, kind = struct.unpack_from("<II", payload, _GLB_FIRST_CHUNK_OFFSET)
+        if kind != _GLB_JSON_CHUNK:
+            return False
+        start = _GLB_FIRST_CHUNK_OFFSET + 8
+        document = json.loads(payload[start : start + length])
+        accessors = document.get("accessors", [])
+        for mesh in document.get("meshes", []):
+            for primitive in mesh.get("primitives", []):
+                index = primitive.get("attributes", {}).get("POSITION")
+                if isinstance(index, int) and 0 <= index < len(accessors):
+                    if accessors[index].get("count", 0) > 0:
+                        return True
+    except (struct.error, ValueError, AttributeError, TypeError):
+        return False
+    return False
+
+
 def _matrix_document() -> list[list[float]]:
     return [list(row) for row in CAD_TO_VIEW_MATRIX]
 
@@ -218,6 +244,10 @@ def export_meshes(
         target = directory / file_name
         export_location = _CAD_TO_VIEW_ROTATION * item.solid.location * _VIEW_TO_CAD_ROTATION
         placed = item.solid.located(export_location)
+        if getattr(placed, "parent", None) is not None:
+            # The glTF writer skips a root shape that has a parent. A new wrapper around the same
+            # located shape has none, and the caller's solid keeps its own.
+            placed = Shape.cast(placed.wrapped)
         try:
             written = export_gltf(
                 placed,
@@ -236,6 +266,8 @@ def export_meshes(
         payload = target.read_bytes()
         if not payload.startswith(_GLB_MAGIC):
             raise MeshExportError("export_failed", f"{name}: the file is not a binary glTF")
+        if not _holds_a_vertex(payload):
+            raise MeshExportError("export_failed", f"{name}: the glTF file holds no mesh")
         exported.append(
             {
                 "name": name,

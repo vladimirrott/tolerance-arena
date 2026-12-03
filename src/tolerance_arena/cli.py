@@ -122,7 +122,7 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser(
         "assembly",
         add_help=False,
-        help="load a STEP assembly from a sidecar, or inspect a STEP file",
+        help="load a STEP assembly from a sidecar, inspect a STEP file, or export a pose as meshes",
     )
 
     one = commands.add_parser("verify", help="check one pose")

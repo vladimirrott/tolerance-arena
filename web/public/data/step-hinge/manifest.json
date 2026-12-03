@@ -1,0 +1,174 @@
+{
+  "cad_to_view": [
+    [
+      0.001,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.001,
+      0.0
+    ],
+    [
+      0.0,
+      -0.001,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "conversion_reason": "glTF 2.0 uses metres and +Y up (Khronos); the CAD frame uses millimetres and +Z up. (x, y, z) maps to 0.001 * (x, z, -y), a -90 degree rotation about +X and one scale, so the map is right-handed and is applied exactly once.",
+  "pieces": [
+    {
+      "cad_to_view": [
+        [
+          0.001,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001,
+          0.0
+        ],
+        [
+          0.0,
+          -0.001,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "file_name": "pin.glb",
+      "name": "pin",
+      "sha256": "918c67802d08a08f85c978e368f4ae28400ce9798dc5ea345edbe0c8c589e245",
+      "tessellation_tolerance_mm": 0.01,
+      "unit": "mm"
+    },
+    {
+      "cad_to_view": [
+        [
+          0.001,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001,
+          0.0
+        ],
+        [
+          0.0,
+          -0.001,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "file_name": "block.glb",
+      "name": "block",
+      "sha256": "988441649193b6db72d3e1ce21f243c231bd1470cdf43d973a6549c067493395",
+      "tessellation_tolerance_mm": 0.01,
+      "unit": "mm"
+    }
+  ],
+  "pose": {
+    "assembly_id": "hinge.assembly",
+    "deviation": {
+      "delta_mm": -0.5,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "id": "shift",
+      "part": "block",
+      "range_mm": [
+        -0.5,
+        0.5
+      ]
+    },
+    "joint": {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "fixed_part": "block",
+      "id": "hinge",
+      "moving_part": "pin",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "q": 85.0,
+      "range": [
+        0.0,
+        90.0
+      ],
+      "type": "revolute",
+      "unit": "deg"
+    },
+    "kind": "assembly",
+    "measurement": {
+      "distance_mm": 0.6141590572476261,
+      "overlap": false,
+      "witness_points_mm": {
+        "first": [
+          2.6146722824297406,
+          32.885840942752374,
+          10.0
+        ],
+        "second": [
+          2.6146722824297424,
+          33.5,
+          10.0
+        ]
+      }
+    },
+    "requirement": {
+      "id": "gap",
+      "minimum_mm": 1.5,
+      "parts": [
+        "pin",
+        "block"
+      ],
+      "type": "minimum_clearance"
+    },
+    "source": "sidecar hinge.assembly.yaml sha256 3aa61dc182f4d78ba767c848e157e6bf4ba3b85807e1b6a9273e6dbdcd5260cb"
+  },
+  "schema_version": "1",
+  "tessellation": {
+    "angular_deflection_rad": 0.1,
+    "linear_tolerance_mm": 0.01
+  },
+  "unit": "mm",
+  "view_frame": {
+    "handedness": "right",
+    "unit": "m",
+    "up_axis": "+Y"
+  }
+}

@@ -88,7 +88,11 @@ export function SceneCanvas({
       data-testid="scene-canvas"
       data-ready={ready ? "true" : "false"}
       tabIndex={0}
-      aria-label="3D view of the exported pin and obstacle. Drag to orbit, scroll to zoom."
+      aria-label={`3D view of the exported ${
+        manifest.assembly
+          ? `parts: ${manifest.pieces.map((piece) => piece.name).join(", ")}`
+          : "pin and obstacle"
+      }. Drag to orbit, scroll to zoom.`}
     >
       The 3D scene needs a browser with WebGL.
     </canvas>

@@ -35,3 +35,22 @@ export function transformPoint(point: Point3, matrix: Mat4): [number, number, nu
   const transformed = new Vector3(point[0], point[1], point[2]).applyMatrix4(toMatrix4(matrix));
   return [transformed.x, transformed.y, transformed.z];
 }
+
+const VIEW_FRAME_IDENTITY: Mat4 = [
+  [1, 0, 0, 0],
+  [0, 1, 0, 0],
+  [0, 0, 1, 0],
+  [0, 0, 0, 1],
+];
+
+/**
+ * Put a piece that the exporter wrote under the one group the scene uses for every piece.
+ *
+ * `arena export-meshes` and `arena assembly export-meshes` write each glTF file already in the view
+ * frame: the node holds `C * L_cad` in metres (`src/tolerance_arena/meshes.py`), so the manifest
+ * conversion has been applied once, by the writer. The group therefore carries the identity. The
+ * manifest matrix converts CAD-frame numbers that the manifest holds, such as the witness points.
+ */
+export function placeExportedPiece(object: Object3D): Group {
+  return placePiece(object, VIEW_FRAME_IDENTITY);
+}

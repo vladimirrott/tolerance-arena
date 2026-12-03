@@ -22,7 +22,10 @@ import {
   type RunStatus,
 } from "./api/client";
 import { assetUrl } from "./lib/assetUrl";
+import { formatNumber } from "./lib/formatNumber";
+import { poseDirectory } from "./lib/poseDirectory";
 import { ManifestError, parseManifest, type Manifest } from "./manifest/parseManifest";
+import { AssemblyPanels } from "./panels/AssemblyPanels";
 import { SceneCanvas } from "./scene/SceneCanvas";
 import type { SceneApi } from "./scene/createScene";
 import type { Point3 } from "./scene/placePiece";
@@ -31,7 +34,7 @@ import { useTheme } from "./theme/useTheme";
 type ViewState =
   | { kind: "loading" }
   | { kind: "error"; code: string; message: string }
-  | { kind: "ready"; manifest: Manifest };
+  | { kind: "ready"; manifest: Manifest; directory: string };
 
 type SceneSource = {
   manifest: Manifest;
@@ -97,11 +100,12 @@ export function App() {
     let cancelled = false;
     const load = async () => {
       try {
-        const response = await fetch(assetUrl("data/pose/manifest.json"));
+        const directory = poseDirectory(window.location.search);
+        const response = await fetch(assetUrl(`${directory}/manifest.json`));
         if (!response.ok) {
           throw new LoadError(
             "manifest_unavailable",
-            `data/pose/manifest.json returned HTTP ${response.status}`,
+            `${directory}/manifest.json returned HTTP ${response.status}`,
           );
         }
         let raw: unknown;
@@ -112,10 +116,10 @@ export function App() {
         }
         const manifest = parseManifest(raw);
         if (!cancelled) {
-          setState({ kind: "ready", manifest });
+          setState({ kind: "ready", manifest, directory });
           setScene({
             manifest,
-            pieceUrl: (fileName: string) => assetUrl(`data/pose/${fileName}`),
+            pieceUrl: (fileName: string) => assetUrl(`${directory}/${fileName}`),
             label: "Exported sample pose",
           });
         }
@@ -239,6 +243,7 @@ export function App() {
   const firstFinding: Finding | undefined = findings?.findings[0];
   const artifactNames = runStatus?.artifacts ?? [];
   const fixture = runStatus?.fixture ?? null;
+  const assembly = manifest?.assembly;
 
   const statusLine = useMemo(() => {
     if (!runStatus) return "No run yet";
@@ -363,10 +368,25 @@ export function App() {
               {manifest && (
                 <>
                   <div className="pose-line">
-                    <span>Fixture: {pose?.fixture ?? "none"}</span>
-                    <span>
-                      Pose: {pose ? `${value(pose.angleDeg, "deg")}, ${value(pose.offsetMm, "mm")}` : "none"}
-                    </span>
+                    {assembly ? (
+                      <>
+                        <span>Assembly: {assembly.assemblyId}</span>
+                        <span>
+                          Pose: q = {formatNumber(assembly.joint.q)} {assembly.joint.unit}, delta ={" "}
+                          {formatNumber(assembly.deviation.deltaMm)} mm
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Fixture: {pose?.fixture ?? "none"}</span>
+                        <span>
+                          Pose:{" "}
+                          {pose
+                            ? `${value(pose.angleDeg, "deg")}, ${value(pose.offsetMm, "mm")}`
+                            : "none"}
+                        </span>
+                      </>
+                    )}
                     <span>View unit: {manifest.viewFrame.unit}</span>
                     <span>Scene: {scene?.label ?? "none"}</span>
                   </div>
@@ -380,6 +400,12 @@ export function App() {
                       onError={onSceneError}
                     />
                   </div>
+                  {assembly && (
+                    <AssemblyPanels
+                      assembly={assembly}
+                      parts={manifest.pieces.map((piece) => piece.name)}
+                    />
+                  )}
                 </>
               )}
 

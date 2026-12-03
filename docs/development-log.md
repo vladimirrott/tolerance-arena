@@ -202,3 +202,10 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 - Mutants: 22 `AP` mutants, all killed, controls 32 passed before and after. An earlier batch in
   a reused work directory ended `NOT CLEAN` with `INVALID: VW10` and `SURVIVED: VW14`; the fresh
   `runs/mut_11` run is the evidence.
+
+## 2026-12-02: issue 54, assembly export and viewer (outside Kiro)
+- Tool: implemented outside Kiro, baseline 5f8f002, offline. Record: `docs/progress.md` section "Assembly export and viewer (issue 54)" and `docs/assembly-log/export-viewer.md`.
+- Test first: `tests/assembly/test_assembly_export.py` failed at collection with `cannot import name 'export' from 'tolerance_arena.assembly'` (2 errors in 5.70s); `tests/test_meshes_empty_file.py` ran `10 failed, 1 passed in 1.89s` before the no-vertex check; `assembly-manifest.test.ts` ran `47 failed | 1 passed (48)` before the parser change. The other web test files were written before their sources but not run before them.
+- Code: `assembly/export.py`, the `export-meshes` subcommand of `arena assembly`, a re-wrap of shapes that have a parent and a no-vertex check in `meshes.py`, and in `web/` the assembly pose parser, `?pose=NAME`, part labels, the gap marker and three panels. Two samples are committed under `web/public/data/` and both regenerate byte-identically.
+- Defects in merged code: a STEP solid exported as an empty glTF file, and the viewer converted each mesh twice, so the sample pins lay on their side. Screenshots before and after are in `docs/assembly-log/`.
+- Mutants and gates: 36 `AX` mutants, all killed, controls clean at 112 passed. A hand sweep of 47 web edits left four survivors, each fixed by a new test. `OK check-fast: 2723 tests passed, no native query issued`, `OK check-geometry: 350 native tests passed`, `OK check-agents: 437 tests passed; all 3510 collected tests belong to a gate`, `OK check-web: 156 tests passed, typecheck and build clean`. Floors rise to 2723 and 350; the agents floor stays 437.

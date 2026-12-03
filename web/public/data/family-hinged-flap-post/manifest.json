@@ -1,0 +1,174 @@
+{
+  "cad_to_view": [
+    [
+      0.001,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.001,
+      0.0
+    ],
+    [
+      0.0,
+      -0.001,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "conversion_reason": "glTF 2.0 uses metres and +Y up (Khronos); the CAD frame uses millimetres and +Z up. (x, y, z) maps to 0.001 * (x, z, -y), a -90 degree rotation about +X and one scale, so the map is right-handed and is applied exactly once.",
+  "pieces": [
+    {
+      "cad_to_view": [
+        [
+          0.001,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001,
+          0.0
+        ],
+        [
+          0.0,
+          -0.001,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "file_name": "flap.glb",
+      "name": "flap",
+      "sha256": "13da293cb20725f703007dbbd3a23e44c3ecd528bad9708ed2acc6129bac16bc",
+      "tessellation_tolerance_mm": 0.01,
+      "unit": "mm"
+    },
+    {
+      "cad_to_view": [
+        [
+          0.001,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001,
+          0.0
+        ],
+        [
+          0.0,
+          -0.001,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "file_name": "post.glb",
+      "name": "post",
+      "sha256": "96337c94264db51047d91f2748540adb66450b4f3b7e54883318e31a9252a817",
+      "tessellation_tolerance_mm": 0.01,
+      "unit": "mm"
+    }
+  ],
+  "pose": {
+    "assembly_id": "hinged-flap-post",
+    "deviation": {
+      "delta_mm": -1.2,
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "id": "post_shift_x",
+      "part": "post",
+      "range_mm": [
+        -1.2,
+        1.2
+      ]
+    },
+    "joint": {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "fixed_part": "post",
+      "id": "hinge",
+      "moving_part": "flap",
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "q": 45.0,
+      "range": [
+        0.0,
+        90.0
+      ],
+      "type": "revolute",
+      "unit": "deg"
+    },
+    "kind": "assembly",
+    "measurement": {
+      "distance_mm": 0.9063058585151829,
+      "overlap": false,
+      "witness_points_mm": {
+        "first": [
+          28.744931419241723,
+          29.944931419241723,
+          10.0
+        ],
+        "second": [
+          29.385786437626905,
+          30.585786437626904,
+          10.0
+        ]
+      }
+    },
+    "requirement": {
+      "id": "minimum_gap",
+      "minimum_mm": 1.5,
+      "parts": [
+        "flap",
+        "post"
+      ],
+      "type": "minimum_clearance"
+    },
+    "source": "family hinged-flap-post version 1"
+  },
+  "schema_version": "1",
+  "tessellation": {
+    "angular_deflection_rad": 0.1,
+    "linear_tolerance_mm": 0.01
+  },
+  "unit": "mm",
+  "view_frame": {
+    "handedness": "right",
+    "unit": "m",
+    "up_axis": "+Y"
+  }
+}
