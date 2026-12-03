@@ -235,3 +235,125 @@ def test_measured_times_that_leave_no_room_for_the_viewer_are_refused(ht, timeli
         ht.schedule(timeline, [nominal[1], nominal[0], nominal[2]])
     with pytest.raises(ht.TimelineError, match="3 result"):
         ht.schedule(timeline, nominal[:2])
+
+
+# --- the built pictures -----------------------------------------------------------------------
+
+
+def _module(name: str, file: str):
+    spec = importlib.util.spec_from_file_location(name, file)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def pixels():
+    return _module("hero_pixels", str(MEDIA / "hero_pixels.py"))
+
+
+def _poster_regions(timeline, width: int, height: int):
+    """The viewer half of the poster (right of the terminal pane, below the title bar), upper 60 %."""
+    term = timeline["terminal"]
+    pane = round(width * term["width"] / (term["width"] + 840))
+    bar = round(height * 32 / 720)
+    stage_bottom = bar + round((height - bar) * 0.6)
+    return (pane, bar, width, stage_bottom), (0, bar, pane, height)
+
+
+def test_the_poster_shows_the_violation_colour_in_the_viewer_and_not_in_the_terminal(pixels, timeline) -> None:
+    poster = ROOT / "assets" / "media" / "hero.png"
+    width, height, _, _ = pixels.read_png(poster)
+    viewer, terminal = _poster_regions(timeline, width, height)
+    assert pixels.count_violation(poster, viewer) >= 700
+    assert pixels.count_violation(poster, terminal) == 0
+
+
+def test_the_pixel_counter_sees_red_and_ignores_the_orange_obstacle(pixels, tmp_path: Path) -> None:
+    import struct
+    import zlib
+
+    def png(path: Path, rgb: tuple[int, int, int]) -> None:
+        row = b"\x00" + bytes(rgb) * 20
+        raw = row * 20
+
+        def chunk(kind: bytes, body: bytes) -> bytes:
+            return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+        data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 20, 20, 8, 2, 0, 0, 0))
+        path.write_bytes(data + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+    png(tmp_path / "red.png", (190, 60, 60))
+    png(tmp_path / "orange.png", (240, 170, 120))
+    png(tmp_path / "grey.png", (110, 118, 126))
+    assert pixels.count_violation(tmp_path / "red.png") == 400
+    assert pixels.count_violation(tmp_path / "orange.png") == 0
+    assert pixels.count_violation(tmp_path / "grey.png") == 0
+    assert pixels.count_violation(tmp_path / "red.png", (0, 0, 10, 10)) == 100
+
+
+def test_the_built_gif_has_the_frame_count_and_duration_of_the_timeline(ht, timeline) -> None:
+    readme_media = _module("readme_media_tests", str(ROOT / "tests" / "test_readme_media.py"))
+    gif = readme_media.parse_gif((ROOT / "assets" / "media" / "hero.gif").read_bytes())
+    total = ht.total_ms(timeline)
+    assert gif.frames == math.ceil(total * timeline["fps"] / 1000)
+    assert gif.seconds == pytest.approx(total / 1000, abs=0.1)
+    assert gif.size_bytes <= 9_000_000
+    assert (gif.width, gif.height) == (960, 432)
+    assert (ROOT / "assets" / "media" / "hero.mp4").stat().st_size <= 6_000_000
+
+
+def test_the_hero_expectations_hold_every_printed_result_and_the_gap(ht, timeline) -> None:
+    expected = (MEDIA / "hero.expect").read_text(encoding="utf-8").split("\n")
+    for needle in ("no_failure_found", "failure_found", "0.8", "replay: match"):
+        assert needle in expected, needle
+    for result in ht.expectations(timeline):
+        assert any(result.endswith(line) or line in result for line in expected), result
+
+
+def _browser_tools() -> tuple[str, str] | None:
+    """A browser and the folder of the playwright module, or None when either is missing."""
+    import shutil
+    import subprocess
+
+    browser = next((shutil.which(name) for name in ("google-chrome", "chromium", "chromium-browser") if shutil.which(name)), None)
+    node = shutil.which("node")
+    npm = shutil.which("npm")
+    if not (browser and node and npm):
+        return None
+    root = subprocess.run([npm, "root", "-g"], capture_output=True, text=True, check=False).stdout.strip()
+    if not root or not (Path(root) / "playwright").is_dir():
+        return None
+    return browser, root
+
+
+@pytest.mark.skipif(_browser_tools() is None, reason="needs node, the playwright module and a Chromium browser")
+def test_the_recorder_draws_the_violation_colour_at_the_last_time_and_not_at_the_third_second(pixels, tmp_path: Path) -> None:
+    import os
+    import shutil
+    import subprocess
+
+    browser, node_path = _browser_tools()
+    npx = shutil.which("npx")
+    demo = tmp_path / "demo"
+    env = {**os.environ, "NODE_PATH": node_path, "CHROMIUM_PATH": browser}
+    build = subprocess.run(
+        [npx, "--no-install", "vite", "build", "--config", "vite.demo.config.ts", "--outDir", str(demo), "--emptyOutDir"],
+        cwd=ROOT / "web", env=env, capture_output=True, text=True, timeout=120, check=False,
+    )
+    assert build.returncode == 0, build.stdout + build.stderr
+    seen = {}
+    for tour_ms in (3000, 12000):
+        out = tmp_path / f"t{tour_ms}"
+        run = subprocess.run(
+            ["node", str(MEDIA / "hero-frames.cjs"), "--dist", str(demo), "--only-tour-ms", str(tour_ms), "--out", str(out)],
+            env=env, capture_output=True, text=True, timeout=180, check=False,
+        )
+        assert run.returncode == 0, run.stdout + run.stderr
+        width, height, _, _ = pixels.read_png(out / "viewer.png")
+        # The stage of the page: above the caption, scrubber and ticks.
+        seen[tour_ms] = pixels.count_violation(out / "viewer.png", (0, 0, width, round(height * 0.62)))
+    assert seen[12000] >= 700, seen
+    assert seen[3000] * 10 < seen[12000], seen
