@@ -17,7 +17,7 @@ This log records what ran, where it ran and what it printed for `assembly.famili
 - `docs/assembly-families.md` and the FY01 to FY84 mutants in `scripts/mutation_check.py`
   (appended after CM17, nothing else in that file changed).
 
-Baseline: commit e039436 on `main` of the scratch clone. The tested tree is commit 5d665ed. The
+Baseline: commit 7fe0eba on `main` of the scratch clone. The tested tree is commit 5d665ed. The
 machine ran with a load average between 33 and 50 on 12 cores during every run below, which
 matters for the timing failures in the gate section.
 
@@ -177,7 +177,7 @@ between 36 and 50:
 None of those tests imports `assembly.families` or `assembly.references`. The one-second wrapper
 test failed in two of the three full fast-gate runs on this tree and passed in the third. Run
 alone it failed once with a measured 1.0197 s against the 1 s limit, and on the pristine baseline
-tree (`git archive e039436`) it passed in four of four isolated runs. This log does not show that
+tree (`git archive 7fe0eba`) it passed in four of four isolated runs. This log does not show that
 the baseline fails it in a full run under the same load. It shows that the failures came with a
 load average above 36 and that the third full run was green.
 

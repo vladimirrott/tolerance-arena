@@ -1,6 +1,6 @@
 # Implementation Plan
 
-M6 issue 16. Tool: Kiro CLI, model amazon-ergo, 2026-12-03, baseline 9a0a781, offline except
+M6 issue 16. Tool: Kiro CLI, model amazon-ergo, 2026-12-03, baseline b1da2bf, offline except
 `gh issue view 16`. No Groq call and no `GROQ_API_KEY`. Model paths use a scripted model and a fake
 wire. A task turns `[x]` only with an `Evidence:` line holding the command and observed result.
 The first session ended at its time limit with the work uncommitted. The continuation fixed the two

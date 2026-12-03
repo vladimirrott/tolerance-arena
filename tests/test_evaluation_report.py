@@ -274,7 +274,7 @@ def test_the_report_states_the_required_findings_and_rungs(tmp_path):
         "69 of the 120 scored runs",
         "452 requests over the 12 cells, and 4 more in the smoke run",
         "2eb89505b3af535ccf22a3261e645f6aa85ba5cd",
-        "dde9177fa1ef6b1f72af1bc78fc505400b6bc4df",
+        "17da35f5b8d5bf9ba1729b11f1d38c98f7012278",
     ):
         assert needle in text, needle
     assert text.count("### Cell ") == 12

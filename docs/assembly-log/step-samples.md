@@ -1,6 +1,6 @@
 # STEP sample mechanisms: evidence log (issue 56)
 
-Date 2026-12-02. Base commit `e039436` on `main`, worked in the clone `runs/par/cs`. The method and the numbers are described in `docs/assembly-step-samples.md`; this log records how they were produced and what the checks found. The machine ran at a load of 25 to 46 on 12 cores for the whole session, so every timing below is several times slower than on an idle machine.
+Date 2026-12-02. Base commit `7fe0eba` on `main`, worked in the clone `runs/par/cs`. The method and the numbers are described in `docs/assembly-step-samples.md`; this log records how they were produced and what the checks found. The machine ran at a load of 25 to 46 on 12 cores for the whole session, so every timing below is several times slower than on an idle machine.
 
 ## What was built
 
@@ -102,7 +102,7 @@ A fresh subprocess run of the script wrote the committed bytes for both files (s
 
 ### Gates
 
-The three gates ran one after another on the final tree, `main` at `e039436` plus the uncommitted work of this issue, each under `nice -n 10`:
+The three gates ran one after another on the final tree, `main` at `7fe0eba` plus the uncommitted work of this issue, each under `nice -n 10`:
 
 ```
 nice -n 10 bash scripts/check-fast.sh

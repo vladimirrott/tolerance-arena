@@ -9,9 +9,9 @@ the live matrix runs. No live call happened while the rungs were built or checke
 | Rung | Full SHA | Base | What it adds |
 |---|---|---|---|
 | `eval-v0` | `2eb89505b3af535ccf22a3261e645f6aa85ba5cd` | main at issue #29 | The declared narrower parameter box. This is the protocol's v0. |
-| `eval-v1` | `ee4057b9ee63a4b41fc0d0f264089b5b6cb2085d` | `eval-v0` | Issue #30, the analyst problem in the first message (`dc92790`), and issue #31, a measured run ends with a labelled `FailureAnalysis` (`5883647`). |
-| `eval-v2` | `695f061c4d2fbabd8c612deb127e5f29d337c108` | `eval-v1` | Issue #32, boundary-value sampling in the analyst prompt (`19cceda`). |
-| `eval-v3` | `dde9177fa1ef6b1f72af1bc78fc505400b6bc4df` | `eval-v2` | Issue #33, verifier-derived coverage in scenario evaluations (`3be0de0`). |
+| `eval-v1` | `9fb3683cd0d83cea1b98a6016b63b005d67cae36` | `eval-v0` | Issue #30, the analyst problem in the first message (`63364c6`), and issue #31, a measured run ends with a labelled `FailureAnalysis` (`af9aeb1`). |
+| `eval-v2` | `ac04e0796976cfe561d47fcc679f96df834ffd3c` | `eval-v1` | Issue #32, boundary-value sampling in the analyst prompt (`9b0412d`). |
+| `eval-v3` | `17da35f5b8d5bf9ba1729b11f1d38c98f7012278` | `eval-v2` | Issue #33, verifier-derived coverage in scenario evaluations (`a8b4f69`). |
 
 The rungs carry the code, prompts, tests and mutants of their issues on the v0 base. Provenance
 docs stayed on main. Later main commits, such as the MCP server and the Kiro hooks, are not in

@@ -121,7 +121,7 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 
 ## 2026-12-02: issue 31, a labelled terminal analysis (Kiro CLI)
 
-- Tool: Kiro CLI 3.8.1, model amazon-ergo, offline, starting at 94fa5bc. Record: K22 in `docs/KIRO_USAGE.md`.
+- Tool: Kiro CLI 3.8.1, model amazon-ergo, offline, starting at 1a76d65. Record: K22 in `docs/KIRO_USAGE.md`.
 - Test first: the gateway notice tests failed with `KeyError: 'requests_remaining'`, the record tests failed with `KeyError: 'harness_summary'`, and the prompt test failed with `AssertionError: assert 'requests_remaining' in ...` before the implementation existed. The linked property test failed with `KeyError: 'analysis_source'` when run with `--runxfail`.
 - Code changes: `schemas.py` holds `AnalysisSource`, `GapAtPose`, `HarnessSummary` and `TerminalAnalysis` with the rule that a harness summary exists exactly when the source is `harness`. `analyst.py` computes the summary from stored results: distinct completed poses, the smallest gap with its pose and result id, sorted violated result ids and the declared box, with no model text. `terminal_analysis` labels a model answer `model`, a measured run without one `harness`, and a run with no completed evaluation `None` with no summary, leaving its status unchanged. `gateway.py` adds `requests_remaining: 1` and the final-answer instruction to the tool result built with one model request left, and leaves both out of every other result. `record.py` writes `analysis_source` and `harness_summary`. The prompt tells the model to answer when a tool result carries the notice. The turn cap stays 4.
 - Scripted records, in a scratch copy under `runs/` that was removed afterwards: a run that never answered ended `budget_exhausted` with `analysis_source: "harness"` and a summary of 1 pose, smallest gap 0.799999999999998 mm at 45 degrees and -1.2 mm, result id `res-7e78f36ae53fc1d7`; a run that answered on request 4 ended `completed` with `analysis_source: "model"` and `harness_summary: null`; a run with no completed evaluation ended `no_structured_output` with both fields null.
@@ -130,7 +130,7 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 
 ## 2026-12-02: issue 34, the registered evaluation protocol and runner (Kiro CLI)
 
-- Tool: Kiro CLI 3.8.1, model amazon-ergo, offline, starting at 34e026d. Record: K28 in `docs/KIRO_USAGE.md`. No Groq call, no `GROQ_API_KEY`, and no live smoke run: the owner has not authorized one.
+- Tool: Kiro CLI 3.8.1, model amazon-ergo, offline, starting at 285856f. Record: K28 in `docs/KIRO_USAGE.md`. No Groq call, no `GROQ_API_KEY`, and no live smoke run: the owner has not authorized one.
 - Test first: all 16 tests in `tests/test_analyst_eval.py` failed with `FileNotFoundError: scripts/analyst_eval.py` before the implementation. They pass after it.
 - Protocol: `docs/analyst-evaluation-protocol.md` committed on its own at `9037733abef416b767889770ff9af4a1f2710e2c`, before any recorded run. It fixes 12 cells and 120 planned runs, the rungs, the fixed settings, the primary and secondary metrics, the not-scored causes and three replacements per cell, the Wilson intervals, the two baselines, the 160-run ceiling and registration.
 - Runner: `scripts/analyst_eval.py` exports a rung with `git archive`, stores the full SHA in every record, runs the live script on that export, tallies `k` of `n` with Wilson 95 percent intervals, counts zero-model-call, provider-error and rate-limit runs by cause, replaces them up to three times per cell, and prints the declared 7 by 3 grid and the seeded 100-seed uniform random baseline. It refuses a record whose `started_at` precedes the protocol's first commit, and it redacts the provider key from child output and written records.
@@ -138,13 +138,13 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 - Mutants: `TL01` to `TL12` cover the not-scored causes, the measured-verdict tally, registration, the Wilson interval, the random seed, the replacement cap and key redaction. All 12 were killed, controls clean.
 - Smoke run: pending the owner's authorization. The issue's only live check is that run, so no scratch-copy live check was made.
 ## 2026-12-02: issue 49, the static web viewer (Kiro IDE)
-- Tool: Kiro IDE 1.5.49, model amazon-ergo, baseline 24d02b8, offline except `gh issue view 49`. Record: K34 in `docs/KIRO_USAGE.md`.
+- Tool: Kiro IDE 1.5.49, model amazon-ergo, baseline 573afe9, offline except `gh issue view 49`. Record: K34 in `docs/KIRO_USAGE.md`.
 - Test first: the suite failed on the missing `parseManifest`, `placePiece` and `useTheme` modules before implementation. `web/` now holds the Vite React TypeScript app, the typed manifest parser, the Three.js scene with orbit controls, the Cloudscape shell, the single tokens file and the relative-base loader. `.kiro/specs/web-viewer/` holds WV-01 to WV-09 and WV-T01 to WV-T06. `scripts/check-web.sh` runs typecheck, build and tests, fails on zero tests and echoes the count. The nominal pose is committed under `web/public/data/pose/`. `tests/test_repo_contract.py` registers the new spec; no Python source changed.
 - Gates: `OK check-web: 45 tests passed, typecheck and build clean`, `OK check-fast: 1436 tests passed, no native query issued`, `OK check-geometry: 190 native tests passed`, `OK check-agents: 411 tests passed; all 2037 collected tests belong to a gate`. Floors unchanged.
 - Limit: the image tool could not render the screenshots, so the visual evidence is the CSS and DOM tests, the CDP layout and focus measurements and the pixel counts.
 
 ## 2026-12-02: issue 10, repair policy (Kiro IDE)
-- Tool: Kiro IDE 1.5.49, model amazon-ergo, baseline d9c7e9c, offline except two timed-out `gh issue view 10` attempts; the owner supplied the issue text. No Groq call, no `GROQ_API_KEY`, no `npm`.
+- Tool: Kiro IDE 1.5.49, model amazon-ergo, baseline 1c4fd87, offline except two timed-out `gh issue view 10` attempts; the owner supplied the issue text. No Groq call, no `GROQ_API_KEY`, no `npm`.
 - Spec: `.kiro/specs/repair-policy/` holds RPL-01 to RPL-08, properties 1 to 8 and tasks RPL-T01 to RPL-T08. `design.md` records the Correctness review. The panel exposed no transcript to the agent in this session, so there is no captured panel output.
 - Code, test first: `src/tolerance_arena/repair_policy.py` holds the allowed bindings and ranges, the frozen validation set and its hash, the policy hash, the independent design-revision hash, the proposal scope, candidate validation, and the apply/undo ledger. The first test run failed with `ImportError: cannot import name 'repair_policy'`. The final `tests/test_repair_policy.py` has 41 tests, including the eight ordinary Hypothesis properties.
 - Evidence: `tests/test_repair_policy.py -k property` printed `8 passed, 33 deselected in 10.56s`; `bash scripts/check-fast.sh` printed `OK check-fast: 1605 tests passed, no native query issued`; `bash scripts/check-geometry.sh` printed `OK check-geometry: 198 native tests passed`; `bash scripts/check-agents.sh` printed `OK check-agents: 411 tests passed; all 2214 collected tests belong to a gate`. Floors unchanged at 1564, 198 and 411.
@@ -152,7 +152,7 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 
 ## 2026-12-02: issue 13, counterexample reduction (Kiro IDE)
 
-- Tool: Kiro IDE 1.5.49, model amazon-ergo, offline except `gh issue view 13`, starting at d9c7e9c. Record: K37 in `docs/KIRO_USAGE.md`.
+- Tool: Kiro IDE 1.5.49, model amazon-ergo, offline except `gh issue view 13`, starting at 1c4fd87. Record: K37 in `docs/KIRO_USAGE.md`.
 - Test first: `tests/test_reduce.py` and `tests/test_reduce_native.py` failed with `ImportError: cannot import name 'reduce'`. The repository contract test failed with `At index 2 diff: 'counterexample-reduction' != 'motion-variation'` before the new spec was registered. The first fast run after implementation failed two tests: a non-reproducing case stopped at the step budget, and a reduced offset kept binary noise. Both were fixed without changing a requirement.
 - Code: `reduce.py` measures zero-anchored offset magnitudes at the stored angle through `SearchEvaluator`, charges each step to the credit ledger, stops at the first violation, and writes the reduced case with `evidence.write_bundle`. `evidence.py` adds the optional `reduction.json` and `reduction-ledger.json` and hashes both in the manifest. `replay.py` accepts old eight-file bundles, allows only the two optional files and hashes every listed file. `ledger.py` exposes the sealed ledger document. `arena reduce BUNDLE [--step-mm 0.1] [--budget 12]` exits 1 for a reduced violation and 2 for invalid input or a failed reduction.
 - Correctness: six properties reviewed. The fast property run is `3 passed, 54 deselected in 5.39s`; the native property run is `1 passed, 2 deselected in 24.16s`. A property case found that rounding could append the original twice; the duplicate guard is restored and pinned by `test_the_grid_does_not_repeat_the_original_when_rounding_reaches_it`.
@@ -161,7 +161,7 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 - Failures: a stopped background child contaminated the first mutant batch; the final batch is clean. One draft left CR09 `BROKEN` with an `IndentationError` and CR10 `SURVIVED`; the rounding mutant now replaces the whole block and the callable test matches `measure must be callable`.
 
 ## 2026-12-03: issue 11, the local API and evidence viewer (Kiro IDE)
-- Tool: Kiro IDE 1.5.49, model amazon-ergo, baseline 045f52a, offline except `gh issue view 11`.
+- Tool: Kiro IDE 1.5.49, model amazon-ergo, baseline aa05eae, offline except `gh issue view 11`.
   Record: K41 in `docs/KIRO_USAGE.md`.
 - Spec: `.kiro/specs/local-api-viewer/` holds LAV-01 to LAV-13, the design and LAV-T01 to
   LAV-T08. `tests/test_repo_contract.py` registers the directory. The design records the decided
@@ -204,7 +204,7 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
   `runs/mut_11` run is the evidence.
 
 ## 2026-12-02: issue 54, assembly export and viewer (outside Kiro)
-- Tool: implemented outside Kiro, baseline 5f8f002, offline. Record: `docs/progress.md` section "Assembly export and viewer (issue 54)" and `docs/assembly-log/export-viewer.md`.
+- Tool: implemented outside Kiro, baseline 10afd38, offline. Record: `docs/progress.md` section "Assembly export and viewer (issue 54)" and `docs/assembly-log/export-viewer.md`.
 - Test first: `tests/assembly/test_assembly_export.py` failed at collection with `cannot import name 'export' from 'tolerance_arena.assembly'` (2 errors in 5.70s); `tests/test_meshes_empty_file.py` ran `10 failed, 1 passed in 1.89s` before the no-vertex check; `assembly-manifest.test.ts` ran `47 failed | 1 passed (48)` before the parser change. The other web test files were written before their sources but not run before them.
 - Code: `assembly/export.py`, the `export-meshes` subcommand of `arena assembly`, a re-wrap of shapes that have a parent and a no-vertex check in `meshes.py`, and in `web/` the assembly pose parser, `?pose=NAME`, part labels, the gap marker and three panels. Two samples are committed under `web/public/data/` and both regenerate byte-identically.
 - Defects in merged code: a STEP solid exported as an empty glTF file, and the viewer converted each mesh twice, so the sample pins lay on their side. Screenshots before and after are in `docs/assembly-log/`.
@@ -212,7 +212,7 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 
 ## 2026-12-03: issue 16, reviewed repair proposal and paired replay (Kiro CLI)
 
-- Tool: Kiro CLI 3.8.1, model amazon-ergo, baseline 9a0a781, offline except `gh issue view 16`. No Groq call and no `GROQ_API_KEY`. Record: K44 in `docs/KIRO_USAGE.md`. The first session hit its 3 hour limit with the work uncommitted; this continuation fixed the two fast-gate failures, added the guard tests and `RP` mutants, ran the gates and the live replay, and committed.
+- Tool: Kiro CLI 3.8.1, model amazon-ergo, baseline b1da2bf, offline except `gh issue view 16`. No Groq call and no `GROQ_API_KEY`. Record: K44 in `docs/KIRO_USAGE.md`. The first session hit its 3 hour limit with the work uncommitted; this continuation fixed the two fast-gate failures, added the guard tests and `RP` mutants, ran the gates and the live replay, and committed.
 - Spec and code: `.kiro/specs/repair-proposal/` holds RP-01 to RP-10, nine properties and RP-T01 to RP-T08. `repair.py` owns the frozen 90-case plan, the 200-credit cap with the 180-evaluation reservation, source screening, paired validation, the advisory guard, the sealed comparison bundle, offline replay and apply/undo over the issue 10 ledger. `agents/repair.py` is the restricted proposer with `describe_problem`, `read_evidence` and `propose_revision`; the model cannot evaluate, select, apply or write a measured number. `verify.py`, `worker.py` and `bindings.py` take an optional nominal obstacle radius defaulting to 46.0 mm, and `cli.py` adds `repair-replay`.
 - Test first: the continuation found the seed check behind the plan-hash message and an advisory-guard test that expected `met` for a candidate whose source case sits exactly at the 1.5 mm requirement. The seed check now runs first, and the test asserts the hard `indeterminate` verdict separately from the `not_met` guard below 1.55 mm. New tests pin every `RP` guard, including the internal plan, identity, budget, outcome, curve, bundle and replay invariants.
 - Gates: `OK check-fast: 2127 tests passed, no native query issued`, `OK check-geometry: 266 native tests passed`, `OK check-agents: 439 tests passed; all 2832 collected tests belong to a gate`. Floors 2127, 266 and 439.
@@ -221,7 +221,7 @@ Work after a00bdb0, on the working tree, tracked by issue #28:
 - Limit: no live Groq repair-proposal run. The owner still has to run the real provider proposal, the live paired comparison and the live repair record with `GROQ_API_KEY`.
 
 ## 2026-12-03: community files and license notices (outside Kiro)
-- Tool: written outside Kiro, baseline 315909c, offline except `gh api` reads, license texts and package metadata. No model call and no key. Record: `docs/progress.md` section "Community files and license notices (release preparation)".
+- Tool: written outside Kiro, baseline 0e5f062, offline except `gh api` reads, license texts and package metadata. No model call and no key. Record: `docs/progress.md` section "Community files and license notices (release preparation)".
 - Test first: `tests/test_notices.py` ran red because `THIRD_PARTY_NOTICES.md` did not exist; `tests/test_community_files.py` flagged the unfilled `CHANGELOG.md` placeholders until they held command output. Both files are green with 12 and 25 tests.
 - Files: `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), three issue templates, the pull request template, `CITATION.cff` (validated against the CFF 1.2.0 schema, `date-released` left out), `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md` and `ROADMAP.md`. No GitHub workflow was added.
 - Inventory: 118 locked Python packages (65 runtime, 43 agents, 10 dev) and 47 locked web runtime packages, from installed metadata. Four Python packages install only on other platforms, so their rows come from PyPI metadata. The OCP wheel bundles OCCT and 25 system libraries without license texts, and one of them, `libfreeimage`, carries the tag "GPLv2 or GPLv3 or MPLv1.0". The owner decides whether that needs a separate review.

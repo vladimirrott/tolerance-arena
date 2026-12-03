@@ -11,9 +11,9 @@ The rungs are the annotated tags `eval-v0` to `eval-v3`. The commit SHA is the p
 | Rung | Commit SHA | Tag object SHA in the records | What it adds |
 |---|---|---|---|
 | `eval-v0` | `2eb89505b3af535ccf22a3261e645f6aa85ba5cd` | `e3d620d534afbf1c3af45414caa1f719444b894c` | The declared narrower parameter box. This is the protocol's v0. |
-| `eval-v1` | `ee4057b9ee63a4b41fc0d0f264089b5b6cb2085d` | `45e393eff22c2b5a51dfe359f717524109e9448b` | Issue #30, the analyst problem in the first message (`dc92790`), and issue #31, a measured run ends with a labelled `FailureAnalysis` (`5883647`). |
-| `eval-v2` | `695f061c4d2fbabd8c612deb127e5f29d337c108` | `fad17966a389f581466baed434a7df1a3b3f4ee8` | Issue #32, boundary-value sampling in the analyst prompt (`19cceda`). |
-| `eval-v3` | `dde9177fa1ef6b1f72af1bc78fc505400b6bc4df` | `12b94dd1c91cb069d0a2f39b4ab0f7c4e8a9ec12` | Issue #33, verifier-derived coverage in scenario evaluations (`3be0de0`). |
+| `eval-v1` | `9fb3683cd0d83cea1b98a6016b63b005d67cae36` | `45e393eff22c2b5a51dfe359f717524109e9448b` | Issue #30, the analyst problem in the first message (`63364c6`), and issue #31, a measured run ends with a labelled `FailureAnalysis` (`af9aeb1`). |
+| `eval-v2` | `ac04e0796976cfe561d47fcc679f96df834ffd3c` | `fad17966a389f581466baed434a7df1a3b3f4ee8` | Issue #32, boundary-value sampling in the analyst prompt (`9b0412d`). |
+| `eval-v3` | `17da35f5b8d5bf9ba1729b11f1d38c98f7012278` | `12b94dd1c91cb069d0a2f39b4ab0f7c4e8a9ec12` | Issue #33, verifier-derived coverage in scenario evaluations (`a8b4f69`). |
 
 ## Raw tallies
 
@@ -329,9 +329,9 @@ The runs shared the machine with other jobs. `assets/evaluation/load.log` sample
 
 Three defects in `scripts/analyst_eval.py` were found and fixed before the matrix started:
 
-1. `cf0bfe5` kept the venv interpreter path. `args.python.resolve()` followed `.venv/bin/python` to the base interpreter, which has no project packages. The first smoke attempt failed with `No module named 'tolerance_arena'`.
-2. `07be395` put the rung name in the report cell. The second smoke attempt ended with `KeyError: 'rung'` after the live run and produced no report.
-3. `2e2c4d7` set `PYTHONPATH` to the exported tree for the child. Without it, the editable install made every rung import the main checkout, so four rung names would have run one code base.
+1. `c1c1ea7` kept the venv interpreter path. `args.python.resolve()` followed `.venv/bin/python` to the base interpreter, which has no project packages. The first smoke attempt failed with `No module named 'tolerance_arena'`.
+2. `6c1267f` put the rung name in the report cell. The second smoke attempt ended with `KeyError: 'rung'` after the live run and produced no report.
+3. `3d4f88a` set `PYTHONPATH` to the exported tree for the child. Without it, the editable install made every rung import the main checkout, so four rung names would have run one code base.
 
 The first two attempts at the smoke run produced no result. The final smoke records are in `assets/evaluation/smoke-v3-full-low`.
 

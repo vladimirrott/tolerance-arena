@@ -42,7 +42,7 @@ SCOPED_STEERING = {
     "writing.md": '["README.md", "docs/**/*"]',
 }
 # Digests of the steering files as of b03ae56, except development-workflow.md, which issue 40
-# rewrote on purpose (954e683) and is pinned to its current text (the owner label list changed on
+# rewrote on purpose (a4bce94) and is pinned to its current text (the owner label list changed on
 # 2026-12-02).
 STEERING_AT_B03AE56 = {
     "design.md": "2985029da38b6b9a3580e05623d78090fed631e8dd8f50938e61edf65343f0c4",

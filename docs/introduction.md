@@ -129,7 +129,7 @@ The search and the replay both exit with status 1 here, because the stored findi
 
 ## Status
 
-State on 2026-12-03, from the [progress log](progress.md) at commit `315909c`. The log is the source of record: read it for what each command printed.
+State on 2026-12-03, from the [progress log](progress.md) at commit `0e5f062`. The log is the source of record: read it for what each command printed.
 
 | Part | State and where to read |
 |---|---|

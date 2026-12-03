@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Issue 23, Kiro IDE 1.5.49, model amazon-ergo, 2026-12-02, baseline d9c7e9c on main. Offline
+Issue 23, Kiro IDE 1.5.49, model amazon-ergo, 2026-12-02, baseline 1c4fd87 on main. Offline
 except `gh issue view 23`. A task turns `[x]` only with an `Evidence:` line holding the command
 and the observed result. The `MIN_TESTS` floors stay 1564, 198 and 411; the integrator sets them.
 

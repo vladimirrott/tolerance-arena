@@ -4,7 +4,7 @@ All notable changes to ToleranceArena are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project has not tagged a release yet. The entry below describes the content of `0.1.0` as the repository stands, and its date stays `Unreleased` until the maintainer tags it.
 
-Each line comes from [docs/progress.md](docs/progress.md), [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md), the closed GitHub issues or the code, read on 2026-12-03 at commit `315909c`. Where a claim rests on a record that this changelog could not re-run, the line says so.
+Each line comes from [docs/progress.md](docs/progress.md), [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md), the closed GitHub issues or the code, read on 2026-12-03 at commit `0e5f062`. Where a claim rests on a record that this changelog could not re-run, the line says so.
 
 ## [0.1.0] - Unreleased
 

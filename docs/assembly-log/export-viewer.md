@@ -30,7 +30,7 @@ This log records what ran, where it ran and what it printed for `arena assembly 
 - `scripts/mutation_check.py`: the AX01 to AX36 mutants, and `node_modules` added to the names the
   tree copy skips (the copy of a clone with an installed `web/node_modules` was otherwise large).
 
-Baseline: commit 5f8f002 on `main` of the scratch clone. The code is in commit 31e002f (Python)
+Baseline: commit 10afd38 on `main` of the scratch clone. The code is in commit 31e002f (Python)
 and commit 4dc8cca (web), in that order; this log and the documents are the third commit. `git diff --name-only -- web/tests tests`
 printed nothing, so no existing test file was edited.
 
@@ -255,9 +255,9 @@ the gaps are 0.9 and 0.6 mm and the parts are 41.5 mm and 12 mm across.
 
 ## Gates
 
-Run one after the other in the clone with `export PYTHONDONTWRITEBYTECODE=1`, on commit 5f8f002
+Run one after the other in the clone with `export PYTHONDONTWRITEBYTECODE=1`, on commit 10afd38
 plus the working tree of this change, before the documents and screenshots of this change were
-added (`HEAD=5f8f002a1edcc46119574a8949f87b5a233086f1` was the first line the run printed):
+added (`HEAD=10afd384d3187a25d64db3504b44c0f1509e8b49` was the first line the run printed):
 
 ```
 OK check-fast: 2723 tests passed, no native query issued

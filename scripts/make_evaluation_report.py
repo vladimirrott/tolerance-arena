@@ -518,12 +518,12 @@ def render(assets: Path, rungs_path: Path) -> str:
         "Three defects in `scripts/analyst_eval.py` were found and fixed before the matrix "
         "started:",
         "",
-        "1. `cf0bfe5` kept the venv interpreter path. `args.python.resolve()` followed "
+        "1. `c1c1ea7` kept the venv interpreter path. `args.python.resolve()` followed "
         "`.venv/bin/python` to the base interpreter, which has no project packages. The first "
         "smoke attempt failed with `No module named 'tolerance_arena'`.",
-        "2. `07be395` put the rung name in the report cell. The second smoke attempt ended with "
+        "2. `6c1267f` put the rung name in the report cell. The second smoke attempt ended with "
         "`KeyError: 'rung'` after the live run and produced no report.",
-        "3. `2e2c4d7` set `PYTHONPATH` to the exported tree for the child. Without it, the "
+        "3. `3d4f88a` set `PYTHONPATH` to the exported tree for the child. Without it, the "
         "editable install made every rung import the main checkout, so four rung names would "
         "have run one code base.",
         "",

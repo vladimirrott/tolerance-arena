@@ -48,7 +48,7 @@ The harness copies the tree, applies one mutant at a time, reads the edit back a
 
 ### Guard coverage for models, motion, search, ledger, evidence and replay (issue 15)
 
-Added on 2026-12-03 by Kiro CLI on amazon-ergo, baseline d9c7e9c, offline except `gh issue view 15`. The 125 `GE` mutants cover guards in `models.py`, `motion.py`, `search.py`, `ledger.py`, `evidence.py` and `replay.py`. The inherited batch left 8 survivors, 2 invalid patterns and 1 broken mutant. This continuation repaired the GE68 and GE76 indentation patterns and the GE78 conditional expression, and added or corrected tests for GE40, GE50, GE55, GE61, GE63, GE68, GE69, GE71 and GE72. GE40 isolates the finding canonical-JSON check from the state seal. GE50 asserts the finite-bound reason with NaN and infinity. GE55 passes an invalid `Scenario` instance back through validation. GE63 forces a cache miss so the confirmation guard is reached. GE68 pins the explicit finding branch independently of the aggregate fallback. GE69 cancels after one satisfied evaluation. GE71 checks the persisted status after wall-time exhaustion. GE72 removes the terminal-ledger guard rather than disabling the status write.
+Added on 2026-12-03 by Kiro CLI on amazon-ergo, baseline 1c4fd87, offline except `gh issue view 15`. The 125 `GE` mutants cover guards in `models.py`, `motion.py`, `search.py`, `ledger.py`, `evidence.py` and `replay.py`. The inherited batch left 8 survivors, 2 invalid patterns and 1 broken mutant. This continuation repaired the GE68 and GE76 indentation patterns and the GE78 conditional expression, and added or corrected tests for GE40, GE50, GE55, GE61, GE63, GE68, GE69, GE71 and GE72. GE40 isolates the finding canonical-JSON check from the state seal. GE50 asserts the finite-bound reason with NaN and infinity. GE55 passes an invalid `Scenario` instance back through validation. GE63 forces a cache miss so the confirmation guard is reached. GE68 pins the explicit finding branch independently of the aggregate fallback. GE69 cancels after one satisfied evaluation. GE71 checks the persisted status after wall-time exhaustion. GE72 removes the terminal-ledger guard rather than disabling the status write.
 
 Final command: `.venv/bin/python scripts/mutation_check.py --workdir runs/mut_15 --only 'GE[0-9]+' --python "$PWD/.venv/bin/python"`. It printed `control before: PASS (135 passed)`, `mutants: 125  KILLED=125  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, `control after: PASS (135 passed)` and `RESULT: every mutant killed, controls clean`. The table names the test the harness reported for each kill. Parametrized node suffixes are shortened to the test function.
 
@@ -308,7 +308,7 @@ The owner pasted the official rules on 2026-11-28. Facts taken from them: submis
 Still to confirm by the owner: the Kiro features and models available in the owner's region, and the credit approval (issue 1).
 ## Search, ledger, evidence and replay (issue 9)
 
-Added on 2026-12-02 by Kiro IDE 1.5.49 on amazon-ergo, baseline 336b245, offline except `gh issue view 9`. New modules `ledger.py`, `search.py`, `evidence.py` and `replay.py`, commands `arena search` and `arena replay`, spec `.kiro/specs/search-replay/`, six test files and 52 `BS` mutants. Counts below are from the final tree.
+Added on 2026-12-02 by Kiro IDE 1.5.49 on amazon-ergo, baseline afad48b, offline except `gh issue view 9`. New modules `ledger.py`, `search.py`, `evidence.py` and `replay.py`, commands `arena search` and `arena replay`, spec `.kiro/specs/search-replay/`, six test files and 52 `BS` mutants. Counts below are from the final tree.
 
 | Command | Result |
 |---|---|
@@ -335,7 +335,7 @@ One real failure: a 12-credit differential-evolution search first exited 2 with 
 Implemented outside Kiro (no Kiro session produced this code). Three mechanism families (`hinged-flap-post`, `sliding-block-post`, `lever-stop`) with closed-form reference distances in `src/tolerance_arena/assembly/`; the kernel agrees with the references within 1e-6 mm on every sampled pose (largest difference 2.1e-14 mm). The evidence log is `docs/assembly-log/families.md` and the pose tables are in `docs/assembly-families.md`.
 
 ## Repair policy (issue 10)
-Added on 2026-12-02 by Kiro IDE 1.5.49 on amazon-ergo, baseline d9c7e9c, offline except two timed-out `gh issue view 10` attempts; the owner supplied the issue text. New `src/tolerance_arena/repair_policy.py`, `tests/test_repair_policy.py`, spec `.kiro/specs/repair-policy/` and 53 `PI` mutants. The module is the offline M6 contract: one allowed binding by default and at most three declared, each with its own range; the policy hash covers the requirement, motion and uncertainty bounds, allowed bindings, frozen validation cases and design note; the design-revision hash covers the geometry edit only; `proposal_scope` exposes only allowed bindings and ranges; candidate validation rejects stale identity, policy tampering, undeclared bindings, out-of-range values and no-change edits; apply and undo preserve the original revision, file digests and evidence. No AI proposal, comparison run, CLI command or API route.
+Added on 2026-12-02 by Kiro IDE 1.5.49 on amazon-ergo, baseline 1c4fd87, offline except two timed-out `gh issue view 10` attempts; the owner supplied the issue text. New `src/tolerance_arena/repair_policy.py`, `tests/test_repair_policy.py`, spec `.kiro/specs/repair-policy/` and 53 `PI` mutants. The module is the offline M6 contract: one allowed binding by default and at most three declared, each with its own range; the policy hash covers the requirement, motion and uncertainty bounds, allowed bindings, frozen validation cases and design note; the design-revision hash covers the geometry edit only; `proposal_scope` exposes only allowed bindings and ranges; candidate validation rejects stale identity, policy tampering, undeclared bindings, out-of-range values and no-change edits; apply and undo preserve the original revision, file digests and evidence. No AI proposal, comparison run, CLI command or API route.
 | Command | Result |
 |---|---|
 | `bash scripts/check-fast.sh` | exit 0: `OK check-fast: 1605 tests passed, no native query issued` |
@@ -351,7 +351,7 @@ Test count: 2214 collected = 1605 selected by the fast gate + 198 native tests +
 Implemented outside Kiro (no Kiro session produced this code). `src/tolerance_arena/assembly/pose.py` places the parts for a joint coordinate and a deviation and refuses out-of-range, non-finite and unknown input; `measure.py` measures the requirement pair in a spawned child under a 10 s deadline. The rotating pin matches `verify.measure_scenario` on 60 poses (worst difference 2.665e-14 mm) and a sliding block matches a closed form on 68 poses (worst difference 1.776e-15 mm). The evidence log is `docs/assembly-log/pose-measure.md`.
 
 ## Prose to fixture (issue 23)
-Added on 2026-12-02 by Kiro IDE 1.5.49 on amazon-ergo, baseline d9c7e9c, offline except `gh issue view 23`. New modules `prose_fixture.py`, `agents/fixture_builder.py`, `agents/prompts/fixture_builder.md` and `scripts/fixture_live_run.py`, commands `arena fixture-from-prose` and `arena verify-fixture`, spec `.kiro/specs/fixture-from-prose/`, five test files and 21 `FB` mutants. Counts below are from the final tree.
+Added on 2026-12-02 by Kiro IDE 1.5.49 on amazon-ergo, baseline 1c4fd87, offline except `gh issue view 23`. New modules `prose_fixture.py`, `agents/fixture_builder.py`, `agents/prompts/fixture_builder.md` and `scripts/fixture_live_run.py`, commands `arena fixture-from-prose` and `arena verify-fixture`, spec `.kiro/specs/fixture-from-prose/`, five test files and 21 `FB` mutants. Counts below are from the final tree.
 | Command | Result |
 |---|---|
 | `bash scripts/check-fast.sh` | exit 0: `OK check-fast: 1631 tests passed, no native query issued` |
@@ -365,7 +365,7 @@ The real-kernel echo for a complete description printed `confirmation_sha256: db
 
 ## Counterexample reduction (issue 13)
 
-Added on 2026-12-02 by Kiro IDE 1.5.49 on amazon-ergo, baseline d9c7e9c, offline except `gh issue view 13`. New module `reduce.py`, command `arena reduce`, optional bundle files `reduction.json` and `reduction-ledger.json`, spec `.kiro/specs/counterexample-reduction/` and 38 `CR` mutants. Counts below are from the final tree.
+Added on 2026-12-02 by Kiro IDE 1.5.49 on amazon-ergo, baseline 1c4fd87, offline except `gh issue view 13`. New module `reduce.py`, command `arena reduce`, optional bundle files `reduction.json` and `reduction-ledger.json`, spec `.kiro/specs/counterexample-reduction/` and 38 `CR` mutants. Counts below are from the final tree.
 
 | Command | Result |
 |---|---|
@@ -407,7 +407,7 @@ Post-merge fix to the validate text output (implemented outside Kiro): the assem
 
 ## Local API and evidence viewer (issue 11)
 
-2026-12-03, Kiro IDE 1.5.49, model amazon-ergo, baseline 045f52a, offline except
+2026-12-03, Kiro IDE 1.5.49, model amazon-ergo, baseline aa05eae, offline except
 `gh issue view 11`. Spec: `.kiro/specs/local-api-viewer/`, LAV-01 to LAV-13 and LAV-T01 to
 LAV-T08. Record: K41 in `docs/KIRO_USAGE.md`.
 
@@ -526,7 +526,7 @@ Integration on main (2026-12-03): the merged tree passed `bash scripts/check-fas
 
 Implemented outside Kiro (no Kiro session produced this code).
 
-2026-12-03, clone `runs/par/c57` at baseline b378e01, offline, no model call. Part one is the build infrastructure and clip 1 (the terminal core story). The other five clips of the issue are not recorded here: they wait for the viewer and assembly work and are not imitated. Files: `scripts/readme-media/build.sh`, `core-story.tape`, `core-story.setup`, `core-story.expect`, `assets/media/core-story.gif` and `core-story.png`, `docs/readme-media.md`, one README block between `<!-- readme-media:start -->` and `<!-- readme-media:end -->`, and `tests/test_readme_media.py`. No dependency changed. `vhs` v0.11.0, `ttyd` and `ffmpeg` 8.0.1 are installed on the machine and are not repository dependencies.
+2026-12-03, clone `runs/par/c57` at baseline 2035fce, offline, no model call. Part one is the build infrastructure and clip 1 (the terminal core story). The other five clips of the issue are not recorded here: they wait for the viewer and assembly work and are not imitated. Files: `scripts/readme-media/build.sh`, `core-story.tape`, `core-story.setup`, `core-story.expect`, `assets/media/core-story.gif` and `core-story.png`, `docs/readme-media.md`, one README block between `<!-- readme-media:start -->` and `<!-- readme-media:end -->`, and `tests/test_readme_media.py`. No dependency changed. `vhs` v0.11.0, `ttyd` and `ffmpeg` 8.0.1 are installed on the machine and are not repository dependencies.
 
 ### Build and repeatability
 
@@ -598,7 +598,7 @@ Not done: clips 2 to 6; a `NAME.record.sh` clip (the Playwright path is specifie
 
 Integration on main (2026-12-03): the merged tree passed `bash scripts/check-web.sh` (197 tests passed, typecheck and build clean), `bash scripts/check-design.sh` (`OK design: no refused pattern`), `bash scripts/check-fast.sh` (3029 passed) and `bash scripts/check-agents.sh` (437 passed; all 3821 collected tests belong to a gate). The geometry gate is unchanged at 355. The 15 `DS` mutants ended `mutants: 15  KILLED=15  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` in a fresh work directory, with `control before` and `control after` both at 17 passed.
 
-2026-12-03, Kiro IDE 1.5.49, model amazon-ergo, baseline b378e01, offline except
+2026-12-03, Kiro IDE 1.5.49, model amazon-ergo, baseline 2035fce, offline except
 `gh issue view 26` and `gh issue view 47`. Spec: `.kiro/specs/design-system-motion/`, DSM-01 to
 DSM-09 and DSM-T01 to DSM-T09. Record: K46 in `docs/KIRO_USAGE.md`. The work owns
 `web/src/styles`, `web/src/theme`, the new `web/src/scrub/`, the fonts and the design checks. It
@@ -744,7 +744,7 @@ Integration on main (2026-12-03): the session's commit was applied as one net di
 
 Implemented in a Kiro CLI session (K44, model amazon-ergo, offline): `arena repair-replay`, the controller `src/tolerance_arena/repair.py`, the restricted proposer role `src/tolerance_arena/agents/repair.py` with its prompt `repair_proposer.md`, and an optional nominal obstacle radius (default 46.0 mm) in `verify`, `worker` and `bindings`. The model proposes one allowed obstacle-radius change. Only the controller creates the candidate, runs the frozen 90-case paired plan and applies or undoes the revision over the issue 10 ledger. The sealed comparison bundle replays both designs offline in a fresh process. The spec is `.kiro/specs/repair-proposal/` (RP-01 to RP-10) and the record is K44 in `docs/KIRO_USAGE.md`. No live Groq repair-proposal run exists yet.
 
-Integration on main (2026-12-03): the session's commit was applied as one net diff onto 12bd8d2. The conflicts were `src/tolerance_arena/cli.py` (both `reduce` and `repair-replay` share one parser), `src/tolerance_arena/agents/provider.py` and its two test unions (the repair role's tool names join the allowed set), the mutant list in `scripts/mutation_check.py`, the three floors and the docs. Adding `nominal_radius_mm` to the `verify` nominal and sweep JSON changed two entries of `tests/data/pin_golden.json` (`verify-nominal-json` and `sweep-json`); only those two were regenerated and `tests/test_pin_output_golden.py` documents the field. The merged tree passed `OK check-fast: 3282 tests passed, no native query issued`, `OK check-geometry: 367 native tests passed` and `OK check-agents: 454 tests passed; all 4103 collected tests belong to a gate`. The 52 new `RP` mutants ran in two batches with fresh work directories: `mutants: 25  KILLED=25  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` (control 59 passed after) and `mutants: 27  KILLED=27  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean. The floors are now 3282, 367 and 454.
+Integration on main (2026-12-03): the session's commit was applied as one net diff onto 17a1c67. The conflicts were `src/tolerance_arena/cli.py` (both `reduce` and `repair-replay` share one parser), `src/tolerance_arena/agents/provider.py` and its two test unions (the repair role's tool names join the allowed set), the mutant list in `scripts/mutation_check.py`, the three floors and the docs. Adding `nominal_radius_mm` to the `verify` nominal and sweep JSON changed two entries of `tests/data/pin_golden.json` (`verify-nominal-json` and `sweep-json`); only those two were regenerated and `tests/test_pin_output_golden.py` documents the field. The merged tree passed `OK check-fast: 3282 tests passed, no native query issued`, `OK check-geometry: 367 native tests passed` and `OK check-agents: 454 tests passed; all 4103 collected tests belong to a gate`. The 52 new `RP` mutants ran in two batches with fresh work directories: `mutants: 25  KILLED=25  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0` (control 59 passed after) and `mutants: 27  KILLED=27  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean. The floors are now 3282, 367 and 454.
 
 ## Analyst evaluation report (issue 35 phase 2)
 
@@ -760,17 +760,17 @@ Added on 2026-12-03 by Kiro CLI (K45, evidence in `docs/KIRO_USAGE.md`), offline
 
 Test count: 3429 collected = 2658 fast + 334 native + 437 agents. The fast floor rises from 2649 to 2658; geometry stays 334 and agents stays 437. The 9 new fast tests use fixture records and the committed matrix, run the generator twice and compare the bytes, and pin the runner blocks, both baselines, the record-derived counts, the all-record totals and the shared tally and Wilson interval. The workdir was removed after the mutant run.
 
-Integration on main (2026-12-03): the session's two commits were applied as one net diff onto f889eef. The conflicts were the mutant list and floors in `scripts/mutation_check.py` and `scripts/check-fast.sh`, the count lines of this file and `docs/KIRO_USAGE.md` (both sides kept). The merged tree passed `OK check-fast: 3298 tests passed, no native query issued` (3282 plus the 9 report tests and the 7 tests of the issue 16 review), `OK check-geometry: 367 native tests passed` (unchanged: this issue adds no native test) and `OK check-agents: 454 tests passed; all 4119 collected tests belong to a gate`. The 13 `EV` mutants ended `mutants: 13  KILLED=13  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean. The fast floor is now 3298.
+Integration on main (2026-12-03): the session's two commits were applied as one net diff onto 8dfb692. The conflicts were the mutant list and floors in `scripts/mutation_check.py` and `scripts/check-fast.sh`, the count lines of this file and `docs/KIRO_USAGE.md` (both sides kept). The merged tree passed `OK check-fast: 3298 tests passed, no native query issued` (3282 plus the 9 report tests and the 7 tests of the issue 16 review), `OK check-geometry: 367 native tests passed` (unchanged: this issue adds no native test) and `OK check-agents: 454 tests passed; all 4119 collected tests belong to a gate`. The 13 `EV` mutants ended `mutants: 13  KILLED=13  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean. The fast floor is now 3298.
 
-Integration on main (2026-12-03): the omission live-run recorder of issue 4 (K48) was applied as one net diff onto cfdc4fb. The conflicts were the count lines of this file, the agents floor and `docs/KIRO_USAGE.md` (both sides kept). The merged tree passed `OK check-fast: 3298 tests passed, no native query issued` and `OK check-agents: 462 tests passed; all 4127 collected tests belong to a gate`; check-geometry is unchanged at 367 native tests. The 9 `OL` mutants ended `mutants: 9  KILLED=9  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean. The agents floor is now 462.
+Integration on main (2026-12-03): the omission live-run recorder of issue 4 (K48) was applied as one net diff onto 6056018. The conflicts were the count lines of this file, the agents floor and `docs/KIRO_USAGE.md` (both sides kept). The merged tree passed `OK check-fast: 3298 tests passed, no native query issued` and `OK check-agents: 462 tests passed; all 4127 collected tests belong to a gate`; check-geometry is unchanged at 367 native tests. The 9 `OL` mutants ended `mutants: 9  KILLED=9  SURVIVED=0  CAPPED=0  INVALID=0  BROKEN=0`, controls clean. The agents floor is now 462.
 
 
-Integration on main (2026-12-03, final-tree gates): the provider-error `detail` field of `agents/record.py` (mutant `RD01`) and the issue 16 review fixes (mutants `RP68` to `RP76`) are in the tree gated here. On commit c519062 `check-fast` passed 3298 tests, `check-agents` passed 464 tests with all 4129 collected tests in a gate, and `check-geometry` passed 367 native tests. The agents floor is now 464, and the harness defines 1601 mutants (1396 outside `AG`, 205 inside).
+Integration on main (2026-12-03, final-tree gates): the provider-error `detail` field of `agents/record.py` (mutant `RD01`) and the issue 16 review fixes (mutants `RP68` to `RP76`) are in the tree gated here. On commit 25eca62 `check-fast` passed 3298 tests, `check-agents` passed 464 tests with all 4129 collected tests in a gate, and `check-geometry` passed 367 native tests. The agents floor is now 464, and the harness defines 1601 mutants (1396 outside `AG`, 205 inside).
 
 
 ## Community files and license notices (release preparation)
 
-Written outside Kiro on 2026-12-03, offline, on baseline 315909c. The repository goes public, so it needed a security policy, contribution rules, a code of conduct, issue forms, a citation file, a third-party license inventory, a changelog and a roadmap. The owner asked for the SysKnife user experience with local git hooks and no GitHub workflow, so none was added.
+Written outside Kiro on 2026-12-03, offline, on baseline 0e5f062. The repository goes public, so it needed a security policy, contribution rules, a code of conduct, issue forms, a citation file, a third-party license inventory, a changelog and a roadmap. The owner asked for the SysKnife user experience with local git hooks and no GitHub workflow, so none was added.
 
 ### Files
 
