@@ -107,6 +107,7 @@ The caption of every clip names the ID of the result it ends on, and `NAME.expec
 | `core-story` | the scenario ID that `arena replay` prints | the CLI names the stored scenario |
 | `real-cad` | the sha256 of the sidecar, as `validate` and `search` print it | the assembly commands print no result ID, so the clip is identified by the digest of the input |
 | `viewer-pose` | the result ID of the run in the findings panel | the viewer prints it |
+| `gap-map` | the result ID the live scrubber reads after the jump | the viewer prints it |
 | `analyst` | the `res-` ID of the lowest gap in the record | the record holds one per request |
 | `prose-fixture` | `confirmation_sha256: 2ed4f3c8fb0d` | the run prints its confirmation hash, 12 hex digits |
 
