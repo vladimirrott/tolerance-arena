@@ -29,7 +29,7 @@ Nine scripts check this repository. Each exits 0 only when its checks pass. The 
 
 | Script | What it runs | What it needs |
 |---|---|---|
-| `scripts/check-fast.sh` | `ruff check`, `ruff format --check`, `mypy --strict` on `src/`, and pytest on every test that needs neither the kernel nor the agent runtime | `uv sync --locked` |
+| `scripts/check-fast.sh` | `ruff check`, `ruff format --check`, `mypy --strict` on `src/`, and pytest on every test that needs neither the kernel nor the agent runtime, under a hard timeout (`FAST_TIMEOUT_S`, 600 s by default) | `uv sync --locked` |
 | `scripts/check-geometry.sh` | the tests marked `native`, which run the real OCCT kernel, under a hard timeout (`GEOMETRY_TIMEOUT_S`, 900 s by default) | `uv sync --locked` |
 | `scripts/check-agents.sh` | the tests marked `agents`, then a count that proves every collected test belongs to exactly one gate | `uv sync --locked --group agents` |
 | `scripts/check-web.sh` | `npm run typecheck`, `npm run build` and `npm test` in `web/` | `npm ci --prefix web` and Node (the gate passed on 22.20.0; other versions are untested) |

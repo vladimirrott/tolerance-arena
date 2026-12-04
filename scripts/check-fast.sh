@@ -27,7 +27,7 @@ echo "== mypy --strict (src) =="
 # tests/agents needs the optional Strands runtime and has its own gate (check-agents.sh), so it is
 # ignored here: a collection error from a missing optional package must not look like a red suite.
 echo "== pytest -m 'not native and not agents and not install' =="
-out="$(timeout --kill-after=10 600 "$PY" -m pytest -m 'not native and not agents and not install' --ignore=tests/agents -q -p no:cacheprovider 2>&1)"
+out="$(timeout --kill-after=10 "${FAST_TIMEOUT_S:-600}" "$PY" -m pytest -m 'not native and not agents and not install' --ignore=tests/agents -q -p no:cacheprovider 2>&1)"
 rc=$?
 printf '%s\n' "$out"
 [ "$rc" -eq 0 ] || { echo "!! pytest exited $rc" >&2; exit 1; }
