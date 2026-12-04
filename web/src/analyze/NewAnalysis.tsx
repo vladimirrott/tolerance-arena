@@ -334,8 +334,9 @@ export function NewAnalysis({
               </select>
             </label>
             <p className="form-note">
-              A search measures up to <Term name="budget">budget</Term> poses chosen from the{" "}
-              <Term name="seed">seed</Term>. Each pose is a real kernel measurement, so a large budget takes a while.
+              A search spends up to its <Term name="budget">budget</Term> in credits, so it measures at most that many
+              poses. The first poses are fixed, and later poses come from the <Term name="seed">seed</Term> or from the
+              gaps already measured. Each pose is a real kernel measurement, so a large budget takes a while.
             </p>
           </>
         )}

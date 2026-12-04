@@ -736,6 +736,7 @@ parser and the exact fields. The document is large, so the example is cut to the
     "optimiser_poses_per_run": "...",
     "config_sha256": "e958e1fda0a5dabfeb91b66b800c5837b47f174618d499fda819a9514a93cc10",
     "records": "...",
+    "model_written_summaries": 0,
     "sources": "..."
   },
   "needle": {
@@ -749,8 +750,7 @@ parser and the exact fields. The document is large, so the example is cut to the
     "boxes_with_a_hit": "...",
     "not_scored": "...",
     "first_violated_pose_phase": "...",
-    "best_no_model_baseline": "...",
-    "best_adaptive_baseline": "...",
+    "best_registered_baseline": "...",
     "sequential_bayesian_optimizer": "...",
     "analyst_interval_above_best_baseline": true,
     "analyst_interval_above_best_baseline_interval": true,
@@ -793,7 +793,8 @@ parser and the exact fields. The document is large, so the example is cut to the
     "outcome_scope": "Sampled: 14 poses measured in this run (14 completed). Nothing else was checked.",
     "analysis": "...",
     "budget": "...",
-    "counters": "..."
+    "counters": "...",
+    "comparison": "..."
   }
 }
 ```
@@ -856,7 +857,7 @@ The needle block at full depth, which the view leads with:
       "optimiser": 144,
       "unattributed": 0
     },
-    "best_no_model_baseline": {
+    "best_registered_baseline": {
       "name": "scripted_procedure",
       "key": "scripted_procedure",
       "group": "registered",
@@ -875,21 +876,6 @@ The needle block at full depth, which the view leads with:
         "snippet": "scripted procedure baseline: 8 of 20 boxes found a violated pose (Wilson 95% [0.219, 0.613])",
         "found": true
       }
-    },
-    "best_adaptive_baseline": {
-      "name": "batch_bayesian_optimizer",
-      "key": "bo_batch",
-      "group": "adaptive",
-      "reads_own_results": true,
-      "origin": "assets/evaluation/adaptive/results.json",
-      "k": 3468,
-      "n": 6000,
-      "rate": 0.578,
-      "wilson95": [
-        0.565
-      ],
-      "level": "attempt",
-      "unit": "seeded attempts"
     },
     "sequential_bayesian_optimizer": {
       "name": "sequential_bayesian_optimizer",
@@ -939,7 +925,7 @@ The needle block at full depth, which the view leads with:
           "found": true
         }
       },
-      "best_no_model_baseline": {
+      "best_registered_baseline": {
         "name": "grid",
         "key": "grid",
         "group": "registered",
@@ -986,7 +972,12 @@ The needle block at full depth, which the view leads with:
           "found": true
         }
       },
-      "best_no_model_baseline": {
+      "first_violated_pose_phase": {
+        "model": 29,
+        "optimiser": 58,
+        "unattributed": 0
+      },
+      "best_registered_baseline": {
         "name": "grid",
         "key": "grid",
         "group": "registered",
@@ -1126,7 +1117,7 @@ All three files export plain interfaces; a parser turns an `unknown` answer into
 | --- | --- |
 | `web/src/api/client.ts` | `FixtureInfo`, `RunProgress`, `RunSummary`, `RunStatus`, `JointUnit`, `Finding`, `GridCell`, `SweepGrid`, `Findings`, `ReplayResult`, `VerificationResult`, `ApiError`, `apiUrl`, `artifactUrl`, `isRecord`, `request`, `numberField`, `nullableNumber`, `stringField`, `stringArray`, `parseRunStatus`, `createRun`, `getStatus`, `getFindings`, `replayRun`, `evaluatePose`, `fetchRunManifest` |
 | `web/src/api/analyze.ts` | `MechanismKind`, `AnalysisKind`, `Strategy`, `MechanismParameter`, `Mechanism`, `Limits`, `Catalog`, `getCatalog`, `AnalysisRequest`, `createAssemblyRun`, `cancelRun`, `RunRow`, `listRuns` |
-| `web/src/api/adversary.ts` | `Counted`, `Baseline`, `Comparison`, `Claim`, `Quote`, `Stratum`, `Arm`, `Rung`, `RecordedPose`, `RecordedCall`, `RecordedRun`, `NeedleBlock`, `Gateway`, `Hybrid`, `Adversary`, `parseAdversary`, `getAdversary`, `relationWords` |
+| `web/src/api/adversary.ts` | `Counted`, `Baseline`, `Comparison`, `Claim`, `Quote`, `PhaseSplit`, `RunsPerBox`, `Stratum`, `Arm`, `Rung`, `RecordedPose`, `RecordedCall`, `RecordedRun`, `NeedleBlock`, `Gateway`, `Hybrid`, `Adversary`, `parseAdversary`, `getAdversary`, `relationWords` |
 
 `RunStatus` and `RunRow` mirror the status and list examples above field for field; `Findings`,
 `SweepGrid` and `ReplayResult` mirror the findings and replay examples. Where the page needs a

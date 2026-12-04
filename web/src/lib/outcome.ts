@@ -49,10 +49,15 @@ export function describeOutcome(status: RunStatus): Outcome {
   }
   if (status.status === "cancelled") {
     const measured = progress?.measured ?? 0;
+    // A search saves its ledger at every credit. A sweep and a single pose store nothing until they end.
+    const keepsNothing = status.analysis === "sweep" || status.analysis === "verify";
     return {
       tone: "cancelled",
       headline: "Run cancelled: no verdict",
-      facts: [`${formatPoses(measured)} measured before the stop.`],
+      facts: [
+        `${formatPoses(measured)} measured before the stop.`,
+        ...(keepsNothing ? ["A cancelled sweep or single pose stores none of them."] : []),
+      ],
       scope: status.scope,
     };
   }

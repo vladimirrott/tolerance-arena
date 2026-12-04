@@ -221,6 +221,59 @@ def test_the_kernel_is_not_claimed_bit_identical(determinism) -> None:
     assert repeated["oracle_tolerance_mm"] == 1e-5
 
 
+def statement_text(determinism, key: str) -> str:
+    (found,) = [item for item in determinism["statements"] if item["id"] == key]
+    return found["reason"]
+
+
+def test_the_pose_measurement_statement_names_the_reference_of_each_mechanism(determinism) -> None:
+    text = statement_text(determinism, "pose-measurement")
+    assert text.startswith("On the rotating_pin_v1 fixture, every repeat of a pose")
+    assert "a closed-form formula for the pin and the three families" in text
+    assert "a second measurement by the same kernel for the two STEP samples" in text
+    assert "analytic reference" not in text
+
+
+def test_the_verdict_statement_does_not_call_every_reference_analytic(determinism) -> None:
+    text = statement_text(determinism, "verdict")
+    assert "analytic" not in text
+    assert "whether it agrees with the reference" in text
+
+
+def test_the_result_id_statement_counts_the_repeats_whose_last_bits_differ(determinism) -> None:
+    repeated = determinism["observations"]["repeated_pose_gaps"]
+    text = statement_text(determinism, "result-id")
+    assert "The same stored content gives the same id" in text
+    assert (
+        f"{repeated['poses_with_different_gaps']} of {repeated['poses_measured_more_than_once']} "
+        "repeated poses"
+    ) in text
+    assert "gives a different id" in text
+
+
+def test_the_replay_statement_says_which_design_a_sweep_or_pose_replay_measures(
+    determinism,
+) -> None:
+    text = statement_text(determinism, "replay")
+    assert "measures the mechanism the catalog holds now" in text
+    assert "does not check that this is the design the run measured" in text
+    assert "re-checks the stored sources" in text
+
+
+def test_the_sweep_statement_keeps_the_deadline_condition(determinism) -> None:
+    deadline = determinism["observations"]["wall_clock"]["kernel_deadline_s"]
+    text = statement_text(determinism, "sweep")
+    assert f"unless a kernel query hits its {deadline:g} s deadline and reads indeterminate" in text
+
+
+def test_the_seeded_search_statement_keeps_its_conditions(determinism) -> None:
+    text = statement_text(determinism, "search-seeded")
+    assert "fixed diagnostic poses" in text
+    assert "steers them by the gaps it has measured" in text
+    assert "when no query fails and the 900 s wall-time cap does not stop the run" in text
+    assert "cancel" in text
+
+
 def test_the_repeated_pose_count_matches_an_independent_scan(determinism) -> None:
     gaps: dict[tuple[float, float], list[float]] = defaultdict(list)
     files = 0
@@ -481,12 +534,46 @@ def test_grid_and_procedure_equal_the_baseline_script_on_every_box() -> None:
 
 
 def test_the_best_registered_baseline_is_the_registered_best(adversary) -> None:
-    needle = adversary["needle"]["best_no_model_baseline"]
+    needle = adversary["needle"]["best_registered_baseline"]
     assert needle["name"] == "scripted_procedure"
     assert (needle["k"], needle["n"]) == (8, 20)
     assert needle["rate"] == 0.4
-    ordinary = adversary["needle"]["ordinary"]["best_no_model_baseline"]
+    ordinary = adversary["needle"]["ordinary"]["best_registered_baseline"]
     assert ordinary["name"] == "grid" and ordinary["rate"] == 0.9
+
+
+def test_the_hybrid_block_counts_the_model_written_summaries_from_the_raw_records(
+    adversary,
+) -> None:
+    written = 0
+    scanned = 0
+    for path in sorted((ROOT / "assets/evaluation/v7/h").glob("*.json")):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        scanned += 1
+        written += record.get("analysis_source") == "model"
+    assert scanned == adversary["hybrid"]["records"]["total"] == 400
+    assert adversary["hybrid"]["model_written_summaries"] == written == 0
+
+
+def test_the_needle_block_names_the_baseline_it_is_not_the_best_of(adversary) -> None:
+    needle = adversary["needle"]
+    assert "best_no_model_baseline" not in needle
+    assert "best_no_model_baseline" not in needle["ordinary"]
+    assert "best_no_model_baseline" not in needle["near_miss"]
+    assert "best_adaptive_baseline" not in needle
+    assert needle["near_miss"]["best_registered_baseline"]["k"] == 0
+    assert needle["sequential_bayesian_optimizer"]["name"] == "sequential_bayesian_optimizer"
+    assert needle["ordinary"]["sequential_bayesian_optimizer"]["rate"] > 0.9
+
+
+def test_the_first_violated_pose_phase_is_carried_for_both_box_classes(adversary) -> None:
+    needle = adversary["needle"]
+    assert needle["first_violated_pose_phase"] == {"model": 42, "optimiser": 144, "unattributed": 0}
+    assert needle["ordinary"]["first_violated_pose_phase"] == {
+        "model": 29,
+        "optimiser": 58,
+        "unattributed": 0,
+    }
 
 
 # --- rungs --------------------------------------------------------------------------------------
@@ -678,7 +765,7 @@ def test_the_needle_block_leads_with_the_latest_rung(adversary) -> None:
     assert needle["hits"]["wilson95"] == [0.891, 0.961]
     boxes = needle["boxes_with_a_hit"]
     assert boxes["level"] == "box" and (boxes["k"], boxes["n"]) == (20, 20)
-    best = needle["best_no_model_baseline"]
+    best = needle["best_registered_baseline"]
     assert best["level"] == "box" and best["wilson95"] == [0.219, 0.613]
     bo = needle["sequential_bayesian_optimizer"]
     assert bo["level"] == "attempt" and (bo["k"], bo["n"]) == (5003, 6000)
@@ -812,6 +899,11 @@ def test_limits_carry_counts_and_not_the_page_headline(adversary) -> None:
     assert counted["campaign_days_by_rung"]["v6"] == ["2026-12-04"]
     assert counted["campaign_days_by_rung"]["v5"] == ["2026-12-03"]
     assert counted["efforts"]["v7"] == ["low"]
+    assert counted["runs_per_box"] == {
+        "rung": "v7",
+        "arm": "H",
+        "by_stratum": {"needle": 10, "near_miss": 5, "ordinary": 5},
+    }
     computed = adversary["limits"]["computed"]
     assert computed["ordinary_boxes_analyst_interval_above_best_baseline"] is False
     assert computed["needle_boxes_analyst_interval_above_best_baseline"] is True
@@ -873,6 +965,21 @@ def test_the_recorded_run_replays_in_order(adversary) -> None:
     assert run["analysis"]["written_by"] == "model" and run["analysis"]["summary"]
     for key in run:
         assert key not in ("base_url", "headers", "rate_limit", "trace", "versions")
+
+
+def test_the_recorded_run_carries_its_own_grid_comparison_and_its_own_scope_note(
+    adversary,
+) -> None:
+    run = adversary["recorded_run"]
+    record = json.loads((ROOT / run["source"]).read_text(encoding="utf-8"))
+    assert run["comparison"] == {
+        "grid_evaluations": record["baseline"]["evaluations"],
+        "grid_smallest_gap_mm": record["baseline"]["smallest_gap_mm"],
+        "run_smallest_gap_mm": record["comparison"]["agent_smallest_gap_mm"],
+        "note": record["comparison"]["note"],
+    }
+    assert run["comparison"]["grid_evaluations"] == 21
+    assert "no claim that the model finds failures faster" in run["comparison"]["note"]
 
 
 def test_the_recorded_run_poses_match_the_stored_measurements(adversary) -> None:

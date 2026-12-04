@@ -7,6 +7,10 @@ import { formatNumber } from "../lib/formatNumber";
 
 const STEP_MS = 700;
 
+function gapText(gap: number | null): string {
+  return gap === null ? "no gap" : `${formatNumber(gap)} mm`;
+}
+
 function prefersReducedMotion(): boolean {
   try {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -62,6 +66,12 @@ export function RecordedRun({ run }: { run: Recording }) {
         {run.model_id}, effort {run.reasoning_effort}, {run.started_at.slice(0, 10)}, {run.status}
       </p>
       <p>{run.label}</p>
+      <p className="recorded-context" data-recorded-context>
+        This is one run of the full analyst loop, with {run.calls.length} calls that proposed poses. It is not a run of the
+        hybrid arm shown above. A grid sweep of {run.comparison.grid_evaluations} poses on the same box measured a smallest
+        gap of {gapText(run.comparison.grid_smallest_gap_mm)}, and this run measured {gapText(run.comparison.run_smallest_gap_mm)}.{" "}
+        {run.comparison.note}
+      </p>
       <div className="recorded-actions">
         {playing ? (
           <Button onClick={() => setPlaying(false)}>Pause</Button>
@@ -88,15 +98,15 @@ export function RecordedRun({ run }: { run: Recording }) {
       </div>
       <p className="run-line" role="status" aria-live="polite">
         {current
-          ? `Pose ${current.seq} of ${total}: ${formatNumber(current.angle_deg)} deg, ${formatNumber(current.offset_mm)} mm, ${current.verdict}${current.gap_mm === null ? "" : `, gap ${formatNumber(current.gap_mm)} mm`}`
-          : `${total} poses recorded. Press Next pose or Replay.`}
+          ? `Evaluation ${current.seq} of ${total}: ${formatNumber(current.angle_deg)} deg, ${formatNumber(current.offset_mm)} mm, ${current.verdict}${current.gap_mm === null ? "" : `, gap ${formatNumber(current.gap_mm)} mm`}`
+          : `${total} evaluations recorded, ${run.distinct_poses_measured} distinct poses. Press Next pose or Replay.`}
       </p>
       <div className="table-wrap" role="region" aria-label="Poses of the recorded run" tabIndex={0}>
         <table className="data-table recorded-table">
           <caption className="visually-hidden">Poses of the recorded run, in the order they were measured</caption>
           <thead>
             <tr>
-              <th scope="col">Pose</th>
+              <th scope="col">Evaluation</th>
               <th scope="col">Call</th>
               <th scope="col">Angle (deg)</th>
               <th scope="col">Offset (mm)</th>

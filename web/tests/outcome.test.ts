@@ -119,6 +119,40 @@ describe("the verdict header", () => {
     expect(outcome.scope).toBeNull();
   });
 
+  it("says a cancelled sweep or single pose stores none of the poses it measured", () => {
+    for (const analysis of ["sweep", "verify"]) {
+      const outcome = describeOutcome(
+        status({
+          analysis,
+          status: "cancelled",
+          verdict: null,
+          conclusion: null,
+          scope: null,
+          summary: null,
+          progress: { measured: 3, planned: 12, budget: null },
+        }),
+      );
+      expect(outcome.facts).toEqual([
+        "3 poses measured before the stop.",
+        "A cancelled sweep or single pose stores none of them.",
+      ]);
+    }
+  });
+
+  it("does not say that a cancelled search stores no pose, because its ledger is kept", () => {
+    const outcome = describeOutcome(
+      status({
+        analysis: "search",
+        status: "cancelled",
+        verdict: null,
+        conclusion: "inconclusive",
+        scope: "Bounded search only: 2 candidate scenarios with 2 of 500 evaluation credits.",
+        progress: { measured: 2, planned: null, budget: 500 },
+      }),
+    );
+    expect(outcome.facts).toEqual(["2 poses measured before the stop."]);
+  });
+
   it("keeps the scope sentence of a cancelled run that has one", () => {
     const outcome = describeOutcome(
       status({

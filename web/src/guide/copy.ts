@@ -11,17 +11,17 @@ export const FIXED_LINE =
   "One model, one fixture. On ordinary boxes the model does no better than a grid.";
 
 export const FIXED_LINE_WARNING =
-  "The records no longer agree with this line: the API reports the analyst interval above the best no-model baseline on ordinary boxes. Read the table before you rely on the line.";
+  "The records no longer agree with this line: the API reports the analyst interval above the best registered baseline on ordinary boxes. Read the table before you rely on the line.";
 
 export const ADVERSARY_INTRO =
-  "A language model proposes poses through a typed tool gateway with a fixed budget. The kernel measures every pose and decides every verdict.";
+  "A language model proposes the first poses through a typed tool gateway, and in the hybrid arm a Nelder-Mead search chooses the rest. The kernel measures every pose and decides every verdict.";
 
 export const LIVE_RUN_COMMAND =
-  "GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --out runs/analyst-live.json";
+  "GROQ_API_KEY=... .venv/bin/python scripts/analyst_live_run.py --hybrid --out runs/analyst-live.json";
 
 export const GUIDE_STEPS: readonly { title: string; text: string }[] = [
   { title: "Choose a mechanism", text: "Pick a built-in mechanism or a STEP sample and read its declared requirement." },
-  { title: "Run a sweep or a search", text: "Measure one pose, a grid of poses, or let a bounded search look for a failure." },
+  { title: "Run a sweep or a search", text: "Measure one pose, let a bounded search look for a failure, or, for the families and the STEP samples, measure a grid of poses." },
   { title: "Read the evidence and replay it", text: "Read the verdict and its scope, then measure the stored pose again." },
 ];
 
@@ -70,15 +70,15 @@ export const SECTION_COPY: Record<SectionId, SectionCopy> = {
     read: "The values are read from the family table or the sidecar. You cannot edit them here.",
   },
   "analyze.analysis": {
-    what: "Choose how to measure: one pose, a grid of poses (a sweep), or a bounded search for a failure.",
+    what: "Choose how to measure: one pose, a bounded search for a failure, or, for the families and the STEP samples, a grid of poses (a sweep).",
     next: "Press Start. A run measures real poses with the kernel and stores its evidence.",
     read: "A sweep checks the grid points you chose and nothing between them. A search spends its budget on poses it picks.",
     scope: "Only the pair named above is checked. Other parts, other poses and other mechanisms are not.",
   },
   "analyze.progress": {
     what: "This line counts the poses the kernel has measured for the active run.",
-    next: "Wait for the run to finish, or cancel it. A cancelled run keeps the poses it measured.",
-    read: "The count grows only when the kernel answers. A pose that times out is counted and read as unknown.",
+    next: "Wait for the run to finish, or cancel it. A cancelled search keeps its ledger and any confirmed violation. A cancelled sweep or single pose keeps no measured pose.",
+    read: "The count rises each time the kernel returns an answer or an error. A pose that times out is counted and read as indeterminate.",
   },
   "runs.list": {
     what: "Every run stored in the run directory, newest first.",
@@ -112,7 +112,7 @@ export const SECTION_COPY: Record<SectionId, SectionCopy> = {
   "results.replay": {
     what: "Replay measures the stored pose again and compares it with the stored result.",
     next: "Press Replay run. A match means the same pose reads the same gap within the stated tolerance.",
-    read: "The stored and replayed values sit side by side with the tolerance used.",
+    read: "The stored and replayed values sit side by side with the tolerance used. For a single pose or a sweep, replay measures the mechanism the catalog holds now and does not check that this is the design the run measured. For a search it re-checks the stored sources.",
     scope: "Replay checks the stored pose only. It does not search for new failures.",
   },
   "results.export": {
@@ -123,12 +123,12 @@ export const SECTION_COPY: Record<SectionId, SectionCopy> = {
   "adversary.needle": {
     what: "A needle is a failure that hides in a narrow pose region. A grid with a coarse step can step over it.",
     next: "Read the recorded result below, then open the recorded run to see the poses one by one.",
-    read: "A hit means a run found the failing pose. The interval shows how far the rate can move with so few runs.",
+    read: "A hit means a run found the failing pose. The interval shows how far the rate can move with so few runs, if the runs were independent. Runs on one box are not, so the real range is wider.",
     scope: "The numbers come from recorded runs of one model on one fixture. They do not describe other models or mechanisms.",
   },
   "adversary.hybrid": {
-    what: "The hybrid asks the model for one proposal, then spends the rest of a fixed pose budget on a local search.",
-    next: "Compare its row with the no-model baselines in the recorded result.",
+    what: "The hybrid asks the model for one proposal, then spends the rest of a fixed pose budget on a local search that starts from the best pose of the model's call.",
+    next: "Compare its row with the baselines in the recorded result, the sequential optimiser included.",
     read: "The model only proposes where to look. The kernel measures every pose and decides every verdict.",
   },
   "adversary.evidence": {
@@ -138,13 +138,13 @@ export const SECTION_COPY: Record<SectionId, SectionCopy> = {
     scope: "Campaigns differ between rungs. Compare rates inside one rung only.",
   },
   "adversary.recorded": {
-    what: "This view replays one recorded analyst run from the committed records.",
+    what: "This view replays one recorded run of the full analyst loop from the committed records. It is not a run of the hybrid arm.",
     next: "Step through the poses in order.",
     read: "Each step shows the pose the analyst proposed and the verdict and gap the kernel returned for it.",
-    scope: "It is a recording. Nothing in this view calls a model or the kernel.",
+    scope: "It is a recording. Nothing in this view calls a model or the kernel. It claims no rate and no advantage over numerical search.",
   },
   "adversary.live": {
-    what: "A live analyst run calls a hosted model with your own key and spends quota.",
+    what: "A live run calls a hosted model with your own key and spends quota.",
     next: "Start it from the terminal. The browser never takes a key.",
     read: "This control stays disabled in the browser.",
   },
@@ -170,9 +170,9 @@ export const TERMS: readonly TermCopy[] = [
   { term: "witness points", definition: "The two closest points, one on each part, that the gap joins." },
   { term: "gap map", definition: "A picture of the measured gap over the poses of a grid." },
   { term: "verdict", definition: "The classification of one measured pose against the requirement: satisfied, violated or indeterminate." },
-  { term: "seed", definition: "A whole number that fixes the choices of a search, so the same seed and inputs give the same search." },
+  { term: "seed", definition: "A whole number that fixes the random choices of a search. With the same inputs, the same seed gives the same poses unless a query fails or the wall-time cap stops the run." },
   { term: "needle", definition: "A failure that hides in a narrow region of poses, so a grid with a coarse step can step over it." },
-  { term: "budget", definition: "The most evaluation credits a search may spend before it stops." },
+  { term: "budget", definition: "The most evaluation credits a search may spend before it stops. A credit pays for one kernel measurement, a repeated pose or the confirmation of a violation." },
 ];
 
 export function termDefinition(term: string): string | undefined {

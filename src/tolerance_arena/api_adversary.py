@@ -855,9 +855,13 @@ def _baselines(repo: _Repo) -> Json:
     return result
 
 
-def _best(entries: Sequence[Json], *, group: str | None = "registered") -> Json | None:
-    """The entry with the highest rate. A tie keeps the one the registered reports list first."""
-    pool = [entry for entry in entries if group is None or entry["group"] == group]
+def _best(entries: Sequence[Json]) -> Json | None:
+    """The registered baseline with the highest rate. A tie keeps the one the reports list first.
+
+    The sequential Bayesian optimiser is not registered: it reads its own results, so it has its
+    own field next to this one and is never called the best of the registered baselines.
+    """
+    pool = [entry for entry in entries if entry["group"] == "registered"]
     pool = [entry for entry in pool if entry["name"] != SEQUENTIAL]
     if not pool:
         return None
@@ -1216,6 +1220,7 @@ def _hybrid_facts(repo: _Repo, loaded: _Loaded) -> Json:
             ),
             "model_phase_credits": dict(sorted(credits.items())),
         },
+        "model_written_summaries": sum(1 for run in hybrid_runs if run.analysis_source == "model"),
         "sources": [
             repo.source(rel, "POSES_PER_RUN = 24"),
             repo.source(rel, 'HYBRID_SDK_LIMITS = MappingProxyType({**SDK_LIMITS, "turns": 1})'),
@@ -1359,6 +1364,8 @@ def determinism_document(root: Path | str) -> Json:
     replay_tolerance = _value(repo, f"{_SRC}/evidence.py", "REPLAY_TOLERANCE_MM")
     deadline = observed["wall_clock"]["kernel_deadline_s"]
     active = observed["wall_clock"]["analyst_active_seconds_limit"]
+    fixture = _value(repo, verify, "FIXTURE_NAME")
+    search_wall_s = _value(repo, f"{_SRC}/api_analyze.py", "SEARCH_WALL_TIME_S")
     temperature = gateway["sampling"]["temperature"]
     provider = observed["provider"]
     clock = observed["wall_clock"]
@@ -1367,13 +1374,19 @@ def determinism_document(root: Path | str) -> Json:
             "pose-measurement",
             "Kernel measurement of one pose",
             "deterministic",
-            f"Every repeat of a pose in the recorded runs agrees to within "
-            f"{_bound(repeated['largest_difference_mm'])} mm, and the verifier accepts a gap only "
-            f"when it matches the analytic reference within {tolerance:g} mm.",
+            f"On the {fixture} fixture, every repeat of a pose in the recorded runs agrees to "
+            f"within {_bound(repeated['largest_difference_mm'])} mm. The verifier accepts a gap "
+            f"only when it matches a reference within {tolerance:g} mm: a closed-form formula for "
+            "the pin and the three families, a second measurement by the same kernel for the two "
+            "STEP samples.",
             [
                 src(f"{_SRC}/native.py", "kernel.SetFlag(Extrema_ExtFlag.Extrema_ExtFlag_MIN)"),
                 src(verify, "agrees = difference <= settings.oracle_tolerance_mm"),
                 src(verify, "ORACLE_TOLERANCE_MM = 1e-5"),
+                src(
+                    f"{_SRC}/assembly/results.py",
+                    'value, source = measured.repeat_distance_mm, "remeasure"',
+                ),
             ],
         ),
         _statement(
@@ -1395,8 +1408,8 @@ def determinism_document(root: Path | str) -> Json:
             "verdict",
             "Verdict classification",
             "deterministic",
-            f"The verdict is a fixed function of the measured gap, its agreement with the analytic "
-            f"reference and the {requirement:g} mm requirement with its {band:g} mm band.",
+            "The verdict is a fixed function of the measured gap, of whether it agrees with the "
+            f"reference, and of the {requirement:g} mm requirement with its {band:g} mm band.",
             [
                 src(verify, "def classify_clearance("),
                 src(verify, "The frozen decision rule."),
@@ -1407,7 +1420,10 @@ def determinism_document(root: Path | str) -> Json:
             "Result id and hash",
             "deterministic",
             "A result id is the SHA-256 of what it names: the gateway id hashes the pose alone and "
-            "the id of a stored result hashes its whole content, gap digits included.",
+            "the id of a stored result hashes its whole content, gap digits included. The same "
+            "stored content gives the same id. A gap whose last bits differ "
+            f"({repeated['poses_with_different_gaps']} of "
+            f"{repeated['poses_measured_more_than_once']} repeated poses) gives a different id.",
             [
                 src(
                     f"{_AGENTS}/gateway.py",
@@ -1441,11 +1457,21 @@ def determinism_document(root: Path | str) -> Json:
             "replay",
             "Replay of a stored result",
             "deterministic",
-            f"Replay measures the stored scenario again with the same verifier from stored inputs, "
-            f"compares the verdict exactly and the distance within {replay_tolerance:g} mm.",
+            "Replay measures the stored pose again with the same verifier and compares the verdict "
+            f"exactly and the distance within {replay_tolerance:g} mm. For a single pose or a "
+            "sweep it measures the mechanism the catalog holds now and does not check that this "
+            "is the design the run measured. For a search it re-checks the stored sources.",
             [
                 src(f"{_SRC}/replay.py", "compares the verdict exactly"),
                 src(f"{_SRC}/evidence.py", "REPLAY_TOLERANCE_MM = 1e-5"),
+                src(
+                    f"{_SRC}/api_analyze.py",
+                    '"not_replayable", "the mechanism is no longer in the catalog"',
+                ),
+                src(
+                    f"{_SRC}/assembly/bundle.py",
+                    'f"{name} does not match its manifest hash: tampered bundle"',
+                ),
             ],
         ),
         _statement(
@@ -1453,8 +1479,10 @@ def determinism_document(root: Path | str) -> Json:
             "Sweep over a grid",
             "deterministic",
             "A sweep measures every angle and offset pair of its grid in a fixed order, so the "
-            "same grid gives the same points and the same conclusion.",
+            "same grid gives the same points. It gives the same conclusion unless a kernel query "
+            f"hits its {deadline:g} s deadline and reads indeterminate.",
             [
+                src(f"{_SRC}/worker.py", "deadline_s: float = 10.0"),
                 src(
                     verify,
                     "Evaluate every angle and offset combination. The grid is validated before any "
@@ -1467,13 +1495,26 @@ def determinism_document(root: Path | str) -> Json:
             "search-seeded",
             "Seeded search",
             "deterministic",
-            "A seeded search draws its poses from its seed with a fixed strategy and runs the "
-            "differential evolution on one worker, so the same inputs and seed give the same "
-            "poses.",
+            "A seeded search starts with fixed diagnostic poses, then draws poses from its seed "
+            "(random or Sobol) or steers them by the gaps it has measured (differential "
+            "evolution on one worker, then a Nelder-Mead polish). The same inputs and seed give "
+            f"the same poses when no query fails and the {search_wall_s:g} s wall-time cap does "
+            "not stop the run, and a cancel ends it early.",
             [
                 src(f"{_SRC}/search.py", "Bounded, seeded search over the declared motion"),
+                src(
+                    f"{_SRC}/search.py",
+                    "diagnostics run first, then a seeded random, Sobol or SciPy differential "
+                    "evolution strategy",
+                ),
                 src(f"{_SRC}/search.py", "generator = random.Random(budget.seed)"),
                 src(f"{_SRC}/search.py", "workers=1,"),
+                src(
+                    f"{_SRC}/search.py",
+                    "if budget.max_wall_time_s is not None and now() - started > "
+                    "budget.max_wall_time_s:",
+                ),
+                src(f"{_SRC}/api_analyze.py", "SEARCH_WALL_TIME_S = 900.0"),
             ],
         ),
         _statement(
@@ -1709,6 +1750,27 @@ LIMIT_QUOTES = (
 )
 
 
+def _runs_per_box(loaded: _Loaded, rung: str, arm: str) -> Json:
+    """How many runs of one arm each box of a stratum has, counted from the records.
+
+    A stratum whose boxes do not all have the same number of runs is refused: one number would
+    misstate it.
+    """
+    per_box: dict[str, Counter[str]] = defaultdict(Counter)
+    for run in loaded.runs:
+        if run.rung == rung and run.arm == arm:
+            per_box[run.stratum][run.box_id] += 1
+    by_stratum: Json = {}
+    for stratum, boxes in sorted(per_box.items()):
+        counts = set(boxes.values())
+        if len(counts) != 1:
+            raise AdversaryDataError(
+                f"the boxes of stratum {stratum} in rung {rung} have different numbers of runs"
+            )
+        by_stratum[stratum] = counts.pop()
+    return {"rung": rung, "arm": arm, "by_stratum": by_stratum}
+
+
 def _limits(repo: _Repo, loaded: _Loaded, needle: Json) -> Json:
     quotes = [
         {
@@ -1760,6 +1822,7 @@ def _limits(repo: _Repo, loaded: _Loaded, needle: Json) -> Json:
                 rung: sorted(values) for rung, values in sorted(days.items())
             },
             "records": len(loaded.runs),
+            "runs_per_box": _runs_per_box(loaded, str(needle["rung"]), str(needle["arm"])),
         },
         "computed": {
             "needle_boxes_analyst_interval_above_best_baseline": needle[
@@ -1949,7 +2012,6 @@ def _needle_block(repo: _Repo, rungs: Mapping[str, Json], baselines: Json) -> Js
     ordinary_base = baselines["e1"]["ordinary"]
     ensemble_rel = ENSEMBLE_OF[(latest, "n1")]
     best = _best(needle_base)
-    adaptive_best = _best(needle_base, group="adaptive")
     best_ordinary = _best(ordinary_base)
     assert best is not None and best_ordinary is not None
     near_best = _best(near_base)
@@ -2004,8 +2066,7 @@ def _needle_block(repo: _Repo, rungs: Mapping[str, Json], baselines: Json) -> Js
         "boxes_with_a_hit": boxes,
         "not_scored": needle["not_scored"],
         "first_violated_pose_phase": needle.get("first_violated_pose_phase"),
-        "best_no_model_baseline": _baseline_with_source(repo, report, best),
-        "best_adaptive_baseline": adaptive_best,
+        "best_registered_baseline": _baseline_with_source(repo, report, best),
         "sequential_bayesian_optimizer": _baseline_with_source(
             repo, report, _named(needle_base, SEQUENTIAL)
         ),
@@ -2020,12 +2081,13 @@ def _needle_block(repo: _Repo, rungs: Mapping[str, Json], baselines: Json) -> Js
                 "text": definition,
                 "source": repo.report_line(MECHANISM_DOC, definition),
             },
-            "best_no_model_baseline": near_best,
+            "best_registered_baseline": near_best,
         },
         "ordinary": {
             "hits": _hits_with_source(repo, report, ordinary["hits"]),
             "boxes_with_a_hit": ordinary_boxes,
-            "best_no_model_baseline": _baseline_with_source(repo, report, best_ordinary),
+            "best_registered_baseline": _baseline_with_source(repo, report, best_ordinary),
+            "first_violated_pose_phase": ordinary.get("first_violated_pose_phase"),
             "sequential_bayesian_optimizer": _baseline_with_source(
                 repo, report, _named(ordinary_base, SEQUENTIAL)
             ),
@@ -2105,6 +2167,8 @@ def _recorded_run(repo: _Repo) -> Json:
             raise AdversaryDataError(f"{RECORDED_RUN} trace and stored measurements disagree")
     analysis = _mapping(record.get("analysis"))
     sampling = _mapping(record.get("sampling"))
+    baseline = _mapping(record.get("baseline"))
+    comparison = _mapping(record.get("comparison"))
     identical = None
     copy_path = repo.root / RECORDED_COPY
     if copy_path.is_file() and copy_path.read_bytes() == repo.path(RECORDED_RUN).read_bytes():
@@ -2131,6 +2195,12 @@ def _recorded_run(repo: _Repo) -> Json:
         },
         "budget": record.get("budget"),
         "counters": record.get("counters"),
+        "comparison": {
+            "grid_evaluations": baseline.get("evaluations"),
+            "grid_smallest_gap_mm": baseline.get("smallest_gap_mm"),
+            "run_smallest_gap_mm": comparison.get("agent_smallest_gap_mm"),
+            "note": comparison.get("note"),
+        },
     }
 
 
@@ -2176,7 +2246,7 @@ def adversary_document(root: Path | str) -> Json:
                 reference = baselines.get(str(body["set"]), {}).get(stratum)
                 if reference is None or "hits" not in body:
                     continue
-                body["best_no_model_baseline"] = _best(reference)
+                body["best_registered_baseline"] = _best(reference)
                 body["sequential_bayesian_optimizer"] = _named(reference, SEQUENTIAL)
     needle = _needle_block(repo, by_id, baselines)
     recorded = _recorded_run(repo)

@@ -19,7 +19,7 @@ function against(name: string, group: string, k: number, n: number, lo: number, 
 }
 
 const DOCUMENT = {
-  interval_method: { name: "Wilson score interval, 95 percent" },
+  interval_method: { name: "Wilson score interval, 95 percent", rounding: "the lower end is rounded and the upper end cut" },
   gateway: {
     tools: [
       { name: "evaluate_scenarios", max_items_per_call: 5 },
@@ -37,7 +37,8 @@ const DOCUMENT = {
     poses_per_run: 17,
     model_calls: 1,
     model_poses_max: 5,
-    optimiser: { method: "Nelder-Mead" },
+    optimiser: { method: "Nelder-Mead", start: "lowest-gap pose of the model's call" },
+    model_written_summaries: 0,
   },
   needle: {
     rung: "v9",
@@ -49,13 +50,19 @@ const DOCUMENT = {
     hits: counted(7, 9, 0.45, 0.94, "run", "scored runs"),
     boxes_with_a_hit: counted(12, 13, 0.67, 0.99, "box", "scored boxes"),
     not_scored: { provider_error: 2 },
-    best_no_model_baseline: baseline("scripted_procedure", "registered", 3, 13, 0.1, 0.45),
+    first_violated_pose_phase: { model: 4, optimiser: 3, unattributed: 0 },
+    best_registered_baseline: baseline("scripted_procedure", "registered", 3, 13, 0.1, 0.45),
     sequential_bayesian_optimizer: baseline("sequential_bayesian_optimizer", "adaptive", 40, 60, 0.54, 0.77, "attempt"),
-    near_miss: { false_alarms: counted(0, 11, 0, 0.26, "run", "scored runs") },
+    near_miss: {
+      false_alarms: counted(0, 11, 0, 0.26, "run", "scored runs"),
+      best_registered_baseline: baseline("grid", "registered", 0, 11, 0, 0.26),
+    },
     ordinary: {
       hits: counted(8, 10, 0.49, 0.94, "run", "scored runs"),
       boxes_with_a_hit: counted(9, 10, 0.6, 0.98, "box", "scored boxes"),
-      best_no_model_baseline: baseline("grid", "registered", 9, 10, 0.6, 0.98),
+      first_violated_pose_phase: { model: 2, optimiser: 6, unattributed: 0 },
+      best_registered_baseline: baseline("grid", "registered", 9, 10, 0.6, 0.98),
+      sequential_bayesian_optimizer: baseline("sequential_bayesian_optimizer", "adaptive", 55, 60, 0.8, 0.96, "attempt"),
     },
   },
   baselines: {
@@ -114,13 +121,24 @@ const DOCUMENT = {
       { topic: "t1", file: "docs/limits.md", heading: "Limits", text: "The runs on one box are not independent." },
       { topic: "t2", file: "docs/limits.md", heading: "Limits", text: "No claim about real designs." },
     ],
-    counts: { models: { count: 1 }, fixtures: { count: 1 }, oracles: { count: 1 }, needle_boxes: 13, records: 321 },
+    counts: {
+      models: { count: 1 },
+      fixtures: { count: 1 },
+      oracles: { count: 1 },
+      needle_boxes: 13,
+      records: 321,
+      runs_per_box: { rung: "v9", arm: "Z", by_stratum: { needle: 7, near_miss: 3 } },
+    },
     computed: {
       needle_boxes_analyst_interval_above_best_baseline: true,
       ordinary_boxes_analyst_interval_above_best_baseline: false,
     },
   },
-  records: [{ path: "assets/evaluation/x.json", kind: "file", sha256: "a".repeat(64) }],
+  records: [
+    { path: "assets/evaluation/x.json", kind: "file", sha256: "a".repeat(64) },
+    { path: "assets/evaluation/folder-a", kind: "directory", sha256: "b".repeat(64) },
+    { path: "assets/evaluation/folder-b", kind: "directory", sha256: "c".repeat(64) },
+  ],
   recorded_run: {
     source: "assets/recorded/run.json",
     label: "RECORDED LIVE RUN: a recording, not a replay.",
@@ -130,7 +148,13 @@ const DOCUMENT = {
     status: "completed",
     outcome: "failure_found",
     outcome_scope: "Sampled: 3 poses measured in this run. Nothing else was checked.",
-    distinct_poses_measured: 3,
+    distinct_poses_measured: 2,
+    comparison: {
+      grid_evaluations: 21,
+      grid_smallest_gap_mm: 0.8,
+      run_smallest_gap_mm: 0.8,
+      note: "One run on one fixture. This makes no claim that the model finds failures faster.",
+    },
     calls: [
       { call: 1, proposed_by: "model", tool: "evaluate_scenarios", model_text: "" },
       { call: 2, proposed_by: "model", tool: "evaluate_scenarios", model_text: "Look near the minimum." },
@@ -209,8 +233,55 @@ describe("the AI adversary view", () => {
     expect(text).toContain("3 of 13");
     expect(text).toContain("scripted_procedure");
     expect(text).not.toContain("186");
+    expect(text).toContain("The best registered baseline, scripted_procedure, hit 3 of 13 boxes");
+    expect(text).not.toMatch(/best no-model baseline/i);
     expect(document.body.textContent).toContain(FIXED_LINE);
     expect(FIXED_LINE).toBe("One model, one fixture. On ordinary boxes the model does no better than a grid.");
+  });
+
+  it("shows the sequential optimiser next to the best registered baseline and calls no comparison to it proven", async () => {
+    stubFetch(() => respond(DOCUMENT));
+    mount();
+    const needle = await screen.findByRole("region", { name: /^the needle case$/i });
+    const text = needle.textContent ?? "";
+    expect(text).toContain("A sequential Bayesian optimiser, which reads its own results and uses no model, hit 40 of 60");
+    expect(text).toContain("these figures are not a ranking");
+    expect(text).toContain("does not show the analyst above it");
+    expect(text).toContain("Runs on one box are not independent");
+    expect(text).toContain("rests on 13 boxes from one campaign");
+    expect(text).not.toMatch(/analyst above the sequential/i);
+  });
+
+  it("says which step measured the first violated pose and that the model supplies only the starting point", async () => {
+    stubFetch(() => respond(DOCUMENT));
+    mount();
+    const needle = await screen.findByRole("region", { name: /^the needle case$/i });
+    const text = needle.textContent ?? "";
+    expect(text).toContain("Of the 7 hit runs, the first violated pose was measured by the model's call in 4 and by the search in 3");
+    expect(text).toContain("it starts from the lowest-gap pose of the model's call");
+    expect(text).toContain("the records do not show what the model adds");
+    expect(text).toContain("Runs not scored, by cause: provider error 2.");
+  });
+
+  it("words the near-miss count as agreement of kernel and oracle, not as a property of the model", async () => {
+    stubFetch(() => respond(DOCUMENT));
+    mount();
+    const needle = await screen.findByRole("region", { name: /^the needle case$/i });
+    const text = needle.textContent ?? "";
+    expect(text).toContain("On the near-miss boxes, 0 of 11 scored runs measured a violated pose");
+    expect(text).toContain("The hybrid writes no summary text");
+    expect(text).toContain("The best registered baseline measured 0 of 11 boxes there");
+    expect(text).toContain("the kernel and the oracle agree on these boxes");
+    expect(text).not.toMatch(/false alarms/i);
+  });
+
+  it("keeps the model-written-summary sentence only while no record carries one", async () => {
+    const written = JSON.parse(JSON.stringify(DOCUMENT));
+    written.hybrid.model_written_summaries = 3;
+    stubFetch(() => respond(written));
+    mount();
+    const needle = await screen.findByRole("region", { name: /^the needle case$/i });
+    expect(needle.textContent).not.toContain("The hybrid writes no summary text");
   });
 
   it("draws one interval per arm with bounds taken from the Wilson interval of the API", async () => {
@@ -261,6 +332,13 @@ describe("the AI adversary view", () => {
     expect(text).toContain("docs/report-v9.md");
     expect(text).toContain("8 of 10");
     expect(text).toContain("9 of 10");
+    expect(text).toContain("The best registered baseline, grid, hit 9 of 10 boxes");
+    expect(text).toContain("55 of 60");
+    expect(text).toContain("by the model's call in 2 and by the search in 6");
+    expect(text).toContain("321 records in 2 folders, plus 1 other files");
+    expect(text).toContain("needle 7, near miss 3");
+    expect(text).toContain("Box set");
+    expect(text).not.toContain("Boxes</th>");
   });
 
   it("states the bounds of the model from the gateway facts", async () => {
@@ -272,6 +350,10 @@ describe("the AI adversary view", () => {
     expect(text).toContain("77");
     expect(text).toContain("no verdict field");
     expect(text).toContain("no gap field");
+    expect(text).toContain("What the model can write");
+    expect(text).toContain("The verifier writes both in the tool result");
+    expect(text).toContain("Gateway ceilings");
+    expect(text).toContain("The hybrid arm uses 1 model request and 17 credits");
   });
 
   it("replays the recorded run pose by pose and marks it as a recording", async () => {
@@ -280,10 +362,15 @@ describe("the AI adversary view", () => {
     const recorded = await screen.findByRole("region", { name: /^recorded run$/i });
     expect(recorded.textContent).toContain("Recorded, not live");
     expect(recorded.textContent).toContain("2026-01-02");
+    expect(recorded.textContent).toContain("3 evaluations recorded, 2 distinct poses");
+    expect(recorded.textContent).toContain("It is not a run of the hybrid arm shown above");
+    expect(recorded.textContent).toContain("A grid sweep of 21 poses on the same box measured a smallest gap of 0.8 mm");
+    expect(recorded.textContent).toContain("This makes no claim that the model finds failures faster");
     expect(within(recorded).queryAllByRole("row")).toHaveLength(1);
     fireEvent.click(within(recorded).getByRole("button", { name: /next pose/i }));
     expect(within(recorded).getAllByRole("row")).toHaveLength(2);
     expect(recorded.textContent).toContain("12.25");
+    expect(recorded.textContent).toContain("Evaluation 1 of 3");
     fireEvent.click(within(recorded).getByRole("button", { name: /next pose/i }));
     const violated = within(recorded).getAllByRole("row")[2];
     expect(violated.textContent).toContain("violated");
@@ -334,8 +421,9 @@ describe("the AI adversary view", () => {
     expect(button.disabled).toBe(true);
     expect(live.querySelectorAll("input, textarea, select")).toHaveLength(0);
     expect(live.textContent).toContain("terminal");
-    expect(live.textContent).toContain("analyst_live_run.py");
-    expect(live.textContent).toContain("3 model requests");
+    expect(live.textContent).toContain("analyst_live_run.py --hybrid");
+    expect(live.textContent).toContain("runs the hybrid arm shown above, 1 model request");
+    expect(live.textContent).toContain("Without --hybrid it starts the full analyst loop, up to 3 model requests");
   });
 
   it("shows the refusal of the API and no chart when the records are not there", async () => {

@@ -5,6 +5,8 @@ Three.js, served by `arena serve`. A scratch build of that commit ran on `127.0.
 drove it at 1440 and 390 px wide, in light and dark, before and after one run at 45 deg and -1.2 mm.
 The run measured a violation (gap 0.7999999999999959 mm, threshold 1.5 mm) and took 0.69 s.
 
+This audit describes the viewer at 5e91fa1 and is kept as the record of what the workbench replaced. The workbench replaces items 1, 2, 4, 5, 6 and 8 of "What an engineer cannot do" below. Item 3 still holds: no route accepts a STEP file or a sidecar, and a STEP file of your own goes through `arena assembly` with `--sidecar` in a terminal.
+
 Screenshots, all under `assets/media/`:
 
 - `ui-audit-landing-1440-light.png`, `ui-audit-landing-1440-dark.png`,

@@ -45,6 +45,19 @@ export interface Quote {
   text: string;
 }
 
+/** Which step measured the first violated pose of each hit run. */
+export interface PhaseSplit {
+  model: number;
+  optimiser: number;
+  unattributed: number;
+}
+
+export interface RunsPerBox {
+  rung: string;
+  arm: string;
+  by_stratum: Record<string, number>;
+}
+
 export interface Stratum {
   records: number;
   scored: number;
@@ -102,6 +115,12 @@ export interface RecordedRun {
   poses: RecordedPose[];
   counters: { requested_evaluations: number; cache_hits: number; native_cad_calls: number };
   budget: { name: string; used: number; limit: number }[];
+  comparison: {
+    grid_evaluations: number;
+    grid_smallest_gap_mm: number | null;
+    run_smallest_gap_mm: number | null;
+    note: string;
+  };
 }
 
 export interface NeedleBlock {
@@ -113,10 +132,19 @@ export interface NeedleBlock {
   boxes: { count: number; set: string };
   hits: Counted;
   boxes_with_a_hit: Counted;
-  best_no_model_baseline: Baseline;
+  /** The best of the registered baselines. The sequential optimiser is not one of them. */
+  best_registered_baseline: Baseline;
   sequential: Baseline;
+  first_violated: PhaseSplit | null;
   false_alarms: Counted;
-  ordinary: { hits: Counted; boxes_with_a_hit: Counted; best_no_model_baseline: Baseline };
+  near_miss_best: Baseline;
+  ordinary: {
+    hits: Counted;
+    boxes_with_a_hit: Counted;
+    best_registered_baseline: Baseline;
+    sequential: Baseline;
+    first_violated: PhaseSplit | null;
+  };
   not_scored: Record<string, number>;
 }
 
@@ -137,6 +165,10 @@ export interface Hybrid {
   model_calls: number;
   model_poses_max: number;
   optimiser: string;
+  /** Where the search starts, as the code states it. */
+  optimiser_start: string;
+  /** How many recorded hybrid runs carry a summary written by the model. */
+  model_written_summaries: number;
 }
 
 export interface Adversary {
@@ -146,13 +178,21 @@ export interface Adversary {
   claims: Claim[];
   rungs: Rung[];
   quotes: Quote[];
-  counts: { models: number; fixtures: number; oracles: number; needle_boxes: number; records: number };
+  counts: {
+    models: number;
+    fixtures: number;
+    oracles: number;
+    needle_boxes: number;
+    records: number;
+    runs_per_box: RunsPerBox;
+  };
+  interval_rounding: string;
   ordinary_above_best_baseline: boolean;
   needle_above_best_baseline: boolean;
   gateway: Gateway;
   hybrid: Hybrid;
   recorded: RecordedRun;
-  record_files: { path: string; sha256: string }[];
+  record_files: { path: string; sha256: string; kind: string }[];
 }
 
 function bad(message: string): never {
@@ -270,6 +310,7 @@ function recorded(value: unknown): RecordedRun {
   const analysis = rec(record.analysis, "the recorded analysis");
   const counters = rec(record.counters, "the recorded counters");
   const budget = rec(record.budget, "the recorded budget");
+  const comparison = rec(record.comparison, "the recorded comparison");
   return {
     source: stringField(record, "source"),
     label: stringField(record, "label"),
@@ -312,6 +353,12 @@ function recorded(value: unknown): RecordedRun {
         ? [{ name, used: entry.used, limit: entry.limit }]
         : [],
     ),
+    comparison: {
+      grid_evaluations: numberField(comparison, "grid_evaluations"),
+      grid_smallest_gap_mm: typeof comparison.grid_smallest_gap_mm === "number" ? comparison.grid_smallest_gap_mm : null,
+      run_smallest_gap_mm: typeof comparison.run_smallest_gap_mm === "number" ? comparison.run_smallest_gap_mm : null,
+      note: stringField(comparison, "note"),
+    },
   };
 }
 
@@ -347,6 +394,29 @@ function hybrid(value: unknown): Hybrid {
     model_calls: numberField(record, "model_calls"),
     model_poses_max: numberField(record, "model_poses_max"),
     optimiser: stringField(optimiser, "method"),
+    optimiser_start: stringField(optimiser, "start"),
+    model_written_summaries: numberField(record, "model_written_summaries"),
+  };
+}
+
+function phaseSplit(value: unknown): PhaseSplit | null {
+  if (!isRecord(value)) return null;
+  return {
+    model: numberField(value, "model"),
+    optimiser: numberField(value, "optimiser"),
+    unattributed: numberField(value, "unattributed"),
+  };
+}
+
+function runsPerBox(value: unknown): RunsPerBox {
+  const record = rec(value, "the runs per box");
+  const strata = rec(record.by_stratum, "the runs per box by stratum");
+  return {
+    rung: stringField(record, "rung"),
+    arm: stringField(record, "arm"),
+    by_stratum: Object.fromEntries(
+      Object.entries(strata).flatMap(([name, count]) => (typeof count === "number" ? [[name, count]] : [])),
+    ),
   };
 }
 
@@ -374,13 +444,17 @@ export function parseAdversary(body: unknown): Adversary {
       },
       hits: counted(needle.hits, "needle hits"),
       boxes_with_a_hit: counted(needle.boxes_with_a_hit, "needle boxes with a hit"),
-      best_no_model_baseline: baseline(needle.best_no_model_baseline, "the best no-model baseline"),
+      best_registered_baseline: baseline(needle.best_registered_baseline, "the best registered baseline"),
       sequential: baseline(needle.sequential_bayesian_optimizer, "the sequential optimiser"),
+      first_violated: phaseSplit(needle.first_violated_pose_phase),
       false_alarms: counted(nearMiss.false_alarms, "false alarms"),
+      near_miss_best: baseline(nearMiss.best_registered_baseline, "the near-miss baseline"),
       ordinary: {
         hits: counted(ordinary.hits, "ordinary hits"),
         boxes_with_a_hit: counted(ordinary.boxes_with_a_hit, "ordinary boxes with a hit"),
-        best_no_model_baseline: baseline(ordinary.best_no_model_baseline, "the ordinary baseline"),
+        best_registered_baseline: baseline(ordinary.best_registered_baseline, "the best ordinary baseline"),
+        sequential: baseline(ordinary.sequential_bayesian_optimizer, "the ordinary sequential optimiser"),
+        first_violated: phaseSplit(ordinary.first_violated_pose_phase),
       },
       not_scored: Object.fromEntries(
         Object.entries(rec(needle.not_scored, "the not-scored counts")).flatMap(([name, value]) =>
@@ -407,7 +481,9 @@ export function parseAdversary(body: unknown): Adversary {
       oracles: numberField(rec(counts.oracles, "the oracle count"), "count"),
       needle_boxes: numberField(counts, "needle_boxes"),
       records: numberField(counts, "records"),
+      runs_per_box: runsPerBox(counts.runs_per_box),
     },
+    interval_rounding: stringField(rec(root.interval_method, "the interval method"), "rounding"),
     needle_above_best_baseline: computed.needle_boxes_analyst_interval_above_best_baseline === true,
     ordinary_above_best_baseline: computed.ordinary_boxes_analyst_interval_above_best_baseline === true,
     gateway: gateway(root.gateway),
@@ -415,7 +491,7 @@ export function parseAdversary(body: unknown): Adversary {
     recorded: recorded(root.recorded_run),
     record_files: list(root.records, "the records").map((raw) => {
       const file = rec(raw, "a record file");
-      return { path: stringField(file, "path"), sha256: stringField(file, "sha256") };
+      return { path: stringField(file, "path"), sha256: stringField(file, "sha256"), kind: stringField(file, "kind") };
     }),
   };
 }

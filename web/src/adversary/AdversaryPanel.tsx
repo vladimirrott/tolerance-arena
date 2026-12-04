@@ -7,6 +7,7 @@ import {
   type Baseline,
   type Claim,
   type Counted,
+  type PhaseSplit,
 } from "../api/adversary";
 import { ApiError } from "../api/client";
 import { DeterminismBadge } from "../guide/DeterminismBadge";
@@ -27,6 +28,37 @@ type LoadState =
 
 function countText(count: { k: number; n: number }): string {
   return `${count.k} of ${count.n}`;
+}
+
+function notScoredText(notScored: Record<string, number>): string {
+  const causes = Object.entries(notScored).filter(([, count]) => count > 0);
+  if (causes.length === 0) return "Every run of this arm was scored.";
+  return `Runs not scored, by cause: ${causes.map(([name, count]) => `${name.replace(/_/g, " ")} ${count}`).join(", ")}.`;
+}
+
+/** Which step measured the first violated pose of the hit runs. Empty when the API carries no split. */
+function PhaseSentence({ split, hits, start }: { split: PhaseSplit | null; hits: Counted; start: string }) {
+  if (split === null) return null;
+  return (
+    <>
+      {" "}
+      Of the {hits.k} hit runs, the first violated pose was measured by the model&apos;s call in {split.model} and by the
+      search in {split.optimiser}
+      {split.unattributed > 0 ? `, and by neither in ${split.unattributed}` : ""}. The model&apos;s call supplies the
+      starting point of the search: it starts from the {start}. No record runs the search from a start that the model did
+      not choose, so the records do not show what the model adds.
+    </>
+  );
+}
+
+function BaselinePair({ registered, sequential }: { registered: Baseline; sequential: Baseline }) {
+  return (
+    <>
+      The best registered baseline, {registered.name}, hit {countText(registered)} {levelWord(registered.level)} (interval{" "}
+      {intervalText(registered.wilson95)} %). A sequential Bayesian optimiser, which reads its own results and uses no
+      model, hit {countText(sequential)} {sequential.unit} (interval {intervalText(sequential.wilson95)} %).
+    </>
+  );
 }
 
 function claimFor(doc: Adversary, stratum: string): Claim | undefined {
@@ -95,7 +127,7 @@ function ComparisonTable({ caption, rows }: { caption: string; rows: readonly Ta
             <th scope="col">Hits</th>
             <th scope="col">Rate (%)</th>
             <th scope="col">95 percent Wilson interval (%)</th>
-            <th scope="col">Analyst interval against this row</th>
+            <th scope="col">Analyst interval against this row, runs treated as independent</th>
           </tr>
         </thead>
         <tbody>
@@ -121,7 +153,6 @@ function NeedleSection({ doc }: { doc: Adversary }) {
     () => comparisonRows(needle.hits, needle.boxes_with_a_hit, doc.needle_baselines, claimFor(doc, "needle")),
     [doc, needle],
   );
-  const best = needle.best_no_model_baseline;
   return (
     <section className="panel needle" aria-labelledby="needle-title" data-section="needle">
       <h2 id="needle-title">
@@ -131,18 +162,32 @@ function NeedleSection({ doc }: { doc: Adversary }) {
       <p className="needle-headline">
         On {needle.boxes.count} needle boxes the {needle.role} analyst ({needle.model}, effort {needle.effort}) found a
         violated pose in {countText(needle.hits)} scored runs (95 percent Wilson interval {intervalText(needle.hits.wilson95)} %).{" "}
-        {countText(needle.boxes_with_a_hit)} boxes had at least one hit. The best no-model baseline, {best.name}, hit{" "}
-        {countText(best)} boxes (interval {intervalText(best.wilson95)} %).
+        {countText(needle.boxes_with_a_hit)} boxes had at least one hit. {notScoredText(needle.not_scored)}
+      </p>
+      <p className="needle-how">
+        The hybrid asks the model for one call of up to {doc.hybrid.model_poses_max} poses and lets a {doc.hybrid.optimiser}{" "}
+        search choose the rest.
+        <PhaseSentence split={needle.first_violated} hits={needle.hits} start={doc.hybrid.optimiser_start} />
+      </p>
+      <p className="needle-baselines">
+        <BaselinePair registered={needle.best_registered_baseline} sequential={needle.sequential} /> The analyst counts
+        runs, the registered baselines count boxes, and the optimiser counts attempts, so these figures are not a ranking.
       </p>
       <p className="panel-note">
-        On the near-miss boxes the analyst raised {countText(needle.false_alarms)} false alarms in scored runs (interval{" "}
+        On the near-miss boxes, {countText(needle.false_alarms)} scored runs measured a violated pose (interval{" "}
         {intervalText(needle.false_alarms.wilson95)} %).
+        {doc.hybrid.model_written_summaries === 0
+          ? " The hybrid writes no summary text, so the unbacked-claim half of the false-alarm rule cannot fire."
+          : ""}{" "}
+        The best registered baseline measured {countText(needle.near_miss_best)} {levelWord(needle.near_miss_best.level)} there.
+        This count shows that the kernel and the oracle agree on these boxes. It says nothing about the model alone.
       </p>
       <IntervalChart title={`Needle boxes, rung ${needle.rung}, arm ${needle.arm}`} rows={chartRows(rows)} />
       <ComparisonTable caption={`Needle boxes, rung ${needle.rung}: hit counts and intervals`} rows={rows} />
       <p className="panel-note">
-        Compare rows only within one group of the chart. The analyst has several runs per box, and a baseline counts boxes
-        or attempts.
+        Compare rows only within one group of the chart. Runs on one box are not independent, so an &quot;above&quot; in the
+        last column is weaker than it reads. The comparison with the sequential optimiser rests on {needle.boxes.count} boxes
+        from one campaign and does not show the analyst above it. Intervals: {doc.interval_rounding}.
       </p>
     </section>
   );
@@ -161,12 +206,15 @@ function BoundsSection({ doc }: { doc: Adversary }) {
         </dd>
         <dt>Poses per call</dt>
         <dd>At most {gateway.max_poses_per_call}</dd>
-        <dt>Budget</dt>
-        <dd>{gateway.budget.map((entry) => `${entry.name.replace(/_/g, " ")} ${entry.limit}`).join(", ")}</dd>
-        <dt>Answer fields</dt>
+        <dt>Gateway ceilings</dt>
         <dd>
-          The tool schema has {gateway.verdict_field_in_tool_schema ? "a verdict field" : "no verdict field"} and{" "}
-          {gateway.gap_field_in_tool_schema ? "a gap field" : "no gap field"}
+          {gateway.budget.map((entry) => `${entry.name.replace(/_/g, " ")} ${entry.limit}`).join(", ")}. The hybrid arm uses{" "}
+          {hybrid.model_calls} model request and {hybrid.poses_per_run} credits.
+        </dd>
+        <dt>What the model can write</dt>
+        <dd>
+          The tool input has {gateway.verdict_field_in_tool_schema ? "a verdict field" : "no verdict field"} and{" "}
+          {gateway.gap_field_in_tool_schema ? "a gap field" : "no gap field"}. The verifier writes both in the tool result.
         </dd>
         <dt>Cache</dt>
         <dd>
@@ -185,7 +233,7 @@ function BoundsSection({ doc }: { doc: Adversary }) {
   );
 }
 
-function LiveSection({ modelRequests }: { modelRequests: number | null }) {
+function LiveSection({ modelRequests, hybridCalls }: { modelRequests: number | null; hybridCalls: number | null }) {
   return (
     <section className="panel live" aria-labelledby="live-title" data-section="live">
       <h2 id="live-title">Live run</h2>
@@ -194,9 +242,10 @@ function LiveSection({ modelRequests }: { modelRequests: number | null }) {
         <Button disabled>Start a live run</Button>
       </div>
       <p>
-        A live run calls a hosted model with your own key and spends quota
-        {modelRequests === null ? "" : `, at most ${modelRequests} model requests`}. The browser never takes a key, so start
-        it from a terminal:
+        A live run calls a hosted model with your own key and spends quota. The browser never takes a key, so start it from a
+        terminal. The command below runs the hybrid arm shown above
+        {hybridCalls === null ? "" : `, ${hybridCalls} model request`}. Without --hybrid it starts the full analyst loop
+        {modelRequests === null ? "" : `, up to ${modelRequests} model requests`}.
       </p>
       <pre className="command">
         <code>{LIVE_RUN_COMMAND}</code>
@@ -224,8 +273,8 @@ function AllResults({ doc }: { doc: Adversary }) {
         <h3>Ordinary boxes, rung {needle.rung}</h3>
         <p>
           On ordinary boxes the analyst hit {countText(needle.ordinary.hits)} scored runs and {countText(needle.ordinary.boxes_with_a_hit)}{" "}
-          boxes. The best no-model baseline, {needle.ordinary.best_no_model_baseline.name}, hit{" "}
-          {countText(needle.ordinary.best_no_model_baseline)} boxes.
+          boxes. <BaselinePair registered={needle.ordinary.best_registered_baseline} sequential={needle.ordinary.sequential} />
+          <PhaseSentence split={needle.ordinary.first_violated} hits={needle.ordinary.hits} start={doc.hybrid.optimiser_start} />
         </p>
         <ComparisonTable caption={`Ordinary boxes, rung ${needle.rung}: hit counts and intervals`} rows={ordinary} />
 
@@ -237,7 +286,7 @@ function AllResults({ doc }: { doc: Adversary }) {
               <tr>
                 <th scope="col">Rung and report</th>
                 <th scope="col">Arm</th>
-                <th scope="col">Boxes</th>
+                <th scope="col">Box set</th>
                 <th scope="col">Scored runs</th>
                 <th scope="col">Hits or false alarms (runs)</th>
                 <th scope="col">Boxes with a hit</th>
@@ -289,7 +338,15 @@ function AllResults({ doc }: { doc: Adversary }) {
           <dd>{doc.counts.needle_boxes}</dd>
           <dt>Records read</dt>
           <dd>
-            {doc.counts.records} records in {doc.record_files.length} files
+            {doc.counts.records} records in {doc.record_files.filter((file) => file.kind === "directory").length} folders, plus{" "}
+            {doc.record_files.filter((file) => file.kind !== "directory").length} other files
+          </dd>
+          <dt>Runs per box</dt>
+          <dd>
+            Rung {doc.counts.runs_per_box.rung}, arm {doc.counts.runs_per_box.arm}:{" "}
+            {Object.entries(doc.counts.runs_per_box.by_stratum)
+              .map(([name, count]) => `${name.replace(/_/g, " ")} ${count}`)
+              .join(", ")}
           </dd>
         </dl>
         <ul className="limit-list">
@@ -303,7 +360,7 @@ function AllResults({ doc }: { doc: Adversary }) {
           ))}
         </ul>
         <details className="record-files">
-          <summary>Record files and their digests</summary>
+          <summary>Record folders, files and their digests</summary>
           <ul>
             {doc.record_files.map((file) => (
               <li key={file.path}>
@@ -372,7 +429,7 @@ export function AdversaryPanel() {
       {doc && <NeedleSection doc={doc} />}
       {doc && <BoundsSection doc={doc} />}
       {doc && <RecordedRun run={doc.recorded} />}
-      <LiveSection modelRequests={modelRequests} />
+      <LiveSection modelRequests={modelRequests} hybridCalls={doc?.hybrid.model_calls ?? null} />
       {doc && <AllResults doc={doc} />}
     </div>
   );

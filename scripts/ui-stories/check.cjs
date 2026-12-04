@@ -747,7 +747,22 @@ async function adversaryChecks(page, evidence) {
     );
   }
   const near = needleDoc.near_miss.false_alarms;
-  check((await needle.innerText()).includes(`${near.k} of ${near.n} false alarms`), 'the near-miss line lacks its counts');
+  const needleText = await needle.innerText();
+  check(needleText.includes(`${near.k} of ${near.n} scored runs measured a violated pose`), 'the near-miss line lacks its counts');
+  check(!/best no-model baseline/i.test(needleText), 'the page still calls the best registered baseline the best no-model baseline');
+  const best = needleDoc.best_registered_baseline;
+  const sequential = needleDoc.sequential_bayesian_optimizer;
+  check(needleText.includes(`The best registered baseline, ${best.name}, hit ${best.k} of ${best.n}`), 'the best registered baseline is missing');
+  check(
+    needleText.includes(`A sequential Bayesian optimiser, which reads its own results and uses no model, hit ${sequential.k} of ${sequential.n}`),
+    'the sequential optimiser does not stand beside the best registered baseline',
+  );
+  const phases = needleDoc.first_violated_pose_phase;
+  check(
+    needleText.includes(`measured by the model's call in ${phases.model} and by the search in ${phases.optimiser}`),
+    'the page does not say which step measured the first violated pose',
+  );
+  check(needleText.includes('the records do not show what the model adds'), 'the page claims more for the model than the records show');
 
   // Everything else sits under a collapsed section, one click away.
   const all = view.locator('[data-section=all-results]');
