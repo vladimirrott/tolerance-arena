@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: EUPL-1.2
 # length: 11
 # needs: node playwright chromium
+# caption: page load cut
+# caption: kernel start cut
 # caption: driven by a Playwright script
 #
 # Clip 4, the gap map (issue 57). The real built viewer in web/dist, served by a real
