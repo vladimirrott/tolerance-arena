@@ -17077,6 +17077,221 @@ MUTANTS.extend(
 )
 
 
+# rung v6, the pose-matched page: the order of the poses, the prefix rule, the baseline streams,
+# the sentences and the numbers of the page
+PM_SCRIPT = "scripts/make_v6_pose_matched_report.py"
+PM_PAGE = "docs/analyst-v6-pose-matched.md"
+PM_SCOPE = ("tests/test_v6_pose_matched.py",)
+MUTANTS.extend(
+    [
+        Mutant(
+            "PM01",
+            PM_SCRIPT,
+            "    order = list(dict.fromkeys(value for call in _calls(record) for value in call))\n",
+            "    order = sorted(dict.fromkeys(value for call in _calls(record) for value in call))\n",
+            "the poses come in the order of their result ids, not of the calls that asked for them",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM02",
+            PM_SCRIPT,
+            '            "k": sum(1 for _, found in flags if any(found[:m])),\n',
+            '            "k": sum(1 for _, found in flags if any(found[: m + 1])),\n',
+            "a prefix of m poses holds the first m + 1 poses",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM03",
+            PM_SCRIPT,
+            '            "short": sum(1 for _, found in flags if len(found) < m),\n',
+            '            "short": sum(1 for _, found in flags if len(found) <= m),\n',
+            "a run of exactly m poses counts as a run with fewer than m poses",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM04",
+            PM_SCRIPT,
+            "    if set(order) != measured:\n",
+            "    if False:\n",
+            "a trace whose poses differ from the measured poses is accepted",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM05",
+            PM_SCRIPT,
+            "        gaps = [BASE.GEN.gap_mm(rng.uniform(a0, a1), rng.uniform(o0, o1)) for _ in range(BUDGET)]\n"
+            "        for m in poses:\n"
+            "            counts[m] += int(BASE.is_hit(min(gaps[:m])))\n",
+            "        gaps = [BASE.GEN.gap_mm(rng.uniform(a0, a1), rng.uniform(o0, o1)) for _ in range(BUDGET)]\n"
+            "        for m in poses:\n"
+            "            counts[m] += int(BASE.is_hit(min(gaps)))\n",
+            "random sampling at 8 poses uses all 24 poses of its stream",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM06",
+            PM_SCRIPT,
+            "        samples = qmc.Sobol(d=2, scramble=True, seed=seed).random_base2(m=5)\n",
+            "        samples = qmc.Sobol(d=2, scramble=True, seed=0).random_base2(m=5)\n",
+            "every Sobol seed draws the same points: the seed is ignored",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM07",
+            PM_SCRIPT,
+            "        per_box.append({m: sum(counts[:m]) for m in POSES})\n",
+            "        per_box.append({m: sum(counts[: m + 1]) for m in POSES})\n",
+            "the batch optimiser at m poses counts the seeds whose first hit is pose m + 1",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM08",
+            PM_SCRIPT,
+            "        exceeds = lower > rate\n",
+            "        exceeds = lower >= rate\n",
+            "a lower Wilson end equal to a sampler rate counts as above it",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM09",
+            PM_SCRIPT,
+            '    if _rounded(low) > 0:\n        verdict = f"{name_x} is above {name_y} at {poses} poses."\n',
+            '    if _rounded(low) >= 0:\n        verdict = f"{name_x} is above {name_y} at {poses} poses."\n',
+            "an interval that ends at 0 reads as a difference above 0",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM10",
+            PM_SCRIPT,
+            "{verb} {later / k_all:.3f} of the hits.",
+            "{verb} {later / k_first:.3f} of the hits.",
+            "the share of hits after the first batch divides by the early hits",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM11",
+            PM_SCRIPT,
+            "    return sum(1 for record in _scored(records) if first_call_poses(record) >= poses)\n",
+            "    return sum(1 for record in _scored(records) if first_call_poses(record) > poses)\n",
+            "a first call of exactly 8 poses does not count as supplying the first batch",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM12",
+            PM_SCRIPT,
+            '    if (last["k"], last["n"]) != (tally["k"], tally["n"]):\n',
+            "    if False:\n",
+            "counts at 24 poses that differ from the report are accepted",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM13",
+            PM_SCRIPT,
+            '        arm: V6.tally_stratum(stored[arm], "needle", protocol_committed_at=protocol_committed_at)\n',
+            '        arm: V6.tally_stratum(stored[arm], "needle")\n',
+            "a record that started before the amendment enters the page",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM14",
+            PM_SCRIPT,
+            "    return [record for record in records if EV.v4_not_scored_cause(record) is None]\n",
+            "    return list(records)\n",
+            "a run that is not scored enters the prefix counts",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM15",
+            PM_SCRIPT,
+            "    return statistics.median(firsts) if firsts else None\n",
+            "    return statistics.median_low(firsts) if firsts else None\n",
+            "the median first pose of an even number of runs takes the lower middle value",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM16",
+            PM_SCRIPT,
+            '    held = V5REPORT.stratum_records(reference, "needle", "U")\n',
+            '    held = V5REPORT.stratum_records(reference, "needle", "S")\n',
+            "the reference row holds arm S of rung v5 in place of arm U",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM17",
+            PM_SCRIPT,
+            '            "v5": V6REPORT._run_dates(held),\n',
+            '            "v5": V6REPORT._run_dates(all_v6),\n',
+            "the page gives the v6 date to the v5 reference",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM18",
+            PM_SCRIPT,
+            "    excludes = _rounded(low) > 0 or _rounded(high) < 0\n",
+            "    excludes = _rounded(low) > 0\n",
+            "the reading ignores an interval that lies below 0",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM19",
+            PM_SCRIPT,
+            "    return len(set(calls[0])) if calls else 0\n",
+            "    return len(calls[0]) if calls else 0\n",
+            "a repeat inside the first call counts as a pose",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM20",
+            PM_SCRIPT,
+            "    return sum(1 for record in _scored(records) if len(pose_order(record)) > FIRST_BATCH)\n",
+            "    return sum(1 for record in _scored(records) if len(pose_order(record)) >= FIRST_BATCH)\n",
+            "a run of exactly 8 poses counts as a run beyond the first batch",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM21",
+            PM_PAGE,
+            "| arm U (control) | 47 of 196 | 0.240 |",
+            "| arm U (control) | 48 of 196 | 0.240 |",
+            "the page states one more hit for arm U within the first 8 poses than the records hold",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM22",
+            PM_PAGE,
+            "The difference O minus U is -0.052 (Newcombe 95% [-0.133, 0.029])",
+            "The difference O minus U is -0.052 (Newcombe 95% [-0.133, 0.039])",
+            "the page moves the upper end of the O minus U interval at 8 poses",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM23",
+            PM_PAGE,
+            "that run holds 0.027 of the hits.",
+            "that run holds 0.037 of the hits.",
+            "the page states a wrong share of the hits of arm O that come after the first batch",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM24",
+            PM_SCRIPT,
+            '        "This page is post hoc: the amendment of rung v6 registered no pose-matched analysis, and "\n',
+            '        "This page is registered: the amendment of rung v6 registered no pose-matched analysis, and "\n',
+            "the limits no longer say that the page is post hoc",
+            PM_SCOPE,
+        ),
+        Mutant(
+            "PM25",
+            "docs/SUMMARY.md",
+            "- [Analyst evaluation, rung v6, matched on poses](analyst-v6-pose-matched.md)\n",
+            "",
+            "the book summary drops the pose-matched page",
+            PM_SCOPE,
+        ),
+    ]
+)
+
+
 def requires_git_repository(scope: tuple[str, ...]) -> bool:
     """Skip repository setup only for the independent ensemble tests."""
     return any(not item.split("::", 1)[0] == "tests/test_eval_ensemble.py" for item in scope)

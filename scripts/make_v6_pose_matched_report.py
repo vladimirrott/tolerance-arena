@@ -601,7 +601,7 @@ def _limits(data: Mapping[str, Any]) -> list[str]:
         "Newcombe intervals treat the runs as independent, so they are narrower than the data "
         "justify.",
         f"The counts come from two days: the v6 arms ran on {data['dates']['v6']} and the v5 "
-        f"reference on {data['dates']['v5']}, on the code of two tags. The page offers no cause "
+        f"reference on {data['dates']['v5']}, on the code of two tags. The records name no cause "
         "for the gap between the two controls.",
         "This page is post hoc: the amendment of rung v6 registered no pose-matched analysis, and "
         "the sentences here describe counts that were read after the registered outcome. No "
@@ -682,10 +682,11 @@ def render(data: Mapping[str, Any]) -> str:
         "poses and then two batches of 8 chosen from its own results. Its counts come from the "
         "stored first-hit histogram in `assets/evaluation/adaptive/results.json`, and at 8 poses "
         "it is a Sobol sample with a scramble of its own.",
-        "- Reference: arm U of rung v5 ran the same prompt on the same needle boxes "
-        f"(`assets/evaluation/v5/n1`, {data['reference'][BUDGET]['n']} scored runs). It sits in "
-        "the tables as a reference row. It comes from another campaign, so it is no control of "
-        "rung v6.",
+        "- Reference: arm U of rung v5 read the same first message on the same boxes, with the "
+        "same model, effort and sampling "
+        f"(`assets/evaluation/v5/n1`, {data['reference'][BUDGET]['n']} scored needle runs). It "
+        "sits in the tables as a reference row. It comes from another campaign, so it is no "
+        "control of rung v6.",
         "- Intervals: Wilson 95% intervals for shares of attempts and Newcombe 95% intervals for "
         "differences, as in the v6 report. An attempt is one run of an arm or one seed of a "
         "baseline, and both interval types treat attempts as independent.",
@@ -735,8 +736,9 @@ def render(data: Mapping[str, Any]) -> str:
         "",
         reading_sentence(o, u, data["beyond"]["O"]),
         "",
-        " ".join(
-            after_first_batch_sentence(arm, arms[arm][8]["k"], arms[arm][BUDGET]["k"], n[arm])
+        "\n".join(
+            "- "
+            + after_first_batch_sentence(arm, arms[arm][8]["k"], arms[arm][BUDGET]["k"], n[arm])
             for arm in V6.ARMS
         ),
         "",

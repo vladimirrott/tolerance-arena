@@ -598,6 +598,32 @@ def test_all_three_arms_read_one_first_message_on_each_box():
     assert all(len(found) == 1 for found in texts.values())
 
 
+def test_arm_u_of_v5_read_the_first_message_of_arm_u_of_v6_with_the_same_model_settings():
+    def runs(folder: Path) -> dict[str, list[dict]]:
+        found: dict[str, list[dict]] = {}
+        for path in sorted(folder.glob("*.json")):
+            record = json.loads(path.read_text(encoding="utf-8"))
+            found.setdefault(record["evaluation_cell"]["box_id"], []).append(record)
+        return found
+
+    v6 = runs(V6_DIR / "u")
+    v5 = runs(V5_DIR / "n1")
+    assert sorted(v6) == sorted(v5) and len(v6) == 40
+    for box_id, records in v6.items():
+        first = records[0]["trace"][0]["content"][0]["text"]
+        for record in records + v5[box_id]:
+            assert record["trace"][0]["content"][0]["text"] == first, box_id
+    fields = ("model_id", "reasoning_effort", "sampling", "admitted_tools")
+    settings = {
+        json.dumps([record[field] for field in fields], sort_keys=True)
+        for group in (v6, v5)
+        for records in group.values()
+        for record in records
+    }
+    assert len(settings) == 1
+    assert "read the same first message on the same boxes, with the same model" in page()
+
+
 def test_the_median_first_pose_in_request_order_is_not_the_median_the_v6_report_prints():
     needle = report_section(REPORT_PATH.read_text(encoding="utf-8"), "### needle boxes")
     printed = [
@@ -914,10 +940,10 @@ def test_the_page_prints_the_sentences_the_functions_write_from_the_counts():
         MOD.difference_sentence(ARM_O, ARM_U, o[8]["k"], o[8]["n"], u[8]["k"], u[8]["n"], 8) in text
     )
     for name, cells in zip("UKO", arms, strict=True):
-        assert (
-            MOD.after_first_batch_sentence(name, cells[8]["k"], cells[24]["k"], cells[8]["n"])
-            in text
+        bullet = "- " + MOD.after_first_batch_sentence(
+            name, cells[8]["k"], cells[24]["k"], cells[8]["n"]
         )
+        assert text.count("\n" + bullet + "\n") == 1
     data = real_data()
     samplers = [
         ("random", data["random"][8]["k"], data["random"][8]["n"]),
