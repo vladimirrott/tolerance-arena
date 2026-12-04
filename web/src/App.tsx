@@ -29,7 +29,7 @@ import { AssemblyPanels } from "./panels/AssemblyPanels";
 import { SceneCanvas } from "./scene/SceneCanvas";
 import type { SceneApi } from "./scene/createScene";
 import type { Point3 } from "./scene/placePiece";
-import { Scrubber, handoffFindingToScene, noteInputModality } from "./scrub";
+import { Scrubber, handoffFindingToScene, noteInputModality, type Pose } from "./scrub";
 import { findFailingCell } from "./map/failingPose";
 import { GapMap } from "./map/GapMap";
 import { LatticeError, parseLattice, type Lattice, type Verdict } from "./map/parseLattice";
@@ -109,6 +109,7 @@ export function App() {
   );
   const [pieceVisibility, setPieceVisibility] = useState<Record<string, boolean>>({});
   const [isolatedPiece, setIsolatedPiece] = useState<string | null>(null);
+  const [jumpPose, setJumpPose] = useState<Pose | null>(null);
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
