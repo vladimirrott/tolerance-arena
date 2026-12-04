@@ -19,6 +19,14 @@ carry the result id and the status only, and say that the experiment withholds t
 are still measured and stored, and the record names the ablation. Any other value stops the script
 before it spends anything.
 
+--hybrid is the switch of rung v7 (arm H). The model makes one request that carries one call of up
+to 8 poses, the agent loop ends there, and a bounded Nelder-Mead search measures the remaining
+poses of a 24-pose budget through the same gateway and worker. The record keeps the schema of every
+other run and adds the keys ``hybrid`` and ``dry_run``. It runs with the ablation ``none`` only.
+--stub-model (with --hybrid) replaces the model by a deterministic stub on an in-process wire that
+returns 8 fixed poses of the declared box: it needs no key, opens no socket and marks the record
+``dry_run``. A dry run is evidence that the pipeline works and nothing else.
+
 --angle-range LOW HIGH and --offset-range LOW HIGH declare a narrower box the analyst may search.
 The box must lie inside the fixture bounds; the gateway refuses scenarios outside it, and the
 baseline grid in the record is seven angles by three offsets of that box. A box that is empty,
@@ -108,13 +116,34 @@ def main(
         default="none",
         help="what the tool results withhold from the analyst (rung v6; default none)",
     )
+    parser.add_argument(
+        "--hybrid",
+        action="store_true",
+        help="rung v7: one model call, then a Nelder-Mead search on the remaining poses",
+    )
+    parser.add_argument(
+        "--stub-model",
+        action="store_true",
+        help="with --hybrid: a deterministic stub model, no key and no network (a dry run)",
+    )
     args = parser.parse_args(argv)
+    if args.stub_model and not args.hybrid:
+        parser.error("--stub-model needs --hybrid")
+    if args.hybrid and args.ablation != "none":
+        parser.error("--hybrid runs with the ablation none")
 
     try:
         from tolerance_arena.agents.gateway import InvalidBox, ParameterBox
         from tolerance_arena.agents.provider import MissingCredentials, read_groq_settings
         from tolerance_arena.agents.record import execute
         from tolerance_arena.worker import CadWorker
+
+        if args.hybrid:
+            from tolerance_arena.agents.hybrid import (
+                DRY_RUN_ENV,
+                dry_run_transport,
+                execute_hybrid,
+            )
     except ImportError as exc:
         print(f"!! the agent runtime is not installed: run 'uv sync --group agents' ({exc})")
         return 2
@@ -133,6 +162,10 @@ def main(
         print(f"!! unusable box: {exc}")
         return 2
     env = dict(os.environ if environ is None else environ)
+    if args.stub_model:
+        effort = env.get("TOLERANCE_ARENA_REASONING_EFFORT")
+        env = {**DRY_RUN_ENV, **({"TOLERANCE_ARENA_REASONING_EFFORT": effort} if effort else {})}
+        transport = dry_run_transport()
     try:
         read_groq_settings(env)
     except MissingCredentials as exc:
@@ -152,15 +185,26 @@ def main(
     os.environ.pop(_KEY_VARIABLE, None)
     try:
         with (worker_factory or CadWorker)() as worker:
-            record = asyncio.run(
-                execute(
-                    env=env,
-                    measure=worker.measure,
-                    transport=transport,
-                    box=box,
-                    ablation=args.ablation,
+            if args.hybrid:
+                record = asyncio.run(
+                    execute_hybrid(
+                        env=env,
+                        measure=worker.measure,
+                        transport=transport,
+                        box=box,
+                        dry_run=args.stub_model,
+                    )
                 )
-            )
+            else:
+                record = asyncio.run(
+                    execute(
+                        env=env,
+                        measure=worker.measure,
+                        transport=transport,
+                        box=box,
+                        ablation=args.ablation,
+                    )
+                )
         _write_record(handle, record)
     except Exception as exc:
         handle.close()
@@ -178,6 +222,12 @@ def main(
         f"baseline_evaluations={comparison['baseline_evaluations']} wrote={args.out}"
     )
     evaluations = comparison["agent_evaluations_requested"]
+    if args.hybrid:
+        poses = len(record["hybrid"]["poses"])
+        if record["status"] == "hybrid_completed" and poses < 1:
+            print("!! the model's call measured no pose: the search did not start")
+        print(record["outcome_scope"])
+        return 0 if record["status"] == "hybrid_completed" and poses >= 1 else 1
     if record["status"] == "completed" and evaluations < 1:
         print("!! the run completed but requested no evaluation: it measured nothing")
     print(record["outcome_scope"])

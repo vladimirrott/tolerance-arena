@@ -306,3 +306,111 @@ def test_an_unknown_ablation_stops_the_script_before_anything_starts(tmp_path, v
     assert stopped.value.code == 2
     assert wire.requests == [] and FakeWorker.created == 0
     assert not (tmp_path / "out").exists()
+
+
+# --- rung v7, arm H: one model call, then a search (--hybrid, --stub-model) ---------------------
+
+HYBRID_POSES = {
+    "scenarios": [
+        {"angle_deg": 5, "offset_mm": "-1.1"},
+        {"angle_deg": 55, "offset_mm": "-1.1"},
+        {"angle_deg": 5, "offset_mm": "0.5"},
+        {"angle_deg": 55, "offset_mm": "0.5"},
+        {"angle_deg": 30, "offset_mm": "-1.1"},
+        {"angle_deg": 30, "offset_mm": "0.5"},
+        {"angle_deg": 5, "offset_mm": "-0.3"},
+        {"angle_deg": 55, "offset_mm": "-0.3"},
+    ]
+}
+
+
+def hybrid_wire():
+    return Wire([tool_call_response("evaluate_scenarios", HYBRID_POSES)])
+
+
+def test_the_hybrid_flag_runs_one_model_call_and_a_search_and_records_both(tmp_path):
+    wire = hybrid_wire()
+    code, out = run_script(tmp_path, wire, extra=["--hybrid"])
+    record = json.loads(out.read_text())
+    assert code == 0 and len(wire.requests) == 1
+    assert record["status"] == "hybrid_completed" and record["dry_run"] is False
+    assert record["hybrid"]["arm"] == "H" and len(record["hybrid"]["poses"]) == 24
+    assert record["comparison"]["agent_evaluations_requested"] == 24
+    assert record["ablation"] == "none"
+
+
+def test_the_hybrid_run_prints_the_same_last_line_as_any_run(tmp_path, capsys):
+    code, out = run_script(tmp_path, hybrid_wire(), extra=["--hybrid"])
+    printed = capsys.readouterr().out
+    record = json.loads(out.read_text())
+    assert printed.rstrip().splitlines()[-1] == record["outcome_scope"]
+    assert "status=hybrid_completed" in printed
+
+
+def test_a_hybrid_run_whose_call_measured_nothing_exits_1_and_still_writes_the_recording(tmp_path):
+    bad = {"scenarios": [{"angle_deg": 95, "offset_mm": "0"}]}
+    wire = Wire([tool_call_response("evaluate_scenarios", bad)])
+    code, out = run_script(tmp_path, wire, extra=["--hybrid"])
+    record = json.loads(out.read_text())
+    assert code == 1 and record["hybrid"]["optimiser"]["status"] == "no_start_pose"
+
+
+def test_a_hybrid_provider_error_exits_1_and_is_recorded(tmp_path):
+    wire = Wire([httpx2.Response(500, json={"error": {"message": "boom"}})])
+    code, out = run_script(tmp_path, wire, extra=["--hybrid"])
+    assert code == 1 and json.loads(out.read_text())["status"] == "provider_error"
+
+
+def test_without_the_hybrid_flag_the_record_has_no_hybrid_keys(tmp_path):
+    _, out = run_script(tmp_path, completed_wire())
+    record = json.loads(out.read_text())
+    assert "hybrid" not in record and "dry_run" not in record
+
+
+def test_the_stub_model_needs_no_key_and_sends_nothing_to_the_wire(tmp_path):
+    wire = Wire([])  # any request that reaches it raises
+    code, out = run_script(tmp_path, wire, env={}, extra=["--hybrid", "--stub-model"])
+    record = json.loads(out.read_text())
+    assert code == 0 and wire.requests == []
+    assert record["dry_run"] is True and record["status"] == "hybrid_completed"
+    assert len(record["hybrid"]["poses"]) == 24 and FakeWorker.created == 1
+
+
+def test_the_stub_model_ignores_a_real_key_and_never_writes_it(tmp_path, capsys):
+    code, out = run_script(tmp_path, Wire([]), extra=["--hybrid", "--stub-model"])
+    assert code == 0 and KEY not in out.read_text() and KEY not in capsys.readouterr().out
+
+
+def test_the_stub_model_keeps_the_effort_of_the_environment(tmp_path):
+    env = {"TOLERANCE_ARENA_REASONING_EFFORT": "medium"}
+    _, out = run_script(tmp_path, Wire([]), env=env, extra=["--hybrid", "--stub-model"])
+    assert json.loads(out.read_text())["reasoning_effort"] == "medium"
+
+
+def test_the_stub_model_without_the_hybrid_flag_stops_the_script_before_anything_starts(tmp_path):
+    wire = Wire([])
+    with pytest.raises(SystemExit) as stopped:
+        run_script(tmp_path, wire, extra=["--stub-model"])
+    assert stopped.value.code == 2
+    assert wire.requests == [] and FakeWorker.created == 0 and not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("value", ["omit_coverage", "withhold_results"])
+def test_the_hybrid_flag_refuses_an_ablation_before_anything_starts(tmp_path, value):
+    wire = hybrid_wire()
+    with pytest.raises(SystemExit) as stopped:
+        run_script(tmp_path, wire, extra=["--hybrid", "--ablation", value])
+    assert stopped.value.code == 2
+    assert wire.requests == [] and FakeWorker.created == 0 and not (tmp_path / "out").exists()
+
+
+def test_the_hybrid_flag_without_a_key_exits_2_before_anything_starts(tmp_path):
+    wire = hybrid_wire()
+    code, out = run_script(tmp_path, wire, env={}, extra=["--hybrid"])
+    assert code == 2 and wire.requests == [] and FakeWorker.created == 0 and not out.exists()
+
+
+def test_the_key_never_reaches_a_hybrid_file_or_the_screen(tmp_path, capsys):
+    code, out = run_script(tmp_path, hybrid_wire(), extra=["--hybrid"])
+    assert code == 0 and KEY not in out.read_text() and KEY not in capsys.readouterr().out
+    assert FakeWorker.key_in_environment_at_start == [False]

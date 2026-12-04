@@ -400,8 +400,13 @@ async def run_failure_analysis(
     budget: Budget | None = None,
     prompt: str = DEFAULT_TASK,
     cancel_signal: threading.Event | None = None,
+    limits: Mapping[str, int] | None = None,
 ) -> AnalysisRun:
-    """Run the failure analyst once. ``cancel_signal`` is the controller's Stop for this run."""
+    """Run the failure analyst once. ``cancel_signal`` is the controller's Stop for this run.
+
+    ``limits`` replaces the secondary SDK caps of ``SDK_LIMITS`` for this run. Rung v7 passes a cap
+    of one turn so that the loop ends after the first model request.
+    """
     budget = _gateway_budget(gateway, budget)
     cancel = cancel_signal or threading.Event()
     if cancel.is_set():
@@ -425,7 +430,7 @@ async def run_failure_analysis(
     except Exception as exc:
         trace, note = _trace_of(agent)
         return replace(_failed(gateway, exc, trace, note), admitted_tools=admitted)
-    run = await _invoke(agent, gateway, first_message, cancel)
+    run = await _invoke(agent, gateway, first_message, cancel, limits or SDK_LIMITS)
     return replace(run, admitted_tools=admitted)
 
 
@@ -435,7 +440,11 @@ def _own_task_is_cancelling() -> bool:
 
 
 async def _invoke(
-    agent: Any, gateway: Gateway, prompt: str, cancel: threading.Event
+    agent: Any,
+    gateway: Gateway,
+    prompt: str,
+    cancel: threading.Event,
+    limits: Mapping[str, int] = SDK_LIMITS,
 ) -> AnalysisRun:
     clock = gateway.budget.snapshot()["active_seconds"]
     remaining = max(clock["limit"] - clock["used"], 0.001)
@@ -444,7 +453,7 @@ async def _invoke(
         async with deadline:
             result = await agent.invoke_async(
                 prompt,
-                limits=dict(SDK_LIMITS),
+                limits=dict(limits),
                 cancel_signal=cancel,
                 structured_output_model=FailureAnalysis,
             )
@@ -511,6 +520,7 @@ async def analyse_with_groq(
     prompt: str = DEFAULT_TASK,
     cancel_signal: threading.Event | None = None,
     transport: httpx2.AsyncBaseTransport | None = None,
+    limits: Mapping[str, int] | None = None,
 ) -> AnalysisRun:
     """Read the Groq settings from ``env`` and run the analyst. Missing settings turn it off."""
     budget = _gateway_budget(gateway, budget)
@@ -531,4 +541,5 @@ async def analyse_with_groq(
             budget=budget,
             prompt=prompt,
             cancel_signal=cancel_signal,
+            limits=limits,
         )
