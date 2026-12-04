@@ -24,6 +24,7 @@ RUNTIME_MODULES = {
     "agents/provider.py",
     "agents/analyst.py",
     "agents/record.py",
+    "agents/hybrid.py",
     "agents/omission.py",
     "agents/fixture_builder.py",
     "agents/repair.py",
