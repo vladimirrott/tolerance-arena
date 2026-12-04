@@ -1477,3 +1477,13 @@ def test_the_reproduction_section_names_no_secret_value():
 def test_the_page_ends_with_a_single_newline():
     text = PAGE_PATH.read_bytes().decode("utf-8")
     assert text.endswith("\n") and not text.endswith("\n\n")
+
+
+def test_every_count_in_the_readme_paragraph_on_rungs_v5_and_v6_is_on_the_page():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    paragraph = readme.split("**Rungs v5 and v6.**", 1)[1].split("\n\n", 1)[0]
+    counts = re.findall(r"\b\d+ of \d+\b|\b0\.\d{3}\b", paragraph)
+    assert len(counts) >= 8
+    text = page()
+    for count in counts:
+        assert count in text, f"the README states {count!r} but the page does not"
