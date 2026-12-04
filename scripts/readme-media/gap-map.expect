@@ -1,0 +1,4 @@
+# Strings the text of the page during the recording must hold, one per line. They are the results
+# the caption names, and build.sh refuses the clip when one is absent.
+Measured on this grid only
+45 deg, -1.2 mm
