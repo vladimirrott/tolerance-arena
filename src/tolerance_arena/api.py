@@ -9,7 +9,10 @@ A handler takes decoded JSON and returns a status and a JSON body, the shape
 
 Routes under ``/api/v1``:
 
-- ``POST /runs`` starts a fixture verification or a bounded search for a specification.
+- ``GET /mechanisms`` lists what the browser can analyze (``api_analyze.py``).
+- ``GET /runs`` lists the stored runs, newest first.
+- ``POST /runs`` starts a fixture verification, a bounded search for a specification or, with
+  ``"kind": "assembly"``, one analysis (pose, sweep or search) of a catalog mechanism.
 - ``GET /runs/<id>/status`` and ``GET /runs/<id>/findings`` read the stored evidence.
 - ``POST /runs/<id>/replay`` and ``POST /runs/<id>/cancel``.
 - ``GET /runs/<id>/artifacts/<name>`` serves only a listed file inside the run directory.
@@ -39,7 +42,16 @@ from pathlib import Path, PurePosixPath
 from typing import Any, cast
 from urllib.parse import unquote, urlsplit
 
-from tolerance_arena import evidence, hashing, meshes, omissions_api, replay, search, verify
+from tolerance_arena import (
+    api_analyze,
+    evidence,
+    hashing,
+    meshes,
+    omissions_api,
+    replay,
+    search,
+    verify,
+)
 from tolerance_arena import ledger as lg
 from tolerance_arena import models as m
 from tolerance_arena.bindings import realize
@@ -54,6 +66,8 @@ MAX_BODY_BYTES = 256 * 1024
 EVALUATE_RATE_PER_SECOND = 200.0
 EVALUATE_BURST = 200.0
 RUNS_ROUTE = "/api/v1/runs"
+MECHANISMS_ROUTE = "/api/v1/mechanisms"
+RUN_KINDS = frozenset({"verify", "search", "assembly"})
 EVALUATE_ROUTE = "/api/v1/evaluate"
 RUN_ID = re.compile(r"run-[0-9a-f]{12}\Z")
 ARTIFACT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
@@ -235,7 +249,7 @@ class RunRegistry:
                 continue
             if type(raw) is not dict or raw.get("run_id") != entry.name:
                 continue
-            if raw.get("kind") not in {"verify", "search"}:
+            if raw.get("kind") not in RUN_KINDS:
                 continue
             changed = self._reconcile(entry, raw)
             artifacts = raw.get("artifacts")
@@ -285,6 +299,21 @@ class RunRegistry:
                     "message": "result.json is missing or invalid",
                 }
                 changed = True
+        elif kind == "assembly" and api_analyze.run_identity(record)[1] != "search":
+            if status == "running":
+                record["status"] = "interrupted"
+                record["error"] = {
+                    "code": "server_restarted",
+                    "message": "the server stopped while this run was active",
+                }
+                changed = True
+            elif status == "completed" and api_analyze.stored_result(entry) is None:
+                record["status"] = "failed"
+                record["error"] = {
+                    "code": "evidence_missing",
+                    "message": "result.json is missing or invalid",
+                }
+                changed = True
         else:
             book = _open_ledger(entry)
             if book is not None:
@@ -317,7 +346,7 @@ class RunRegistry:
         return changed
 
     def create(self, kind: str, request: dict[str, object]) -> str:
-        if kind not in {"verify", "search"}:
+        if kind not in RUN_KINDS:
             raise ValueError(f"unknown run kind {kind!r}")
         run_id = f"run-{uuid.uuid4().hex[:12]}"
         directory = self.root / run_id
@@ -337,6 +366,8 @@ class RunRegistry:
             "conclusion": None,
             "scope": None,
             "search_status": None,
+            "progress": None,
+            "summary": None,
             "error": None,
         }
         _write_json(directory / "run.json", record)
@@ -429,6 +460,19 @@ class _InFlight:
             self._clients.discard(client)
 
 
+def export_assembly_pose(handle: Any, q: float, delta: float, directory: Path) -> dict[str, str]:
+    """Export the assembly at one pose with ``arena assembly export-meshes``'s own function."""
+    from tolerance_arena.assembly import export
+
+    manifest = export.export_pose(handle.assembly, q, delta, directory / "meshes")
+    artifacts = {"mesh-manifest.json": "meshes/manifest.json"}
+    for piece in manifest["pieces"]:
+        name = piece["file_name"]
+        if artifact_name_ok(name):
+            artifacts[name] = f"meshes/{name}"
+    return artifacts
+
+
 def export_meshes_for_pose(directory: Path, angle_deg: float, offset_mm: float) -> dict[str, str]:
     """Export the measured pose once, with the manifest's single CAD-to-view conversion."""
     scenario = verify.validate_scenario(angle_deg, offset_mm)
@@ -465,8 +509,21 @@ class ApiApp:
         clock: Callable[[], float] | None = None,
         rate_per_second: float = EVALUATE_RATE_PER_SECOND,
         burst: float = EVALUATE_BURST,
+        samples_dir: str | Path | None = None,
+        assembly_reader: Any = None,
+        measurer_factory: api_analyze.MeasurerFactory | None = None,
+        assembly_exporter: api_analyze.Exporter | None = None,
     ) -> None:
         self.registry = RunRegistry(run_dir)
+        self.catalog = api_analyze.Catalog(samples_dir)
+        self.analyze = api_analyze.AssemblyRunner(
+            self.registry,
+            self.catalog,
+            exporter=assembly_exporter or export_assembly_pose,
+            measurer_factory=measurer_factory,
+            reader=assembly_reader,
+        )
+        self._assembly_lock = threading.Lock()
         self.web_dir = Path(web_dir) if web_dir is not None else None
         self.port = port
         self._measure = measure
@@ -520,6 +577,8 @@ class ApiApp:
         if type(payload) is not dict:
             return _error(422, "invalid_request", "the body must be a JSON object")
         kind = payload.get("kind")
+        if kind == "assembly":
+            return self._create_assembly(payload)
         if kind == "verify":
             if set(payload) != {"kind", "angle_deg", "offset_mm"}:
                 return _error(
@@ -535,11 +594,61 @@ class ApiApp:
                 "verify",
                 {"angle_deg": scenario.angle_deg, "offset_mm": scenario.offset_mm},
             )
+            self.registry.update(run_id, progress={"measured": 0, "planned": 1, "budget": None})
             self._start(run_id, self._run_fixture)
             return self._accepted(run_id)
         if kind == "search":
             return self._create_search(payload)
-        return _error(422, "invalid_request", "kind must be verify or search")
+        return _error(422, "invalid_request", "kind must be verify, search or assembly")
+
+    def _create_assembly(self, payload: dict[str, object]) -> omissions_api.ApiResponse:
+        """One analysis of one catalog mechanism. The pin runs through its own fixture path."""
+        try:
+            mechanism, request = api_analyze.parse_assembly_request(payload, self.catalog)
+        except api_analyze.Refusal as refusal:
+            return _error(refusal.status, refusal.code, refusal.message)
+        if mechanism.id == api_analyze.PIN_ID:
+            if request["analysis"] == "verify":
+                return self.create_run(
+                    {
+                        "kind": "verify",
+                        "angle_deg": request["q"],
+                        "offset_mm": request["delta_mm"],
+                    }
+                )
+            return self._create_search(
+                {
+                    "kind": "search",
+                    "spec": m.fixture_document(),
+                    "budget": request["budget"],
+                    "seed": request["seed"],
+                    "strategy": request["strategy"],
+                }
+            )
+        with self._assembly_lock:
+            for other in self.registry.runs():
+                snapshot = other.snapshot()
+                if snapshot.get("kind") == "assembly" and snapshot.get("status") == "running":
+                    return _error(
+                        409, "busy", "another analysis is running: wait for it or cancel it"
+                    )
+            run_id = self.registry.create("assembly", request)
+            run = self.registry.get(run_id)
+            assert run is not None
+            self.registry.update(
+                run_id,
+                progress={
+                    "measured": 0,
+                    "planned": api_analyze.planned_poses(request),
+                    "budget": request.get("budget"),
+                },
+            )
+            thread = threading.Thread(
+                target=self.analyze.run, args=(run,), name=f"arena-{run_id}", daemon=True
+            )
+            run.thread = thread
+            thread.start()
+        return self._accepted(run_id)
 
     def _create_search(self, payload: dict[str, object]) -> omissions_api.ApiResponse:
         if set(payload) - {"kind", "spec", "budget", "seed", "strategy"} or "spec" not in payload:
@@ -602,6 +711,9 @@ class ApiApp:
             "strategy": budget.strategy,
         }
         run_id = self.registry.create("search", request)
+        self.registry.update(
+            run_id, progress={"measured": 0, "planned": None, "budget": budget.max_evaluations}
+        )
         self._start(run_id, self._run_search)
         return self._accepted(run_id)
 
@@ -628,7 +740,10 @@ class ApiApp:
                 return
             request = run.snapshot()["request"]
             scenario = verify.validate_scenario(request["angle_deg"], request["offset_mm"])
-            clearance = verify.evaluate(scenario, self.measure_scenario)
+            counter = api_analyze.Progress(self.registry, run, 1, None)
+            clearance = verify.evaluate(
+                scenario, counter.wrap(self.measure_scenario, stop_on_cancel=False)
+            )
             if run.cancel_event.is_set():
                 self.registry.update(run_id, status="cancelled")
                 return
@@ -687,8 +802,13 @@ class ApiApp:
             )
             _write_json(run.directory / "specification.json", spec)
             book = lg.SearchLedger.create(run.directory / "ledger.json", budget.max_evaluations)
+            counter = api_analyze.Progress(self.registry, run, None, budget.max_evaluations)
             outcome = search.run_search(
-                budget, space, book, self.measure_scenario, should_stop=run.cancel_event.is_set
+                budget,
+                space,
+                book,
+                counter.wrap(self.measure_scenario, stop_on_cancel=False),
+                should_stop=run.cancel_event.is_set,
             )
             artifacts = {
                 "run.json": "run.json",
@@ -768,6 +888,7 @@ class ApiApp:
         if run is None:
             return _error(404, "not_found", f"no run {run_id}")
         record = run.snapshot()
+        mechanism, analysis = api_analyze.run_identity(record)
         request = record.get("request")
         if isinstance(request, dict) and "spec" in request:
             request = {key: value for key, value in request.items() if key != "spec"}
@@ -781,7 +902,11 @@ class ApiApp:
                 "created_at": record.get("created_at"),
                 "updated_at": record.get("updated_at"),
                 "request": request,
-                "fixture": record.get("fixture"),
+                "mechanism": mechanism,
+                "analysis": analysis,
+                "progress": record.get("progress"),
+                "summary": record.get("summary"),
+                "fixture": record.get("fixture") if record.get("kind") != "assembly" else None,
                 "verdict": record.get("verdict"),
                 "result_id": record.get("result_id"),
                 "conclusion": record.get("conclusion"),
@@ -793,11 +918,43 @@ class ApiApp:
             },
         )
 
+    def list_runs(self) -> omissions_api.ApiResponse:
+        """Every stored run, newest first, with the fields a run list shows."""
+        rows: list[dict[str, Any]] = []
+        for run in self.registry.runs():
+            record = run.snapshot()
+            mechanism, analysis = api_analyze.run_identity(record)
+            rows.append(
+                {
+                    "run_id": run.run_id,
+                    "kind": record.get("kind"),
+                    "mechanism": mechanism,
+                    "analysis": analysis,
+                    "status": record.get("status"),
+                    "verdict": record.get("verdict"),
+                    "conclusion": record.get("conclusion"),
+                    "search_status": record.get("search_status"),
+                    "created_at": record.get("created_at"),
+                    "updated_at": record.get("updated_at"),
+                    "progress": record.get("progress"),
+                    "error": record.get("error"),
+                }
+            )
+        rows.sort(key=lambda row: (str(row["created_at"]), str(row["run_id"])), reverse=True)
+        return omissions_api.ApiResponse(200, {"runs": rows})
+
     def findings(self, run_id: object) -> omissions_api.ApiResponse:
         run = self.registry.get(run_id)
         if run is None:
             return _error(404, "not_found", f"no run {run_id}")
         record = run.snapshot()
+        if record.get("kind") == "assembly":
+            try:
+                return omissions_api.ApiResponse(
+                    200, api_analyze.findings_document(run.directory, record)
+                )
+            except api_analyze.Refusal as refusal:
+                return _error(refusal.status, refusal.code, refusal.message)
         if record.get("kind") == "verify":
             return self._fixture_findings(run, record)
         return self._search_findings(run, record)
@@ -888,6 +1045,11 @@ class ApiApp:
         if run is None:
             return _error(404, "not_found", f"no run {run_id}")
         record = run.snapshot()
+        if record.get("kind") == "assembly":
+            try:
+                return omissions_api.ApiResponse(200, self.analyze.replay(run))
+            except api_analyze.Refusal as refusal:
+                return _error(refusal.status, refusal.code, refusal.message)
         if record.get("kind") == "search":
             bundle = run.directory / "bundle"
             if not bundle.is_dir() or bundle.is_symlink():
@@ -972,7 +1134,13 @@ class ApiApp:
             if method != "POST":
                 return _error(405, "method_not_allowed", f"{method} is not allowed on {route}")
             return self.evaluate(payload, client)
+        if route == MECHANISMS_ROUTE:
+            if method != "GET":
+                return _error(405, "method_not_allowed", f"{method} is not allowed on {route}")
+            return omissions_api.ApiResponse(200, {"mechanisms": self.catalog.documents()})
         if route == RUNS_ROUTE:
+            if method == "GET":
+                return self.list_runs()
             if method != "POST":
                 return _error(405, "method_not_allowed", f"{method} is not allowed on {route}")
             return self.create_run(payload)
@@ -1256,11 +1424,12 @@ def serve(
     port: int = DEFAULT_PORT,
     run_dir: str | Path,
     web_dir: str | Path | None = None,
+    samples_dir: str | Path | None = None,
 ) -> int:
     """Run the local API until interrupted. Used by ``arena serve``."""
     if host != HOST:
         raise ValueError(f"the local API binds {HOST} only, not {host!r}")
-    app = ApiApp(run_dir, web_dir=web_dir, port=port)
+    app = ApiApp(run_dir, web_dir=web_dir, port=port, samples_dir=samples_dir)
     server = make_server(app, port, host=host)
     actual_port = int(server.server_address[1])
     print(
@@ -1284,6 +1453,7 @@ __all__ = [
     "ApiRequestHandler",
     "DEFAULT_PORT",
     "EVALUATE_ROUTE",
+    "MECHANISMS_ROUTE",
     "FileResponse",
     "HOST",
     "MAX_BODY_BYTES",
@@ -1291,6 +1461,7 @@ __all__ = [
     "Run",
     "RunRegistry",
     "artifact_name_ok",
+    "export_assembly_pose",
     "export_meshes_for_pose",
     "fixture_document",
     "host_allowed",

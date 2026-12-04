@@ -628,8 +628,12 @@ def test_cli_serve_uses_loopback_a_port_and_a_run_directory(
 
     captured: dict[str, object] = {}
 
-    def fake_serve(*, host: str, port: int, run_dir: Path, web_dir: Path | None) -> int:
-        captured.update(host=host, port=port, run_dir=run_dir, web_dir=web_dir)
+    def fake_serve(
+        *, host: str, port: int, run_dir: Path, web_dir: Path | None, samples_dir: Path | None
+    ) -> int:
+        captured.update(
+            host=host, port=port, run_dir=run_dir, web_dir=web_dir, samples_dir=samples_dir
+        )
         return 0
 
     monkeypatch.setattr(api, "serve", fake_serve)
@@ -638,6 +642,8 @@ def test_cli_serve_uses_loopback_a_port_and_a_run_directory(
     assert captured["host"] == "127.0.0.1"
     assert captured["port"] == 9001
     assert captured["run_dir"] == tmp_path
+    samples = captured["samples_dir"]
+    assert samples is None or (isinstance(samples, Path) and samples.name == "step-samples")
 
 
 def test_replay_comparison_rule_is_the_shared_one() -> None:
