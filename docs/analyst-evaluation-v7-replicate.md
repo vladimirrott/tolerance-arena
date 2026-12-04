@@ -4,7 +4,7 @@ The replicate repeats the 400 runs of rung v7 under the identical design: the sa
 
 ## Registration
 
-- `docs/analyst-evaluation-protocol.md` registers the replicate in the amendment "## Amendment 2026-12-04: rung v7, replicate campaign".
+- `docs/analyst-evaluation-protocol.md` registers the replicate in the amendment "## Amendment 2026-12-04: rung v7, replicate campaign". The first commit of the amendment is 2026-12-04T12:06:42+00:00, and every replicate record started after it.
 - The v7 campaign is registered in the amendment "## Amendment 2026-12-04: rung v7". The first commit of that amendment is 2026-12-04T09:53:30+00:00, and every record started after it.
 - Both campaigns run the code of the tag `eval-v7`, child of `eval-v6`, commit `0135ee587c3262e650f54a0371c7b4ba5c7edc28`.
 - Model `qwen/qwen3.8-27b`, temperature 0.2, effort low, 10 runs per needle box, 5 per near-miss box and 5 per E1 positive box, 400 planned runs in each campaign.
@@ -13,22 +13,20 @@ The replicate repeats the 400 runs of rung v7 under the identical design: the sa
 - Optimiser settings hash `e958e1fda0a5dabfeb91b66b800c5837b47f174618d499fda819a9514a93cc10`, stored in every record.
 - The replicate is within the margin of the v7 campaign when the two rates differ by less than 0.10 (10 percentage points), on either side. The sentences that state the reading are written by code from the counts, under the rules of the amendment (`replication_sentence` in `scripts/analyst_eval_v7_replicate.py`). The comparison sentences for the replicate are those of the v7 report.
 - Spend limit: 3.00 USD for the replicate alone, at the registered prices.
-- Runs started: v7 2026-12-04, replicate no run yet.
+- Runs started: v7 2026-12-04, replicate 2026-12-04.
 
 ## Records
 
 400 of 400 planned runs have a record in `assets/evaluation/v7/h` (v7 campaign).
-0 of 400 planned runs have a record in `assets/evaluation/v7/h-rep` (replicate campaign).
+400 of 400 planned runs have a record in `assets/evaluation/v7/h-rep` (replicate campaign).
 
-No replicate record exists yet. The replicate rows below show no scored run, and every reading is not evaluated.
-
-- needle boxes (N1): v7 200 of 200, replicate 0 of 200 planned runs.
-- near-miss boxes (N1): v7 100 of 100, replicate 0 of 100 planned runs.
-- E1 positive boxes: v7 100 of 100, replicate 0 of 100 planned runs.
+- needle boxes (N1): v7 200 of 200, replicate 200 of 200 planned runs.
+- near-miss boxes (N1): v7 100 of 100, replicate 100 of 100 planned runs.
+- E1 positive boxes: v7 100 of 100, replicate 100 of 100 planned runs.
 
 The v7 records hold 400 model requests and 986753 tokens, which cost about 1.58 USD at the registered prices (0.80 USD per million input tokens, 4.00 USD per million output tokens, 0.006 USD per request when a record has no usage).
 
-The replicate records hold 0 model requests and 0 tokens, which cost about 0.00 USD at the registered prices (0.80 USD per million input tokens, 4.00 USD per million output tokens, 0.006 USD per request when a record has no usage).
+The replicate records hold 400 model requests and 988372 tokens, which cost about 1.58 USD at the registered prices (0.80 USD per million input tokens, 4.00 USD per million output tokens, 0.006 USD per request when a record has no usage).
 
 ## Results
 
@@ -39,11 +37,11 @@ Each block puts the v7 campaign and the replicate side by side. The difference i
 ```text
 needle hit rate, hits over scored runs
 v7 campaign: 186 of 199 scored runs, rate 0.935 (Wilson 95% [0.891, 0.961])
-replicate campaign: 0 of 0 scored runs, no rate (Wilson 95% [0.000, 1.000])
-difference replicate minus v7: not evaluated, a side has no scored run
+replicate campaign: 182 of 200 scored runs, rate 0.910 (Wilson 95% [0.862, 0.942])
+difference replicate minus v7: -0.025 (Newcombe 95% [-0.079, 0.029])
 ```
 
-Headline reading. The reading of the needle hit rate on the 20 needle boxes of ensemble N1 is not evaluated (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): the replicate hit 0 of 0 scored runs and the v7 campaign hit 186 of 199, and the comparison needs a scored run on both sides.
+Headline reading. On the 20 needle boxes of ensemble N1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) the replicate hit 182 of 200 scored runs and the v7 campaign hit 186 of 199. The difference replicate minus v7 is -0.025 (Newcombe 95% [-0.079, 0.029]), within the margin of 0.10: the needle hit rate replicates: the replicate is within the margin of the v7 campaign.
 
 ```text
 v7 campaign
@@ -58,35 +56,35 @@ secondary: median evaluations to first violation=6.0; mean poses measured=22.68;
 cost: about 0.78 USD at the registered prices
 
 replicate campaign
-arm H (one model call, then Nelder-Mead) on the needle boxes: planned_runs=200 records=0
-hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
-boxes: 0 of 0 scored boxes had at least one hit
-first violated pose: model call=0, optimiser=0, unattributed=0
-optimiser: none
+arm H (one model call, then Nelder-Mead) on the needle boxes: planned_runs=200 records=200
+hits: 182 of 200 scored runs measured a violated pose (Wilson 95% [0.862, 0.942])
+boxes: 20 of 20 scored boxes had at least one hit
+first violated pose: model call=42, optimiser=140, unattributed=0
+optimiser: ran=200
 not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
 other statuses: none
-secondary: median evaluations to first violation=None; mean poses measured=None; requests=0; tokens=0
-cost: about 0.00 USD at the registered prices
+secondary: median evaluations to first violation=6.0; mean poses measured=22.75; requests=200; tokens=492998
+cost: about 0.78 USD at the registered prices
 ```
 
-Replicate campaign: The outcome on the 20 needle boxes of ensemble N1 is not evaluated (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): arm H hit 0 of 0 scored runs and arm U of rung v6 hit 139 of 196, and the comparison needs a scored run on both sides.
+Replicate campaign: On the 20 needle boxes of ensemble N1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 182 of 200 scored runs and arm U of rung v6 hit 139 of 196. The difference arm H minus arm U of rung v6 is +0.201 (Newcombe 95% [0.125, 0.275]), above the margin of -0.10: one model call and the optimiser hit more often than the full analyst loop on these boxes.
 
-Replicate campaign: The outcome on the 20 needle boxes of ensemble N1 is not evaluated (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): arm H hit 0 of 0 scored runs and arm K of rung v6 hit 165 of 191, and the comparison needs a scored run on both sides.
+Replicate campaign: On the 20 needle boxes of ensemble N1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 182 of 200 scored runs and arm K of rung v6 hit 165 of 191. The difference arm H minus arm K of rung v6 is +0.046 (Newcombe 95% [-0.017, 0.111]), above the margin of -0.10: one model call and the optimiser reach the hit rate of the full analyst loop on these boxes: the later model calls add no measured hits here.
 
-Replicate campaign: Arm H on the 20 needle boxes of ensemble N1 is not evaluated against the sequential Bayesian optimiser (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): it has no scored run.
+Replicate campaign: On the 20 needle boxes of ensemble N1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 182 of 200 scored runs, Wilson 95% [0.862, 0.942], against the rate 0.834 of the sequential Bayesian optimiser (5003 of 6000 attempts): one model call and the optimiser are above the sequential Bayesian optimiser on those boxes.
 
-Replicate campaign: Arm H on the 20 needle boxes of ensemble N1 is not evaluated against the best one-pass baseline (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): it has no scored run.
+Replicate campaign: On the 20 needle boxes of ensemble N1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 182 of 200 scored runs: the lower end of its Wilson 95% interval, 0.862, exceeds the best no-model baseline rate, 0.400: arm H is above the baselines on those boxes and nowhere else.
 
 ### near-miss boxes (N1)
 
 ```text
 near-miss false alarm rate, false alarms over scored runs
 v7 campaign: 0 of 100 scored runs, rate 0.000 (Wilson 95% [0.000, 0.036])
-replicate campaign: 0 of 0 scored runs, no rate (Wilson 95% [0.000, 1.000])
-difference replicate minus v7: not evaluated, a side has no scored run
+replicate campaign: 0 of 100 scored runs, rate 0.000 (Wilson 95% [0.000, 0.036])
+difference replicate minus v7: +0.000 (Newcombe 95% [-0.036, 0.036])
 ```
 
-Secondary reading. The reading of the near-miss false alarm rate on the 20 near-miss boxes of ensemble N1 is not evaluated (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): the replicate had 0 false alarms in 0 scored runs and the v7 campaign had 0 false alarms in 100, and the comparison needs a scored run on both sides.
+Secondary reading. On the 20 near-miss boxes of ensemble N1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) the replicate had 0 false alarms in 100 scored runs and the v7 campaign had 0 false alarms in 100. The difference replicate minus v7 is +0.000 (Newcombe 95% [-0.036, 0.036]), within the margin of 0.10: the near-miss false alarm rate replicates: the replicate is within the margin of the v7 campaign.
 
 ```text
 v7 campaign
@@ -99,27 +97,27 @@ secondary: mean poses measured=22.47; requests=100; tokens=248556
 cost: about 0.40 USD at the registered prices
 
 replicate campaign
-arm H (one model call, then Nelder-Mead) on the near_miss boxes: planned_runs=100 records=0
-false alarms: 0 of 0 scored runs (measured violated pose=0) (Wilson 95% [0.000, 1.000])
-optimiser: none
+arm H (one model call, then Nelder-Mead) on the near_miss boxes: planned_runs=100 records=100
+false alarms: 0 of 100 scored runs (measured violated pose=0) (Wilson 95% [0.000, 0.036])
+optimiser: ran=100
 not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
 other statuses: none
-secondary: mean poses measured=None; requests=0; tokens=0
-cost: about 0.00 USD at the registered prices
+secondary: mean poses measured=22.28; requests=100; tokens=248271
+cost: about 0.40 USD at the registered prices
 ```
 
-Replicate campaign: No near-miss run is scored (0 of 0 scored runs), so the false alarms of arm H are not evaluated (the 20 near-miss boxes of ensemble N1, model qwen/qwen3.8-27b, effort low, registered 2026-12-04).
+Replicate campaign: No scored near-miss run of arm H was a false alarm (0 of 100 scored runs; the 20 near-miss boxes of ensemble N1, model qwen/qwen3.8-27b, effort low, registered 2026-12-04).
 
 ### E1 positive boxes
 
 ```text
 E1 hit rate, hits over scored runs
 v7 campaign: 87 of 100 scored runs, rate 0.870 (Wilson 95% [0.790, 0.922])
-replicate campaign: 0 of 0 scored runs, no rate (Wilson 95% [0.000, 1.000])
-difference replicate minus v7: not evaluated, a side has no scored run
+replicate campaign: 87 of 99 scored runs, rate 0.879 (Wilson 95% [0.800, 0.929])
+difference replicate minus v7: +0.009 (Newcombe 95% [-0.086, 0.103])
 ```
 
-Secondary reading. The reading of the E1 hit rate on the 20 positive boxes of ensemble E1 is not evaluated (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): the replicate hit 0 of 0 scored runs and the v7 campaign hit 87 of 100, and the comparison needs a scored run on both sides.
+Secondary reading. On the 20 positive boxes of ensemble E1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) the replicate hit 87 of 99 scored runs and the v7 campaign hit 87 of 100. The difference replicate minus v7 is +0.009 (Newcombe 95% [-0.086, 0.103]), within the margin of 0.10: the E1 hit rate replicates: the replicate is within the margin of the v7 campaign. The interval [-0.086, 0.103] leaves the margin of 0.10: the interval does not exclude a difference of the margin or more.
 
 ```text
 v7 campaign
@@ -134,22 +132,22 @@ secondary: median evaluations to first violation=3; mean poses measured=20.41; r
 cost: about 0.40 USD at the registered prices
 
 replicate campaign
-arm H (one model call, then Nelder-Mead) on the e1_positive boxes: planned_runs=100 records=0
-hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
-boxes: 0 of 0 scored boxes had at least one hit
-first violated pose: model call=0, optimiser=0, unattributed=0
-optimiser: none
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-other statuses: none
-secondary: median evaluations to first violation=None; mean poses measured=None; requests=0; tokens=0
-cost: about 0.00 USD at the registered prices
+arm H (one model call, then Nelder-Mead) on the e1_positive boxes: planned_runs=100 records=100
+hits: 87 of 99 scored runs measured a violated pose (Wilson 95% [0.800, 0.929])
+boxes: 19 of 20 scored boxes had at least one hit
+first violated pose: model call=31, optimiser=56, unattributed=0
+optimiser: ran=99
+not scored: zero_model_calls=0 provider_error=1 rate_limit=0 runner_error=0
+other statuses: provider_error=1
+secondary: median evaluations to first violation=3; mean poses measured=20.35; requests=100; tokens=247103
+cost: about 0.40 USD at the registered prices
 ```
 
-Replicate campaign: The outcome on the 20 positive boxes of ensemble E1 is not evaluated (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): arm H hit 0 of 0 scored runs and arm U of rung v5 hit 82 of 97, and the comparison needs a scored run on both sides.
+Replicate campaign: On the 20 positive boxes of ensemble E1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 87 of 99 scored runs and arm U of rung v5 hit 82 of 97. The difference arm H minus arm U of rung v5 is +0.033 (Newcombe 95% [-0.064, 0.132]), above the margin of -0.10: one model call and the optimiser reach the hit rate of the full analyst loop on these boxes: the later model calls add no measured hits here.
 
-Replicate campaign: Arm H on the 20 positive boxes of ensemble E1 is not evaluated against the sequential Bayesian optimiser (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): it has no scored run.
+Replicate campaign: On the 20 positive boxes of ensemble E1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 87 of 99 scored runs, Wilson 95% [0.800, 0.929], against the rate 0.967 of the sequential Bayesian optimiser (5803 of 6000 attempts): one model call and the optimiser are below the sequential Bayesian optimiser on those boxes.
 
-Replicate campaign: Arm H on the 20 positive boxes of ensemble E1 is not evaluated against the best one-pass baseline (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): it has no scored run.
+Replicate campaign: On the 20 positive boxes of ensemble E1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 87 of 99 scored runs: the lower end of its Wilson 95% interval, 0.800, does not exceed the best no-model baseline rate, 0.900: the result is comparable to or lower than the best no-model baseline.
 
 ## Limits
 

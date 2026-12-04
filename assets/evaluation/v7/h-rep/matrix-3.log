@@ -1,0 +1,271 @@
+v7 replicate matrix: arm=H worker=3 of 5 tag=eval-v7 sha=0135ee587c32 registration commit 2026-12-04T12:06:42+00:00; 80 runs for this worker of 400 planned, 0 already stored
+spend limit 3.00 USD, estimated spent by this worker 0.00 USD, by all workers 0.00 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e01-run4.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v7-H-n1-e01-run4: status=hybrid_completed cost=0.0037 USD spent=0.00 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e01-run9.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e01-run9: status=hybrid_completed cost=0.0038 USD spent=0.01 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e02-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e02-run4: status=hybrid_completed cost=0.0039 USD spent=0.01 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e02-run9.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e02-run9: status=hybrid_completed cost=0.0038 USD spent=0.02 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e03-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e03-run4: status=hybrid_completed cost=0.0052 USD spent=0.02 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e03-run9.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e03-run9: status=hybrid_completed cost=0.0047 USD spent=0.03 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e04-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e04-run4: status=hybrid_completed cost=0.0035 USD spent=0.03 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e04-run9.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e04-run9: status=hybrid_completed cost=0.0035 USD spent=0.03 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e05-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e05-run4: status=hybrid_completed cost=0.0045 USD spent=0.04 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e05-run9.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+run v7-H-n1-e05-run9: status=hybrid_completed cost=0.0036 USD spent=0.04 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e06-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e06-run4: status=hybrid_completed cost=0.0040 USD spent=0.04 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e06-run9.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e06-run9: status=hybrid_completed cost=0.0042 USD spent=0.05 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e07-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e07-run4: status=hybrid_completed cost=0.0036 USD spent=0.05 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e07-run9.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v7-H-n1-e07-run9: status=hybrid_completed cost=0.0038 USD spent=0.06 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e08-run4.json
+Sampled: 16 poses measured in this run (16 completed). Nothing else was checked.
+run v7-H-n1-e08-run4: status=hybrid_completed cost=0.0041 USD spent=0.06 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e08-run9.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e08-run9: status=hybrid_completed cost=0.0037 USD spent=0.06 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e09-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e09-run4: status=hybrid_completed cost=0.0038 USD spent=0.07 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e09-run9.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e09-run9: status=hybrid_completed cost=0.0040 USD spent=0.07 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e10-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e10-run4: status=hybrid_completed cost=0.0041 USD spent=0.08 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e10-run9.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e10-run9: status=hybrid_completed cost=0.0037 USD spent=0.08 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e11-run4.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+run v7-H-n1-e11-run4: status=hybrid_completed cost=0.0035 USD spent=0.08 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e11-run9.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e11-run9: status=hybrid_completed cost=0.0045 USD spent=0.09 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e12-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e12-run4: status=hybrid_completed cost=0.0034 USD spent=0.09 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e12-run9.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e12-run9: status=hybrid_completed cost=0.0035 USD spent=0.09 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e13-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e13-run4: status=hybrid_completed cost=0.0042 USD spent=0.10 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e13-run9.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e13-run9: status=hybrid_completed cost=0.0033 USD spent=0.10 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e14-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e14-run4: status=hybrid_completed cost=0.0035 USD spent=0.11 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e14-run9.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e14-run9: status=hybrid_completed cost=0.0041 USD spent=0.11 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e15-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e15-run4: status=hybrid_completed cost=0.0035 USD spent=0.11 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e15-run9.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e15-run9: status=hybrid_completed cost=0.0041 USD spent=0.12 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e16-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e16-run4: status=hybrid_completed cost=0.0043 USD spent=0.12 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e16-run9.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e16-run9: status=hybrid_completed cost=0.0040 USD spent=0.13 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e17-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e17-run4: status=hybrid_completed cost=0.0037 USD spent=0.13 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e17-run9.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e17-run9: status=hybrid_completed cost=0.0037 USD spent=0.13 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e18-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e18-run4: status=hybrid_completed cost=0.0039 USD spent=0.14 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e18-run9.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e18-run9: status=hybrid_completed cost=0.0038 USD spent=0.14 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e19-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e19-run4: status=hybrid_completed cost=0.0037 USD spent=0.14 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e19-run9.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+run v7-H-n1-e19-run9: status=hybrid_completed cost=0.0037 USD spent=0.15 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e20-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e20-run4: status=hybrid_completed cost=0.0038 USD spent=0.15 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e20-run9.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e20-run9: status=hybrid_completed cost=0.0037 USD spent=0.16 USD
+== v7 replicate H needle summary (worker 3 of 5) ==
+arm H (one model call, then Nelder-Mead) on the needle boxes: planned_runs=40 records=40
+hits: 37 of 40 scored runs measured a violated pose (Wilson 95% [0.801, 0.974])
+boxes: 19 of 20 scored boxes had at least one hit
+first violated pose: model call=8, optimiser=29, unattributed=0
+optimiser: ran=40
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
+other statuses: none
+secondary: median evaluations to first violation=4; mean poses measured=22.90; requests=40; tokens=98358
+cost: about 0.16 USD at the registered prices
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e21-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e21-run4: status=hybrid_completed cost=0.0042 USD spent=0.16 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e22-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e22-run4: status=hybrid_completed cost=0.0041 USD spent=0.16 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e23-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e23-run4: status=hybrid_completed cost=0.0039 USD spent=0.17 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e24-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e24-run4: status=hybrid_completed cost=0.0049 USD spent=0.17 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e25-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e25-run4: status=hybrid_completed cost=0.0045 USD spent=0.18 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e26-run4.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+run v7-H-n1-e26-run4: status=hybrid_completed cost=0.0035 USD spent=0.18 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e27-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e27-run4: status=hybrid_completed cost=0.0034 USD spent=0.18 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e28-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e28-run4: status=hybrid_completed cost=0.0037 USD spent=0.19 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e29-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e29-run4: status=hybrid_completed cost=0.0042 USD spent=0.19 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e30-run4.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+run v7-H-n1-e30-run4: status=hybrid_completed cost=0.0049 USD spent=0.20 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e31-run4.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+run v7-H-n1-e31-run4: status=hybrid_completed cost=0.0038 USD spent=0.20 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e32-run4.json
+Sampled: 21 poses measured in this run (21 completed). Nothing else was checked.
+run v7-H-n1-e32-run4: status=hybrid_completed cost=0.0042 USD spent=0.20 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e33-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e33-run4: status=hybrid_completed cost=0.0036 USD spent=0.21 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e34-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e34-run4: status=hybrid_completed cost=0.0039 USD spent=0.21 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e35-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e35-run4: status=hybrid_completed cost=0.0037 USD spent=0.22 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e36-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e36-run4: status=hybrid_completed cost=0.0035 USD spent=0.22 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e37-run4.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v7-H-n1-e37-run4: status=hybrid_completed cost=0.0044 USD spent=0.22 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e38-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-n1-e38-run4: status=hybrid_completed cost=0.0036 USD spent=0.23 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e39-run4.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v7-H-n1-e39-run4: status=hybrid_completed cost=0.0037 USD spent=0.23 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-n1-e40-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-n1-e40-run4: status=hybrid_completed cost=0.0040 USD spent=0.23 USD
+== v7 replicate H near_miss summary (worker 3 of 5) ==
+arm H (one model call, then Nelder-Mead) on the near_miss boxes: planned_runs=20 records=20
+false alarms: 0 of 20 scored runs (measured violated pose=0) (Wilson 95% [0.000, 0.161])
+optimiser: ran=20
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
+other statuses: none
+secondary: mean poses measured=22.55; requests=20; tokens=49720
+cost: about 0.08 USD at the registered prices
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e01-run4.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v7-H-e1-e01-run4: status=hybrid_completed cost=0.0042 USD spent=0.24 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e02-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-e1-e02-run4: status=hybrid_completed cost=0.0041 USD spent=0.24 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e04-run4.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+run v7-H-e1-e04-run4: status=hybrid_completed cost=0.0044 USD spent=0.25 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e11-run4.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v7-H-e1-e11-run4: status=hybrid_completed cost=0.0037 USD spent=0.25 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e23-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-e1-e23-run4: status=hybrid_completed cost=0.0042 USD spent=0.26 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e26-run4.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v7-H-e1-e26-run4: status=hybrid_completed cost=0.0048 USD spent=0.26 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e27-run4.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v7-H-e1-e27-run4: status=hybrid_completed cost=0.0041 USD spent=0.26 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e28-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-e1-e28-run4: status=hybrid_completed cost=0.0042 USD spent=0.27 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e29-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-e1-e29-run4: status=hybrid_completed cost=0.0040 USD spent=0.27 USD
+status=hybrid_completed stop_reason=limit_turns outcome=no_failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e30-run4.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+run v7-H-e1-e30-run4: status=hybrid_completed cost=0.0040 USD spent=0.28 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e31-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-e1-e31-run4: status=hybrid_completed cost=0.0039 USD spent=0.28 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e32-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-e1-e32-run4: status=hybrid_completed cost=0.0039 USD spent=0.28 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e33-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-e1-e33-run4: status=hybrid_completed cost=0.0041 USD spent=0.29 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e34-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-e1-e34-run4: status=hybrid_completed cost=0.0039 USD spent=0.29 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e35-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-e1-e35-run4: status=hybrid_completed cost=0.0040 USD spent=0.30 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e36-run4.json
+Sampled: 20 poses measured in this run (20 completed). Nothing else was checked.
+run v7-H-e1-e36-run4: status=hybrid_completed cost=0.0042 USD spent=0.30 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e37-run4.json
+Sampled: 23 poses measured in this run (23 completed). Nothing else was checked.
+run v7-H-e1-e37-run4: status=hybrid_completed cost=0.0036 USD spent=0.30 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e38-run4.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+run v7-H-e1-e38-run4: status=hybrid_completed cost=0.0041 USD spent=0.31 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e39-run4.json
+Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.
+run v7-H-e1-e39-run4: status=hybrid_completed cost=0.0042 USD spent=0.31 USD
+status=hybrid_completed stop_reason=limit_turns outcome=failure_found model_requests=1 agent_evaluations=24 baseline_evaluations=21 wrote=/home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep/.raw-v7-H-e1-e40-run4.json
+Sampled: 13 poses measured in this run (13 completed). Nothing else was checked.
+run v7-H-e1-e40-run4: status=hybrid_completed cost=0.0038 USD spent=0.32 USD
+== v7 replicate H e1_positive summary (worker 3 of 5) ==
+arm H (one model call, then Nelder-Mead) on the e1_positive boxes: planned_runs=20 records=20
+hits: 18 of 20 scored runs measured a violated pose (Wilson 95% [0.699, 0.972])
+boxes: 18 of 20 scored boxes had at least one hit
+first violated pose: model call=6, optimiser=12, unattributed=0
+optimiser: ran=20
+not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
+other statuses: none
+secondary: median evaluations to first violation=4.0; mean poses measured=20.60; requests=20; tokens=50144
+cost: about 0.08 USD at the registered prices
+OK: 80 runs of worker 3 have a record under /home/entropia/Desktop/tolerance-arena/assets/evaluation/v7/h-rep
