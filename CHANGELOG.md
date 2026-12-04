@@ -58,7 +58,7 @@ Each line comes from [docs/progress.md](docs/progress.md), [docs/KIRO_USAGE.md](
 **Engineering**
 
 - Nine check scripts: `check-fast.sh`, `check-geometry.sh`, `check-agents.sh`, `check-web.sh`, `check-design.sh`, `check-docs.sh`, `check-demo.sh`, `check-mdbook-links.sh` and `check-install.sh`. A pre-push hook runs the first three. The repository has no hosted CI beyond the workflow that publishes the docs site.
-- A mutation harness (`scripts/mutation_check.py`) with 2103 mutants, the length of its `MUTANTS` list on 2026-12-04. `docs/progress.md` records which batches were killed in which run.
+- A mutation harness (`scripts/mutation_check.py`) with 2107 mutants, the length of its `MUTANTS` list on 2026-12-04. `docs/progress.md` records which batches were killed in which run.
 - A suite of 5949 collected tests on 2026-12-04: 4890 in the fast gate, 385 native tests in the geometry gate, 663 in the agents gate and 11 install tests that only `check-install.sh` runs (one run of each script). `check-agents.sh` fails when a collected test belongs to no gate, and each gate fails below its `MIN_TESTS` floor.
 - A final review of the finished repository (issue [#38](https://github.com/vladimirrott/tolerance-arena/issues/38), [docs/final-review.md](docs/final-review.md)) in five lanes, with each finding reproduced before its fix.
 - A Kiro project setup: 10 steering files, 16 feature specs, 5 hooks, 2 custom agents, one skill and one Power in `.kiro/` and `power/`. `docs/KIRO_USAGE.md` logs only the sessions that ran and records 50 rows.

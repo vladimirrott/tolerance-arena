@@ -330,13 +330,47 @@ def gif_limit_problems(root: Path) -> list[str]:
     return problems
 
 
+DOCS_ONLY_MARKER = re.compile(r"<!--\s*docs-only-clip:\s*([a-z0-9-]+)\s*-->")
+
+
+def docs_only_clips(root: Path) -> list[str]:
+    """The clips that `docs/readme-media.md` keeps for itself, one marker comment each."""
+    doc = root / DOC
+    return DOCS_ONLY_MARKER.findall(doc.read_text(encoding="utf-8")) if doc.is_file() else []
+
+
 def unreferenced_gif_problems(root: Path) -> list[str]:
     referenced = {ref for ref in local_image_refs(readme_text(root))}
+    kept = set(docs_only_clips(root))
     return [
         f"{MEDIA_DIR / path.name} is not referenced by README.md"
         for path in gif_paths(root)
-        if (MEDIA_DIR / path.name).as_posix() not in referenced
+        if (MEDIA_DIR / path.name).as_posix() not in referenced and path.stem not in kept
     ]
+
+
+def docs_only_problems(root: Path) -> list[str]:
+    """A docs-only clip is a real clip, shown on the doc page with alt text and its script, and
+    absent from the README."""
+    doc = (root / DOC).read_text(encoding="utf-8") if (root / DOC).is_file() else ""
+    in_readme = {Path(ref).stem for ref in local_image_refs(readme_text(root))}
+    problems = []
+    for name in docs_only_clips(root):
+        if name not in clip_names(root):
+            problems.append(f"{DOC} marks {name} as docs-only: no tape or recorder makes {name}")
+            continue
+        if name in in_readme:
+            problems.append(f"README.md still embeds {name}.gif, so it is not docs-only")
+        tag = re.search(rf'<img\b[^>]*?\bsrc="[^"]*/{re.escape(name)}\.gif"[^>]*>', doc)
+        if not tag:
+            problems.append(f"{DOC} has no <img> for {name}.gif")
+        else:
+            alt = re.search(r'\balt="([^"]*)"', tag.group(0))
+            if not alt or len(alt.group(1).strip()) < 40:
+                problems.append(f"{name}.gif: the alt text is missing or shorter than 40 characters")
+        if f"{CLIP_DIR.as_posix()}/{name}." not in doc:
+            problems.append(f"{DOC} names no script that records {name}.gif")
+    return problems
 
 
 def readme_image_problems(root: Path) -> list[str]:
@@ -509,7 +543,8 @@ def caption_problems(root: Path) -> list[str]:
     if block is None:
         return ["README.md has no readme-media block"]
     problems = []
-    names = [path.stem for path in gif_paths(root)]
+    kept = set(docs_only_clips(root))
+    names = [path.stem for path in gif_paths(root) if path.stem not in kept]
     starts = {}
     for name in names:
         source = re.escape((MEDIA_DIR / name).as_posix())
@@ -603,6 +638,11 @@ def test_every_script_that_records_a_clip_declares_its_length_tools_and_expectat
 
 def test_every_gif_has_alt_text_a_caption_and_a_link_to_its_script():
     assert not (problems := caption_problems(ROOT)), _report(problems)
+
+
+def test_the_clips_the_doc_page_keeps_are_shown_there_and_not_in_the_readme():
+    assert docs_only_clips(ROOT) == ["core-story"]
+    assert not (problems := docs_only_problems(ROOT)), _report(problems)
 
 
 # --- the guards, each shown to fail on a planted violation ------------------------------------
@@ -717,6 +757,7 @@ ALL_CHECKS = (
     tape_problems,
     record_problems,
     caption_problems,
+    docs_only_problems,
 )
 
 
@@ -811,6 +852,64 @@ def test_a_gif_the_readme_does_not_reference_is_refused(tmp_path):
     assert unreferenced_gif_problems(root) == [
         "assets/media/other.gif is not referenced by README.md"
     ]
+
+
+EMPTY_MEDIA_README = "# Title\n\n<!-- readme-media:start -->\n<!-- readme-media:end -->\n"
+DOCS_ONLY_DOC = f"""Plain text.
+
+<!-- docs-only-clip: clip -->
+<p align="center"><img alt="{ALT}" src="https://example.test/assets/media/clip.gif" width="760"></p>
+
+Recorded by scripts/readme-media/clip.tape.
+"""
+
+
+def _docs_only_tree(tmp_path: Path, **changes: str | None) -> Path:
+    files: dict[str, str | bytes | None] = {
+        README_FILE: EMPTY_MEDIA_README,
+        DOC_FILE: DOCS_ONLY_DOC,
+    }
+    files.update({DOC_FILE if key == "doc" else README_FILE: value for key, value in changes.items()})
+    return _tree(tmp_path, files)
+
+
+def test_a_clip_marked_docs_only_lives_on_the_doc_page_and_not_in_the_readme(tmp_path):
+    root = _docs_only_tree(tmp_path)
+    assert docs_only_clips(root) == ["clip"]
+    assert unreferenced_gif_problems(root) == []
+    assert caption_problems(root) == []
+    assert docs_only_problems(root) == []
+
+
+def test_without_the_marker_the_same_tree_is_refused(tmp_path):
+    root = _docs_only_tree(tmp_path, doc="Plain text.\n")
+    assert unreferenced_gif_problems(root) == ["assets/media/clip.gif is not referenced by README.md"]
+    assert any("no <img> for clip.gif" in problem for problem in caption_problems(root))
+
+
+@pytest.mark.parametrize(
+    ("doc", "needle"),
+    [
+        (DOCS_ONLY_DOC.replace("media/clip.gif", "media/other.gif"), "has no <img> for clip.gif"),
+        (DOCS_ONLY_DOC.replace(ALT, "short"), "alt text is missing or shorter than 40 characters"),
+        (DOCS_ONLY_DOC.replace("scripts/readme-media/clip.tape", "a script"), "names no script"),
+        (
+            DOCS_ONLY_DOC.replace("docs-only-clip: clip", "docs-only-clip: ghost"),
+            "no tape or recorder makes ghost",
+        ),
+    ],
+)
+def test_a_docs_only_clip_without_its_embed_alt_script_or_recorder_is_refused(
+    tmp_path, doc, needle
+):
+    problems = docs_only_problems(_docs_only_tree(tmp_path, doc=doc))
+    assert any(needle in problem for problem in problems), problems
+
+
+def test_a_clip_that_the_readme_still_embeds_is_not_docs_only(tmp_path):
+    root = _docs_only_tree(tmp_path, readme=GOOD_README)
+    problems = docs_only_problems(root)
+    assert any("README.md still embeds clip.gif" in problem for problem in problems), problems
 
 
 def test_a_readme_image_without_a_file_is_refused(tmp_path):
@@ -1465,6 +1564,69 @@ def test_an_input_with_no_frame_is_refused_not_passed(text):
     assert "the check proves nothing" in result.stdout, (text, result.stdout, result.stderr)
 
 
+def _kiro_section(readme: str) -> str:
+    """The text under `## How Kiro is used`, up to the media block that follows it."""
+    after = readme.split("## How Kiro is used\n", 1)[1]
+    return after.split("\n<!-- readme-media:start -->", 1)[0]
+
+
+def _slug(heading: str) -> str:
+    """The anchor GitHub gives a heading: lower case, punctuation dropped, spaces to hyphens."""
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def test_the_first_line_sends_a_reviewer_to_the_kiro_usage_evidence() -> None:
+    readme = readme_text(ROOT)
+    top = readme.lstrip().splitlines()[0]
+    assert "<b>Kiro Usage</b>" in top
+    assert 'href="#how-kiro-is-used"' in top
+    assert 'href="docs/KIRO_USAGE.md"' in top
+    log = (ROOT / "docs/KIRO_USAGE.md").read_text(encoding="utf-8")
+    headings = {_slug(h) for h in re.findall(r"^#{1,6} (.+)$", log, re.M)}
+    anchors = re.findall(r'href="docs/KIRO_USAGE\.md#([^"]+)"', top)
+    assert len(anchors) >= 5
+    assert all(anchor in headings for anchor in anchors), anchors
+    for label in ("Specs", "Steering", "Hooks", "Agents", "Power"):
+        assert f">{label}</a>" in top, label
+
+
+def test_every_in_page_link_of_the_readme_has_a_heading() -> None:
+    readme = readme_text(ROOT)
+    fenced = re.sub(r"```.*?```", "", readme, flags=re.S)
+    headings = {_slug(h) for h in re.findall(r"^#{1,6} (.+)$", fenced, re.M)}
+    links = re.findall(r'href="#([^"]+)"', readme) + re.findall(r"\]\(#([^)]+)\)", readme)
+    assert len(set(links)) >= 9, links
+    assert [link for link in links if link not in headings] == []
+
+
+def test_the_clip_with_the_viewer_comes_first_and_the_terminal_only_clip_is_on_the_doc_page() -> None:
+    readme = readme_text(ROOT)
+    first_gif = re.search(r'src="(assets/media/[^"]+\.gif)"', readme)
+    assert first_gif and first_gif.group(1) == "assets/media/hero.gif"
+    assert "core-story" not in readme
+    doc = (ROOT / DOC).read_text(encoding="utf-8")
+    assert "<!-- docs-only-clip: core-story -->" in doc
+    assert (ROOT / "assets/media/core-story.gif").is_file()
+
+
+def test_the_readme_has_a_reviewer_path_with_the_numbers_the_log_holds() -> None:
+    readme = readme_text(ROOT)
+    path = readme.split("## Where to look first\n", 1)[1].split("\n## ", 1)[0]
+    log = (ROOT / "docs/KIRO_USAGE.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (K\d+) \|", log.split("## Evidence index", 1)[1], re.M)
+    assert f"{len(rows)} evidence rows" in path
+    for target in (
+        "#how-kiro-is-used",
+        "docs/KIRO_USAGE.md",
+        "#install",
+        "docs/adversarial-mechanism.md",
+        "#what-it-will-not-claim",
+        "https://vladimirrott.github.io/tolerance-arena/demo/",
+    ):
+        assert target in path, target
+    assert len(path.splitlines()) < 14
+
+
 def test_readme_opening_and_kiro_facts() -> None:
     """Keep the opening and its Kiro inventory tied to repository evidence."""
     readme = (ROOT / "README.md").read_text()
@@ -1473,19 +1635,22 @@ def test_readme_opening_and_kiro_facts() -> None:
     rows = re.findall(
         r"^\| (K\d+) \|.*\| (planned|executed|passed|failed|blocked) \|$", index, re.M
     )
-    section = readme.split("## How Kiro is used\n", 1)[1].split("\n<p align=", 1)[0]
+    section = _kiro_section(readme)
     positions = [
         readme.index(token)
         for token in (
+            "<b>Kiro Usage</b>",
             'alt="ToleranceArena logo"',
             '<h1 align="center">',
             "<em>Four sampled",
             'alt="License:',
+            '<a href="#install">',
             "<!-- readme-media:start -->",
             "<!-- readme-media:end -->",
             "<!-- readme-summary:start -->",
+            "## Where to look first",
             "## How Kiro is used",
-            '<a href="#install">',
+            "<summary>More recordings of real runs</summary>",
             "## Install",
         )
     ]
@@ -1525,7 +1690,6 @@ def test_readme_opening_and_kiro_facts() -> None:
         assert f"docs/KIRO_USAGE.md#{row.lower()}-" in section
     for anchor in ("install", "quick-start", "how-it-works", "evidence", "docs"):
         assert f"## {anchor.replace('-', ' ').lower()}" in readme.lower()
-    assert 'alt="Terminal recording. A sweep' in readme
 
 
 def test_separate_media_blocks_keep_caption_checks(tmp_path):
@@ -1543,9 +1707,10 @@ def test_separate_media_blocks_keep_caption_checks(tmp_path):
 
 def test_recordings_follow_navigation_and_kiro_explains_the_build():
     readme = readme_text(ROOT)
-    section = readme.split("## How Kiro is used\n", 1)[1].split("\n<p align=", 1)[0]
+    section = _kiro_section(readme)
     assert (
         readme.index('<a href="#install">')
+        < readme.index("## How Kiro is used")
         < readme.index("<summary>More recordings of real runs</summary>")
         < readme.index("## Install")
     )

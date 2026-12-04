@@ -1,3 +1,5 @@
+<p align="center"><b>Kiro Usage</b> → <a href="#how-kiro-is-used">overview</a> · <a href="docs/KIRO_USAGE.md#k14-evidence-issue-7-in-kiro-ide">Specs</a> · <a href="docs/KIRO_USAGE.md#k13-evidence-analyst-tuning-spec-correctness-review-and-evaluation-steering">Steering</a> · <a href="docs/KIRO_USAGE.md#k09-evidence-issue-39-in-kiro-cli">Hooks</a> · <a href="docs/KIRO_USAGE.md#k10-evidence-issue-41-in-kiro-cli">Agents</a> · <a href="docs/KIRO_USAGE.md#k16-evidence-issue-43-in-kiro-cli">Power</a> · <a href="docs/KIRO_USAGE.md">full log</a></p>
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
@@ -19,20 +21,21 @@
   <a href="https://github.com/vladimirrott/tolerance-arena/issues"><img alt="GitHub issues" src="https://img.shields.io/github/issues/vladimirrott/tolerance-arena?style=flat-square"></a>
 </p>
 
-<!-- readme-media:start -->
 <p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/core-story.png">
-    <img
-      alt="Terminal recording. A sweep over four angles prints no_failure_found. A search with a budget of 12 evaluations prints failure_found with a gap of 0.8 mm at 45 degrees and -1.2 mm. A replay of the stored bundle prints replay: match."
-      src="assets/media/core-story.gif"
-      width="830">
-  </picture>
+  <a href="#where-to-look-first">Where to look first</a> ·
+  <a href="#how-kiro-is-used">Kiro</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#evidence">Evidence</a> ·
+  <a href="#the-ai-analyst">AI analyst</a> ·
+  <a href="#what-it-will-not-claim">Limits</a> ·
+  <a href="#docs">Docs</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-<p align="center"><sub>Terminal recording of real runs, waiting cut: the recording skips the seconds each command takes. <code>arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2</code> reads <code>no_failure_found</code> on four angles. <code>arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle</code> finds the 0.8 mm gap at 45 degrees. <code>arena replay bundle</code> re-measures the stored scenario in a fresh process, with no model code and no key, and ends on <code>replay: match</code> for the scenario ID <code>scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396</code>. Recorded by <a href="scripts/readme-media/core-story.tape">scripts/readme-media/core-story.tape</a>, built by <code>bash scripts/readme-media/build.sh</code> (<a href="docs/readme-media.md">docs/readme-media.md</a>).</sub></p>
-
-
+<!-- readme-media:start -->
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/hero.png">
@@ -43,13 +46,29 @@
   </picture>
 </p>
 
-<p align="center"><sub>Capture of real runs, the terminal on the left and the evidence viewer on the right, waiting cut: the recording skips the seconds each command takes. <code>arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2</code> reads <code>no_failure_found</code>, and the viewer shows the four sampled poses. <code>arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle</code> prints <code>failure_found</code> at 45 degrees and -1.2 mm with a gap of 0.8 mm, and the viewer moves the pin into the clearance shell, which turns to the violation colour. <code>arena replay bundle</code> ends on <code>replay: match</code> for the scenario ID <code>scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396</code>. The terminal output is filtered with <code>grep</code> for the sweep and the search so the result stays on screen. The terminal is a real shell recorded with vhs. The viewer is the public demo page, drawn frame by frame from the recorded kernel results and aligned to the moment each result prints, so it replays recorded data and measures nothing while the clip plays. Recorded by <a href="scripts/readme-media/hero.record.sh">scripts/readme-media/hero.record.sh</a> from <a href="scripts/readme-media/hero.timeline.json">hero.timeline.json</a>, built by <code>bash scripts/readme-media/build.sh --only hero</code>. A sharper copy: <a href="assets/media/hero.mp4">hero.mp4</a>.</sub></p>
+<p align="center"><sub>Real runs, waiting cut. Left, a real shell. Right, the evidence viewer, drawn frame by frame from recorded kernel results. The sweep reads <code>no_failure_found</code>, the search finds a gap of 0.8 mm at 45 degrees and -1.2 mm, and the replay ends on <code>replay: match</code>. <a href="assets/media/hero.mp4">Sharper copy (MP4)</a>.</sub></p>
+
+<details>
+<summary>What the clip shows and how it was recorded</summary>
+
+<sub>The recording skips the seconds each command takes. A real shell types <code>arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2</code>, <code>arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle</code> and <code>arena replay bundle</code>, and <code>grep</code> keeps the result lines on screen. The sweep reads <code>no_failure_found</code>, and the viewer shows the four sampled poses. The search prints <code>failure_found</code> at 45 degrees and -1.2 mm with a gap of 0.8 mm, and the viewer moves the pin into the clearance shell, which turns to the violation colour. The replay re-measures the stored scenario in a fresh process, with no model code and no key, and ends on <code>replay: match</code> for the scenario ID <code>scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396</code>. The terminal is a real shell recorded with vhs. The viewer is the public demo page, drawn frame by frame from the recorded kernel results and aligned to the moment each result prints, so it replays recorded data and measures nothing while the clip plays. Recorded by <a href="scripts/readme-media/hero.record.sh">scripts/readme-media/hero.record.sh</a> from <a href="scripts/readme-media/hero.timeline.json">hero.timeline.json</a>, built by <code>bash scripts/readme-media/build.sh --only hero</code> (<a href="docs/readme-media.md">docs/readme-media.md</a>).</sub>
+
+</details>
 
 <!-- readme-media:end -->
 
 <!-- readme-summary:start -->
 ToleranceArena finds the pose where a moving mechanism breaks its clearance. An AI adversary, a language model behind a typed tool gateway with a fixed budget, proposes the poses to measure. A CAD kernel measures each one and only the kernel's number decides the verdict, so every verdict replays offline without a model or a key. On the fixture, four sampled angles pass and a fifth finds a 0.8 mm gap where the requirement is 1.5 mm. On needle boxes the analyst's hit rate is above the best no-model baseline of the evaluation reports and above a batch Bayesian optimiser, and ties a sequential one that sees more than it does, and, when the prompt leaves the poses to the model, the analyst finds most of its hits after a first batch of 8 poses that it picks before it sees a result; on ordinary positive boxes it is comparable to a plain grid and below Bayesian optimisation, and the [adversarial mechanism page](docs/adversarial-mechanism.md) states every claim with its limits. Try the [live demo](https://vladimirrott.github.io/tolerance-arena/demo/), which replays recorded kernel output, or read what the [evaluation](docs/analyst-evaluation.md) does and does not show about the adversary.
 <!-- readme-summary:end -->
+
+## Where to look first
+
+| Time | Open | What you get |
+|---|---|---|
+| 30 seconds | The clip above, then the [live demo](https://vladimirrott.github.io/tolerance-arena/demo/) | A sweep passes, a search finds the 0.8 mm gap and a replay matches. The demo needs no install and replays recorded kernel output. |
+| 2 minutes | [How Kiro is used](#how-kiro-is-used) and the [usage log](docs/KIRO_USAGE.md) | 50 evidence rows: what Kiro ran in the IDE and the CLI, and the rows that stay `blocked` or `planned`. |
+| 5 minutes | [Install](#install) and the [quick start](#quick-start) | One command and no API key. `arena sweep` reads `failure_found` at 45 degrees and -1.2 mm. |
+| 10 minutes | The [adversarial mechanism](docs/adversarial-mechanism.md) and [what it will not claim](#what-it-will-not-claim) | How the AI adversary is bounded and tested, what the numbers show and where they stop. |
 
 ## How Kiro is used
 
@@ -65,16 +84,6 @@ For the Frankenstein category, ToleranceArena stitches a CAD kernel, a language-
 The [usage log](docs/KIRO_USAGE.md) records 50 rows: 42 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 30 CLI rows, 18 IDE rows and 2 IDE and CLI rows.
 
 The first verifier, supervised worker, `arena doctor` and offline analyst predate the Kiro sessions and were written by Claude Code.
-
-<p align="center">
-  <a href="#install">Install</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#evidence">Evidence</a> ·
-  <a href="#docs">Docs</a> ·
-  <a href="ROADMAP.md">Roadmap</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a>
-</p>
 
 <!-- readme-media:start -->
 <details>
@@ -335,18 +344,18 @@ The tool never fills a missing kernel measurement with the second number. A disa
 
 **Every verdict names its scope.** Each run prints what it checked and what it did not.
 
-**The checks.** Three Python gates split the 4782 tests that pytest collects, and a fourth gate covers the viewer:
+**The checks.** Three Python gates split the tests that pytest collects, and a fourth gate covers the viewer:
 
 ```sh
-bash scripts/check-fast.sh       # ruff, format, mypy --strict, 3865 tests that issue no kernel query
-bash scripts/check-geometry.sh   # 383 tests that run the real OCCT kernel, under a hard timeout
-bash scripts/check-agents.sh     # 523 tests of the analyst layer; needs the agents group
-bash scripts/check-web.sh        # typecheck, build and 197 tests of the viewer in web/; needs Node.js
+bash scripts/check-fast.sh       # ruff, format, mypy --strict, then at least 5015 tests that issue no kernel query
+bash scripts/check-geometry.sh   # at least 385 tests that run the real OCCT kernel, under a hard timeout
+bash scripts/check-agents.sh     # at least 663 tests of the analyst layer; needs the agents group
+bash scripts/check-web.sh        # typecheck, build and the Vitest tests of the viewer in web/; needs Node.js
 ```
 
 Each Python gate fails below a floor read from its `MIN_TESTS=` line, `check-agents.sh` fails if a collected test belongs to no gate, and the web gate fails when Vitest selects no test. A git pre-push hook runs the three Python gates (`git config core.hooksPath .githooks`). The repository has no CI workflow.
 
-The mutation harness (`scripts/mutation_check.py`) removes one guard at a time and requires a test to fail for each. It defines 1785 mutants. [docs/progress.md](docs/progress.md) records a full run of 2026-12-01 over the first 273 mutants (272 killed, 0 survived, 1 capped) and the batches that followed, and it states that no full run has been repeated since. Run it with `.venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>`, or with `--only REGEX` for a subset.
+The mutation harness (`scripts/mutation_check.py`) removes one guard at a time and requires a test to fail for each. It defines 2107 mutants. [docs/progress.md](docs/progress.md) records a full run of 2026-12-01 over the first 273 mutants (272 killed, 0 survived, 1 capped) and the batches that followed, and it states that no full run has been repeated since. Run it with `.venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>`, or with `--only REGEX` for a subset.
 
 `docs/progress.md` also records what each command printed, with dates and the machine. Every measurement here comes from Linux x86-64. The 1e-5 mm tolerance was not re-checked on another kernel build or CPU, and small numbers such as the 1.4e-14 mm above differ from machine to machine.
 
@@ -408,7 +417,7 @@ The other roles have live records too. The prose-to-fixture path has one complet
 
 | Part | What it does here |
 |---|---|
-| [Kiro](https://kiro.dev/) (from [AWS](https://aws.amazon.com/)) | IDE and CLI for specs, steering, hooks, agents and implementation. See the next section for what has run. |
+| [Kiro](https://kiro.dev/) (from [AWS](https://aws.amazon.com/)) | IDE and CLI for specs, steering, hooks, agents and implementation. See [How Kiro is used](#how-kiro-is-used) and the [usage log](docs/KIRO_USAGE.md) for what has run. |
 | [Strands Agents SDK](https://strandsagents.com/docs/) | The agent loop of the model roles, used directly with no harness. |
 | [Groq](https://console.groq.com/docs) | The model endpoint, with `qwen/qwen3.8-27b` as the only allowed model. |
 | [Open CASCADE](https://occt3d.com/open-cascade-technology/index.html), [build123d](https://build123d.readthedocs.io/) and [OCP](https://github.com/CadQuery/OCP) | The solids and the minimum-distance query, [`BRepExtrema_DistShapeShape`](https://occt3d.com/dev/doc/refman/html/class_b_rep_extrema___dist_shape_shape.html). |

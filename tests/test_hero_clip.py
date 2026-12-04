@@ -68,12 +68,43 @@ def test_the_timeline_loads_and_names_the_three_results(timeline) -> None:
     ]
 
 
+def _one_line(command: str) -> str:
+    """The command as the shell reads it: each continuation (backslash, newline) is one space."""
+    return re.sub(r" \\\n\s*", " ", command)
+
+
 def test_every_command_is_a_real_arena_command_with_at_most_a_head_pipe(timeline) -> None:
     for step in timeline["steps"]:
         match = re.fullmatch(
-            r"arena (\w+)( [A-Za-z0-9_.,=:/+@%-]+)*( \| grep -E '[a-z_|^(): ]+')?", step["command"]
+            r"arena (\w+)( [A-Za-z0-9_.,=:/+@%-]+)*( \| grep -o?E '[A-Za-z_|^(): .*+=\\-]+')?",
+            _one_line(step["command"]),
         )
         assert match and match.group(1) in HERO_COMMANDS, step["command"]
+
+
+def test_no_typed_line_is_wider_than_the_terminal_so_no_word_is_cut(timeline) -> None:
+    term = timeline["terminal"]
+    for step in timeline["steps"]:
+        lines = step["command"].split("\n")
+        for index, line in enumerate(lines):
+            prompt = "$ " if index == 0 else "> "
+            # A 760 px terminal at font size 25 holds 43 characters, so a line may use 42.
+            assert len(prompt + line) <= term["columns"] - 2, (len(prompt + line), line)
+            assert line.endswith(" \\") == (index < len(lines) - 1), line
+
+
+def test_a_multi_line_command_is_the_same_command_as_its_one_line_form(timeline) -> None:
+    for step in timeline["steps"]:
+        one_line = _one_line(step["command"])
+        assert "\n" not in one_line and " \\ " not in one_line, one_line
+
+
+def test_the_replay_keeps_the_line_with_the_scenario_id_on_screen(timeline) -> None:
+    # The README caption names that ID and the contract test needs it in hero.expect.
+    replay = next(step for step in timeline["steps"] if step["id"] == "replay")
+    assert "grep -E 'replay: |verdict'" in _one_line(replay["command"])
+    expected = (MEDIA / "hero.expect").read_text(encoding="utf-8").split("\n")
+    assert any(re.fullmatch(r"scenario-[0-9a-f]{64}", line) for line in expected)
 
 
 def test_the_terminal_fits_about_44_columns(timeline) -> None:
@@ -96,7 +127,8 @@ def test_each_result_prints_after_its_command_and_the_viewer_moves_then(ht, time
     term = timeline["terminal"]
     for step, event in zip(timeline["steps"], events, strict=True):
         typed = (
-            len(step["command"]) * (term["typing_ms"] + term["typing_overhead_ms"])
+            len(step["command"].replace("\n", "")) * (term["typing_ms"] + term["typing_overhead_ms"])
+            + step["command"].count("\n") * term["continue_ms"]
             + term["enter_delay_ms"]
         )
         assert event["result_ms"] - event["start_ms"] == typed
@@ -137,10 +169,29 @@ def test_the_tape_and_the_viewer_schedule_agree_on_when_each_result_prints(ht, t
 def test_the_tape_waits_for_each_expected_line_and_types_each_command(ht, timeline) -> None:
     tape = ht.tape(timeline)
     for step in timeline["steps"]:
-        assert f'Type "{step["command"]}"' in tape
+        for line in step["command"].split("\n"):
+            assert f'Type "{line}"' in tape
         assert f"Wait+Screen /{step['result']}/" in tape
     assert "Output master.mp4" in tape and "Output master.txt" in tape
     assert f"Set Width {timeline['terminal']['width']}" in tape
+
+
+def test_every_typed_line_of_a_step_ends_with_enter_and_the_last_one_waits(ht, timeline) -> None:
+    tape = ht.tape(timeline).splitlines()
+    for step in timeline["steps"]:
+        lines = step["command"].split("\n")
+        first = tape.index(f'Type "{lines[0]}"')
+        block = tape[first : tape.index("Hide", first)]
+        assert [line for line in block if line.startswith("Type ")] == [
+            f'Type "{line}"' for line in lines
+        ]
+        assert block.count("Enter") == len(lines), block
+        # The pause before each Enter is the continue pause, and before the last one the enter delay.
+        pauses = [line for line in block if line.startswith("Sleep")]
+        term = timeline["terminal"]
+        assert pauses == [f"Sleep {term['continue_ms']}ms"] * (len(lines) - 1) + [
+            f"Sleep {term['enter_delay_ms']}ms"
+        ]
 
 
 def test_the_tape_declares_nothing_the_other_clips_do_not(ht, timeline) -> None:
@@ -221,6 +272,9 @@ def test_the_clip_keeps_a_still_last_second_and_a_half(ht, timeline) -> None:
         (lambda t: t["steps"][0].update(viewer_to_tour_ms=13000), "12000"),
         (lambda t: t["steps"][0].update(hold_ms=100), "glide"),
         (lambda t: t.update(fps=0), "fps"),
+        (lambda t: t["terminal"].pop("continue_ms"), "continue_ms"),
+        (lambda t: t["steps"][0].update(command="arena sweep\n  --angles-deg 0"), "continuation"),
+        (lambda t: t["steps"][0].update(command="arena sweep \\\n"), "continuation"),
     ],
 )
 def test_a_broken_timeline_is_refused(ht, edit, message, tmp_path: Path) -> None:

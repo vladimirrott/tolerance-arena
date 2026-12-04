@@ -1,12 +1,13 @@
 # README media
 
-The README carries short animated GIFs. Each one is a recording of a real execution of the prototype, or a playback of a committed record of one, and one command regenerates all of them. This file says what is built, how a clip is recorded, which rules every clip follows and how to add one. Issue 57 tracks the work.
+The README carries short animated GIFs. Each one is a recording of a real execution of the prototype, or a playback of a committed record of one, and one command regenerates all of them. This file says what is built, how a clip is recorded, which rules every clip follows and how to add one. Issue 57 tracks the work. One clip, `core-story`, is kept on this page and not in the README (see [the terminal-only clip](#the-terminal-only-clip)).
 
 ## Clips
 
 | Clip | Kind | What it shows | State |
 |---|---|---|---|
-| `core-story` | terminal, `scripts/readme-media/core-story.tape` | `arena sweep` on four angles reads `no_failure_found`, `arena search` finds the 0.8 mm gap at 45 degrees, `arena replay` of the stored bundle prints `replay: match` | recorded, in the README |
+| `hero` | terminal and browser, `scripts/readme-media/hero.record.sh` | a real shell and the 3D viewer side by side: the sweep reads `no_failure_found` and the viewer shows four poses, the search finds the 0.8 mm gap and the viewer moves the pin into the clearance shell, the replay ends on `replay: match` ([the hero clip](#the-hero-clip)) | recorded, first in the README |
+| `core-story` | terminal, `scripts/readme-media/core-story.tape` | `arena sweep` on four angles reads `no_failure_found`, `arena search` finds the 0.8 mm gap at 45 degrees, `arena replay` of the stored bundle prints `replay: match` | recorded, kept on this page and not in the README |
 | `real-cad` | terminal, `scripts/readme-media/real-cad.tape` | `arena assembly validate`, `search` and `replay` on the STEP sample `latch-hook` ([bring your own STEP](bring-your-own-step.md)). The search runs 100 evaluations with the OCCT kernel and the clip cuts the wait | recorded, in the README |
 | `viewer-pose` | browser, `scripts/readme-media/viewer-pose.record.sh` | the real built viewer (`web/dist`) served by `arena serve`: the angle slider goes from 0 to 45 degrees and the gap readout falls below 1.5 mm, `Run verification` moves the two pieces of the 3D view to that pose, `Replay run` prints `Replay: match` | recorded, in the README |
 | viewer, gap map | browser | the gap map of the whole box and a click on a cell that jumps to that pose | not recorded: the viewer on this main has no gap map and no click to a pose. `arena export-lattice` writes the lattice data and nothing in `web/src` draws it. A clip of a view that does not exist would be an imitation |
@@ -95,6 +96,17 @@ A clip file (tape or recorder) may declare how its GIF is encoded, one comment l
 `hero` puts a real terminal and the 3D viewer side by side in a 1600 by 720 master, with a thin title bar over each side (`arena` and `viewer`). `scripts/readme-media/hero.timeline.json` is the one timeline both sides read. `hero_timeline.py` turns it into the vhs tape (the commands, the lines to wait for, the pauses) and into the frame schedule (the tour time the viewer shows at each video frame), so a result that moves in the timeline moves in both. The shell of vhs keeps no exact clock, so the build reads the times at which the results really appeared from the terminal video and moves the viewer with them.
 
 `hero-frames.cjs` serves the demo page built from the current tree (`vite.demo.config.ts`), runs the page on a controlled clock, asks it for the frame at each time with `window.__arenaClip.seek` and writes one PNG per frame, so software WebGL never drops a frame. `hero.record.sh` composes both sides with ffmpeg. The build then writes `hero.gif` (192 colours, Bayer dither, 15 fps, 960 pixels, at most 9 000 000 bytes), `hero.png` (the last frame) and `hero.mp4` (at most 6 000 000 bytes). It refuses the clip when a line of `hero.expect` is missing from the terminal text or when the last viewer frame lacks the violation colour (`hero_pixels.py`). `social.sh` makes `assets/social-preview.png` and `assets/devpost-thumbnail.png` from one frame of the same capture. Rebuild everything after a change of the viewer with `bash scripts/readme-media/build.sh --only hero`.
+
+A command wider than the terminal (43 characters at font size 25) is typed on several lines. Each line but the last ends in a space and a backslash, the timeline file separates the lines with `\n`, and the shell shows its `> ` prompt on the continuation lines, so no word is cut by the width of the terminal. `continue_ms` is the pause before each of those Enter keys. A test refuses a line wider than the terminal and a line that breaks the continuation rule.
+
+## The terminal-only clip
+
+<!-- docs-only-clip: core-story -->
+`core-story` is the first recording of the project: the terminal alone, with no viewer. The README leaves it out because the hero clip tells the same story with the viewer beside the terminal. The GIF stays in `assets/media/core-story.gif` and `bash scripts/readme-media/build.sh` still builds it with the others.
+
+<p align="center"><img alt="Terminal recording. A sweep over four angles prints no_failure_found. A search with a budget of 12 evaluations prints failure_found with a gap of 0.8 mm at 45 degrees and -1.2 mm. A replay of the stored bundle prints replay: match." src="https://raw.githubusercontent.com/vladimirrott/tolerance-arena/main/assets/media/core-story.gif" width="830"></p>
+
+Terminal recording of real runs, waiting cut: the recording skips the seconds each command takes. `arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2` reads `no_failure_found` on four angles. `arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle` finds the 0.8 mm gap at 45 degrees. `arena replay bundle` re-measures the stored scenario in a fresh process, with no model code and no key, and ends on `replay: match` for the scenario ID `scenario-bddcb450a86a87761837efc7837bc40304a3d6944919096373918f7ba478e396`. Recorded by [scripts/readme-media/core-story.tape](https://github.com/vladimirrott/tolerance-arena/blob/main/scripts/readme-media/core-story.tape).
 
 ## What counts as the result ID
 

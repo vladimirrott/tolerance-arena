@@ -7,17 +7,18 @@
     "padding": 16,
     "font_size": 25,
     "columns": 44,
-    "typing_ms": 26,
+    "typing_ms": 20,
     "typing_overhead_ms": 5,
     "recording_lead_ms": 150,
     "enter_delay_ms": 400,
+    "continue_ms": 150,
     "pre_roll_ms": 400,
     "clear_ms": 200
   },
   "steps": [
     {
       "id": "sweep",
-      "command": "arena sweep --angles-deg 0,30,60,90 --offsets-mm=-1.2 | grep -E '^(satisfied|campaign)'",
+      "command": "arena sweep --angles-deg 0,30,60,90 \\\n  --offsets-mm=-1.2 \\\n  | grep -E '^(satisfied|campaign)'",
       "result": "campaign_conclusion: no_failure_found",
       "viewer_to_tour_ms": 3000,
       "viewer_glide_ms": 2400,
@@ -25,7 +26,7 @@
     },
     {
       "id": "search",
-      "command": "arena search --spec mechanism.yaml --budget 12 --seed 42 --output bundle | grep -E 'conclusion|angle_deg'",
+      "command": "arena search --spec mechanism.yaml \\\n  --budget 12 --seed 42 \\\n  --output bundle \\\n  | grep -oE 'conclusion: .*|\\w+=\\S+'",
       "result": "conclusion: failure_found",
       "viewer_to_tour_ms": 7000,
       "viewer_glide_ms": 3000,
@@ -33,11 +34,11 @@
     },
     {
       "id": "replay",
-      "command": "arena replay bundle | grep -E 'replay: |verdict'",
+      "command": "arena replay bundle \\\n  | grep -E 'replay: |verdict'",
       "result": "replay: match",
       "viewer_to_tour_ms": 12000,
       "viewer_glide_ms": 1800,
-      "hold_ms": 3700
+      "hold_ms": 4500
     }
   ]
 }

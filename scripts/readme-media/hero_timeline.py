@@ -29,6 +29,9 @@ from typing import Any
 TOUR_END_MS = 12000
 MIN_FINAL_HOLD_MS = 1500
 MAX_DRIFT_MS = 1500
+# A command longer than the terminal is typed on several lines. Each line but the last ends in
+# this, and "\n" separates the lines in the timeline file.
+CONTINUATION = " \\"
 # The dark tokens of web/src/theme/tokens.css, as in the other tapes.
 THEME = (
     '{ "name": "tolerance-arena", "black": "#101418", "red": "#ff7a70", "green": "#a7b0ba", '
@@ -74,6 +77,7 @@ def load_timeline(path: Path) -> dict[str, Any]:
         "typing_overhead_ms",
         "recording_lead_ms",
         "enter_delay_ms",
+        "continue_ms",
         "pre_roll_ms",
         "clear_ms",
     ):
@@ -90,6 +94,14 @@ def load_timeline(path: Path) -> dict[str, Any]:
         for key in ("id", "command", "result"):
             if not isinstance(step.get(key), str) or not step[key]:
                 raise TimelineError(f"a step needs a text {key}: {step!r}")
+        lines = step["command"].split("\n")
+        for position, line in enumerate(lines):
+            # Every line but the last ends in a continuation, so the shell reads one command.
+            if line.endswith(CONTINUATION) != (position < len(lines) - 1) or not line.strip():
+                raise TimelineError(
+                    f"{step['id']}: line {position + 1} of the command breaks the continuation "
+                    f"rule (every line but the last ends in a space and a backslash): {line!r}"
+                )
         target = _int(
             step.get("viewer_to_tour_ms"), f"{step['id']}.viewer_to_tour_ms", 0, TOUR_END_MS
         )
@@ -117,7 +129,10 @@ def step_times(timeline: dict[str, Any]) -> list[dict[str, int]]:
     for index, step in enumerate(timeline["steps"]):
         # vhs adds about typing_overhead_ms to each typed key, and the recording starts the lead
         # before the first key (both measured on vhs recordings).
-        typed = len(step["command"]) * (term["typing_ms"] + term["typing_overhead_ms"])
+        # A line break is an Enter and a short pause, not a typed key.
+        keys = len(step["command"].replace("\n", ""))
+        typed = keys * (term["typing_ms"] + term["typing_overhead_ms"])
+        typed += step["command"].count("\n") * term["continue_ms"]
         result = now + typed + term["enter_delay_ms"]
         end = result + step["hold_ms"] + (term["clear_ms"] if index < last else 0)
         events.append({"start_ms": now, "result_ms": result, "end_ms": end})
@@ -159,9 +174,12 @@ def tape(timeline: dict[str, Any]) -> str:
     ]
     last = len(timeline["steps"]) - 1
     for index, step in enumerate(timeline["steps"]):
+        *continued, final = step["command"].split("\n")
+        out.append("")
+        for line in continued:
+            out += [f'Type "{line}"', f"Sleep {term['continue_ms']}ms", "Enter"]
         out += [
-            "",
-            f'Type "{step["command"]}"',
+            f'Type "{final}"',
             f"Sleep {term['enter_delay_ms']}ms",
             "Enter",
             "Hide",

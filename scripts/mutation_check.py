@@ -16818,6 +16818,38 @@ MUTANTS.extend(
             "the build keeps an MP4 over the byte limit of its clip",
             HC_OPT,
         ),
+        Mutant(
+            "HC18",
+            HC_HELPER,
+            "            if line.endswith(CONTINUATION) != (position < len(lines) - 1) or not line.strip():\n",
+            "            if False:\n",
+            "a command line that breaks the continuation rule is accepted",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC19",
+            HC_HELPER,
+            '        typed += step["command"].count("\\n") * term["continue_ms"]\n',
+            "",
+            "the pause before each continuation Enter is left out of the result time",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC20",
+            HC_HELPER,
+            "            out += [f'Type \"{line}\"', f\"Sleep {term['continue_ms']}ms\", \"Enter\"]\n",
+            "            out += [f'Type \"{line}\"', f\"Sleep {term['continue_ms']}ms\"]\n",
+            "the tape never presses Enter after a continuation line",
+            HC_CLIP,
+        ),
+        Mutant(
+            "HC21",
+            HC_HELPER,
+            '        keys = len(step["command"].replace("\\n", ""))\n',
+            '        keys = len(step["command"])\n',
+            "a line break counts as a typed key in the result time",
+            HC_CLIP,
+        ),
     ]
 )
 
