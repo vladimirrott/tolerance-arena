@@ -107,6 +107,18 @@ The first verifier, supervised worker, `arena doctor` and offline analyst predat
 
 <p align="center">
   <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/gap-map.png">
+    <img
+      alt="The gap map of the whole measured box: a seven by seven grid over angle and offset, mostly a bright neutral colour except one row where two cells turn the violation colour. A click on the marked failing cell jumps the live scrubber, which moves to 45 degrees and -1.2 mm and reads a gap of 0.7999999999999959 mm, below the 1.5 mm requirement, with the verdict violated."
+      src="assets/media/gap-map.gif"
+      width="830">
+  </picture>
+</p>
+
+<p align="center"><sub>Recording of the real evidence viewer (<code>web/dist</code>, served by <code>arena serve</code> on a loopback port), driven by a Playwright script. The page load and the first start of the CAD kernel are cut (page load cut, kernel start cut); everything else runs in real time, and the mouse pointer is not part of the recording. The map is the lattice <code>arena export-lattice</code> wrote to <code>web/public/data/lattice/lattice.json</code>, a seven by seven grid over the declared angle and offset box; its colour comes from each cell's own stored gap, never from a formula in the viewer. A click on the cell marked <code>Cell at 45 deg, -1.2 mm</code>, the first stored violation, jumps the live scrubber to that pose: it queries the OCCT kernel once and ends on a gap of 0.7999999999999959 mm against the 1.5 mm requirement, verdict <code>violated</code>, result ID <code>3574ba9393f6b03cdc3be186cac5b45a2992b853414be43c140398e239c898d7</code>. Recorded by <a href="scripts/readme-media/gap-map.record.sh">scripts/readme-media/gap-map.record.sh</a> and <a href="scripts/readme-media/clips.cjs">scripts/readme-media/clips.cjs</a>, built by <code>bash scripts/readme-media/build.sh</code>.</sub></p>
+
+<p align="center">
+  <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/analyst.png">
     <img
       alt="The coverage map of one recorded analyst run, drawn over the angle by offset box with the region where the gap is below 1.5 mm. Fourteen numbered points appear in the order the run requested them. Point 8, at 45 degrees and -1.2 mm, is the only violation, with a gap of 0.80 mm."
