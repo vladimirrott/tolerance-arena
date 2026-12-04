@@ -318,7 +318,9 @@ MUTANTS = [
     Mutant(
         "F04",
         "src/tolerance_arena/fixture.py",
-        '    return check_cylinder(solid, name="pin", center_xy=centre)\n',
+        "    return check_cylinder(\n"
+        '        solid, name="pin", center_xy=centre, radius_mm=radius_mm, height_mm=CYLINDER_HEIGHT_MM\n'
+        "    )\n",
         "    return solid\n",
         "the pin is returned without its validity check",
         ("tests/test_native.py",),
@@ -326,7 +328,13 @@ MUTANTS = [
     Mutant(
         "F05",
         "src/tolerance_arena/fixture.py",
-        '    return check_cylinder(solid, name="obstacle", center_xy=centre)\n',
+        "    return check_cylinder(\n"
+        "        solid,\n"
+        '        name="obstacle",\n'
+        "        center_xy=centre,\n"
+        "        radius_mm=radius_mm,\n"
+        "        height_mm=CYLINDER_HEIGHT_MM,\n"
+        "    )\n",
         "    return solid\n",
         "the obstacle is returned without its validity check",
         ("tests/test_native.py",),
@@ -786,7 +794,9 @@ MUTANTS = [
     Mutant(
         "C16",
         "src/tolerance_arena/cli.py",
+        '        print("interrupted: no verdict was produced", file=sys.stderr)\n'
         "        return INTERRUPTED\n",
+        '        print("interrupted: no verdict was produced", file=sys.stderr)\n'
         "        return FAIL_CLOSED\n",
         "an interrupt exits 2 instead of 130",
         ("tests/test_cli.py",),
@@ -1019,8 +1029,8 @@ MUTANTS = [
     Mutant(
         "AGS01",
         "src/tolerance_arena/agents/schemas.py",
-        "min_length=1, max_length=1000)",
-        "min_length=1, max_length=10000)",
+        "min_length=1, max_length=1000)\n    ]\n    # A tuple: a list on a frozen model",
+        "min_length=1, max_length=10000)\n    ]\n    # A tuple: a list on a frozen model",
         "summary cap raised",
         AGENT_FAST,
     ),
@@ -2301,24 +2311,24 @@ MUTANTS = [
     Mutant(
         "AGX02",
         "src/tolerance_arena/agents/gateway.py",
-        '        return self._bounded(\n            {\n                "fixture"',
-        '        return dict(\n            {\n                "fixture"',
+        '        return self._bounded(\n            self._with_last_request_notice(\n                {\n                    "fixture"',
+        '        return dict(\n            self._with_last_request_notice(\n                {\n                    "fixture"',
         "describe_problem skips the size cap (test_every_tool_applies_the_size_cap)",
         AGENT_FAST,
     ),
     Mutant(
         "AGX03",
         "src/tolerance_arena/agents/gateway.py",
-        "            output = self._bounded(\n",
-        "            output = dict(\n",
+        "            output = self._bounded(self._with_last_request_notice(payload, snapshot))\n",
+        "            output = dict(self._with_last_request_notice(payload, snapshot))\n",
         "evaluate_scenarios skips the size cap (test_every_tool_applies_the_size_cap, test_a_batch_of_long_failures_is_refused_as_too_large)",
         AGENT_FAST,
     ),
     Mutant(
         "AGX04",
         "src/tolerance_arena/agents/gateway.py",
-        'return self._bounded({"evidence": evidence})',
-        'return dict({"evidence": evidence})',
+        "        return self._bounded(self._with_last_request_notice(payload, snapshot))\n\n    def _evidence(",
+        "        return dict(self._with_last_request_notice(payload, snapshot))\n\n    def _evidence(",
         "read_evidence skips the size cap (test_every_tool_applies_the_size_cap)",
         AGENT_FAST,
     ),
@@ -2677,8 +2687,8 @@ MUTANTS = [
     Mutant(
         "AGX49",
         "scripts/analyst_live_run.py",
-        "transport=transport, box=box)",
-        "transport=transport)",
+        "                    transport=transport,\n                    box=box,\n",
+        "                    transport=transport,\n",
         "the script does not pass the box to the run (issue 29)",
         ("tests/test_analyst_live_run.py",),
     ),
@@ -4961,11 +4971,11 @@ MUTANTS = [
     Mutant(
         "CS01",
         "src/tolerance_arena/agents/gateway.py",
-        '                    "coverage": coverage_summary(self.measured(), self._box),\n',
-        '                    "coverage": coverage_summary(\n'
-        '                        tuple(row for row in results if row["status"] == "evaluated"),\n'
-        "                        self._box,\n"
-        "                    ),\n",
+        '            "coverage": coverage_summary(self.measured(), self._box),\n',
+        '            "coverage": coverage_summary(\n'
+        '                tuple(row for row in results if row["status"] == "evaluated"),\n'
+        "                self._box,\n"
+        "            ),\n",
         "coverage is computed from the current batch, not the stored results",
         AGENT_FAST,
     ),
@@ -6522,8 +6532,8 @@ MUTANTS = [
     Mutant(
         "FB22",
         "src/tolerance_arena/agents/provider.py",
-        "ALLOWED_TOOL_NAMES = FAILURE_ANALYST_TOOL_NAMES | OMISSION_TOOL_NAMES | FIXTURE_BUILDER_TOOL_NAMES",
-        "ALLOWED_TOOL_NAMES = FAILURE_ANALYST_TOOL_NAMES | OMISSION_TOOL_NAMES",
+        "    | FIXTURE_BUILDER_TOOL_NAMES\n    | REPAIR_TOOL_NAMES\n",
+        "    | REPAIR_TOOL_NAMES\n",
         "the admission allowlist drops the fixture builder output tool",
         OM_PROVIDER,
     ),
@@ -15287,8 +15297,8 @@ MUTANTS.extend(
         Mutant(
             "V470",
             "scripts/eval_baselines.py",
-            '    pooled["best"] = max(_rate(pooled[name]) for name in ("grid", "procedure", "random"))\n',
-            '    pooled["best"] = max(_rate(pooled[name]) for name in ("grid", "procedure"))\n',
+            '        for name in ("grid", "procedure", "random", "sobol", "differential_evolution")\n',
+            '        for name in ("grid", "procedure", "sobol", "differential_evolution")\n',
             "the best baseline ignores the random baseline",
             V4_BASELINE_TESTS,
         ),
