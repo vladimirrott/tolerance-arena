@@ -75,11 +75,14 @@ def test_the_registered_constants():
     assert V6.ABLATION_OF_ARM == {"U": "none", "K": "omit_coverage", "O": "withhold_results"}
     assert V6.FOLDER_OF_ARM == {"U": "u", "K": "k", "O": "o"}
     assert V6.V6_EFFORT == "low"
-    assert V6.V6_RUNS_PER_BOX == 5
+    assert V6.V6_RUNS_PER_NEEDLE_BOX == 10 and V6.V6_RUNS_PER_NEAR_MISS_BOX == 5
+    assert V6.RUNS_PER_BOX_OF_STRATUM == {"needle": 10, "near_miss": 5}
+    assert V6.V6_NEEDLE_RUNS_PER_ARM == 200 and V6.V6_NEAR_MISS_RUNS_PER_ARM == 100
+    assert V6.V6_RUNS_PER_ARM == 300 and V6.V6_RUNS_IN_ALL == 900
     assert V6.V6_BOXES == 40
     assert V6.MARGIN == 0.10
     assert V6.MAX_REQUESTS_PER_RUN == 4
-    assert V6.PER_ARM_LIMIT_USD == 5.0 and V6.TOTAL_LIMIT_USD == 12.0
+    assert V6.PER_ARM_LIMIT_USD == 7.0 and V6.TOTAL_LIMIT_USD == 15.0
     assert V6.STRATA == (("needle", "positive"), ("near_miss", "negative"))
 
 
@@ -127,33 +130,41 @@ def test_the_v6_ensemble_holds_twenty_needle_and_twenty_near_miss_boxes():
     assert kinds.count(("negative", "near_miss")) == 20
 
 
-# --- the plan: 200 runs per arm -----------------------------------------------------------------
+# --- the plan: 300 runs per arm -----------------------------------------------------------------
 
 
 def test_the_plan_of_an_arm_runs_each_box_then_each_run_index():
     plan = V6.v6_plan(synthetic_ensemble(), "K")
-    assert len(plan) == 200
-    assert [(r["box_id"], r["run"]) for r in plan[:7]] == [
-        ("e01", 1),
-        ("e01", 2),
-        ("e01", 3),
-        ("e01", 4),
-        ("e01", 5),
-        ("e02", 1),
-        ("e02", 2),
-    ]
-    assert (plan[-1]["box_id"], plan[-1]["run"]) == ("e40", 5)
+    assert len(plan) == 300
+    pairs = [(r["box_id"], r["run"]) for r in plan]
+    # e01 is a needle box (10 runs), e02 a near-miss box (5 runs)
+    assert pairs[:12] == [("e01", run) for run in range(1, 11)] + [("e02", 1), ("e02", 2)]
+    assert pairs[10:15] == [("e02", run) for run in range(1, 6)]
+    assert pairs[15] == ("e03", 1)
+    assert pairs[-1] == ("e40", 5)
+
+
+def test_a_needle_box_has_run_indexes_one_to_ten_and_a_near_miss_box_one_to_five():
+    plan = V6.v6_plan(synthetic_ensemble(), "U")
+    for stratum, expected in (("needle", 10), ("near_miss", 5)):
+        runs_of_box: dict[str, list[int]] = {}
+        for item in plan:
+            if item["stratum"] == stratum:
+                runs_of_box.setdefault(item["box_id"], []).append(item["run"])
+        assert len(runs_of_box) == 20
+        assert all(runs == list(range(1, expected + 1)) for runs in runs_of_box.values())
 
 
 def test_every_plan_item_carries_its_name_arm_box_label_stratum_and_run():
     plan = V6.v6_plan(synthetic_ensemble(), "O")
-    item = plan[6]
+    item = plan[11]
     assert item["name"] == "v6-O-e02-run2"
     assert item["arm"] == "O" and item["box_id"] == "e02" and item["run"] == 2
     assert item["box"] == (12.0, 61.0, -0.5, 0.5) and isinstance(item["box"], tuple)
     assert item["label"] == "negative" and item["stratum"] == "near_miss"
     assert plan[0]["label"] == "positive" and plan[0]["stratum"] == "needle"
-    assert len({r["name"] for r in plan}) == 200
+    assert len({r["name"] for r in plan}) == 300
+    assert "v6-O-e01-run10" in {r["name"] for r in plan}
 
 
 def test_the_three_arms_plan_the_same_runs_under_three_sets_of_names():
@@ -162,7 +173,7 @@ def test_the_three_arms_plan_the_same_runs_under_three_sets_of_names():
     stems = {arm: [(r["box_id"], r["run"], r["box"]) for r in plan] for arm, plan in plans.items()}
     assert stems["U"] == stems["K"] == stems["O"]
     names = [r["name"] for plan in plans.values() for r in plan]
-    assert len(set(names)) == 600
+    assert len(set(names)) == 900
 
 
 @pytest.mark.parametrize("count", [0, 39, 41, 80])
@@ -200,7 +211,7 @@ def test_a_plan_needs_twenty_boxes_of_each_label():
 
 def test_a_kind_that_agrees_with_the_label_is_accepted_and_one_that_disagrees_is_refused():
     good = synthetic_ensemble(kinds={"positive": "needle", "negative": "near_miss"})
-    assert len(V6.v6_plan(good, "U")) == 200
+    assert len(V6.v6_plan(good, "U")) == 300
     plain = synthetic_ensemble(kinds={"positive": "positive", "negative": "negative"})
     with pytest.raises(ValueError, match="kind"):
         V6.v6_plan(plain, "U")
@@ -209,12 +220,12 @@ def test_a_kind_that_agrees_with_the_label_is_accepted_and_one_that_disagrees_is
         V6.v6_plan(swapped, "U")
 
 
-def test_the_committed_ensemble_plans_to_200_runs_per_arm_with_100_needle_runs():
+def test_the_committed_ensemble_plans_to_300_runs_per_arm_with_200_needle_runs():
     ensemble = GEN.load(ROOT / "assets" / "evaluation" / "v6" / "ensemble.json")
     for arm in V6.ARMS:
         plan = V6.v6_plan(ensemble, arm)
-        assert len(plan) == 200
-        assert sum(1 for r in plan if r["stratum"] == "needle") == 100
+        assert len(plan) == 300
+        assert sum(1 for r in plan if r["stratum"] == "needle") == 200
         assert plan[0]["box"] == tuple(ensemble["boxes"][0]["box"])
 
 
@@ -646,8 +657,9 @@ def test_every_sentence_states_the_power_limit():
     for arm in ("K", "O"):
         text = sentence(arm, 77, 97, 77, 97)
         assert V6.POWER_LIMIT in text
-    assert "100 runs per arm" in V6.POWER_LIMIT and "All 200 runs of an arm" in V6.POWER_LIMIT
-    assert "roughly 18" in V6.POWER_LIMIT and "roughly 12" in V6.POWER_LIMIT
+    assert "200 needle runs of each arm" in V6.POWER_LIMIT
+    assert "200 runs per arm" in V6.POWER_LIMIT and "roughly 12" in V6.POWER_LIMIT
+    assert "20 needle boxes" in V6.POWER_LIMIT and "roughly 40" in V6.POWER_LIMIT
     assert "correlated" in V6.POWER_LIMIT
 
 
@@ -665,8 +677,8 @@ def minimum_detectable_difference(runs):
 
 
 def test_the_power_limit_matches_the_arithmetic_of_two_hit_rates_near_eight_in_ten():
-    assert round(minimum_detectable_difference(100) * 100) == 18
     assert round(minimum_detectable_difference(200) * 100) == 12
+    assert round(minimum_detectable_difference(V6.V6_BOXES_PER_LABEL) * 100) == 40
 
 
 @pytest.mark.parametrize(

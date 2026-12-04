@@ -47,9 +47,19 @@ BASE_TAG = "eval-v5"
 ABLATION_OF_ARM = {"U": "none", "K": "omit_coverage", "O": "withhold_results"}
 FOLDER_OF_ARM = {"U": "u", "K": "k", "O": "o"}
 V6_EFFORT = "low"
-V6_RUNS_PER_BOX = 5
 V6_BOXES = 40
 V6_BOXES_PER_LABEL = 20
+# Runs of one arm on one box: the needle comparison is the question, so its boxes get more runs.
+V6_RUNS_PER_NEEDLE_BOX = 10
+V6_RUNS_PER_NEAR_MISS_BOX = 5
+RUNS_PER_BOX_OF_STRATUM = {
+    "needle": V6_RUNS_PER_NEEDLE_BOX,
+    "near_miss": V6_RUNS_PER_NEAR_MISS_BOX,
+}
+V6_NEEDLE_RUNS_PER_ARM = V6_BOXES_PER_LABEL * V6_RUNS_PER_NEEDLE_BOX
+V6_NEAR_MISS_RUNS_PER_ARM = V6_BOXES_PER_LABEL * V6_RUNS_PER_NEAR_MISS_BOX
+V6_RUNS_PER_ARM = V6_NEEDLE_RUNS_PER_ARM + V6_NEAR_MISS_RUNS_PER_ARM
+V6_RUNS_IN_ALL = V6_RUNS_PER_ARM * 3
 # The 40 boxes are the needle ensemble of rung v5, copied byte for byte.
 ENSEMBLE_SEED = 20261206
 ENSEMBLE_SHA256 = "f6ad0b8d170bf971f0dff0d3f85cd1693625fbecffe3a7708b34d617a1b68215"
@@ -62,9 +72,9 @@ MARGIN = 0.10
 # The analyst budget on main: a child that wrote no record may have made every request.
 MAX_REQUESTS_PER_RUN = 4
 # One arm may spend this much and the three arms together this much (USD, at the registered
-# prices).
-PER_ARM_LIMIT_USD = 5.0
-TOTAL_LIMIT_USD = 12.0
+# prices). A run costs about 0.015 to 0.02 USD, so an arm of 300 runs costs about 4.5 to 6 USD.
+PER_ARM_LIMIT_USD = 7.0
+TOTAL_LIMIT_USD = 15.0
 # The stratum name and the oracle label of its boxes. A needle box is positive and a near-miss box
 # is negative, so the label alone fixes the stratum.
 STRATA = (("needle", "positive"), ("near_miss", "negative"))
@@ -82,10 +92,11 @@ PRIOR_ALONE = (
 INTERVAL_CAVEAT = "the interval does not exclude a larger drop"
 PHRASES = {"K": (COVERAGE_CARRIES, COVERAGE_NOT_NEEDED), "O": (LOOP_ADDS_HITS, PRIOR_ALONE)}
 POWER_LIMIT = (
-    "Power limit: the hit comparison on the needle boxes uses the 100 needle runs of each arm, and "
-    "100 runs per arm detect only differences of roughly 18 percentage points or more near a hit "
-    "rate of 0.8 (80% power, 5% two-sided level). All 200 runs of an arm would detect roughly 12 "
-    "points. The five runs on one box are correlated, so the real limit is higher."
+    "Power limit: the hit comparison on the needle boxes uses the 200 needle runs of each arm, and "
+    "200 runs per arm detect differences of roughly 12 percentage points or more near a hit rate "
+    "of 0.8 (80% power, 5% two-sided level). The 10 runs on one box are correlated, so the real "
+    "limit is higher: counted at the level of the 20 needle boxes of an arm, the same arithmetic "
+    "gives roughly 40 points."
 )
 # The first words of the notice that the gateway puts in a withheld result. A test compares them
 # with ``WITHHELD_NOTICE`` in ``tolerance_arena.agents.gateway``.
@@ -119,7 +130,9 @@ def label_of(stratum: str) -> str:
 
 
 def v6_plan(ensemble: Mapping[str, Any], arm: str) -> list[dict[str, Any]]:
-    """The 200 planned runs of one arm in the registered order: each box, each run index 1 to 5.
+    """The 300 planned runs of one arm in the registered order: each box, each run index in turn.
+
+    A needle box has run indexes 1 to 10 and a near-miss box 1 to 5.
 
     The ensemble holds exactly 40 boxes, 20 of each label. When a box carries a ``kind``, it must
     name the stratum that its label gives, so a plain ensemble cannot run as a needle ensemble.
@@ -143,7 +156,7 @@ def v6_plan(ensemble: Mapping[str, Any], arm: str) -> list[dict[str, Any]]:
                 f"box {box_id} has kind {kind!r}, but a {entry['label']} box belongs to the "
                 f"{stratum!r} stratum"
             )
-        for run in range(1, V6_RUNS_PER_BOX + 1):
+        for run in range(1, RUNS_PER_BOX_OF_STRATUM[stratum] + 1):
             plan.append(
                 {
                     "name": v6_run_name(arm, box_id, run),
