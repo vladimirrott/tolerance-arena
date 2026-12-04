@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: EUPL-1.2
-"""Run one arm of the registered v6 campaign of the analyst evaluation: 200 live runs.
+"""Run one arm of the registered v6 campaign of the analyst evaluation: 300 live runs.
 
 The registration is "Amendment 2026-12-03: rung v6" in ``docs/analyst-evaluation-protocol.md``.
 Three arms run on the same 40 boxes and the same code. Arm U is the control, arm K returns no
@@ -25,9 +25,9 @@ environment. Child output and every stored record are redacted.
 Records go to ``<out-root>/v6-<ARM>-<box>-run<N>.json``, beside ``ledger.jsonl`` and
 ``matrix.log``. The log gets a header, one line per run and, when a stratum completes, a tally
 block (the block ``make_evaluation_report_v6.py`` prints). The runner refuses to start without
-``TOLERANCE_ARENA_SPEND_LIMIT_USD`` and refuses a limit above 5 USD, the registered limit of one
+``TOLERANCE_ARENA_SPEND_LIMIT_USD`` and refuses a limit above 7 USD, the registered limit of one
 arm. It stops before the next run when the ledger of the arm, plus ``--spent-before-usd``, reaches
-that limit, and when the ledgers of the three arm folders next to ``--out-root`` reach 12 USD
+that limit, and when the ledgers of the three arm folders next to ``--out-root`` reach 15 USD
 together. A second invocation resumes after the last stored record, runs nothing twice and never
 overwrites a record. ``--max-runs N`` stops cleanly after N new runs, for a smoke test.
 
@@ -36,7 +36,7 @@ names and the tool results in its trace. A record that contradicts its arm is st
 run was paid, and the arm stops.
 
 Exit status:
-  0  every run that was asked for has a record: all 200, or ``--max-runs`` new ones
+  0  every run that was asked for has a record: all 300, or ``--max-runs`` new ones
   2  nothing more could start: no key, no or too high a spend limit, a relative or misnamed
      ``--out-root``, an unusable ledger, an ensemble that does not fit, no committed amendment, a
      missing tag or a tag that is not a child of the base tag, a tree without the ``--ablation``

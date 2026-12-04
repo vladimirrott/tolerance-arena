@@ -6,7 +6,7 @@ for ``scripts/analyst_live_run.py``. A stub interpreter, a real subprocess that 
 its environment and the marker file of the tree it runs in, covers the process boundary: the key
 in the child's environment only, one process at a time, the box, the effort and the ablation
 argument that the runner passes, and the tree of the tag. A fake ``run_once`` function covers the
-whole 200-run arm quickly. Neither reaches a provider, a socket or the kernel, and no test needs a
+whole 300-run arm quickly. Neither reaches a provider, a socket or the kernel, and no test needs a
 real key. The scratch repository holds both tags: ``eval-v6`` is a child of ``eval-v5``.
 """
 
@@ -204,7 +204,7 @@ def calls_of(state):
     return [json.loads(line) for line in path.read_text().splitlines()] if path.is_file() else []
 
 
-def env_with(key=KEY, limit="5", **extra):
+def env_with(key=KEY, limit="7", **extra):
     env = {k: v for k, v in os.environ.items() if k not in ("GROQ_API_KEY", EV.SPEND_LIMIT_ENV)}
     if key is not None:
         env["GROQ_API_KEY"] = key
@@ -480,13 +480,13 @@ def test_a_record_carries_the_commit_of_the_tag_and_its_evaluation_cell(tmp_path
 def test_the_whole_arm_runs_in_the_registered_order_and_stores_one_record_per_run(tmp_path, arm):
     repo = make_repo(tmp_path)
     child = FakeChild()
-    code = run_main(tmp_path, repo, arm=arm.lower(), environ=env_with(limit="5"), run_once=child)
+    code = run_main(tmp_path, repo, arm=arm.lower(), environ=env_with(limit="7"), run_once=child)
     assert code == 0
     assert child.runs == [run["name"] for run in PLANS[arm]]
     files = stored(tmp_path, arm)
-    assert len(files) == 200
+    assert len(files) == 300
     assert {path.stem for path in files} == {run["name"] for run in PLANS[arm]}
-    assert len((out_of(tmp_path, arm) / "ledger.jsonl").read_text().splitlines()) == 200
+    assert len((out_of(tmp_path, arm) / "ledger.jsonl").read_text().splitlines()) == 300
     assert not list(out_of(tmp_path, arm).glob(".raw-*"))
 
 
@@ -506,17 +506,18 @@ def test_records_ledger_and_log_share_one_folder(tmp_path):
 def test_each_stratum_gets_one_tally_block_and_it_equals_the_reports(tmp_path):
     repo = make_repo(tmp_path)
     child = FakeChild({1: "provider_error", 6: "hit"})
-    run_main(tmp_path, repo, environ=env_with(limit="5"), run_once=child)
+    run_main(tmp_path, repo, environ=env_with(limit="7"), run_once=child)
     log = (out_of(tmp_path, "K") / "matrix.log").read_text(encoding="utf-8")
     for stratum, label in (("needle", "positive"), ("near_miss", "negative")):
         title = f"== v6 K {stratum} summary =="
         assert log.count(title) == 1
         names = [r["name"] for r in PLANS["K"] if r["label"] == label]
         records = [stored_record(tmp_path, name) for name in names]
-        expected = REPORT.arm_block("K", stratum, records, planned=100)
+        expected = REPORT.arm_block("K", stratum, records, planned=len(names))
         assert expected in log
-        assert "planned_runs=100 records=100" in expected
-    assert "OK: 200 planned runs have a record" in log
+        assert f"planned_runs={len(names)} records={len(names)}" in expected
+        assert len(names) == {"needle": 200, "near_miss": 100}[stratum]
+    assert "OK: 300 planned runs have a record" in log
 
 
 def test_the_log_has_one_line_per_run_and_a_header_with_the_commit_and_the_ablation(tmp_path):
@@ -528,15 +529,15 @@ def test_the_log_has_one_line_per_run_and_a_header_with_the_commit_and_the_ablat
     sha = git_out(repo, "rev-parse", "eval-v6^{commit}")
     header = next(line for line in log.splitlines() if line.startswith("v6 matrix: arm=K"))
     assert sha[:12] in header and "ablation=omit_coverage" in header and "eval-v6" in header
-    assert "200 planned runs, 0 already stored" in header
+    assert "300 planned runs, 0 already stored" in header
 
 
 def test_a_provider_error_is_stored_counted_not_scored_and_never_rerun(tmp_path):
     repo = make_repo(tmp_path)
-    child = FakeChild({1: "provider_error", 104: "provider_error"})  # one needle, one near-miss
-    code = run_main(tmp_path, repo, environ=env_with(limit="5"), run_once=child)
+    child = FakeChild({1: "provider_error", 204: "provider_error"})  # one needle, one near-miss
+    code = run_main(tmp_path, repo, environ=env_with(limit="7"), run_once=child)
     assert code == 0
-    assert len(child.runs) == 200 and len(set(child.runs)) == 200  # one call per run, no retry
+    assert len(child.runs) == 300 and len(set(child.runs)) == 300  # one call per run, no retry
     assert stored_record(tmp_path, "v6-K-e01-run2")["status"] == "provider_error"
     log = (out_of(tmp_path, "K") / "matrix.log").read_text(encoding="utf-8")
     line = "not scored: zero_model_calls=0 provider_error=1 rate_limit=0 runner_error=0"
@@ -546,8 +547,8 @@ def test_a_provider_error_is_stored_counted_not_scored_and_never_rerun(tmp_path)
 def test_a_child_that_wrote_no_record_is_stored_as_a_runner_error_and_the_arm_goes_on(tmp_path):
     repo = make_repo(tmp_path)
     child = FakeChild({2: "exit3"}, echo="Traceback ... boom")
-    code = run_main(tmp_path, repo, environ=env_with(limit="5"), run_once=child)
-    assert code == 0 and len(child.runs) == 200
+    code = run_main(tmp_path, repo, environ=env_with(limit="7"), run_once=child)
+    assert code == 0 and len(child.runs) == 300
     record = stored_record(tmp_path, "v6-K-e01-run3")
     assert record["status"] == "runner_error" and record["error_code"] == "child_exit_3"
     assert "boom" in record["detail"]
@@ -559,7 +560,7 @@ def test_a_child_that_wrote_no_record_is_stored_as_a_runner_error_and_the_arm_go
 
 def test_a_runner_error_is_charged_for_the_four_requests_it_may_have_made(tmp_path):
     repo = make_repo(tmp_path)
-    run_main(tmp_path, repo, environ=env_with(limit="5"), run_once=FakeChild({0: "exit3"}))
+    run_main(tmp_path, repo, environ=env_with(limit="7"), run_once=FakeChild({0: "exit3"}))
     first = json.loads((out_of(tmp_path, "K") / "ledger.jsonl").read_text().splitlines()[0])
     assert first["name"] == "v6-K-e01-run1"
     assert first["usd"] == pytest.approx(4 * EV.FALLBACK_USD_PER_REQUEST)
@@ -568,7 +569,7 @@ def test_a_runner_error_is_charged_for_the_four_requests_it_may_have_made(tmp_pa
 def test_a_child_that_refuses_to_start_stops_the_arm_with_nothing_stored_for_it(tmp_path, capsys):
     repo = make_repo(tmp_path)
     child = FakeChild({3: "exit2"})
-    code = run_main(tmp_path, repo, environ=env_with(limit="5"), run_once=child)
+    code = run_main(tmp_path, repo, environ=env_with(limit="7"), run_once=child)
     assert code == 2
     assert len(child.runs) == 4 and len(stored(tmp_path)) == 3
     err = capsys.readouterr().err
@@ -579,7 +580,7 @@ def test_a_child_that_refuses_to_start_stops_the_arm_with_nothing_stored_for_it(
 def test_a_record_that_shows_what_its_arm_withholds_is_stored_and_stops_the_arm(tmp_path, capsys):
     repo = make_repo(tmp_path)
     child = FakeChild({2: "leak"})
-    code = run_main(tmp_path, repo, arm="o", environ=env_with(limit="5"), run_once=child)
+    code = run_main(tmp_path, repo, arm="o", environ=env_with(limit="7"), run_once=child)
     assert code == 2
     assert len(child.runs) == 3 and len(stored(tmp_path, "O")) == 3  # the run was paid: it stays
     err = capsys.readouterr().err
@@ -617,7 +618,7 @@ def test_the_ledger_stops_the_arm_with_a_clear_message_and_partial_blocks(tmp_pa
     assert len((out_of(tmp_path, "K") / "ledger.jsonl").read_text().splitlines()) == 4
     log = (out_of(tmp_path, "K") / "matrix.log").read_text(encoding="utf-8")
     assert "== v6 K needle stopped by the spend ledger ==" in log
-    assert "planned_runs=100 records=" in log
+    assert "planned_runs=200 records=" in log
     assert "summary ==" not in log
 
 
@@ -640,7 +641,7 @@ def test_an_unusable_limit_refuses_before_any_call(tmp_path, capsys, bad):
     assert EV.SPEND_LIMIT_ENV in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("limit", ["5.01", "10", "22.5"])
+@pytest.mark.parametrize("limit", ["7.01", "10", "22.5"])
 def test_a_limit_above_the_registered_per_arm_limit_refuses_before_any_call(
     tmp_path, capsys, limit
 ):
@@ -649,14 +650,14 @@ def test_a_limit_above_the_registered_per_arm_limit_refuses_before_any_call(
     code = run_main(tmp_path, repo, environ=env_with(limit=limit), run_once=child)
     assert code == 2 and child.runs == []
     err = capsys.readouterr().err
-    assert "5.00 USD" in err and "per-arm" in err
+    assert "7.00 USD" in err and "per-arm" in err
 
 
 def test_a_limit_equal_to_the_registered_per_arm_limit_is_accepted(tmp_path):
     repo = make_repo(tmp_path)
     child = FakeChild()
     code = run_main(
-        tmp_path, repo, environ=env_with(limit="5"), run_once=child, extra=["--max-runs", "2"]
+        tmp_path, repo, environ=env_with(limit="7"), run_once=child, extra=["--max-runs", "2"]
     )
     assert code == 0 and len(child.runs) == 2
 
@@ -667,9 +668,9 @@ def test_the_amount_spent_before_counts_toward_the_arm_limit(tmp_path, capsys):
     code = run_main(
         tmp_path,
         repo,
-        environ=env_with(limit="5"),
+        environ=env_with(limit="7"),
         run_once=child,
-        extra=["--spent-before-usd", "5"],
+        extra=["--spent-before-usd", "7"],
     )
     assert code == 3 and child.runs == []
     assert "spend ledger stopped the matrix" in capsys.readouterr().err
@@ -696,17 +697,17 @@ def test_a_damaged_ledger_refuses_before_any_call(tmp_path, capsys):
 
 def test_the_total_of_the_three_arms_stops_an_arm_before_the_next_run(tmp_path, capsys):
     repo = make_repo(tmp_path)
-    for arm, usd in (("U", 4.0), ("O", 7.9995)):
+    for arm, usd in (("U", 7.0), ("O", 7.9995)):
         folder = out_of(tmp_path, arm)
         folder.mkdir(parents=True)
         (folder / "ledger.jsonl").write_text(
             json.dumps({"name": "earlier", "usd": usd}) + "\n", encoding="utf-8"
         )
-    child = FakeChild()  # 0.0012 USD a run: 11.9995 + 0.0012 reaches 12
-    code = run_main(tmp_path, repo, environ=env_with(limit="5"), run_once=child)
+    child = FakeChild()  # 0.0012 USD a run: 14.9995 + 0.0012 reaches 15
+    code = run_main(tmp_path, repo, environ=env_with(limit="7"), run_once=child)
     assert code == 3 and len(child.runs) == 1
     err = capsys.readouterr().err
-    assert "campaign" in err and "12.00 USD" in err
+    assert "campaign" in err and "15.00 USD" in err
     log = (out_of(tmp_path, "K") / "matrix.log").read_text(encoding="utf-8")
     assert "campaign" in log
 
@@ -716,7 +717,7 @@ def test_the_campaign_total_is_checked_before_the_first_run(tmp_path, capsys):
     folder = out_of(tmp_path, "U")
     folder.mkdir(parents=True)
     (folder / "ledger.jsonl").write_text(
-        json.dumps({"name": "earlier", "usd": 12.0}) + "\n", encoding="utf-8"
+        json.dumps({"name": "earlier", "usd": 15.0}) + "\n", encoding="utf-8"
     )
     child = FakeChild()
     assert run_main(tmp_path, repo, environ=env_with(), run_once=child) == 3
@@ -743,12 +744,12 @@ def test_a_second_invocation_resumes_after_the_last_record_and_runs_nothing_twic
     code = run_main(tmp_path, repo, environ=env_with(limit="0.0035"), run_once=first)
     assert code == 3 and len(first.runs) == 3
     second = FakeChild()
-    code = run_main(tmp_path, repo, environ=env_with(limit="5"), run_once=second)
+    code = run_main(tmp_path, repo, environ=env_with(limit="7"), run_once=second)
     assert code == 0
-    assert second.runs[0] == "v6-K-e01-run4" and len(second.runs) == 197
+    assert second.runs[0] == "v6-K-e01-run4" and len(second.runs) == 297
     assert set(first.runs).isdisjoint(second.runs)
-    assert len(set(first.runs) | set(second.runs)) == 200
-    assert len(stored(tmp_path)) == 200
+    assert len(set(first.runs) | set(second.runs)) == 300
+    assert len(stored(tmp_path)) == 300
     log = (out_of(tmp_path, "K") / "matrix.log").read_text(encoding="utf-8")
     assert "3 already stored" in log
     assert log.count("== v6 K needle summary ==") == 1
@@ -798,8 +799,8 @@ def test_max_runs_stops_cleanly_after_that_many_new_runs_and_the_next_call_resum
     assert code == 0
     assert first.runs == [run["name"] for run in PLANS["K"][:3]] and len(stored(tmp_path)) == 3
     out = capsys.readouterr().out
-    assert "stopped after 3 new runs (--max-runs); 3 of 200 planned runs have a record" in out
-    assert "OK: 200 planned runs" not in out
+    assert "stopped after 3 new runs (--max-runs); 3 of 300 planned runs have a record" in out
+    assert "OK: 300 planned runs" not in out
     second = FakeChild()
     code = run_main(tmp_path, repo, environ=env_with(), run_once=second, extra=["--max-runs", "2"])
     assert code == 0 and second.runs == [run["name"] for run in PLANS["K"][3:5]]
@@ -820,8 +821,8 @@ def test_a_max_runs_above_the_plan_runs_the_whole_arm(tmp_path, capsys):
     code = run_main(
         tmp_path, repo, environ=env_with(), run_once=child, extra=["--max-runs", "1000"]
     )
-    assert code == 0 and len(child.runs) == 200
-    assert "OK: 200 planned runs have a record" in capsys.readouterr().out
+    assert code == 0 and len(child.runs) == 300
+    assert "OK: 300 planned runs have a record" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("bad", ["0", "-2"])
@@ -847,7 +848,7 @@ def test_three_arms_run_side_by_side_without_sharing_a_record_a_ledger_or_a_log(
             tmp_path,
             repo,
             arm=arm,
-            environ=env_with(limit="5"),
+            environ=env_with(limit="7"),
             run_once=children[arm],
             ensemble=ensemble,
             extra=["--max-runs", "12"],
@@ -861,8 +862,8 @@ def test_three_arms_run_side_by_side_without_sharing_a_record_a_ledger_or_a_log(
     assert codes == {"u": 0, "k": 0, "o": 0}
     for arm in "UKO":
         folder = out_of(tmp_path, arm)
-        names = sorted(path.stem for path in folder.glob("v6-*.json"))
-        assert names == [run["name"] for run in PLANS[arm][:12]]
+        names = {path.stem for path in folder.glob("v6-*.json")}
+        assert names == {run["name"] for run in PLANS[arm][:12]}
         assert len((folder / "ledger.jsonl").read_text().splitlines()) == 12
         assert f"arm={arm}" in (folder / "matrix.log").read_text(encoding="utf-8")
     assert V6.campaign_spent_usd(tmp_path / "v6") == pytest.approx(36 * 0.0012, abs=1e-6)
