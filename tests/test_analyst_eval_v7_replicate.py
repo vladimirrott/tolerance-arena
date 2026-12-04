@@ -94,6 +94,18 @@ def test_the_amendment_states_the_reading_and_the_two_sentences_of_the_code():
     assert f'"{REP.CAVEAT_BEYOND}"' in FLAT and f'"{REP.CAVEAT_INSIDE}"' in FLAT
 
 
+def test_the_amendment_states_that_the_campaigns_never_share_a_folder_or_a_count():
+    assert (
+        "A run of one campaign refuses a folder that holds a record of the other campaign." in FLAT
+    )
+    assert (
+        "`scripts/make_evaluation_report_v7.py` refuses a record that carries the campaign entry"
+        in FLAT
+    )
+    assert "No count, rate or interval of any page adds a v7 record to a replicate record." in FLAT
+    assert "`--campaign replicate`" in FLAT and "(the default is `v7`)" in FLAT
+
+
 def test_the_amendment_threshold_for_200_scored_runs_follows_from_the_stored_v7_count():
     k_v7, n_v7 = 186, 199
     assert f"{k_v7} of {n_v7}" in FLAT

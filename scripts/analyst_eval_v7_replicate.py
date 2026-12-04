@@ -112,7 +112,7 @@ def campaign_problem(record: Mapping[str, Any], chosen: Campaign) -> str | None:
                 "than the v7 campaign, and the campaigns never share a folder"
             )
         return None
-    if entry != chosen.mark or not isinstance(entry, str):
+    if entry != chosen.mark:
         return (
             f"the record is not a {chosen.mark} record (campaign entry {entry!r}): the campaigns "
             "never share a folder"
