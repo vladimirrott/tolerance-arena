@@ -452,6 +452,12 @@ The no-model baselines of rung v4 and issue 64 run on the same boxes with the sa
 needle boxes the best baseline hit rate is 0.400, as the v5 report prints it. The report computes
 the baselines again from the committed boxes.
 
+The adaptive no-model baselines of `docs/analyst-baselines-adaptive.md` (differential evolution,
+batch and sequential Bayesian optimisation, multistart local search) are not part of the baseline
+rule above. On the needle boxes that page reports a sequential Bayesian optimiser at 0.834 per
+attempt, above the lower ends of arms S and U of rung v5. Read the v6 outcome sentences about
+baselines together with that page.
+
 ### Parallelism
 
 The owner starts three processes, one per arm. Each process runs one child at a time and writes to
