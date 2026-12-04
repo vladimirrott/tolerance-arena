@@ -398,8 +398,8 @@ def render(
             else []
         ),
         f"- Model `{EV.MODEL_ID}`, temperature {EV.TEMPERATURE}, effort {V6.V6_EFFORT}, "
-        f"{V6.V6_RUNS_PER_BOX} runs per box per arm, {V6.V6_BOXES} boxes, {planned} planned runs "
-        "in all.",
+        f"{V6.V6_RUNS_PER_NEEDLE_BOX} runs per needle box and {V6.V6_RUNS_PER_NEAR_MISS_BOX} runs "
+        f"per near_miss box per arm, {V6.V6_BOXES} boxes, {planned} planned runs in all.",
         f"- Boxes: `{DEFAULT_ENSEMBLE}`, a byte copy of the needle ensemble of rung v5 "
         f"(SHA-256 `{V6.ENSEMBLE_SHA256}`), seed {ensemble.get('seed')}, "
         f"{V6.V6_BOXES_PER_LABEL} needle and {V6.V6_BOXES_PER_LABEL} near_miss boxes.",

@@ -263,6 +263,6 @@ def test_the_report_loads_the_records_of_the_three_arms_and_prints_them(pipeline
     )
     assert code == 0
     text = out.read_text(encoding="utf-8")
-    assert "6 of 600 planned runs have a record." in text
-    assert text.count("planned_runs=100 records=2") == 3
+    assert "6 of 900 planned runs have a record." in text
+    assert text.count("planned_runs=200 records=2") == 3
     assert "mean poses measured=5.00" in text

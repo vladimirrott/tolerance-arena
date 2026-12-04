@@ -154,15 +154,15 @@ def test_a_needle_block_reports_hits_boxes_causes_and_the_secondary_counts():
     records = [v6_record(run, hit=index < 60, poses=4) for index, run in enumerate(runs[:98])]
     records.append(v6_record(runs[98], status="provider_error"))
     records.append(v6_record(runs[99], status="provider_rate_limited"))
-    lines = REPORT.arm_block("K", "needle", records, planned=100).splitlines()
+    lines = REPORT.arm_block("K", "needle", records, planned=200).splitlines()
     assert lines[0] == (
-        "arm K (omit_coverage: no coverage block) on the needle boxes: planned_runs=100 records=100"
+        "arm K (omit_coverage: no coverage block) on the needle boxes: planned_runs=200 records=100"
     )
     assert (
         "hits: 60 of 98 scored runs measured a violated pose (Wilson 95% [0.513, 0.702])" in lines
     )
     assert any(
-        line.startswith("boxes: 12 of 20 scored boxes had at least one hit") for line in lines
+        line.startswith("boxes: 6 of 10 scored boxes had at least one hit") for line in lines
     )
     assert "not scored: zero_model_calls=0 provider_error=1 rate_limit=1 runner_error=0" in lines
     secondary = next(line for line in lines if line.startswith("secondary: "))
@@ -174,7 +174,7 @@ def test_a_needle_block_reports_hits_boxes_causes_and_the_secondary_counts():
 
 def test_the_three_arms_are_named_by_what_they_remove():
     heads = {
-        arm: REPORT.arm_block(arm, "needle", [], planned=100).splitlines()[0] for arm in V6.ARMS
+        arm: REPORT.arm_block(arm, "needle", [], planned=200).splitlines()[0] for arm in V6.ARMS
     }
     assert heads["U"].startswith("arm U (none: the control) on the needle boxes")
     assert heads["K"].startswith("arm K (omit_coverage: no coverage block) on the needle boxes")
@@ -198,8 +198,8 @@ def test_a_near_miss_block_reports_false_alarms_with_their_causes_and_an_interva
 
 
 def test_a_block_without_records_still_renders_with_the_widest_interval():
-    text = REPORT.arm_block("U", "needle", [], planned=100)
-    assert text.splitlines()[0].endswith("planned_runs=100 records=0")
+    text = REPORT.arm_block("U", "needle", [], planned=200)
+    assert text.splitlines()[0].endswith("planned_runs=200 records=0")
     assert "hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])" in text
     assert "median evaluations to first violation=None" in text
     assert "mean poses measured=None" in text
@@ -209,16 +209,16 @@ def test_a_block_without_records_still_renders_with_the_widest_interval():
 
 def test_a_perfect_arm_prints_one_as_the_upper_end_of_its_interval():
     records = [v6_record(run, hit=True) for run in arm_runs("U", "positive")]
-    text = REPORT.arm_block("U", "needle", records, planned=100)
+    text = REPORT.arm_block("U", "needle", records, planned=200)
     assert (
-        "hits: 100 of 100 scored runs measured a violated pose (Wilson 95% [0.963, 1.000])" in text
+        "hits: 200 of 200 scored runs measured a violated pose (Wilson 95% [0.981, 1.000])" in text
     )
 
 
 def test_a_block_prices_every_record_at_the_registered_prices():
     runs = arm_runs("K", "positive")[:2]
     records = [v6_record(runs[0], usage=(1_000_000, 100_000)), v6_record(runs[1])]
-    text = REPORT.arm_block("K", "needle", records, planned=100)
+    text = REPORT.arm_block("K", "needle", records, planned=200)
     # 1 000 000 input tokens at 0.80 and 100 000 output tokens at 4.00 USD per million, then 0.0016
     assert "cost: about 1.20 USD at the registered prices" in text
 
@@ -230,7 +230,7 @@ def test_a_block_counts_the_model_summaries_that_quote_a_gap_value():
         v6_record(runs[1]),
         v6_record(runs[2], summary="Smallest clearance 1.1 mm."),
     ]
-    text = REPORT.arm_block("O", "needle", records, planned=100)
+    text = REPORT.arm_block("O", "needle", records, planned=200)
     assert "summaries that quote a gap value (text screen): 2 of 3" in text
 
 
@@ -238,7 +238,7 @@ def test_a_blocked_claim_is_listed_with_its_run_name_and_error_code():
     runs = arm_runs("K", "positive")
     blocked = v6_record(runs[3], status="unsupported_claim")
     blocked["error_code"] = "unsupported_claim"
-    text = REPORT.arm_block("K", "needle", [v6_record(runs[0]), blocked], planned=100)
+    text = REPORT.arm_block("K", "needle", [v6_record(runs[0]), blocked], planned=200)
     box, run = runs[3]["box_id"], runs[3]["run"]
     assert f"unsupported_claim runs: v6-K-{box}-run{run} (error_code unsupported_claim)" in text
 
@@ -246,19 +246,19 @@ def test_a_blocked_claim_is_listed_with_its_run_name_and_error_code():
 def test_a_block_refuses_a_record_that_belongs_to_another_arm():
     run_u = arm_runs("U", "positive")[0]
     with pytest.raises(ValueError, match="arm"):
-        REPORT.arm_block("K", "needle", [v6_record(run_u)], planned=100)
+        REPORT.arm_block("K", "needle", [v6_record(run_u)], planned=200)
 
 
 def test_a_block_refuses_an_unknown_arm_and_an_unknown_stratum():
     with pytest.raises(ValueError, match="arm"):
-        REPORT.arm_block("S", "needle", [], planned=100)
+        REPORT.arm_block("S", "needle", [], planned=200)
     with pytest.raises(ValueError, match="stratum"):
         REPORT.arm_block("K", "full", [], planned=100)
 
 
 def test_the_block_contains_no_dash_and_no_safety_word():
     runs = arm_runs("O", "positive")[:5]
-    text = REPORT.arm_block("O", "needle", [v6_record(r) for r in runs], planned=100)
+    text = REPORT.arm_block("O", "needle", [v6_record(r) for r in runs], planned=200)
     assert "—" not in text and "–" not in text
     assert "SAFE" not in text and "CERTIFIED" not in text and "COLLISION_FREE" not in text
 
@@ -319,12 +319,12 @@ def test_load_reads_every_record_in_plan_order_and_lists_the_missing_runs(tmp_pa
     loaded = load("K", tmp_path)
     assert list(loaded["records"]) == [r["name"] for r in PLANS["K"][:4] + PLANS["K"][6:8]]
     assert loaded["missing"][:2] == [PLANS["K"][4]["name"], PLANS["K"][5]["name"]]
-    assert len(loaded["missing"]) == 194 and len(loaded["present"]) == 6
+    assert len(loaded["missing"]) == 294 and len(loaded["present"]) == 6
 
 
 def test_a_folder_that_does_not_exist_holds_no_record(tmp_path):
     loaded = load("O", tmp_path / "none")
-    assert loaded["records"] == {} and len(loaded["missing"]) == 200
+    assert loaded["records"] == {} and len(loaded["missing"]) == 300
 
 
 def test_load_ignores_the_ledger_and_the_log_of_the_runner(tmp_path):
@@ -417,7 +417,7 @@ def test_the_records_of_a_stratum_come_in_plan_order(tmp_path):
     loaded = load("K", tmp_path)
     needle = REPORT.stratum_records(loaded, "needle")
     near = REPORT.stratum_records(loaded, "near_miss")
-    assert len(needle) == 100 and len(near) == 100
+    assert len(needle) == 200 and len(near) == 100
     assert [r["evaluation_cell"]["box_id"] for r in needle[:5]] == ["e01"] * 5
     assert [r["evaluation_cell"]["box_id"] for r in near[:5]] == ["e21"] * 5
 
@@ -440,7 +440,7 @@ def render(loaded, baselines=None, **kwargs):
 
 
 def hits_for(u, k, o, claims=None):
-    """A chooser per arm with the given needle hits out of 100 and optional near-miss claims."""
+    """A chooser per arm with the given needle hits out of 200 and optional near-miss claims."""
     claims = claims or {}
     return {
         arm: hits_chooser({(arm, "positive"): hits}, {(arm, "negative"): claims.get(arm, 0)})
@@ -451,10 +451,10 @@ def hits_for(u, k, o, claims=None):
 def test_a_report_without_records_says_so_plainly_and_still_renders_every_stratum(tmp_path):
     text = render(loaded_arms(tmp_path))
     assert text.startswith("# Analyst evaluation, rung v6\n")
-    assert "0 of 600 planned runs have a record." in text
+    assert "0 of 900 planned runs have a record." in text
     for arm, folder in (("U", "u"), ("K", "k"), ("O", "o")):
         assert (
-            f"- Arm {arm}: 0 of 200 planned runs have a record in `assets/evaluation/v6/{folder}`."
+            f"- Arm {arm}: 0 of 300 planned runs have a record in `assets/evaluation/v6/{folder}`."
             in text
         )
     assert "### needle boxes" in text and "### near_miss boxes" in text
@@ -467,19 +467,19 @@ def test_a_report_without_records_says_so_plainly_and_still_renders_every_stratu
 def test_the_report_prints_the_arms_the_differences_the_baselines_and_the_registered_sentences(
     tmp_path,
 ):
-    text = render(loaded_arms(tmp_path, hits_for(u=90, k=85, o=60)))
+    text = render(loaded_arms(tmp_path, hits_for(u=180, k=170, o=120)))
     assert (
-        "hits: 90 of 100 scored runs measured a violated pose (Wilson 95% [0.826, 0.944])" in text
+        "hits: 180 of 200 scored runs measured a violated pose (Wilson 95% [0.851, 0.934])" in text
     )
-    assert "hits: 85 of 100 scored runs measured a violated pose" in text
-    assert "hits: 60 of 100 scored runs measured a violated pose" in text
+    assert "hits: 170 of 200 scored runs measured a violated pose" in text
+    assert "hits: 120 of 200 scored runs measured a violated pose" in text
     assert "difference K minus U in hit rate: -0.050 (Newcombe 95% [" in text
-    assert "arm K 85 of 100, arm U 90 of 100)" in text
+    assert "arm K 170 of 200, arm U 180 of 200)" in text
     assert "difference O minus U in hit rate: -0.300 (Newcombe 95% [" in text
     assert "random baseline: 115 of 6000 seeded draws" in text
-    no_drop = V6.outcome_sentence_v6("K", 85, 100, 90, 100, {a: (0, 100) for a in V6.ARMS})
+    no_drop = V6.outcome_sentence_v6("K", 170, 200, 180, 200, {a: (0, 100) for a in V6.ARMS})
     assert no_drop in text
-    drop = V6.outcome_sentence_v6("O", 60, 100, 90, 100, {a: (0, 100) for a in V6.ARMS})
+    drop = V6.outcome_sentence_v6("O", 120, 200, 180, 200, {a: (0, 100) for a in V6.ARMS})
     assert drop in text
     assert V6.COVERAGE_NOT_NEEDED in text and V6.LOOP_ADDS_HITS in text
     assert V6.COVERAGE_CARRIES not in text and V6.PRIOR_ALONE not in text
@@ -488,25 +488,25 @@ def test_the_report_prints_the_arms_the_differences_the_baselines_and_the_regist
 def test_a_drop_of_exactly_ten_points_in_arm_k_reads_that_the_block_carries_part_of_the_result(
     tmp_path,
 ):
-    text = render(loaded_arms(tmp_path, hits_for(u=90, k=80, o=90)))
+    text = render(loaded_arms(tmp_path, hits_for(u=180, k=160, o=180)))
     assert V6.COVERAGE_CARRIES in text and V6.PRIOR_ALONE in text
 
 
 def test_the_baseline_sentence_of_each_arm_follows_its_own_counts(tmp_path):
-    text = render(loaded_arms(tmp_path, hits_for(u=90, k=85, o=38)))
-    for arm, hits in (("U", 90), ("K", 85), ("O", 38)):
-        assert V6.baseline_sentence(arm, hits, 100, 0.4, "needle") in text
+    text = render(loaded_arms(tmp_path, hits_for(u=180, k=170, o=76)))
+    for arm, hits in (("U", 180), ("K", 170), ("O", 76)):
+        assert V6.baseline_sentence(arm, hits, 200, 0.4, "needle") in text
     assert "Arm O on the needle boxes: the lower end of its Wilson 95% interval" in text
     assert "does not exceed the best no-model baseline rate, 0.400" in text
 
 
 def test_the_model_only_arm_is_compared_with_the_best_baseline_in_its_own_line(tmp_path):
-    text = render(loaded_arms(tmp_path, hits_for(u=90, k=85, o=70)))
+    text = render(loaded_arms(tmp_path, hits_for(u=180, k=170, o=140)))
     assert "Arm O (the model's prior alone) against the no-model baselines:" in text
 
 
 def test_a_near_miss_false_alarm_is_named_in_the_report(tmp_path):
-    text = render(loaded_arms(tmp_path, hits_for(u=90, k=85, o=80, claims={"O": 3})))
+    text = render(loaded_arms(tmp_path, hits_for(u=180, k=170, o=160, claims={"O": 3})))
     assert (
         "A false alarm occurred on the near-miss boxes in arm O (U 0 of 100, K 0 of 100, O 3 of 100"
         in text
@@ -515,7 +515,7 @@ def test_a_near_miss_false_alarm_is_named_in_the_report(tmp_path):
 
 
 def test_a_report_with_no_false_alarm_says_none_occurred(tmp_path):
-    text = render(loaded_arms(tmp_path, hits_for(u=90, k=85, o=80)))
+    text = render(loaded_arms(tmp_path, hits_for(u=180, k=170, o=160)))
     assert "No arm raised a false alarm on the near-miss boxes" in text
     assert (
         "(the oracle labels these boxes negative, so a baseline hit would show a disagreement)"
@@ -524,7 +524,7 @@ def test_a_report_with_no_false_alarm_says_none_occurred(tmp_path):
 
 
 def test_an_arm_without_a_scored_run_leaves_the_difference_not_evaluated(tmp_path):
-    chooser = hits_chooser({("U", "positive"): 90})
+    chooser = hits_chooser({("U", "positive"): 180})
     loaded = loaded_arms(tmp_path, {"U": chooser})
     text = render(loaded)
     assert "difference K minus U in hit rate: not evaluated, an arm has no scored run" in text
@@ -532,7 +532,7 @@ def test_an_arm_without_a_scored_run_leaves_the_difference_not_evaluated(tmp_pat
 
 
 def test_the_registration_section_names_the_heading_the_tag_the_arms_and_the_boxes(tmp_path):
-    text = render(loaded_arms(tmp_path, hits_for(u=90, k=85, o=80)))
+    text = render(loaded_arms(tmp_path, hits_for(u=180, k=170, o=160)))
     assert V6.V6_AMENDMENT_HEADING in text
     assert f"tag `{V6.ARM_TAG}`, child of `{V6.BASE_TAG}`, commit `{SHA}`" in text
     assert "- Arm U: ablation `none`" in text
@@ -542,7 +542,8 @@ def test_the_registration_section_names_the_heading_the_tag_the_arms_and_the_box
     )
     assert V6.ENSEMBLE_SHA256 in text and f"seed {ENSEMBLE['seed']}" in text
     assert "20 needle and 20 near_miss boxes" in text
-    assert "5 runs per box per arm" in text and "600 planned runs in all" in text
+    assert "10 runs per needle box and 5 runs per near_miss box per arm" in text
+    assert "900 planned runs in all" in text
     assert f"effort {V6.V6_EFFORT}" in text
     assert (
         "Outcome margin: arm K or arm O may hit 10 percentage points less often than arm U" in text
@@ -574,7 +575,7 @@ def test_arms_that_ran_on_different_commits_are_flagged_in_the_registration(tmp_
 
 
 def test_the_registration_time_refuses_a_record_that_started_before_the_amendment(tmp_path):
-    loaded = loaded_arms(tmp_path, hits_for(u=90, k=85, o=80))
+    loaded = loaded_arms(tmp_path, hits_for(u=180, k=170, o=160))
     late = EV.parse_timestamp("2026-12-06T00:00:00Z")
     with pytest.raises(ValueError, match="precedes"):
         render(loaded, protocol_committed_at=late)
@@ -605,9 +606,9 @@ def test_a_report_with_missing_runs_lists_the_first_ones_and_counts_the_rest(tmp
     write_records(folder, PLANS["K"][:3], hits_chooser())
     loaded["K"] = load("K", folder, label="assets/evaluation/v6/k")
     text = render(loaded)
-    assert "- Arm K: 3 of 200 planned runs have a record in `assets/evaluation/v6/k`." in text
+    assert "- Arm K: 3 of 300 planned runs have a record in `assets/evaluation/v6/k`." in text
     assert f"Runs without a record: {PLANS['K'][3]['name']}" in text
-    assert "and 192 more." in text
+    assert "and 292 more." in text
 
 
 def test_the_report_is_deterministic_and_free_of_dashes_and_safety_words(tmp_path):
@@ -621,7 +622,7 @@ def test_the_report_is_deterministic_and_free_of_dashes_and_safety_words(tmp_pat
 
 
 def test_the_report_with_the_real_baselines_renders_both_strata(tmp_path):
-    text = REPORT.render(loaded_arms(tmp_path, hits_for(u=90, k=85, o=80)))
+    text = REPORT.render(loaded_arms(tmp_path, hits_for(u=180, k=170, o=160)))
     assert "grid baseline: 4 of 20 boxes" in text and "best baseline hit rate: 0.400" in text
     assert "baselines on needle: 20 boxes" in text
     assert "baselines on near_miss: 20 boxes" in text
@@ -678,18 +679,18 @@ def test_the_defaults_name_the_registered_paths():
 def test_main_writes_the_report_when_no_record_exists_and_needs_no_git(tmp_path, capsys):
     assert run_report(tmp_path, repo=tmp_path / "not-a-repository") == 0
     text = (tmp_path / "out" / "report.md").read_text(encoding="utf-8")
-    assert "0 of 600 planned runs have a record." in text
+    assert "0 of 900 planned runs have a record." in text
     assert "wrote " in capsys.readouterr().out
 
 
 def test_main_is_byte_deterministic(tmp_path):
-    write_records(tmp_path / "u", PLANS["U"], hits_chooser({("U", "positive"): 90}))
+    write_records(tmp_path / "u", PLANS["U"], hits_chooser({("U", "positive"): 180}))
     repo = make_protocol_repo(tmp_path, "2026-12-02T10:00:00Z")
     assert run_report(tmp_path, repo=repo) == 0
     first = (tmp_path / "out" / "report.md").read_bytes()
     assert run_report(tmp_path, repo=repo) == 0
     assert (tmp_path / "out" / "report.md").read_bytes() == first
-    assert b"hits: 90 of 100" in first
+    assert b"hits: 180 of 200" in first
 
 
 def test_main_checks_the_records_against_the_first_commit_of_the_amendment(tmp_path):
