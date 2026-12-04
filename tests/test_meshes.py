@@ -165,6 +165,7 @@ def test_a_writer_that_reports_failure_is_an_export_failure(tmp_path, monkeypatc
     with pytest.raises(meshes.MeshExportError) as raised:
         meshes.export_meshes([meshes.NamedSolid("pin", _Exportable())], tmp_path)
     assert raised.value.reason_code == "export_failed"
+    assert "reported failure" in raised.value.detail
 
 
 def test_a_writer_that_writes_nothing_is_an_export_failure(tmp_path, monkeypatch):
@@ -186,6 +187,7 @@ def test_a_writer_that_writes_a_non_gltf_file_is_an_export_failure(tmp_path, mon
     with pytest.raises(meshes.MeshExportError) as raised:
         meshes.export_meshes([meshes.NamedSolid("pin", _Exportable())], tmp_path)
     assert raised.value.reason_code == "export_failed"
+    assert "not a binary glTF" in raised.value.detail
 
 
 @pytest.mark.parametrize("bad", [0.0, -0.01, math.nan, math.inf, True, "0.01"])

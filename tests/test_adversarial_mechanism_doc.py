@@ -63,6 +63,7 @@ LIMIT_PHRASES = (
     "real designs",
     "no speed claim",
     "needle boxes and nowhere else",
+    "lower ends, 0.782 and 0.760",
     "no gain of arm k",
     "missing results with the missing poses",
     "a description that its results do not match",
