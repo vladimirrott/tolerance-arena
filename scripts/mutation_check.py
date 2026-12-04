@@ -5868,8 +5868,8 @@ MUTANTS = [
     Mutant(
         "BS19",
         "src/tolerance_arena/search.py",
-        "        if not (\n            ANGLE_RANGE_DEG[0] <= self.angle_min_deg <= ANGLE_RANGE_DEG[1]\n",
-        "        if False and (\n            ANGLE_RANGE_DEG[0] <= self.angle_min_deg <= ANGLE_RANGE_DEG[1]\n",
+        "        if not (\n            angle_limits[0] <= self.angle_min_deg <= angle_limits[1]\n",
+        "        if False and (\n            angle_limits[0] <= self.angle_min_deg <= angle_limits[1]\n",
         "search bounds may leave the fixture domain",
         SR_SEARCH,
     ),
@@ -6012,8 +6012,8 @@ MUTANTS = [
     Mutant(
         "BS37",
         "src/tolerance_arena/evidence.py",
-        "    if existing:\n        raise EvidenceError(f\"bundle file already exists: {', '.join(sorted(existing))}\")\n",
-        "    if False:\n        raise EvidenceError(f\"bundle file already exists: {', '.join(sorted(existing))}\")\n",
+        "        if existing:\n            raise EvidenceError(f\"bundle file already exists: {', '.join(sorted(existing))}\")\n",
+        "        if False:\n            raise EvidenceError(f\"bundle file already exists: {', '.join(sorted(existing))}\")\n",
         "existing evidence is overwritten",
         SR_EVIDENCE,
     ),
@@ -6052,7 +6052,7 @@ MUTANTS = [
     Mutant(
         "BS42",
         "src/tolerance_arena/replay.py",
-        "    if set(manifest.files) != expected_files:\n",
+        "    if not expected_files <= listed_files or listed_files - expected_files - optional_files:\n",
         "    if False:\n",
         "manifest may omit evidence files",
         SR_REPLAY,
@@ -6116,7 +6116,7 @@ MUTANTS = [
     Mutant(
         "BS50",
         "src/tolerance_arena/replay.py",
-        "    verdict_match = replayed.requirement_verdict == constraint.verdict\n",
+        "    verdict_match = replayed.requirement_verdict == stored_verdict\n",
         "    verdict_match = True\n",
         "verdict mismatch is hidden",
         SR_REPLAY,
@@ -6124,7 +6124,7 @@ MUTANTS = [
     Mutant(
         "BS51",
         "src/tolerance_arena/replay.py",
-        "    numerical_match = difference is not None and difference <= policy.distance_tolerance_mm\n",
+        "    numerical_match = difference is not None and difference <= tolerance_mm\n",
         "    numerical_match = True\n",
         "numerical mismatch is hidden",
         SR_REPLAY,
