@@ -773,6 +773,16 @@ class ApiApp:
                 result_id=verification.result_id,
                 conclusion=verify.aggregate_conclusion([clearance.requirement_verdict]),
                 scope=verification.scope.statement,
+                summary=api_analyze.summary_document(
+                    poses=1,
+                    violated=int(clearance.requirement_verdict == "violated"),
+                    indeterminate=int(clearance.requirement_verdict == "indeterminate"),
+                    satisfied=int(clearance.requirement_verdict == "satisfied"),
+                    minimum_gap_mm=clearance.minimum_distance_mm,
+                    threshold_mm=clearance.minimum_clearance_mm,
+                    native_error=clearance.native_error,
+                    native_detail=clearance.native_detail,
+                ),
                 artifacts=artifacts,
                 mesh_error=mesh_error,
             )
@@ -818,6 +828,7 @@ class ApiApp:
             result_id: str | None = None
             verdict: str | None = None
             mesh_error: str | None = None
+            best_gap: float | None = None
             if outcome.findings:
                 best = min(
                     outcome.findings,
@@ -849,6 +860,7 @@ class ApiApp:
                 artifacts.update(bundle_artifacts)
                 result_id = written.manifest.result_id
                 verdict = best.confirmation.requirement_verdict
+                best_gap = best.confirmation.minimum_distance_mm
                 try:
                     artifacts.update(
                         self._exporter(
@@ -868,6 +880,14 @@ class ApiApp:
                 conclusion=outcome.conclusion,
                 scope=outcome.scope_statement,
                 search_status=outcome.status,
+                summary=api_analyze.summary_document(
+                    poses=outcome.evaluations,
+                    violated=len(outcome.findings),
+                    indeterminate=None,
+                    satisfied=None,
+                    minimum_gap_mm=best_gap,
+                    threshold_mm=verify.MINIMUM_CLEARANCE_MM,
+                ),
                 artifacts=artifacts,
                 mesh_error=mesh_error,
             )
@@ -1137,7 +1157,13 @@ class ApiApp:
         if route == MECHANISMS_ROUTE:
             if method != "GET":
                 return _error(405, "method_not_allowed", f"{method} is not allowed on {route}")
-            return omissions_api.ApiResponse(200, {"mechanisms": self.catalog.documents()})
+            return omissions_api.ApiResponse(
+                200,
+                {
+                    "mechanisms": self.catalog.documents(),
+                    "limits": api_analyze.limits_document(),
+                },
+            )
         if route == RUNS_ROUTE:
             if method == "GET":
                 return self.list_runs()

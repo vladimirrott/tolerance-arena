@@ -44,6 +44,10 @@ Q_COUNT_RANGE = (2, 9)
 DELTA_COUNT_RANGE = (1, 5)
 MAX_GRID_POINTS = 40
 SEARCH_WALL_TIME_S = 900.0
+DEFAULT_BUDGET = 100
+DEFAULT_SEED = 42
+DEFAULT_Q_COUNT = 4
+DEFAULT_DELTA_COUNT = 3
 SAMPLE_SUFFIX = ".assembly.yaml"
 SAMPLE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,40}\Z")
 MESSAGE_LIMIT = 200
@@ -282,6 +286,25 @@ def linspace(low: float, high: float, count: int) -> list[float]:
     return [0.0 if value == 0.0 else value for value in values]
 
 
+def limits_document() -> dict[str, Any]:
+    """The limits the refusals enforce and the defaults the form starts from."""
+    return {
+        "q_count": list(Q_COUNT_RANGE),
+        "delta_count": list(DELTA_COUNT_RANGE),
+        "max_grid_points": MAX_GRID_POINTS,
+        "budget": [1, MAX_SEARCH_BUDGET],
+        "seed": [0, MAX_SEED],
+        "strategies": list(STRATEGIES),
+        "defaults": {
+            "budget": DEFAULT_BUDGET,
+            "seed": DEFAULT_SEED,
+            "strategy": "seeded",
+            "q_count": DEFAULT_Q_COUNT,
+            "delta_count": DEFAULT_DELTA_COUNT,
+        },
+    }
+
+
 def parse_search_fields(payload: Mapping[str, object]) -> dict[str, object]:
     """Budget, seed and strategy of a search, each checked against its limit."""
     budget = _plain_int(payload.get("budget"))
@@ -497,6 +520,7 @@ def findings_document(directory: Path, record: Mapping[str, Any]) -> dict[str, A
         "conclusion": record.get("conclusion"),
         "scope": record.get("scope"),
         "grid": None,
+        "focus": None,
     }
     if analysis == "search":
         path = directory / "ledger.json"
@@ -515,13 +539,19 @@ def findings_document(directory: Path, record: Mapping[str, Any]) -> dict[str, A
             except (KeyError, ValueError, TypeError):
                 raise Refusal(409, "evidence_invalid", "a stored finding is invalid") from None
             found.append(_finding(confirmation, hashing.canonical_sha256(confirmation)))
-        return {**base, "findings": found}
+        best = min(
+            found,
+            key=lambda item: math.inf if item["distance_mm"] is None else item["distance_mm"],
+            default=None,
+        )
+        return {**base, "findings": found, "focus": best}
     focus = stored_result(directory)
     if focus is None:
         raise Refusal(409, "evidence_missing", "result.json is missing or invalid")
     if analysis == "verify":
+        shown = _finding(focus, record.get("result_id"))
         violated = focus.requirement_verdict == "violated"
-        return {**base, "findings": [_finding(focus, record.get("result_id"))] if violated else []}
+        return {**base, "findings": [shown] if violated else [], "focus": shown}
     sweep_path = directory / "sweep.json"
     try:
         swept = (
@@ -552,7 +582,8 @@ def findings_document(directory: Path, record: Mapping[str, Any]) -> dict[str, A
         for point in swept.results
         if point.requirement_verdict == "violated"
     ]
-    return {**base, "grid": grid, "findings": found}
+    shown = _finding(focus, hashing.canonical_sha256(focus))
+    return {**base, "grid": grid, "findings": found, "focus": shown}
 
 
 # --- the runner ----------------------------------------
@@ -571,7 +602,7 @@ BUNDLE_ARTIFACTS = {
 }
 
 
-def _summary(
+def summary_document(
     *,
     poses: int,
     violated: int | None,
@@ -709,7 +740,7 @@ class AssemblyRunner:
             result_id=hashing.canonical_sha256(result),
             conclusion=verify.aggregate_conclusion([result.requirement_verdict]),
             scope=results.scope_text(context.pair_label()),
-            summary=_summary(
+            summary=summary_document(
                 poses=1,
                 violated=int(result.requirement_verdict == "violated"),
                 indeterminate=int(result.requirement_verdict == "indeterminate"),
@@ -755,7 +786,7 @@ class AssemblyRunner:
             result_id=hashing.canonical_sha256(focus),
             conclusion=swept.campaign_conclusion,
             scope=swept.scope_statement,
-            summary=_summary(
+            summary=summary_document(
                 poses=swept.points_evaluated,
                 violated=swept.violated,
                 indeterminate=swept.indeterminate,
@@ -825,7 +856,7 @@ class AssemblyRunner:
             conclusion=outcome.conclusion,
             scope=outcome.scope_statement,
             search_status=outcome.status,
-            summary=_summary(
+            summary=summary_document(
                 poses=outcome.evaluations,
                 violated=len(outcome.findings),
                 indeterminate=None,

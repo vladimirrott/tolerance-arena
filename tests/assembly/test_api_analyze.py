@@ -141,6 +141,25 @@ def test_the_catalog_without_a_sample_folder_lists_no_sample(tmp_path: Path) -> 
     assert kinds == {"fixture", "family"}
 
 
+def test_the_catalog_states_the_limits_the_refusals_enforce(tmp_path: Path) -> None:
+    from tolerance_arena.assembly import commands, pipeline
+
+    limits = make_app(tmp_path).dispatch("GET", "/api/v1/mechanisms", None).body["limits"]
+    assert limits["q_count"] == [2, 9]
+    assert limits["delta_count"] == [1, 5]
+    assert limits["max_grid_points"] == 40
+    assert limits["budget"] == [1, 500]
+    assert limits["seed"] == [0, 2**32 - 1]
+    assert limits["strategies"] == list(commands.STRATEGIES)
+    assert limits["defaults"] == {
+        "budget": pipeline.DEFAULT_BUDGET,
+        "seed": commands.DEFAULT_SEED,
+        "strategy": "seeded",
+        "q_count": 4,
+        "delta_count": 3,
+    }
+
+
 def test_the_catalog_route_allows_get_only(tmp_path: Path) -> None:
     app = make_app(tmp_path)
     assert app.dispatch("POST", "/api/v1/mechanisms", {}).status == 405
@@ -402,6 +421,7 @@ def test_a_family_pose_run_records_the_result_progress_and_scope(tmp_path: Path)
     assert finding["threshold_mm"] == 1.5
     assert len(finding["witness_points_mm"]) == 2
     assert finding["result_id"] == status["result_id"]
+    assert findings.body["focus"] == finding
 
 
 def test_a_satisfied_pose_has_no_finding_but_a_stated_scope_and_gap(tmp_path: Path) -> None:
@@ -413,6 +433,9 @@ def test_a_satisfied_pose_has_no_finding_but_a_stated_scope_and_gap(tmp_path: Pa
     findings = app.dispatch("GET", f"/api/v1/runs/{run_id}/findings", None).body
     assert findings["findings"] == []
     assert findings["scope"] == status["scope"]
+    assert findings["focus"]["verdict"] == "satisfied"
+    assert findings["focus"]["witness_points_mm"] is not None
+    assert findings["focus"]["distance_mm"] == status["summary"]["minimum_gap_mm"]
 
 
 def test_a_sample_pose_run_opens_the_sidecar_with_the_reader_and_remeasures(tmp_path: Path) -> None:
@@ -481,6 +504,7 @@ def test_a_sweep_that_reaches_the_planted_dip_reports_the_closest_pose(tmp_path:
     assert status["summary"]["minimum_gap_mm"] == 1.0
     findings = app.dispatch("GET", f"/api/v1/runs/{run_id}/findings", None).body
     assert findings["findings"][0]["scenario"] == {"q": 45.0, "delta_mm": -0.5, "joint_unit": "deg"}
+    assert findings["focus"] == findings["findings"][0]
 
 
 def test_cancelling_a_sweep_stops_it_between_poses(tmp_path: Path) -> None:
@@ -601,8 +625,15 @@ def test_the_pin_search_and_pose_run_through_the_assembly_route(tmp_path: Path) 
     assert status["progress"]["budget"] == 40
     assert status["progress"]["measured"] >= 1
     assert status["request"]["budget"] == 40
+    assert status["summary"]["poses"] >= 1
+    assert status["summary"]["threshold_mm"] == 1.5
     pose = start(app, mechanism="rotating-pin", analysis="verify", q=45, delta_mm=-1.2)
-    assert finish(app, pose)["verdict"] == "violated"
+    pose_status = finish(app, pose)
+    assert pose_status["verdict"] == "violated"
+    assert pose_status["summary"]["poses"] == 1
+    assert pose_status["summary"]["violated"] == 1
+    assert pose_status["summary"]["minimum_gap_mm"] == pytest.approx(0.8)
+    assert pose_status["summary"]["threshold_mm"] == 1.5
     refused(
         app,
         {
