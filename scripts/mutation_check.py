@@ -16,6 +16,7 @@ import hashlib
 import os
 import re
 import resource
+import shlex
 import shutil
 import signal
 import subprocess
@@ -17592,6 +17593,7 @@ def run_suite(
         "no:cacheprovider",
         "--maxfail=4",
         "-rf",
+        *shlex.split(os.environ.get("MUTATION_PYTEST_ARGS", "")),
         *scope,
     ]
     proc = subprocess.Popen(
