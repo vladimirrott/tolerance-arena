@@ -367,7 +367,9 @@ def docs_only_problems(root: Path) -> list[str]:
         else:
             alt = re.search(r'\balt="([^"]*)"', tag.group(0))
             if not alt or len(alt.group(1).strip()) < 40:
-                problems.append(f"{name}.gif: the alt text is missing or shorter than 40 characters")
+                problems.append(
+                    f"{name}.gif: the alt text is missing or shorter than 40 characters"
+                )
         if f"{CLIP_DIR.as_posix()}/{name}." not in doc:
             problems.append(f"{DOC} names no script that records {name}.gif")
     return problems
@@ -869,7 +871,9 @@ def _docs_only_tree(tmp_path: Path, **changes: str | None) -> Path:
         README_FILE: EMPTY_MEDIA_README,
         DOC_FILE: DOCS_ONLY_DOC,
     }
-    files.update({DOC_FILE if key == "doc" else README_FILE: value for key, value in changes.items()})
+    files.update(
+        {DOC_FILE if key == "doc" else README_FILE: value for key, value in changes.items()}
+    )
     return _tree(tmp_path, files)
 
 
@@ -883,7 +887,9 @@ def test_a_clip_marked_docs_only_lives_on_the_doc_page_and_not_in_the_readme(tmp
 
 def test_without_the_marker_the_same_tree_is_refused(tmp_path):
     root = _docs_only_tree(tmp_path, doc="Plain text.\n")
-    assert unreferenced_gif_problems(root) == ["assets/media/clip.gif is not referenced by README.md"]
+    assert unreferenced_gif_problems(root) == [
+        "assets/media/clip.gif is not referenced by README.md"
+    ]
     assert any("no <img> for clip.gif" in problem for problem in caption_problems(root))
 
 
@@ -1599,7 +1605,9 @@ def test_every_in_page_link_of_the_readme_has_a_heading() -> None:
     assert [link for link in links if link not in headings] == []
 
 
-def test_the_clip_with_the_viewer_comes_first_and_the_terminal_only_clip_is_on_the_doc_page() -> None:
+def test_the_clip_with_the_viewer_comes_first_and_the_terminal_only_clip_is_on_the_doc_page() -> (
+    None
+):
     readme = readme_text(ROOT)
     first_gif = re.search(r'src="(assets/media/[^"]+\.gif)"', readme)
     assert first_gif and first_gif.group(1) == "assets/media/hero.gif"

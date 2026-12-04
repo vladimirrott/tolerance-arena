@@ -127,7 +127,8 @@ def test_each_result_prints_after_its_command_and_the_viewer_moves_then(ht, time
     term = timeline["terminal"]
     for step, event in zip(timeline["steps"], events, strict=True):
         typed = (
-            len(step["command"].replace("\n", "")) * (term["typing_ms"] + term["typing_overhead_ms"])
+            len(step["command"].replace("\n", ""))
+            * (term["typing_ms"] + term["typing_overhead_ms"])
             + step["command"].count("\n") * term["continue_ms"]
             + term["enter_delay_ms"]
         )
@@ -186,7 +187,7 @@ def test_every_typed_line_of_a_step_ends_with_enter_and_the_last_one_waits(ht, t
             f'Type "{line}"' for line in lines
         ]
         assert block.count("Enter") == len(lines), block
-        # The pause before each Enter is the continue pause, and before the last one the enter delay.
+        # Each Enter follows the continue pause; the last one follows the enter delay.
         pauses = [line for line in block if line.startswith("Sleep")]
         term = timeline["terminal"]
         assert pauses == [f"Sleep {term['continue_ms']}ms"] * (len(lines) - 1) + [

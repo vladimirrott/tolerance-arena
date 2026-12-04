@@ -16837,7 +16837,7 @@ MUTANTS.extend(
         Mutant(
             "HC20",
             HC_HELPER,
-            "            out += [f'Type \"{line}\"', f\"Sleep {term['continue_ms']}ms\", \"Enter\"]\n",
+            '            out += [f\'Type "{line}"\', f"Sleep {term[\'continue_ms\']}ms", "Enter"]\n',
             "            out += [f'Type \"{line}\"', f\"Sleep {term['continue_ms']}ms\"]\n",
             "the tape never presses Enter after a continuation line",
             HC_CLIP,
