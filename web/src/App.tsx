@@ -188,6 +188,7 @@ export function App() {
     setPieceVisibility((previous) => ({ ...previous, [name]: visible }));
   }, []);
   const onIsolateChange = useCallback((name: string | null) => setIsolatedPiece(name), []);
+  const onGapMapCellSelect = useCallback((pose: Pose) => setJumpPose({ ...pose }), []);
 
   const onReady = useCallback((api: SceneApi | null) => setSceneApi(api), []);
   const onSceneError = useCallback((code: string, message: string) => {
@@ -451,6 +452,7 @@ export function App() {
               </div>
 
               <Scrubber
+                jumpTo={jumpPose}
                 onPoseChange={({ angleDeg, offsetMm }) => {
                   setAngle(String(angleDeg));
                   setOffset(String(offsetMm));
