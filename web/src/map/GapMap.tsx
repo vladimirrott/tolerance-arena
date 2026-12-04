@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import type { Lattice, LatticeCell, Verdict } from "./parseLattice";
+import { gapOpacity } from "./gapIntensity";
 import { nearestCellIndex, type CursorPose } from "./nearestCell";
+import type { Lattice, LatticeCell, Verdict } from "./parseLattice";
 
 export interface CellFocusDetail {
   angleDeg: number;
