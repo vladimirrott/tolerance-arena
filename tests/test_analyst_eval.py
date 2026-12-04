@@ -500,3 +500,36 @@ def test_the_rung_child_imports_the_exported_tree_not_the_installed_package(tmp_
     )
     assert code == 0
     assert json.loads(out.read_text(encoding="utf-8"))["module"] == str(package / "__init__.py")
+
+
+def test_run_live_once_passes_the_extra_arguments_after_the_box_and_none_by_default(tmp_path):
+    evaluate = load_eval()
+    tree = tmp_path / "tree"
+    (tree / "scripts").mkdir(parents=True)
+    (tree / "scripts" / "analyst_live_run.py").write_text(
+        "import json, sys\n"
+        "from pathlib import Path\n"
+        "out = Path(sys.argv[sys.argv.index('--out') + 1])\n"
+        "out.write_text(json.dumps({'argv': sys.argv[1:]}))\n",
+        encoding="utf-8",
+    )
+    common = {
+        "tree": tree,
+        "box": evaluate.BOXES["full"],
+        "effort": "low",
+        "python": Path(sys.executable),
+        "env": {"PATH": os.environ.get("PATH", "")},
+        "secrets": [],
+    }
+    plain = tmp_path / "plain.json"
+    assert evaluate.run_live_once(out_path=plain, **common)[0] == 0
+    extra = tmp_path / "extra.json"
+    code, _ = evaluate.run_live_once(
+        out_path=extra, extra_args=["--ablation", "withhold_results"], **common
+    )
+    assert code == 0
+    argv_plain = json.loads(plain.read_text(encoding="utf-8"))["argv"]
+    argv_extra = json.loads(extra.read_text(encoding="utf-8"))["argv"]
+    assert "--ablation" not in argv_plain
+    expected = [str(extra) if word == str(plain) else word for word in argv_plain]
+    assert argv_extra == [*expected, "--ablation", "withhold_results"]

@@ -399,8 +399,12 @@ def run_live_once(
     python: Path,
     env: Mapping[str, str],
     secrets: Sequence[str],
+    extra_args: Sequence[str] = (),
 ) -> tuple[int, str]:
-    """Run the live script once on an exported tree. The key never enters argv."""
+    """Run the live script once on an exported tree. The key never enters argv.
+
+    ``extra_args`` go after the box, for example ``--ablation omit_coverage`` of rung v6.
+    """
     args = [
         str(python),
         "scripts/analyst_live_run.py",
@@ -412,6 +416,7 @@ def run_live_once(
         "--offset-range",
         str(box[2]),
         str(box[3]),
+        *extra_args,
     ]
     child_env = {key: value for key, value in env.items() if not key.startswith("GIT_")}
     child_env["TOLERANCE_ARENA_REASONING_EFFORT"] = effort
