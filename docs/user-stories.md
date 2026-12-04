@@ -23,6 +23,9 @@ The checks went red under a one-line change of the page, one change per story (a
 of the API value, a dropped link, a removed focus ring, a changed fixed line). The page was restored
 afterwards by hash.
 
+The workbench runs the six mechanisms of the catalog and takes no file of your own. A STEP file goes
+through `arena assembly` with `--sidecar` in a terminal ([Bring your own STEP](bring-your-own-step.md)).
+
 The screenshots of the runs are `assets/media/ui-analyze-*.png`, `ui-adversary-*.png`,
 `ui-determinism-panel-1440-light.png` and `ui-guide-*.png`.
 
@@ -31,7 +34,7 @@ The screenshots of the runs are `assets/media/ui-analyze-*.png`, `ui-adversary-*
 As an engineer, I pick one of the six mechanisms and read the pair it checks, the requirement, the joint and the deviation range before I measure anything, so that I know what a verdict will be about.
 
 - Check: `S01` in `scripts/ui-stories/check.cjs`
-- The check: reads the catalog from the API, counts one card per mechanism, selects each card in turn and compares the declared box with the API (requirement text, checked pair, joint id, deviation id). The box has no editable field.
+- The check: reads the catalog from the API, counts one card per mechanism, selects each card in turn and compares the declared box with the API (requirement text, checked pair, joint id, deviation id). The box has no editable field. The page has no file input, and its help says that a STEP file of your own is not read in the browser.
 - Result: passed 2026-12-04
 
 ## S02 Measure one pose and read a verdict that states its scope

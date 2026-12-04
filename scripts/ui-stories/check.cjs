@@ -232,6 +232,12 @@ story('S01', 'Choose a mechanism and read what it declares', async ({ context })
     equal(await declared.locator('input, select, textarea').count(), 0, `${mechanism.id}: editable fields in the declared box`);
   }
   await shot(page, 'ui-analyze-declared-step-1440-light.png');
+  equal(await page.locator('input[type=file]').count(), 0, 'file inputs on the page (the browser takes no STEP file)');
+  const choose = await page.locator('[data-section=new-analysis]').innerText();
+  check(
+    choose.includes('A STEP file of your own is not read in the browser'),
+    'the mechanism help does not say that a STEP file of your own stays a terminal flow',
+  );
   noProblems(page);
   await page.close();
 });

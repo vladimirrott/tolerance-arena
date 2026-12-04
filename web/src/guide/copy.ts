@@ -62,7 +62,7 @@ export const SECTION_COPY: Record<SectionId, SectionCopy> = {
   "analyze.choose": {
     what: "This is the list of mechanisms the engine can analyze. Each card names the two parts whose gap is checked.",
     next: "Select one card. The declared box below updates to match it.",
-    read: "A card marked sample comes from a STEP file and its sidecar. A family card is built from named parameters.",
+    read: "A card marked sample comes from a committed STEP file and its sidecar. A family card is built from named parameters. A STEP file of your own is not read in the browser: use arena assembly with --sidecar in a terminal.",
   },
   "analyze.declared": {
     what: "This box shows what the mechanism declares: the checked pair, the requirement, the joint range and the deviation range.",
