@@ -12,7 +12,7 @@ Pick one route:
 | [1. `install.sh`](#1-installsh-one-command) | `curl` or `wget` | You want one command and a check at the end. |
 | [2. `uvx`](#2-try-it-without-installing-uvx) | uv, git | You want to try it and leave nothing behind. |
 | [3. `uv tool install` from a tag](#3-install-from-a-git-tag) | uv, git | You already use uv. |
-| [4. Release wheel](#4-release-wheel) | uv | You have no git, or want a file with a checksum. |
+| [4. Wheel built from source](#4-wheel-built-from-source) | git, uv | You want a wheel file with a checksum. No wheel is published for 0.1.0. |
 | [5. Container](#5-container) | podman or docker | You do not want to touch the host Python or libraries. |
 | [6. From source](#6-from-source) | uv, git, Node.js for the viewer | You want to change the code or run the viewer. |
 
@@ -81,22 +81,17 @@ The package name is `tolerance-arena` and the command is `arena`. `uv tool insta
 fails with ``Package name (`tolerance-arena` provided with `--from` does not match install request (`arena`)``:
 write `--from . tolerance-arena`, or pass the directory alone (`uv tool install .`).
 
-## 4. Release wheel
+## 4. Wheel built from source
+
+The first release publishes no wheel on GitHub. To get one, build it from a checkout of the tag:
 
 ```sh
-uv tool install https://github.com/vladimirrott/tolerance-arena/releases/download/v0.1.0/tolerance_arena-0.1.0-py3-none-any.whl
+git clone --branch v0.1.0 https://github.com/vladimirrott/tolerance-arena && cd tolerance-arena
+scripts/build-release.sh          # writes dist/ with the wheel, the source archive and SHA256SUMS
+uv tool install dist/tolerance_arena-0.1.0-py3-none-any.whl
 ```
 
-The release also carries the source archive and a `SHA256SUMS` file. To check a download:
-
-```sh
-curl -fsSLO https://github.com/vladimirrott/tolerance-arena/releases/download/v0.1.0/SHA256SUMS
-curl -fsSLO https://github.com/vladimirrott/tolerance-arena/releases/download/v0.1.0/tolerance_arena-0.1.0-py3-none-any.whl
-sha256sum --check --ignore-missing SHA256SUMS
-uv tool install ./tolerance_arena-0.1.0-py3-none-any.whl
-```
-
-This route needs no git and builds nothing. The wheel holds the package only: the prompts and
+This route builds locally and needs git and uv. The wheel holds the package only: the prompts and
 every file the code reads at run time (`tests/test_install_wheel.py` checks the file list). Two
 builds of one tree give byte-identical files.
 
