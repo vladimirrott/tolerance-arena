@@ -18,6 +18,7 @@ import { createReflection } from "./reflection";
 import { createPostfx } from "./postfx";
 import { makeGhost } from "./ghost";
 import { pinPlacement, sweepBounds } from "./pinPose";
+import { fitDistance } from "./frame";
 import { makeGapLabel, type StoredGap } from "./gapLabel";
 
 import type { LatticeCell, Verdict } from "../map/parseLattice";
@@ -56,6 +57,11 @@ export interface SceneOptions {
   manifest: Manifest;
   pieceUrl: (fileName: string) => string;
   theme: ThemeMode;
+  /**
+   * The workbench shows the gap as its subject: a tight shot that fills the frame at any aspect
+   * and a thick ribbon. The static demo leaves this off and keeps its wider shot.
+   */
+  workbench?: boolean;
 }
 
 function token(name: string): string {
@@ -106,7 +112,7 @@ function applySceneColors(
 
 /** Build the Three.js scene. The only piece transform is the manifest matrix. */
 export async function createScene(options: SceneOptions): Promise<SceneApi> {
-  const { canvas, manifest, pieceUrl } = options;
+  const { canvas, manifest, pieceUrl, workbench = false } = options;
 
   let renderer: THREE.WebGLRenderer;
   try {
@@ -268,9 +274,16 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
     if (mesh.isMesh) mesh.castShadow = quality === "high";
   });
   markerRadius = size * 0.012;
-  const distance = size / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   const direction = new THREE.Vector3(1, 0.75, 1).normalize();
-  const homePosition = centre.clone().addScaledVector(direction, distance * 1.5);
+  const homePosition = new THREE.Vector3();
+  // The workbench leaves 5 % around the pieces and fits both axes. The demo keeps the 1.5 factor of
+  // its original shot, measured from the height alone.
+  const frameHome = () => {
+    const aspect = workbench ? camera.aspect : 1;
+    const distance = fitDistance(size, camera.fov, aspect, workbench ? 1.05 : 1.5);
+    homePosition.copy(centre).addScaledVector(direction, distance);
+  };
+  frameHome();
 
   camera.near = size / 1000;
   camera.far = size * 1000;
@@ -281,6 +294,19 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   controls.maxDistance = size * 30;
   controls.update();
 
+  const draw = () => {
+    // The rim light sits behind the pieces as seen from the camera, so the metal edges catch it.
+    rim.position.copy(controls.target).addScaledVector(camera.position.clone().sub(controls.target).setY(0).normalize(), -size).add(new THREE.Vector3(0, size * 0.6, 0));
+    if (postfx) postfx.render();
+    else renderer.render(scene, camera);
+    labelRenderer?.render(scene, camera);
+  };
+
+  // A reader who has not touched the camera keeps the home shot as the frame changes shape.
+  let atHome = true;
+  controls.addEventListener("start", () => {
+    atHome = false;
+  });
   const resize = () => {
     const parent = canvas.parentElement;
     const width = Math.max(parent?.clientWidth ?? canvas.clientWidth, 1);
@@ -290,19 +316,21 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
     labelRenderer?.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    if (workbench) {
+      frameHome();
+      if (atHome) {
+        camera.position.copy(homePosition);
+        controls.update();
+      }
+    }
+    // setSize clears the canvas, so the frame is drawn again or it stays blank until the next orbit.
+    draw();
   };
   resize();
   const observer =
     typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
   observer?.observe(canvas.parentElement ?? canvas);
 
-  const draw = () => {
-    // The rim light sits behind the pieces as seen from the camera, so the metal edges catch it.
-    rim.position.copy(controls.target).addScaledVector(camera.position.clone().sub(controls.target).setY(0).normalize(), -size).add(new THREE.Vector3(0, size * 0.6, 0));
-    if (postfx) postfx.render();
-    else renderer.render(scene, camera);
-    labelRenderer?.render(scene, camera);
-  };
   let tourWitness = centre.clone();
   let tourCentre = centre.clone();
   let tourFocus: THREE.Vector3 | null = null;
@@ -318,6 +346,8 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
   const clipWindow = window as Window & { __arenaClip?: typeof clip };
   clipWindow.__arenaClip = clip;
   controls.enableDamping = false;
+  // The arrow keys pan the view and Shift with an arrow key orbits it, so the canvas works without a pointer.
+  controls.listenToKeyEvents(canvas);
   controls.addEventListener("change", draw);
   draw();
 
@@ -366,6 +396,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       draw();
     },
     resetCamera: () => {
+      atHome = true;
       camera.position.copy(homePosition);
       controls.target.copy(centre);
       controls.update();
@@ -395,7 +426,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
       if (transformed.length) tourWitness.multiplyScalar(1 / transformed.length);
       applyGapGrow();
       if (transformed.length === 2) {
-        const gap = gapMarker(transformed[0], transformed[1], markerRadius * 0.4, witnessMaterial);
+        const gap = gapMarker(transformed[0], transformed[1], markerRadius * (workbench ? 0.8 : 0.4), witnessMaterial);
         if (gap) witnessRoot.add(gap.object);
       }
       draw();
@@ -433,6 +464,7 @@ export async function createScene(options: SceneOptions): Promise<SceneApi> {
     dispose: () => {
       if (clipWindow.__arenaClip === clip) delete clipWindow.__arenaClip;
       controls.removeEventListener("change", draw);
+      controls.stopListenToKeyEvents();
       renderer.setAnimationLoop(null);
       observer?.disconnect();
       controls.dispose();

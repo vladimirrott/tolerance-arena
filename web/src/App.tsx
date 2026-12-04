@@ -22,7 +22,8 @@ import type { ThemeMode } from "./theme/useTheme";
  *
  * Around the active section the shell mounts, in this order: GuideProvider and DeterminismProvider
  * (context for every section), the header with GuideToggle and the theme button, the section nav,
- * IntroStrip, the active section, DeterminismPanel. Sections read the guide through
+ * IntroStrip (on Analyze only: the other sections lead with their own result), the active section,
+ * DeterminismPanel. Sections read the guide through
  * `web/src/guide/` (GuideProvider, Guide, DeterminismBadge, copy.ts) and the server through
  * `web/src/api/` (see docs/ui-api-contract.md). A section never mounts another section and never
  * touches the shell, the theme tokens (`web/src/theme/tokens.css`) or `web/src/styles/`.
@@ -103,7 +104,7 @@ export function App() {
                       </a>
                     ))}
                   </nav>
-                  <IntroStrip />
+                  {active === "analyze" && <IntroStrip />}
                   {SECTIONS.find((entry) => entry.id === active)?.mount(theme.mode)}
                   <DeterminismPanel />
                 </SpaceBetween>

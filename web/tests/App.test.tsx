@@ -92,6 +92,21 @@ describe("App", () => {
     expect(screen.queryByTestId("scene-canvas")).toBeNull();
   });
 
+  it("shows the how-it-works strip on Analyze only, so the other tabs lead with their own result", () => {
+    window.localStorage.clear();
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    window.location.hash = "#analyze";
+    const analyze = render(<App />);
+    expect(screen.queryByRole("region", { name: "How this workbench works" })).not.toBeNull();
+    analyze.unmount();
+    for (const hash of ["#adversary", "#evidence"]) {
+      window.location.hash = hash;
+      const other = render(<App />);
+      expect(screen.queryByRole("region", { name: "How this workbench works" }), hash).toBeNull();
+      other.unmount();
+    }
+  });
+
   it("shows a named error and no scene for a refused manifest", async () => {
     vi.stubGlobal(
       "fetch",

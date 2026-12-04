@@ -397,6 +397,8 @@ def test_a_family_pose_run_records_the_result_progress_and_scope(tmp_path: Path)
     assert "Nothing else was checked" in status["scope"]
     assert status["progress"] == {"measured": 1, "planned": 1, "budget": None}
     assert status["summary"]["poses"] == 1
+    assert status["summary"]["measured"] == 1
+    assert status["summary"]["kernel_failures"] == 0
     assert status["summary"]["violated"] == 1
     assert status["summary"]["minimum_gap_mm"] == pytest.approx(
         families.reference_distance(
@@ -473,6 +475,10 @@ def test_a_failed_measurement_shows_an_error_and_no_verdict(tmp_path: Path) -> N
     assert status["status"] == "completed"
     assert status["verdict"] == "indeterminate"
     assert status["conclusion"] == "inconclusive"
+    # The credit was spent, the kernel measured no gap: the two counts say so separately.
+    assert status["summary"]["poses"] == 1
+    assert status["summary"]["measured"] == 0
+    assert status["summary"]["kernel_failures"] == 1
     findings = call(app, "GET", f"/api/v1/runs/{run_id}/findings", None).body
     assert findings["findings"] == []
 
@@ -489,6 +495,8 @@ def test_a_family_sweep_runs_the_grid_and_reports_every_cell(tmp_path: Path) -> 
     assert status["request"]["q_values"] == [0.0, 30.0, 60.0, 90.0]
     assert status["request"]["delta_values_mm"] == [-1.2, 0.0, 1.2]
     assert status["summary"]["poses"] == 12
+    assert status["summary"]["measured"] == 12
+    assert status["summary"]["kernel_failures"] == 0
     assert status["summary"]["violated"] + status["summary"]["satisfied"] == 12
     assert "12 points" in status["scope"]
     findings = call(app, "GET", f"/api/v1/runs/{run_id}/findings", None).body
@@ -573,6 +581,49 @@ def test_a_search_over_a_sample_finds_the_planted_dip_and_writes_a_bundle(tmp_pa
     assert replay.body["replay"] == "match"
     assert replay.body["stored_verdict"] == replay.body["replayed_verdict"] == "violated"
     assert replay.body["result_id"] == status["result_id"]
+
+
+def test_a_search_counts_measured_poses_and_failed_kernel_queries_apart(tmp_path: Path) -> None:
+    """Every credit is one request: a failed query, a retry and a confirmation each spend one."""
+    from tolerance_arena.kernel_types import NativeQueryError
+
+    samples = tmp_path / "samples"
+    write_world(samples)
+    calls: list[int] = []
+
+    def flaky(scenario):
+        calls.append(len(calls) + 1)
+        if len(calls) in {2, 5}:
+            raise NativeQueryError("worker_timeout", "no reply within 10.0 s; worker stopped (-15)")
+        return measurement(4.0)
+
+    app = make_app(tmp_path, samples=samples)
+    app.analyze.measurer_factory = lambda handle: _Holder(handle, flaky)
+    run_id = start(app, mechanism="hinge", analysis="search", budget=12, seed=3, strategy="sobol")
+    status = finish(app, run_id)
+    summary = status["summary"]
+    ledger = json.loads((tmp_path / "runs" / run_id / "ledger.json").read_text(encoding="utf-8"))
+    entries = [entry for entry in ledger["entries"] if entry["kind"] == "evaluation"]
+    failed = [entry for entry in entries if entry["result"]["native_error"] is not None]
+    assert summary["poses"] == 12 == sum(entry["credits"] for entry in entries)
+    assert summary["kernel_failures"] == len(failed) == 2
+    # The two failed queries were tried again: the poses they stood for are measured by the retry.
+    assert summary["measured"] == 10
+    assert summary["measured"] + summary["kernel_failures"] == summary["poses"]
+
+
+def test_a_search_that_confirms_a_violation_does_not_count_the_confirmation_as_a_pose(
+    tmp_path: Path,
+) -> None:
+    samples = tmp_path / "samples"
+    write_world(samples)
+    app = make_app(tmp_path, StubFactory(), samples=samples)
+    run_id = start(app, mechanism="hinge", analysis="search", budget=60, seed=1, strategy="seeded")
+    summary = finish(app, run_id)["summary"]
+    assert summary["violated"] >= 1
+    assert summary["kernel_failures"] == 0
+    # One credit per confirmed violation went to its confirmation, not to a new pose.
+    assert summary["measured"] == summary["poses"] - summary["violated"]
 
 
 def test_a_search_over_a_clean_pair_has_no_bundle_and_cannot_replay(tmp_path: Path) -> None:

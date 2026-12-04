@@ -26,7 +26,12 @@ export function applyPieceVisibility(
       const mesh = child as Mesh & { isMesh?: boolean };
       if (!mesh.isMesh || !mesh.material) return;
       const material = mesh.material as MeshStandardMaterial;
-      material.transparent = dim;
+      // Three compiles an opaque material with its alpha forced to 1. Flipping `transparent` needs a
+      // recompile, or the new opacity never reaches the canvas.
+      if (material.transparent !== dim) {
+        material.transparent = dim;
+        material.needsUpdate = true;
+      }
       material.opacity = dim ? DIMMED_OPACITY : 1;
     });
   }

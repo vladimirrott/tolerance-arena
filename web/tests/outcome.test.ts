@@ -26,6 +26,8 @@ function status(overrides: Partial<RunStatus> = {}): RunStatus {
       threshold_mm: 1.5,
       native_error: null,
       native_detail: null,
+      measured: 12,
+      kernel_failures: 0,
     },
     request: {},
     created_at: null,
@@ -57,6 +59,8 @@ describe("the verdict header", () => {
           threshold_mm: 1.5,
           native_error: null,
           native_detail: null,
+          measured: 12,
+          kernel_failures: 0,
         },
       }),
     );
@@ -92,6 +96,8 @@ describe("the verdict header", () => {
           threshold_mm: 1.5,
           native_error: "worker_timeout",
           native_detail: "no reply within 10.0 s; worker stopped (-15)",
+          measured: 0,
+          kernel_failures: 1,
         },
       }),
     );
@@ -148,6 +154,7 @@ describe("the verdict header", () => {
         conclusion: "inconclusive",
         scope: "Bounded search only: 2 candidate scenarios with 2 of 500 evaluation credits.",
         progress: { measured: 2, planned: null, budget: 500 },
+        summary: null,
       }),
     );
     expect(outcome.facts).toEqual(["2 poses measured before the stop."]);
@@ -187,13 +194,15 @@ describe("the verdict header", () => {
           threshold_mm: 1.5,
           native_error: null,
           native_detail: null,
+          measured: 7,
+          kernel_failures: 0,
         },
       }),
     );
     expect(outcome.tone).toBe("violation");
     expect(outcome.headline).toBe("Run cancelled, but it already found a violation");
     expect(outcome.facts).toContain("Smallest measured gap: 0.8 mm against a requirement of 1.5 mm.");
-    expect(outcome.facts).toContain("8 poses measured, 1 violated.");
+    expect(outcome.facts).toContain("7 poses measured, 1 violated.");
     expect(outcome.scope).toBe("Bounded search only: 7 candidate scenarios with 8 of 500 evaluation credits.");
   });
 
@@ -232,5 +241,84 @@ describe("pose counts", () => {
     expect(formatPoses(1)).toBe("1 pose");
     expect(formatPoses(0)).toBe("0 poses");
     expect(formatPoses(40)).toBe("40 poses");
+  });
+
+  describe("a search counts credits, poses and failed kernel queries apart", () => {
+    const search = (overrides: Partial<NonNullable<RunStatus["summary"]>> = {}, rest: Partial<RunStatus> = {}) =>
+      status({
+        analysis: "search",
+        scope: "Bounded search only: 100 evaluation credits.",
+        progress: { measured: 99, planned: null, budget: 100 },
+        summary: {
+          poses: 100,
+          measured: 97,
+          kernel_failures: 2,
+          violated: 1,
+          indeterminate: null,
+          satisfied: null,
+          minimum_gap_mm: 0.8,
+          threshold_mm: 1.5,
+          native_error: null,
+          native_detail: null,
+          ...overrides,
+        },
+        ...rest,
+      });
+
+    it("headlines the poses the kernel measured, not the credits spent", () => {
+      const facts = describeOutcome(search()).facts;
+      expect(facts).toContain("97 poses measured, 1 violated.");
+      expect(facts.join(" ")).not.toContain("100 poses measured");
+    });
+
+    it("states the credits spent and what else costs one", () => {
+      expect(describeOutcome(search()).facts).toContain(
+        "100 evaluation credits spent (confirmations, repeats from the cache and failed kernel queries cost one each).",
+      );
+    });
+
+    it("says how many kernel queries failed and that they measured no gap", () => {
+      expect(describeOutcome(search()).facts).toContain("2 kernel queries failed and measured no gap.");
+      expect(describeOutcome(search({ kernel_failures: 1 })).facts).toContain(
+        "1 kernel query failed and measured no gap.",
+      );
+    });
+
+    it("says nothing about failures when none happened", () => {
+      const facts = describeOutcome(search({ kernel_failures: 0, measured: 99 })).facts.join(" ");
+      expect(facts).not.toMatch(/kernel quer(y|ies) failed/);
+      expect(facts).toContain("99 poses measured");
+    });
+
+    it("keeps the credit line to a search: a sweep spends one credit per pose", () => {
+      const facts = describeOutcome(
+        status({ summary: { ...status().summary!, measured: 10, kernel_failures: 2 } }),
+      ).facts;
+      expect(facts).toContain("10 poses measured, 2 violated.");
+      expect(facts).toContain("2 kernel queries failed and measured no gap.");
+      expect(facts.join(" ")).not.toMatch(/evaluation credits/);
+    });
+
+    it("reads a run stored before the two counts existed as it always did", () => {
+      const facts = describeOutcome(
+        status({ summary: { ...status().summary!, measured: null, kernel_failures: null } }),
+      ).facts;
+      expect(facts).toContain("12 poses measured, 2 violated.");
+      expect(facts.join(" ")).not.toMatch(/failed/);
+    });
+
+    it("counts the poses of a cancelled search from the summary, not from the kernel calls", () => {
+      const outcome = describeOutcome(
+        search({ violated: 0, minimum_gap_mm: null, poses: 44, measured: 40, kernel_failures: 2 }, {
+          status: "cancelled",
+          search_status: "cancelled",
+          conclusion: null,
+          verdict: null,
+        }),
+      );
+      expect(outcome.tone).toBe("cancelled");
+      expect(outcome.facts).toContain("40 poses measured before the stop.");
+      expect(outcome.facts).toContain("2 kernel queries failed and measured no gap.");
+    });
   });
 });

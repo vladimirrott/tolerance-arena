@@ -2169,6 +2169,11 @@ def _recorded_run(repo: _Repo) -> Json:
     sampling = _mapping(record.get("sampling"))
     baseline = _mapping(record.get("baseline"))
     comparison = _mapping(record.get("comparison"))
+    box = _mapping(record.get("parameter_box"))
+    for axis in ("angle_deg", "offset_mm"):
+        bounds = box.get(axis)
+        if not (isinstance(bounds, list) and len(bounds) == 2):
+            raise AdversaryDataError(f"{RECORDED_RUN} names no {axis} bounds for its parameter box")
     identical = None
     copy_path = repo.root / RECORDED_COPY
     if copy_path.is_file() and copy_path.read_bytes() == repo.path(RECORDED_RUN).read_bytes():
@@ -2184,6 +2189,11 @@ def _recorded_run(repo: _Repo) -> Json:
         "status": record.get("status"),
         "calls": calls,
         "poses": poses,
+        "box": {
+            "angle_deg": list(box["angle_deg"]),
+            "offset_mm": list(box["offset_mm"]),
+        },
+        "requirement_mm": _value(repo, f"{_SRC}/verify.py", "MINIMUM_CLEARANCE_MM"),
         "distinct_poses_measured": len(stored),
         "outcome": record.get("outcome"),
         "outcome_scope": record.get("outcome_scope"),

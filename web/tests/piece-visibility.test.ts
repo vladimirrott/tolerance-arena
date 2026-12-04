@@ -21,6 +21,16 @@ function opacityOf(entry: PieceEntry): number {
   return found;
 }
 
+function materialOf(entry: PieceEntry): MeshStandardMaterial {
+  let found: MeshStandardMaterial | null = null;
+  entry.object.traverse((child) => {
+    const mesh = child as Mesh;
+    if ((mesh as unknown as { isMesh?: boolean }).isMesh) found = mesh.material as MeshStandardMaterial;
+  });
+  if (found === null) throw new Error("the piece holds no mesh");
+  return found;
+}
+
 describe("applyPieceVisibility", () => {
   it("hides a piece whose visibility entry is false and shows it when true", () => {
     const pieces = [entry("pin"), entry("obstacle")];
@@ -49,5 +59,31 @@ describe("applyPieceVisibility", () => {
     applyPieceVisibility(pieces, { pin: true, obstacle: true }, "pin");
     applyPieceVisibility(pieces, { pin: true, obstacle: true }, null);
     expect(opacityOf(pieces[1])).toBe(1);
+  });
+
+  it("recompiles a material whose transparency flips, or the renderer keeps drawing it opaque", () => {
+    // Three compiles an opaque material with its alpha forced to 1, so an opacity set on it later
+    // changes nothing on the canvas until the material is marked for an update.
+    const pieces = [entry("pin"), entry("obstacle")];
+    const dimmed = materialOf(pieces[1]);
+    const both = { pin: true, obstacle: true };
+    const start = dimmed.version;
+    applyPieceVisibility(pieces, both, "pin");
+    expect(dimmed.transparent).toBe(true);
+    expect(dimmed.version).toBeGreaterThan(start);
+    const dimmedAt = dimmed.version;
+    applyPieceVisibility(pieces, both, "pin");
+    expect(dimmed.version).toBe(dimmedAt);
+    applyPieceVisibility(pieces, both, null);
+    expect(dimmed.transparent).toBe(false);
+    expect(dimmed.version).toBeGreaterThan(dimmedAt);
+  });
+
+  it("leaves the isolated piece's material alone", () => {
+    const pieces = [entry("pin"), entry("obstacle")];
+    const kept = materialOf(pieces[0]);
+    const start = kept.version;
+    applyPieceVisibility(pieces, { pin: true, obstacle: true }, "pin");
+    expect(kept.version).toBe(start);
   });
 });

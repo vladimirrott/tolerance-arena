@@ -113,6 +113,10 @@ export interface RecordedRun {
   summary: string;
   calls: RecordedCall[];
   poses: RecordedPose[];
+  /** The angle and offset bounds the run searched, read from its record. */
+  box: { angle_deg: [number, number]; offset_mm: [number, number] };
+  /** The minimum clearance the gaps are read against, read from the verifier source. */
+  requirement_mm: number;
   counters: { requested_evaluations: number; cache_hits: number; native_cad_calls: number };
   budget: { name: string; used: number; limit: number }[];
   comparison: {
@@ -307,6 +311,7 @@ function rung(value: unknown): Rung {
 
 function recorded(value: unknown): RecordedRun {
   const record = rec(value, "the recorded run");
+  const box = rec(record.box, "the recorded box");
   const analysis = rec(record.analysis, "the recorded analysis");
   const counters = rec(record.counters, "the recorded counters");
   const budget = rec(record.budget, "the recorded budget");
@@ -343,6 +348,8 @@ function recorded(value: unknown): RecordedRun {
         cache_hit: pose.cache_hit === true,
       };
     }),
+    box: { angle_deg: interval(box.angle_deg, "the recorded angle bounds"), offset_mm: interval(box.offset_mm, "the recorded offset bounds") },
+    requirement_mm: numberField(record, "requirement_mm"),
     counters: {
       requested_evaluations: numberField(counters, "requested_evaluations"),
       cache_hits: numberField(counters, "cache_hits"),

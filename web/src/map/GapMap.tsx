@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
-import { gapOpacity } from "./gapIntensity";
+import { Fragment, useMemo, useState } from "react";
+import { formatNumber } from "../lib/formatNumber";
+import { gapOpacity, RAMP_SPAN_MULTIPLE } from "./gapIntensity";
 import { nearestCellIndex, type CursorPose } from "./nearestCell";
 import type { Lattice, LatticeCell, Verdict } from "./parseLattice";
 
@@ -37,6 +38,35 @@ function firstFailingIndex(cells: readonly LatticeCell[]): number {
   return cells.findIndex((cell) => cell.verdict === ("violated" as Verdict));
 }
 
+/** What the three kinds of cell mean, in the requirement of the lattice. */
+function GapLegend({ requirementMm }: { requirementMm: number }) {
+  if (!(requirementMm > 0)) return null;
+  return (
+    <ul className="gap-map-legend" data-gap-legend aria-label="Legend">
+      <li>
+        <span className="gap-swatch gap-cell-violation" data-swatch="violated" />
+        Violated: below the requirement of {formatNumber(requirementMm)} mm
+      </li>
+      <li>
+        <span
+          className="gap-swatch gap-cell-neutral"
+          data-swatch="near"
+          style={{ opacity: gapOpacity(requirementMm, requirementMm) }}
+        />
+        Near the limit: just above {formatNumber(requirementMm)} mm
+      </li>
+      <li>
+        <span
+          className="gap-swatch gap-cell-neutral"
+          data-swatch="clear"
+          style={{ opacity: gapOpacity(requirementMm * RAMP_SPAN_MULTIPLE, requirementMm) }}
+        />
+        Clear: {formatNumber(requirementMm * RAMP_SPAN_MULTIPLE)} mm or more
+      </li>
+    </ul>
+  );
+}
+
 /**
  * A heat map of one stored lattice. Every cell's colour, every readout value and the grid and
  * scope text come from the parsed lattice alone; this component computes no gap and no verdict.
@@ -67,11 +97,18 @@ export function GapMap({ lattice, cursor, onCellFocus, onCellSelect }: GapMapPro
           {lattice.axes.offsetMm.step} mm step
         </div>
         <div>{lattice.scopeStatement}</div>
+        <div>Rows: angle in deg. Columns: offset in mm.</div>
       </div>
       <div
         className="gap-map-grid"
-        style={{ display: "grid", gridTemplateColumns: `repeat(${offsetCount}, 1fr)` }}
+        style={{ display: "grid", gridTemplateColumns: `3.5rem repeat(${offsetCount}, minmax(0, 1fr))` }}
       >
+        <span className="gap-axis" aria-hidden="true" />
+        {lattice.axes.offsetMm.values.map((offset) => (
+          <span key={offset} className="gap-axis" data-axis-offset aria-hidden="true">
+            {offset} mm
+          </span>
+        ))}
         {lattice.cells.map((cell, index) => {
           const angleIndex = lattice.axes.angleDeg.values.indexOf(cell.angleDeg);
           const offsetIndex = lattice.axes.offsetMm.values.indexOf(cell.offsetMm);
@@ -91,24 +128,31 @@ export function GapMap({ lattice, cursor, onCellFocus, onCellSelect }: GapMapPro
               ? gapOpacity(cell.gapMm, lattice.requirement.minimumClearanceMm)
               : undefined;
           return (
-            <button
-              key={cell.resultId}
-              type="button"
-              className={verdictClass(cell)}
-              style={opacity === undefined ? undefined : { opacity }}
-              aria-label={cellLabel(cell.angleDeg, cell.offsetMm)}
-              data-verdict={cell.verdict}
-              data-cursor={isCursor ? "true" : "false"}
-              data-failing-pose={isFailing ? "true" : "false"}
-              onFocus={() => report(detail)}
-              onMouseEnter={() => report(detail)}
-              onBlur={() => report(null)}
-              onMouseLeave={() => report(null)}
-              onClick={() => onCellSelect?.({ angleDeg: cell.angleDeg, offsetMm: cell.offsetMm })}
-            />
+            <Fragment key={cell.resultId}>
+              {index % offsetCount === 0 && (
+                <span className="gap-axis" data-axis-angle aria-hidden="true">
+                  {cell.angleDeg} deg
+                </span>
+              )}
+              <button
+                type="button"
+                className={verdictClass(cell)}
+                style={opacity === undefined ? undefined : { opacity }}
+                aria-label={cellLabel(cell.angleDeg, cell.offsetMm)}
+                data-verdict={cell.verdict}
+                data-cursor={isCursor ? "true" : "false"}
+                data-failing-pose={isFailing ? "true" : "false"}
+                onFocus={() => report(detail)}
+                onMouseEnter={() => report(detail)}
+                onBlur={() => report(null)}
+                onMouseLeave={() => report(null)}
+                onClick={() => onCellSelect?.({ angleDeg: cell.angleDeg, offsetMm: cell.offsetMm })}
+              />
+            </Fragment>
           );
         })}
       </div>
+      <GapLegend requirementMm={lattice.requirement.minimumClearanceMm} />
       <div className="gap-map-readout" role="status">
         {focused ? (
           <>

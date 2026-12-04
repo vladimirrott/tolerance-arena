@@ -3,6 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      // The first frame already follows the system scheme, so a light-scheme reader never sees dark tokens flash.
+      try {
+        if (window.matchMedia("(prefers-color-scheme: light)").matches) {
+          document.documentElement.dataset.theme = "light";
+        }
+      } catch (error) {
+        // The stylesheet default is dark.
+      }
+    </script>
     <link rel="icon" href="data:," />
     <title>ToleranceArena viewer</title>
   </head>

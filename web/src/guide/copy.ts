@@ -76,9 +76,9 @@ export const SECTION_COPY: Record<SectionId, SectionCopy> = {
     scope: "Only the pair named above is checked. Other parts, other poses and other mechanisms are not.",
   },
   "analyze.progress": {
-    what: "This line counts the poses the kernel has measured for the active run.",
+    what: "This line counts the kernel queries of the active run: one per pose for a sweep or a single pose, one per request for a search.",
     next: "Wait for the run to finish, or cancel it. A cancelled search keeps its ledger and any confirmed violation. A cancelled sweep or single pose keeps no measured pose.",
-    read: "The count rises each time the kernel returns an answer or an error. A pose that times out is counted and read as indeterminate.",
+    read: "The count rises each time the kernel returns an answer or an error. A query that times out is counted and measures no gap. The verdict reports the poses that were measured and the queries that failed.",
   },
   "runs.list": {
     what: "Every run stored in the run directory, newest first.",
@@ -181,6 +181,7 @@ export function termDefinition(term: string): string | undefined {
 
 export const GUIDE_LABELS = {
   toggle: "Guide",
+  aboutSection: "About this section",
   introTitle: "How this workbench works",
   determinismTitle: "What is deterministic",
   determinismIntro:

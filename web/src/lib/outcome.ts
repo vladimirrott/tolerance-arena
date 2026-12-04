@@ -17,7 +17,18 @@ export function formatPoses(count: number): string {
 
 type Summary = NonNullable<RunStatus["summary"]>;
 
-function measuredFacts(summary: Summary): string[] {
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** The kernel queries that came back with no gap, said apart from the poses that were measured. */
+function failureFacts(summary: Summary): string[] {
+  const failed = summary.kernel_failures ?? 0;
+  if (failed === 0) return [];
+  return [`${plural(failed, "kernel query", "kernel queries")} failed and measured no gap.`];
+}
+
+function measuredFacts(summary: Summary, analysis: string | null): string[] {
   const facts: string[] = [];
   if (summary.minimum_gap_mm !== null) {
     facts.push(
@@ -25,7 +36,14 @@ function measuredFacts(summary: Summary): string[] {
     );
   }
   const violated = summary.violated === null ? "" : `, ${summary.violated} violated`;
-  facts.push(`${formatPoses(summary.poses)} measured${violated}.`);
+  facts.push(`${formatPoses(summary.measured ?? summary.poses)} measured${violated}.`);
+  // A search pays one credit for every request, so its credits are not its poses.
+  if (analysis === "search") {
+    facts.push(
+      `${plural(summary.poses, "evaluation credit", "evaluation credits")} spent (confirmations, repeats from the cache and failed kernel queries cost one each).`,
+    );
+  }
+  facts.push(...failureFacts(summary));
   return facts;
 }
 
@@ -43,12 +61,12 @@ export function describeOutcome(status: RunStatus): Outcome {
     return {
       tone: "violation",
       headline: "Run cancelled, but it already found a violation",
-      facts: measuredFacts(summary),
+      facts: measuredFacts(summary, status.analysis),
       scope: status.scope,
     };
   }
   if (status.status === "cancelled") {
-    const measured = progress?.measured ?? 0;
+    const measured = summary?.measured ?? progress?.measured ?? 0;
     // A search saves its ledger at every credit. A sweep and a single pose store nothing until they end.
     const keepsNothing = status.analysis === "sweep" || status.analysis === "verify";
     return {
@@ -56,6 +74,7 @@ export function describeOutcome(status: RunStatus): Outcome {
       headline: "Run cancelled: no verdict",
       facts: [
         `${formatPoses(measured)} measured before the stop.`,
+        ...(summary ? failureFacts(summary) : []),
         ...(keepsNothing ? ["A cancelled sweep or single pose stores none of them."] : []),
       ],
       scope: status.scope,
@@ -81,7 +100,7 @@ export function describeOutcome(status: RunStatus): Outcome {
       scope: status.scope,
     };
   }
-  const facts = summary ? measuredFacts(summary) : [];
+  const facts = summary ? measuredFacts(summary, status.analysis) : [];
   const tone: OutcomeTone =
     status.conclusion === "failure_found"
       ? "violation"

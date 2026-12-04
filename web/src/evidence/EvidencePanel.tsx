@@ -26,7 +26,7 @@ import { findFailingCell } from "../map/failingPose";
 import { GapMap } from "../map/GapMap";
 import { LatticeError, parseLattice, type Lattice, type Verdict } from "../map/parseLattice";
 import { PiecePanel } from "../panels/PiecePanel";
-import { buildGapRibbon, IDENTITY_MATRIX } from "../scene/witness";
+import { buildGapRibbon, gapLengthM, IDENTITY_MATRIX } from "../scene/witness";
 import type { ThemeMode } from "../theme/useTheme";
 
 type ViewState =
@@ -70,7 +70,7 @@ function describeError(error: unknown): { code: string; message: string } {
 }
 
 function value(value: number | null, unit: string): string {
-  return value === null ? "none" : `${value} ${unit}`;
+  return value === null ? "none" : `${formatNumber(value)} ${unit}`;
 }
 
 /** Round a millimetre value to the same display precision the gap ribbon and the stored gap
@@ -284,8 +284,7 @@ export function EvidencePanel({ theme: themeMode }: { theme: ThemeMode }) {
 
   const ribbonLengthMm = useMemo(() => {
     if (!activeGapSource) return null;
-    const ribbon = buildGapRibbon(activeGapSource.a, activeGapSource.b, activeGapSource.matrix, "currentColor");
-    return roundDisplay(ribbon.lengthM * 1000);
+    return roundDisplay(gapLengthM(activeGapSource.a, activeGapSource.b, activeGapSource.matrix) * 1000);
   }, [activeGapSource]);
 
   useEffect(() => {
@@ -366,15 +365,10 @@ export function EvidencePanel({ theme: themeMode }: { theme: ThemeMode }) {
 
   return (
     <div className="explore">
-      <div className="panel-head">
-        <p className="panel-note">
-          Stored poses of the built-in pin and exported pose directories. The viewer draws the API
-          result and never computes a verdict.
-        </p>
-        <Button onClick={() => sceneApi?.resetCamera()} disabled={!sceneApi}>
-          Reset camera
-        </Button>
-      </div>
+      <p className="panel-note explore-note">
+        Stored poses of the built-in pin and exported pose directories. The viewer draws the API
+        result and never computes a verdict.
+      </p>
             <SpaceBetween size="l">
               {state.kind === "loading" && (
                 <div role="status" className="scene-status">
@@ -496,6 +490,11 @@ export function EvidencePanel({ theme: themeMode }: { theme: ThemeMode }) {
                     <span>Scene: {scene?.label ?? "none"}</span>
                   </div>
                   <div className="scene-frame">
+                    <div className="scene-tools">
+                      <Button onClick={() => sceneApi?.resetCamera()} disabled={!sceneApi}>
+                        Reset camera
+                      </Button>
+                    </div>
                     <SceneCanvas
                       manifest={manifest}
                       pieceUrl={scene?.pieceUrl ?? (() => "")}
@@ -503,7 +502,16 @@ export function EvidencePanel({ theme: themeMode }: { theme: ThemeMode }) {
                       witnessPoints={witness}
                       minimumClearanceMm={fixture?.minimum_clearance_mm ?? null}
                       verdict={firstFinding?.verdict ?? null}
-                      storedGap={firstFinding ? { distanceMm: firstFinding.distance_mm, resultId: firstFinding.result_id } : null}
+                      storedGap={
+                        firstFinding
+                          ? {
+                              distanceMm: firstFinding.distance_mm,
+                              resultId: firstFinding.result_id,
+                              requirementMm: fixture?.minimum_clearance_mm ?? null,
+                            }
+                          : null
+                      }
+                      workbench
                       onReady={onReady}
                       onError={onSceneError}
                     />
@@ -527,7 +535,9 @@ export function EvidencePanel({ theme: themeMode }: { theme: ThemeMode }) {
               <div className="panel">
                 <h2>Gap map</h2>
                 {lattice ? (
-                  <GapMap lattice={lattice} onCellSelect={onGapMapCellSelect} />
+                  <div className="lattice-wrap">
+                    <GapMap lattice={lattice} onCellSelect={onGapMapCellSelect} />
+                  </div>
                 ) : latticeError ? (
                   <Alert type="error" header={`Cannot show the gap map: ${latticeError.code}`}>
                     {latticeError.message}

@@ -107,9 +107,36 @@ describe("GapMap", () => {
     expect(violated.style.opacity).toBe("");
     const near = Number(nearRequirement.style.opacity);
     const far = Number(faraway.style.opacity);
-    expect(near).toBeGreaterThan(0);
-    expect(near).toBeLessThan(far);
-    expect(far).toBeLessThanOrEqual(1);
+    expect(far).toBeGreaterThan(0);
+    // The cell closer to the requirement is the stronger one.
+    expect(near).toBeGreaterThan(far);
+    expect(near).toBeLessThanOrEqual(1);
+  });
+
+  it("labels the rows with the angles and the columns with the offsets, from the lattice axes", () => {
+    const { container } = render(<GapMap lattice={lattice()} />);
+    const columns = [...container.querySelectorAll("[data-axis-offset]")].map((node) => node.textContent);
+    const rows = [...container.querySelectorAll("[data-axis-angle]")].map((node) => node.textContent);
+    expect(columns).toEqual(["-1.2 mm", "1.2 mm"]);
+    expect(rows).toEqual(["0 deg", "45 deg"]);
+    for (const node of container.querySelectorAll("[data-axis-offset], [data-axis-angle]")) {
+      expect(node.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(container.textContent).toContain("Rows: angle in deg. Columns: offset in mm.");
+  });
+
+  it("explains the three kinds of cell, with the requirement and the far end of the ramp from the lattice", () => {
+    const { container } = render(<GapMap lattice={lattice()} />);
+    const legend = container.querySelector("[data-gap-legend]") as HTMLElement;
+    expect(legend).not.toBeNull();
+    const text = legend.textContent ?? "";
+    expect(text).toContain("Violated: below the requirement of 1.5 mm");
+    expect(text).toContain("Near the limit: just above 1.5 mm");
+    expect(text).toContain("Clear: 6 mm or more");
+    const swatches = [...legend.querySelectorAll("[data-swatch]")] as HTMLElement[];
+    expect(swatches.map((swatch) => swatch.getAttribute("data-swatch"))).toEqual(["violated", "near", "clear"]);
+    expect(Number(swatches[1].style.opacity)).toBeGreaterThan(Number(swatches[2].style.opacity));
+    expect(swatches[0].style.opacity).toBe("");
   });
 
   it("reports the clicked cell's pose through onCellSelect, for jumping the viewer to it", () => {

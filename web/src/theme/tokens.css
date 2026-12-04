@@ -25,11 +25,12 @@
   --space-6: 32px;
   --radius-control: 6px;
   --radius-panel: 10px;
-  --text-xs: 0.75rem;
+  --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.25rem;
   --text-xl: 1.75rem;
+  --text-hero: 3rem;
 
   --scene-background: #101418;
   --scene-glow: #1f2c3a;

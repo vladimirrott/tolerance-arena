@@ -53,9 +53,20 @@ export function Results({
   onSceneError,
 }: ResultsProps) {
   const outcome = useMemo(() => describeOutcome(status), [status]);
+  // A run that was stopped or failed has no verdict to label as a fixed function of the gap.
+  const hasVerdict = outcome.tone === "violation" || outcome.tone === "clear" || outcome.tone === "unknown";
   const [sceneApi, setSceneApi] = useState<SceneApi | null>(null);
   const [visibility, setVisibility] = useState<Record<string, boolean>>({});
   const [isolated, setIsolated] = useState<string | null>(null);
+  const [sceneUnavailable, setSceneUnavailable] = useState(false);
+  useEffect(() => setSceneUnavailable(false), [scene]);
+  const sceneFailed = useCallback(
+    (code: string, message: string) => {
+      setSceneUnavailable(true);
+      onSceneError(code, message);
+    },
+    [onSceneError],
+  );
   const focus = findings?.focus ?? findings?.findings[0] ?? null;
   const witness = focus?.witness_points_mm ?? null;
   const manifest = scene?.manifest ?? null;
@@ -66,9 +77,7 @@ export function Results({
   const onReady = useCallback((api: SceneApi | null) => setSceneApi(api), []);
 
   // The scene draws on demand, and only some of its calls draw. Setting the clearance always
-  // draws, so every change below ends with it. A resize also clears the canvas, so the frame is
-  // observed too (this observer registers after the scene's own and runs second).
-  const frameRef = useRef<HTMLDivElement>(null);
+  // draws, so every change below ends with it. A resize draws inside the scene.
   const clearance = useRef<{ threshold: number | null; verdict: string | null }>({
     threshold,
     verdict: focus?.verdict ?? null,
@@ -93,13 +102,18 @@ export function Results({
     redraw();
   }, [sceneApi, redraw, witness, focus, manifest]);
 
+  // A finished run brings the reader to its verdict: the section scrolls to the top and its heading
+  // takes focus, which a screen reader announces. It fires once per run, not as findings arrive.
+  const verdictRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    const frame = frameRef.current;
-    if (!sceneApi || !frame || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(redraw);
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, [sceneApi, redraw]);
+    headingRef.current?.focus({ preventScroll: true });
+    const section = verdictRef.current;
+    if (!section || typeof section.scrollIntoView !== "function") return;
+    const reduced =
+      typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    section.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+  }, [status.run_id]);
 
   const shown = findings?.findings.slice(0, MAX_FINDINGS_SHOWN) ?? [];
   const hidden = (findings?.findings.length ?? 0) - shown.length;
@@ -107,6 +121,7 @@ export function Results({
   return (
     <div className="results" data-results={status.status}>
       <section
+        ref={verdictRef}
         className={`panel verdict verdict-${outcome.tone}`}
         aria-labelledby="verdict-title"
         data-section="verdict"
@@ -115,7 +130,7 @@ export function Results({
         <p className="eyebrow">
           {mechanism?.title ?? status.mechanism}, {status.analysis ?? status.kind}, {status.run_id}
         </p>
-        <h2 id="verdict-title" className="verdict-headline">
+        <h2 id="verdict-title" ref={headingRef} tabIndex={-1} className="verdict-headline">
           {outcome.headline}
         </h2>
         {outcome.facts.length > 0 && (
@@ -130,9 +145,11 @@ export function Results({
             <strong>{RESULT_LABELS.scopeTitle}.</strong> {outcome.scope}
           </p>
         )}
-        <p className="verdict-det">
-          <DeterminismBadge id="verdict" />
-        </p>
+        {hasVerdict && (
+          <p className="verdict-det">
+            <DeterminismBadge id="verdict" />
+          </p>
+        )}
         {status.result_id && (
           <p className="result-id">
             Result ID <code>{status.result_id}</code> <DeterminismBadge id="result-id" />
@@ -184,9 +201,8 @@ export function Results({
           <p className="pose-line">
             <span>{scene.label}</span>
             {focus && <span>Focus pose: {poseText(focus)}</span>}
-            <span>3D scene unit: {manifest.viewFrame.unit} (distances on this page stay in mm)</span>
           </p>
-          <div className="scene-frame" ref={frameRef}>
+          <div className="scene-frame">
             <SceneCanvas
               manifest={manifest}
               pieceUrl={scene.pieceUrl}
@@ -194,11 +210,15 @@ export function Results({
               witnessPoints={witness}
               minimumClearanceMm={threshold}
               verdict={focus?.verdict ?? null}
-              storedGap={null}
+              storedGap={
+                focus ? { distanceMm: focus.distance_mm, resultId: focus.result_id, requirementMm: threshold } : null
+              }
+              workbench
               onReady={onReady}
-              onError={onSceneError}
+              onError={sceneFailed}
             />
           </div>
+          <p className="panel-note">3D scene unit: {manifest.viewFrame.unit} (distances on this page stay in mm).</p>
           <PiecePanel
             pieces={manifest.pieces}
             visibility={visibility}
@@ -207,6 +227,7 @@ export function Results({
               setVisibility((previous) => ({ ...previous, [name]: visible }))
             }
             onIsolateChange={setIsolated}
+            disabled={sceneUnavailable}
           />
           {manifest.assembly && (
             <AssemblyPanels
@@ -229,17 +250,18 @@ export function Results({
           {findings.findings.length === 0 && <p>{RESULT_LABELS.findingsNone}</p>}
           <ul className="findings">
             {shown.map((finding, index) => (
-              <li key={`${finding.result_id ?? "finding"}-${index}`} className="finding" tabIndex={0}>
+              <li key={`${finding.result_id ?? "finding"}-${index}`} className="finding">
                 <div>
                   <strong>{finding.verdict}</strong> at {poseText(finding)}
                 </div>
                 <div>
-                  <Term name="gap">Gap</Term>: {valueText(finding.distance_mm, "mm")} (threshold{" "}
+                  {/* A term opens its definition once, on the first finding; the rest print the word. */}
+                  {index === 0 ? <Term name="gap">Gap</Term> : "Gap"}: {valueText(finding.distance_mm, "mm")} (threshold{" "}
                   {valueText(finding.threshold_mm, "mm")})
                 </div>
                 <div>Reason codes: {finding.reason_codes.join(", ") || "none"}</div>
                 <div>
-                  <Term name="witness points">Witness points</Term> (mm):{" "}
+                  {index === 0 ? <Term name="witness points">Witness points</Term> : "Witness points"} (mm):{" "}
                   {finding.witness_points_mm
                     ? finding.witness_points_mm
                         .map((point) => `(${point.map(formatNumber).join(", ")})`)
@@ -266,6 +288,12 @@ export function Results({
           <p className={`replay-result replay-${replay.matched ? "match" : "mismatch"}`} role="status">
             Replay: {replay.replay}
           </p>
+          {replay.scope && (
+            <p className="replay-scope">
+              <strong>{RESULT_LABELS.scopeTitle}.</strong> {replay.scope}
+            </p>
+          )}
+          {focus && <p className="panel-note">Replayed pose: {poseText(focus)}.</p>}
           <dl className="facts">
             <dt>Stored verdict</dt>
             <dd>{replay.stored_verdict}</dd>

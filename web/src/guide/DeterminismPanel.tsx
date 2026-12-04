@@ -1,13 +1,14 @@
 import { ExpandableSection } from "@cloudscape-design/components";
 import { useMemo } from "react";
 import { BADGE_LABELS, GUIDE_LABELS, SECTION_COPY } from "./copy";
-import { CLASSES, useDeterminism } from "./DeterminismProvider";
+import { CLASSES, useDeterminism, useDeterminismFailure } from "./DeterminismProvider";
 import { useGuide } from "./GuideProvider";
 
 /** The guide panel that lists every statement, grouped by class, with the code it rests on. */
 export function DeterminismPanel() {
   const { enabled } = useGuide();
   const statements = useDeterminism();
+  const failure = useDeterminismFailure();
   const groups = useMemo(
     () =>
       CLASSES.map((cls) => ({
@@ -16,6 +17,15 @@ export function DeterminismPanel() {
       })).filter((group) => group.items.length > 0),
     [statements],
   );
+  // The badges stay on the page with the guide off, so their absence is reported with it off too.
+  if (failure !== null) {
+    return (
+      <p className="guide-note" role="status" data-determinism-missing>
+        Determinism labels are not available ({failure}). No step is labelled as deterministic or not until
+        they load.
+      </p>
+    );
+  }
   if (!enabled || statements.length === 0) return null;
   return (
     <section className="guide-determinism" data-determinism-panel aria-label={GUIDE_LABELS.determinismTitle}>

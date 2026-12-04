@@ -782,6 +782,8 @@ class ApiApp:
                 scope=verification.scope.statement,
                 summary=api_analyze.summary_document(
                     poses=1,
+                    measured=int(clearance.native_error is None),
+                    kernel_failures=int(clearance.native_error is not None),
                     violated=int(clearance.requirement_verdict == "violated"),
                     indeterminate=int(clearance.requirement_verdict == "indeterminate"),
                     satisfied=int(clearance.requirement_verdict == "satisfied"),
@@ -879,6 +881,7 @@ class ApiApp:
                 except (FixtureError, meshes.MeshExportError, OSError, ValueError) as exc:
                     mesh_error = verify.printable_ascii(str(exc), limit=200)
             status = "cancelled" if outcome.status == "cancelled" else "completed"
+            measured, kernel_failures = api_analyze.ledger_measurements(book)
             self.registry.update(
                 run_id,
                 status=status,
@@ -889,6 +892,8 @@ class ApiApp:
                 search_status=outcome.status,
                 summary=api_analyze.summary_document(
                     poses=outcome.evaluations,
+                    measured=measured,
+                    kernel_failures=kernel_failures,
                     violated=len(outcome.findings),
                     indeterminate=None,
                     satisfied=None,

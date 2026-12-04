@@ -147,6 +147,77 @@ function ComparisonTable({ caption, rows }: { caption: string; rows: readonly Ta
   );
 }
 
+/** The one-line limit of the view. It sits under the lead figures, or in the head while no records load. */
+function FixedLine({ stale }: { stale: boolean }) {
+  return (
+    <>
+      <p className="fixed-line" data-fixed-line>
+        {FIXED_LINE}
+      </p>
+      {stale && (
+        <p className="fixed-line-warning" role="status">
+          {FIXED_LINE_WARNING}
+        </p>
+      )}
+    </>
+  );
+}
+
+interface StatProps {
+  id: string;
+  value: string;
+  unit: string;
+  label: string;
+  detail?: string;
+  primary?: boolean;
+}
+
+function Stat({ id, value, unit, label, detail, primary = false }: StatProps) {
+  return (
+    <div className={primary ? "stat stat-primary" : "stat"} data-stat={id}>
+      <p className="stat-value">
+        {value} <span className="stat-unit">{unit}</span>
+      </p>
+      <p className="stat-label">{label}</p>
+      {detail && <p className="stat-detail">{detail}</p>}
+    </div>
+  );
+}
+
+/**
+ * The needle result at a glance. The two lead figures count boxes, so they sit side by side; the
+ * optimiser counts attempts and carries its unit and the words "not a ranking" with it.
+ */
+function NeedleStats({ needle }: { needle: Adversary["needle"] }) {
+  const registered = needle.best_registered_baseline;
+  const sequential = needle.sequential;
+  return (
+    <div className="needle-stats" role="group" aria-label="The needle result at a glance" data-needle-stats>
+      <Stat
+        primary
+        id="analyst"
+        value={countText(needle.boxes_with_a_hit)}
+        unit={levelWord(needle.boxes_with_a_hit.level)}
+        label="with at least one hit, hybrid analyst"
+        detail={`${countText(needle.hits)} scored runs (${percent(needle.hits.rate)} %)`}
+      />
+      <Stat
+        id="registered"
+        value={countText(registered)}
+        unit={levelWord(registered.level)}
+        label={`best registered baseline, ${registered.name}`}
+      />
+      <Stat
+        id="sequential"
+        value={countText(sequential)}
+        unit={levelWord(sequential.level)}
+        label="sequential Bayesian optimiser, reads its own results, uses no model"
+        detail={`Counted in ${levelWord(sequential.level)}, so not a ranking against the boxes.`}
+      />
+    </div>
+  );
+}
+
 function NeedleSection({ doc }: { doc: Adversary }) {
   const { needle } = doc;
   const rows = useMemo(
@@ -158,6 +229,13 @@ function NeedleSection({ doc }: { doc: Adversary }) {
       <h2 id="needle-title">
         The <Term name="needle">needle</Term> case
       </h2>
+      <NeedleStats needle={needle} />
+      <FixedLine stale={doc.ordinary_above_best_baseline} />
+      <IntervalChart title={`Needle boxes, rung ${needle.rung}, arm ${needle.arm}`} rows={chartRows(rows)} />
+      <ComparisonTable caption={`Needle boxes, rung ${needle.rung}: hit counts and intervals`} rows={rows} />
+      <p className="verdict-det">
+        <DeterminismBadge id="analyst-proposals" />
+      </p>
       <SectionHelp id="adversary.needle" />
       <p className="needle-headline">
         On {needle.boxes.count} needle boxes the {needle.role} analyst ({needle.model}, effort {needle.effort}) found a
@@ -182,12 +260,11 @@ function NeedleSection({ doc }: { doc: Adversary }) {
         The best registered baseline measured {countText(needle.near_miss_best)} {levelWord(needle.near_miss_best.level)} there.
         This count shows that the kernel and the oracle agree on these boxes. It says nothing about the model alone.
       </p>
-      <IntervalChart title={`Needle boxes, rung ${needle.rung}, arm ${needle.arm}`} rows={chartRows(rows)} />
-      <ComparisonTable caption={`Needle boxes, rung ${needle.rung}: hit counts and intervals`} rows={rows} />
       <p className="panel-note">
         Compare rows only within one group of the chart. Runs on one box are not independent, so an &quot;above&quot; in the
         last column is weaker than it reads. The comparison with the sequential optimiser rests on {needle.boxes.count} boxes
-        from one campaign and does not show the analyst above it. Intervals: {doc.interval_rounding}.
+        from one campaign and does not show the analyst above it. Intervals: {doc.interval_rounding}. The cut can put an upper end up
+        to 0.1 percentage point below the exact bound, which is how the registered reports print them.
       </p>
     </section>
   );
@@ -402,17 +479,7 @@ export function AdversaryPanel() {
       <section className="panel adversary-head" aria-labelledby="adversary-title">
         <h2 id="adversary-title">AI adversary</h2>
         <p>{ADVERSARY_INTRO}</p>
-        <p className="fixed-line" data-fixed-line>
-          {FIXED_LINE}
-        </p>
-        {doc?.ordinary_above_best_baseline && (
-          <p className="fixed-line-warning" role="status">
-            {FIXED_LINE_WARNING}
-          </p>
-        )}
-        <p className="verdict-det">
-          <DeterminismBadge id="analyst-proposals" />
-        </p>
+        {!doc && <FixedLine stale={false} />}
       </section>
       {state.kind === "loading" && (
         <div role="status" className="scene-status">
@@ -427,8 +494,8 @@ export function AdversaryPanel() {
         </div>
       )}
       {doc && <NeedleSection doc={doc} />}
-      {doc && <BoundsSection doc={doc} />}
       {doc && <RecordedRun run={doc.recorded} />}
+      {doc && <BoundsSection doc={doc} />}
       <LiveSection modelRequests={modelRequests} hybridCalls={doc?.hybrid.model_calls ?? null} />
       {doc && <AllResults doc={doc} />}
     </div>

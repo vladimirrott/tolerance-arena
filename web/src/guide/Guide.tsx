@@ -13,37 +13,40 @@ import { useGuide } from "./GuideProvider";
 export function GuideToggle() {
   const { enabled, setEnabled } = useGuide();
   return (
-    <Toggle
-      checked={enabled}
-      onChange={({ detail }) => setEnabled(detail.checked)}
-      ariaLabel="Guide"
-    >
+    <Toggle checked={enabled} onChange={({ detail }) => setEnabled(detail.checked)}>
       {GUIDE_LABELS.toggle}: {enabled ? "on" : "off"}
     </Toggle>
   );
 }
 
-/** The help block of one section. It renders nothing while the guide is off. */
+/**
+ * The help of one section. What was not checked stays on the page as a quiet line; the three
+ * sentences that explain the section sit in a closed "About this section". It renders nothing
+ * while the guide is off.
+ */
 export function SectionHelp({ id }: { id: SectionId }) {
   const { enabled } = useGuide();
   if (!enabled) return null;
   const copy = SECTION_COPY[id];
   return (
     <aside className="guide-help" data-guide-section={id} aria-label="Guide">
-      <p>
-        <strong>What this is.</strong> {copy.what}
-      </p>
-      <p>
-        <strong>Next.</strong> {copy.next}
-      </p>
-      <p>
-        <strong>How to read it.</strong> {copy.read}
-      </p>
       {copy.scope && (
         <p className="guide-scope">
           <strong>Not checked.</strong> {copy.scope}
         </p>
       )}
+      <details className="guide-more">
+        <summary>{GUIDE_LABELS.aboutSection}</summary>
+        <p>
+          <strong>What this is.</strong> {copy.what}
+        </p>
+        <p>
+          <strong>Next.</strong> {copy.next}
+        </p>
+        <p>
+          <strong>How to read it.</strong> {copy.read}
+        </p>
+      </details>
     </aside>
   );
 }

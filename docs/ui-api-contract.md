@@ -238,6 +238,13 @@ The one object a page needs to draw a run. `progress.measured` counts kernel mea
 `progress.budget` instead. `summary`, `verdict`, `conclusion`, `scope` and `result_id` are `null`
 until the run has a result. `scope` is the sentence the verdict header prints word for word.
 
+`summary.poses` counts what the run asked for: one pose, the points of the grid, or the evaluation
+credits of a search. `summary.measured` counts the poses whose kernel query returned a gap, and
+`summary.kernel_failures` the queries that returned none (a worker that timed out, for one). A search
+also spends credits on confirmations and on repeats answered from the cache, so its `poses` can be
+larger than `measured` plus `kernel_failures`; the page says so instead of calling every credit a
+pose.
+
 A running run:
 
 <!-- example: status-running -->
@@ -300,6 +307,8 @@ A completed run with a violation:
   },
   "summary": {
     "poses": 1,
+    "measured": 1,
+    "kernel_failures": 0,
     "violated": 1,
     "indeterminate": 0,
     "satisfied": 0,
@@ -371,6 +380,8 @@ scope sentence, which names how many candidates and credits the run had used.
   },
   "summary": {
     "poses": 1,
+    "measured": 1,
+    "kernel_failures": 0,
     "violated": 0,
     "indeterminate": null,
     "satisfied": null,
@@ -788,6 +799,8 @@ parser and the exact fields. The document is large, so the example is cut to the
     "status": "completed",
     "calls": "...",
     "poses": "...",
+    "box": "...",
+    "requirement_mm": 1.5,
     "distinct_poses_measured": 14,
     "outcome": "failure_found",
     "outcome_scope": "Sampled: 14 poses measured in this run (14 completed). Nothing else was checked.",
@@ -798,6 +811,10 @@ parser and the exact fields. The document is large, so the example is cut to the
   }
 }
 ```
+
+`recorded_run.box` holds the angle and offset bounds the recorded run searched (read from its
+record) and `recorded_run.requirement_mm` the minimum clearance (read from `verify.py`). The pose
+map of the recorded run draws exactly that box and reads each pose against that requirement.
 
 The needle block at full depth, which the view leads with:
 

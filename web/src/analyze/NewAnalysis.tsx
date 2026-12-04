@@ -147,6 +147,11 @@ export function NewAnalysis({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mechanism?.id]);
 
+  // A message about a field goes when the reader edits any field or picks another analysis.
+  useEffect(() => {
+    setProblem(null);
+  }, [analysis, q, delta, qCount, deltaCount, budget, seed, strategy]);
+
   if (!mechanism) return null;
   const unit = mechanism.joint.unit;
   const qLimit = limits.q_count;

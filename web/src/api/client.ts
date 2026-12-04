@@ -20,7 +20,12 @@ export interface RunProgress {
 }
 
 export interface RunSummary {
+  /** What the run asked for: a pose, the grid points, or the evaluation credits of a search. */
   poses: number;
+  /** Poses whose kernel query returned a gap. Null for a run stored before the API counted them. */
+  measured: number | null;
+  /** Kernel queries that returned no gap. Null for a run stored before the API counted them. */
+  kernel_failures: number | null;
   violated: number | null;
   indeterminate: number | null;
   satisfied: number | null;
@@ -102,6 +107,8 @@ export interface ReplayResult {
   replayed_distance_mm: number | null;
   distance_difference_mm: number | null;
   distance_tolerance_mm: number;
+  /** What the replay covered, in the API's words. Null when the API sends none. */
+  scope: string | null;
 }
 
 export interface VerificationResult {
@@ -249,6 +256,8 @@ function parseSummary(value: unknown): RunSummary | null {
     typeof value[key] === "number" ? (value[key] as number) : null;
   return {
     poses: numberField(value, "poses"),
+    measured: optional("measured"),
+    kernel_failures: optional("kernel_failures"),
     violated: optional("violated"),
     indeterminate: optional("indeterminate"),
     satisfied: optional("satisfied"),
@@ -397,6 +406,7 @@ export async function replayRun(runId: string): Promise<ReplayResult> {
     replayed_distance_mm: nullableNumber(body, "replayed_distance_mm"),
     distance_difference_mm: nullableNumber(body, "distance_difference_mm"),
     distance_tolerance_mm: numberField(body, "distance_tolerance_mm"),
+    scope: typeof body.scope === "string" ? body.scope : null,
   };
 }
 

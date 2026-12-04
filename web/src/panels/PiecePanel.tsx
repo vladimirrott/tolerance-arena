@@ -8,6 +8,8 @@ export interface PiecePanelProps {
   isolated: string | null;
   onVisibilityChange: (name: string, visible: boolean) => void;
   onIsolateChange: (name: string | null) => void;
+  /** True when there is no 3D view to act on: the buttons would change a state nobody can see. */
+  disabled?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export function PiecePanel({
   isolated,
   onVisibilityChange,
   onIsolateChange,
+  disabled = false,
 }: PiecePanelProps) {
   return (
     <ul className="piece-panel">
@@ -36,6 +39,7 @@ export function PiecePanel({
             <button
               type="button"
               aria-pressed={visible}
+              disabled={disabled}
               onClick={() => onVisibilityChange(piece.name, !visible)}
             >
               {visible ? `Hide ${piece.name}` : `Show ${piece.name}`}
@@ -43,6 +47,7 @@ export function PiecePanel({
             <button
               type="button"
               aria-pressed={isThisIsolated}
+              disabled={disabled}
               onClick={() => onIsolateChange(isThisIsolated ? null : piece.name)}
             >
               {`Isolate ${piece.name}`}

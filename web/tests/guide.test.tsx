@@ -118,6 +118,43 @@ describe("the help blocks and terms", () => {
     view.unmount();
   });
 
+  it("keeps the help closed behind a one-line summary and leaves what was not checked on the page", () => {
+    render(
+      <GuideProvider>
+        <SectionHelp id="results.verdict" />
+      </GuideProvider>,
+    );
+    const details = document.querySelector("details.guide-more") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")!.textContent).toBe("About this section");
+    expect(details.textContent).toContain(SECTION_COPY["results.verdict"].what);
+    expect(details.textContent).toContain(SECTION_COPY["results.verdict"].read);
+    const scope = document.querySelector(".guide-scope") as HTMLElement;
+    expect(scope.textContent).toContain("Not checked.");
+    expect(details.contains(scope)).toBe(false);
+  });
+
+  it("closes the explanation of a section without a scope line to the summary alone", () => {
+    render(
+      <GuideProvider>
+        <SectionHelp id="analyze.choose" />
+      </GuideProvider>,
+    );
+    expect(document.querySelector(".guide-scope")).toBeNull();
+    expect(document.querySelector("details.guide-more")).not.toBeNull();
+  });
+
+  it("names the toggle by its visible words, so the label and the name agree", () => {
+    render(
+      <GuideProvider>
+        <GuideToggle />
+      </GuideProvider>,
+    );
+    const toggle = screen.getByRole("checkbox", { name: /guide/i });
+    expect(toggle.getAttribute("aria-label")).toBeNull();
+    expect(screen.getByText(/Guide: on/)).toBeTruthy();
+  });
+
   it("shows the scope of a result section", () => {
     render(
       <GuideProvider>

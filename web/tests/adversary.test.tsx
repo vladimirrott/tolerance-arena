@@ -159,6 +159,8 @@ const DOCUMENT = {
       { call: 1, proposed_by: "model", tool: "evaluate_scenarios", model_text: "" },
       { call: 2, proposed_by: "model", tool: "evaluate_scenarios", model_text: "Look near the minimum." },
     ],
+    box: { angle_deg: [0, 90], offset_mm: [-1.2, 1.2] },
+    requirement_mm: 1.5,
     poses: [
       { seq: 1, call: 1, angle_deg: 10, offset_mm: 0.5, verdict: "satisfied", gap_mm: 12.25, cache_hit: false },
       { seq: 2, call: 1, angle_deg: 45, offset_mm: -1.2, verdict: "violated", gap_mm: 0.8, cache_hit: false },
@@ -221,6 +223,14 @@ describe("the AI adversary view", () => {
     expect(parsed.recorded.poses).toHaveLength(3);
     expect(() => parseAdversary({ ...DOCUMENT, needle: undefined })).toThrow();
     expect(() => parseAdversary({ ...DOCUMENT, recorded_run: { source: 1 } })).toThrow();
+    expect(parsed.recorded.box).toEqual({ angle_deg: [0, 90], offset_mm: [-1.2, 1.2] });
+    expect(parsed.recorded.requirement_mm).toBe(1.5);
+    expect(() =>
+      parseAdversary({ ...DOCUMENT, recorded_run: { ...DOCUMENT.recorded_run, box: { angle_deg: [0, 90] } } }),
+    ).toThrow();
+    expect(() =>
+      parseAdversary({ ...DOCUMENT, recorded_run: { ...DOCUMENT.recorded_run, requirement_mm: "1.5" } }),
+    ).toThrow();
   });
 
   it("leads with the needle case, built from the API numbers, and states the fixed line", async () => {
@@ -237,6 +247,49 @@ describe("the AI adversary view", () => {
     expect(text).not.toMatch(/best no-model baseline/i);
     expect(document.body.textContent).toContain(FIXED_LINE);
     expect(FIXED_LINE).toBe("One model, one fixture. On ordinary boxes the model does no better than a grid.");
+  });
+
+  it("opens with a stat row: boxes with a hit, the best registered baseline and the optimiser, each in its own unit", async () => {
+    stubFetch(() => respond(DOCUMENT));
+    mount();
+    const stats = await screen.findByRole("group", { name: /needle result at a glance/i });
+    const read = (id: string) => (stats.querySelector(`[data-stat="${id}"]`) as HTMLElement).textContent ?? "";
+    const analyst = read("analyst");
+    expect(analyst).toContain("12 of 13");
+    expect(analyst).toContain("boxes");
+    expect(analyst).toContain("at least one hit");
+    expect(analyst).toContain("7 of 9 scored runs (77.8 %)");
+    const registered = read("registered");
+    expect(registered).toContain("3 of 13");
+    expect(registered).toContain("boxes");
+    expect(registered).toContain("best registered baseline");
+    expect(registered).toContain("scripted_procedure");
+    const sequential = read("sequential");
+    expect(sequential).toContain("40 of 60");
+    expect(sequential).toContain("attempts");
+    expect(sequential).toContain("uses no model");
+    expect(sequential).toContain("not a ranking");
+    expect(stats.textContent).not.toMatch(/no-model baseline/i);
+    expect(stats.textContent).not.toMatch(/above|beats|better/i);
+  });
+
+  it("orders the needle section as stat row, fixed line, chart, and puts the bounds after the recorded run", async () => {
+    stubFetch(() => respond(DOCUMENT));
+    mount();
+    const needle = await screen.findByRole("region", { name: /^the needle case$/i });
+    const stats = needle.querySelector("[data-needle-stats]") as HTMLElement;
+    const fixed = needle.querySelector("[data-fixed-line]") as HTMLElement;
+    const chart = needle.querySelector("[data-chart]") as HTMLElement;
+    expect(stats && fixed && chart).toBeTruthy();
+    const follows = (first: Node, second: Node) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(stats, fixed)).toBe(true);
+    expect(follows(fixed, chart)).toBe(true);
+    const head = document.querySelector(".adversary-head") as HTMLElement;
+    expect(head.contains(fixed)).toBe(false);
+    const recorded = screen.getByRole("region", { name: /^recorded run$/i });
+    const bounds = screen.getByRole("region", { name: /how the model is bounded/i });
+    expect(follows(recorded, bounds)).toBe(true);
   });
 
   it("shows the sequential optimiser next to the best registered baseline and calls no comparison to it proven", async () => {
@@ -382,6 +435,25 @@ describe("the AI adversary view", () => {
     expect(recorded.textContent).toContain("Sampled: 3 poses measured in this run. Nothing else was checked.");
     fireEvent.click(within(recorded).getByRole("button", { name: /restart/i }));
     expect(within(recorded).queryAllByRole("row")).toHaveLength(1);
+  });
+
+  it("draws each pose on the 2D map as it arrives and rings the first violated pose against the requirement", async () => {
+    stubFetch(() => respond(DOCUMENT));
+    mount();
+    const recorded = await screen.findByRole("region", { name: /^recorded run$/i });
+    const dots = () => recorded.querySelectorAll("circle[data-seq]").length;
+    expect(dots()).toBe(0);
+    expect(recorded.textContent).toContain("No violated pose among the 0 poses shown so far.");
+    fireEvent.click(within(recorded).getByRole("button", { name: /next pose/i }));
+    expect(dots()).toBe(1);
+    fireEvent.click(within(recorded).getByRole("button", { name: /next pose/i }));
+    expect(dots()).toBe(2);
+    expect(recorded.querySelector("[data-first-violated]")).not.toBeNull();
+    expect(recorded.textContent).toContain(
+      "First violated pose, ringed: 45 deg, -1.2 mm. Gap 0.8 mm against a requirement of 1.5 mm.",
+    );
+    fireEvent.click(within(recorded).getByRole("button", { name: /next pose/i }));
+    expect(dots()).toBe(2);
   });
 
   it("plays the recording step by step with a timer and stops at the end", async () => {

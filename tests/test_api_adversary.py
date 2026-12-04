@@ -982,6 +982,22 @@ def test_the_recorded_run_carries_its_own_grid_comparison_and_its_own_scope_note
     assert "no claim that the model finds failures faster" in run["comparison"]["note"]
 
 
+def test_the_recorded_run_carries_the_box_it_searched_and_the_requirement(adversary) -> None:
+    run = adversary["recorded_run"]
+    record = json.loads((ROOT / run["source"]).read_text(encoding="utf-8"))
+    assert run["box"] == {
+        "angle_deg": record["parameter_box"]["angle_deg"],
+        "offset_mm": record["parameter_box"]["offset_mm"],
+    }
+    assert run["box"] == {"angle_deg": [0.0, 90.0], "offset_mm": [-1.2, 1.2]}
+    assert run["requirement_mm"] == 1.5
+    low_angle, high_angle = run["box"]["angle_deg"]
+    low_offset, high_offset = run["box"]["offset_mm"]
+    for pose in run["poses"]:
+        assert low_angle <= pose["angle_deg"] <= high_angle
+        assert low_offset <= pose["offset_mm"] <= high_offset
+
+
 def test_the_recorded_run_poses_match_the_stored_measurements(adversary) -> None:
     record = json.loads((ROOT / adversary["recorded_run"]["source"]).read_text(encoding="utf-8"))
     stored = {row["result_id"]: row for row in record["measured"]}

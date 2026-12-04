@@ -124,3 +124,45 @@ describe("the what-is-deterministic panel", () => {
     expect(container.querySelector("[data-determinism-panel]")).toBeNull();
   });
 });
+
+describe("a determinism list that cannot be loaded", () => {
+  const panel = () => (
+    <GuideProvider>
+      <DeterminismProvider>
+        <DeterminismPanel />
+      </DeterminismProvider>
+    </GuideProvider>
+  );
+
+  it("is reported, so a reader knows the labels are missing and not absent by design", async () => {
+    stub({ error: { code: "determinism_unreadable", message: "a source file is missing" } }, false);
+    render(panel());
+    const note = await screen.findByText(/determinism labels are not available/i);
+    expect(note.textContent).toContain("determinism_unreadable");
+    expect(note.getAttribute("role")).toBe("status");
+  });
+
+  it("is reported for a body that holds no list of statements, and for an empty list", async () => {
+    stub({ statements: 5 });
+    const garbled = render(panel());
+    expect(await garbled.findByText(/determinism labels are not available/i)).toBeTruthy();
+    garbled.unmount();
+    stub({ statements: [] });
+    const empty = render(panel());
+    expect(await empty.findByText(/determinism labels are not available/i)).toBeTruthy();
+  });
+
+  it("is reported with the guide off too, where the badges stay on the page", async () => {
+    window.history.replaceState(null, "", "/?guide=off");
+    stub({ statements: 5 });
+    render(panel());
+    expect(await screen.findByText(/determinism labels are not available/i)).toBeTruthy();
+  });
+
+  it("says nothing when the list loads", async () => {
+    stub({ statements: STATEMENTS });
+    render(panel());
+    await screen.findByText(STATEMENTS[0].subject);
+    expect(screen.queryByText(/determinism labels are not available/i)).toBeNull();
+  });
+});

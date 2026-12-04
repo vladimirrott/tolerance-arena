@@ -1,5 +1,5 @@
 import { Alert } from "@cloudscape-design/components";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCatalog, listRuns, type Catalog, type RunRow } from "../api/analyze";
 import { ApiError } from "../api/client";
 import { assetUrl } from "../lib/assetUrl";
@@ -8,6 +8,7 @@ import { TERMINAL_STATUSES, useRunSession } from "../session/useRunSession";
 import type { ThemeMode } from "../theme/useTheme";
 import { NewAnalysis } from "./NewAnalysis";
 import { Results } from "./Results";
+import { RunAnnouncer } from "./RunAnnouncer";
 import { RunList } from "./RunList";
 import { RunPanel } from "./RunPanel";
 
@@ -27,6 +28,8 @@ export function AnalyzePanel({ theme }: { theme: ThemeMode }) {
   const [rowsError, setRowsError] = useState<string | null>(null);
   const [lattice, setLattice] = useState<Lattice | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  // True from a press of Start until the run is over: the progress panel takes the focus only then.
+  const startedHere = useRef(false);
   const [sceneError, setSceneError] = useState<{ code: string; message: string } | null>(null);
 
   const refreshRuns = useCallback(() => {
@@ -56,7 +59,12 @@ export function AnalyzePanel({ theme }: { theme: ThemeMode }) {
   }, [refreshRuns]);
 
   const status = session.status;
-  const active = status !== null && !TERMINAL_STATUSES.has(status.status);
+  const showing = session.starting || session.activeId !== null;
+  const activeMechanism = session.activeStatus?.mechanism;
+  const finished = status !== null && TERMINAL_STATUSES.has(status.status);
+  // The progress panel shows while a run is being measured, and before its first status arrives. It
+  // goes in the same render in which the status turns final, so the verdict does not move while its
+  // findings load. A reader who opens another run from the list keeps the panel of the measured one.
   const pinResult = status?.mechanism === "rotating-pin" && status.status === "completed";
 
   useEffect(() => {
@@ -76,17 +84,30 @@ export function AnalyzePanel({ theme }: { theme: ThemeMode }) {
   }, [pinResult, lattice]);
 
   useEffect(() => {
-    if (!active) setCancelling(false);
-  }, [active]);
+    if (!showing) {
+      setCancelling(false);
+      startedHere.current = false;
+    }
+  }, [showing]);
+
+  // A run that is still going when the page opens belongs to the page again: its progress, its
+  // Cancel button and the lock on Start come back.
+  const { runId: shownRun, busy, open } = session;
+  useEffect(() => {
+    if (shownRun !== null || busy) return;
+    const going = rows.find((entry) => !TERMINAL_STATUSES.has(entry.status));
+    if (going) open(going.run_id);
+  }, [rows, shownRun, busy, open]);
 
   const mechanisms = catalog.kind === "ready" ? catalog.catalog.mechanisms : [];
   const mechanismTitle = useMemo(
-    () => mechanisms.find((entry) => entry.id === status?.mechanism)?.title ?? status?.mechanism ?? "",
-    [mechanisms, status?.mechanism],
+    () => mechanisms.find((entry) => entry.id === activeMechanism)?.title ?? activeMechanism ?? "",
+    [mechanisms, activeMechanism],
   );
 
   return (
     <div className="analyze" data-view="analyze">
+      <RunAnnouncer status={status} />
       {catalog.kind === "loading" && (
         <div role="status" className="scene-status">
           Loading the mechanism catalog...
@@ -103,9 +124,12 @@ export function AnalyzePanel({ theme }: { theme: ThemeMode }) {
         <NewAnalysis
           mechanisms={catalog.catalog.mechanisms}
           limits={catalog.catalog.limits}
-          busy={session.busy || active}
+          busy={session.busy}
           refusal={session.startError}
-          onStart={(request) => void session.start(request)}
+          onStart={(request) => {
+            startedHere.current = true;
+            void session.start(request);
+          }}
         />
       )}
       {session.error && (
@@ -122,19 +146,22 @@ export function AnalyzePanel({ theme }: { theme: ThemeMode }) {
           </Alert>
         </div>
       )}
-      {(session.busy || active) && (
+      {showing && (
         <RunPanel
-          status={status}
+          status={session.activeStatus}
           mechanismTitle={mechanismTitle}
           elapsedSeconds={session.elapsedSeconds}
           cancelling={cancelling}
+          takeFocus={startedHere.current}
           onCancel={() => {
             setCancelling(true);
-            void session.cancel();
+            void session.cancel().then((sent) => {
+              if (!sent) setCancelling(false);
+            });
           }}
         />
       )}
-      {status && !active && (
+      {status && finished && (
         <Results
           status={status}
           findings={session.findings}

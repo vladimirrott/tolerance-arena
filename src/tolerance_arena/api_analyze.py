@@ -605,6 +605,8 @@ BUNDLE_ARTIFACTS = {
 def summary_document(
     *,
     poses: int,
+    measured: int,
+    kernel_failures: int,
     violated: int | None,
     indeterminate: int | None,
     satisfied: int | None,
@@ -613,8 +615,16 @@ def summary_document(
     native_error: str | None = None,
     native_detail: str | None = None,
 ) -> dict[str, Any]:
+    """The totals of a finished run.
+
+    ``poses`` counts what the run asked for: a pose, a grid point or an evaluation credit. A search
+    also spends credits on confirmations and on queries that failed, so ``measured`` (poses with a
+    measured gap) and ``kernel_failures`` (queries that returned no gap) say what came back.
+    """
     return {
         "poses": poses,
+        "measured": measured,
+        "kernel_failures": kernel_failures,
         "violated": violated,
         "indeterminate": indeterminate,
         "satisfied": satisfied,
@@ -623,6 +633,24 @@ def summary_document(
         "native_error": native_error,
         "native_detail": native_detail,
     }
+
+
+def ledger_measurements(book: lg.SearchLedger) -> tuple[int, int]:
+    """(poses the kernel measured, kernel queries that failed) over the ledger of one search.
+
+    A cache hit makes no query and a confirmation measures a pose that is already counted, so
+    neither is a measured pose. A retry that answers counts for the pose it stands for.
+    """
+    measured = 0
+    failed = 0
+    for entry in book.entries():
+        if entry.kind != "evaluation" or entry.cache_hit or entry.result is None:
+            continue
+        if entry.result.get("native_error") is not None:
+            failed += 1
+        elif not entry.confirmation:
+            measured += 1
+    return measured, failed
 
 
 class AssemblyRunner:
@@ -742,6 +770,8 @@ class AssemblyRunner:
             scope=results.scope_text(context.pair_label()),
             summary=summary_document(
                 poses=1,
+                measured=int(result.native_error is None),
+                kernel_failures=int(result.native_error is not None),
                 violated=int(result.requirement_verdict == "violated"),
                 indeterminate=int(result.requirement_verdict == "indeterminate"),
                 satisfied=int(result.requirement_verdict == "satisfied"),
@@ -788,6 +818,8 @@ class AssemblyRunner:
             scope=swept.scope_statement,
             summary=summary_document(
                 poses=swept.points_evaluated,
+                measured=sum(point.native_error is None for point in swept.results),
+                kernel_failures=sum(point.native_error is not None for point in swept.results),
                 violated=swept.violated,
                 indeterminate=swept.indeterminate,
                 satisfied=swept.satisfied,
@@ -848,6 +880,7 @@ class AssemblyRunner:
             exported, mesh_error = self._export(run, handle, best.confirmation)
             artifacts.update(exported)
         status = "cancelled" if outcome.status == "cancelled" else "completed"
+        measured, kernel_failures = ledger_measurements(book)
         self.registry.update(
             run.run_id,
             status=status,
@@ -858,6 +891,8 @@ class AssemblyRunner:
             search_status=outcome.status,
             summary=summary_document(
                 poses=outcome.evaluations,
+                measured=measured,
+                kernel_failures=kernel_failures,
                 violated=len(outcome.findings),
                 indeterminate=None,
                 satisfied=None,
