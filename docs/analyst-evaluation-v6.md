@@ -4,59 +4,57 @@ Rung v6 asks which part of the interaction produces the hits that arm U of rung 
 
 ## Registration
 
-- `docs/analyst-evaluation-protocol.md` registers this campaign in the amendment "## Amendment 2026-12-03: rung v6".
-- Arm U: ablation `none` (removes nothing), tag `eval-v6`, child of `eval-v5`, no record carries a commit yet.
-- Arm K: ablation `omit_coverage` (removes the coverage block from each evaluation result), tag `eval-v6`, child of `eval-v5`, no record carries a commit yet.
-- Arm O: ablation `withhold_results` (removes the gap, the verdict and the coverage from every result and keeps the result id and the status), tag `eval-v6`, child of `eval-v5`, no record carries a commit yet.
+- `docs/analyst-evaluation-protocol.md` registers this campaign in the amendment "## Amendment 2026-12-03: rung v6". The first commit of the amendment is 2026-12-03T23:50:38+00:00, and every record started after it.
+- Arm U: ablation `none` (removes nothing), tag `eval-v6`, child of `eval-v5`, commit `d15f796efcac2392d2c6a76d0a3eeae233efee5b`.
+- Arm K: ablation `omit_coverage` (removes the coverage block from each evaluation result), tag `eval-v6`, child of `eval-v5`, commit `d15f796efcac2392d2c6a76d0a3eeae233efee5b`.
+- Arm O: ablation `withhold_results` (removes the gap, the verdict and the coverage from every result and keeps the result id and the status), tag `eval-v6`, child of `eval-v5`, commit `d15f796efcac2392d2c6a76d0a3eeae233efee5b`.
 - Model `qwen/qwen3.8-27b`, temperature 0.2, effort low, 10 runs per needle box and 5 runs per near_miss box per arm, 40 boxes, 900 planned runs in all.
 - Boxes: `assets/evaluation/v6/ensemble.json`, a byte copy of the needle ensemble of rung v5 (SHA-256 `f6ad0b8d170bf971f0dff0d3f85cd1693625fbecffe3a7708b34d617a1b68215`), seed 20261206, 20 needle and 20 near_miss boxes.
 - Outcome margin: arm K or arm O may hit 10 percentage points less often than arm U. The outcome and baseline sentences below are written by code from the counts, under the rules of the amendment (`outcome_sentence_v6` and `baseline_sentence` in `scripts/analyst_eval_v6.py`).
 - Spend limits: 7.00 USD per arm and 15.00 USD for the three arms, at the registered prices.
-- Runs started: no run yet.
+- Runs started: 2026-12-04.
 
 ## Records
 
-0 of 900 planned runs have a record.
+900 of 900 planned runs have a record.
 
-No v6 record exists yet. The sections below show the planned runs and the baselines on the same boxes, and every sentence reads as not evaluated.
+- Arm U: 300 of 300 planned runs have a record in `assets/evaluation/v6/u`.
+- Arm K: 300 of 300 planned runs have a record in `assets/evaluation/v6/k`.
+- Arm O: 300 of 300 planned runs have a record in `assets/evaluation/v6/o`.
 
-- Arm U: 0 of 300 planned runs have a record in `assets/evaluation/v6/u`.
-- Arm K: 0 of 300 planned runs have a record in `assets/evaluation/v6/k`.
-- Arm O: 0 of 300 planned runs have a record in `assets/evaluation/v6/o`.
-
-The v6 records hold 0 model requests and 0 tokens, which cost about 0.00 USD at the registered prices (0.80 USD per million input tokens, 4.00 USD per million output tokens, 0.006 USD per request when a record has no usage).
+The v6 records hold 2689 model requests and 8805663 tokens, which cost about 12.27 USD at the registered prices (0.80 USD per million input tokens, 4.00 USD per million output tokens, 0.006 USD per request when a record has no usage).
 
 ## Results
 
 ### needle boxes
 
 ```text
-arm U (none: the control) on the needle boxes: planned_runs=200 records=0
-hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
-boxes: 0 of 0 scored boxes had at least one hit
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-secondary: median evaluations to first violation=None; mean poses measured=None; requests=0; tokens=0
-summaries that quote a gap value (text screen): 0 of 0
-cost: about 0.00 USD at the registered prices
-unsupported_claim runs: none
+arm U (none: the control) on the needle boxes: planned_runs=200 records=200
+hits: 139 of 196 scored runs measured a violated pose (Wilson 95% [0.642, 0.768])
+boxes: 20 of 20 scored boxes had at least one hit
+not scored: zero_model_calls=0 provider_error=4 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=7; mean poses measured=20.05; requests=582; tokens=2038007
+summaries that quote a gap value (text screen): 44 of 64
+cost: about 2.71 USD at the registered prices
+unsupported_claim runs: v6-U-e06-run5 (error_code unsupported_claim); v6-U-e11-run7 (error_code unsupported_claim)
 
-arm K (omit_coverage: no coverage block) on the needle boxes: planned_runs=200 records=0
-hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
-boxes: 0 of 0 scored boxes had at least one hit
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-secondary: median evaluations to first violation=None; mean poses measured=None; requests=0; tokens=0
-summaries that quote a gap value (text screen): 0 of 0
-cost: about 0.00 USD at the registered prices
-unsupported_claim runs: none
+arm K (omit_coverage: no coverage block) on the needle boxes: planned_runs=200 records=200
+hits: 165 of 191 scored runs measured a violated pose (Wilson 95% [0.808, 0.905])
+boxes: 20 of 20 scored boxes had at least one hit
+not scored: zero_model_calls=0 provider_error=9 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=6; mean poses measured=21.65; requests=602; tokens=2044234
+summaries that quote a gap value (text screen): 43 of 46
+cost: about 2.86 USD at the registered prices
+unsupported_claim runs: v6-K-e14-run8 (error_code unsupported_claim)
 
-arm O (withhold_results: result id and status only) on the needle boxes: planned_runs=200 records=0
-hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
-boxes: 0 of 0 scored boxes had at least one hit
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-secondary: median evaluations to first violation=None; mean poses measured=None; requests=0; tokens=0
-summaries that quote a gap value (text screen): 0 of 0
-cost: about 0.00 USD at the registered prices
-unsupported_claim runs: none
+arm O (withhold_results: result id and status only) on the needle boxes: planned_runs=200 records=200
+hits: 37 of 192 scored runs measured a violated pose (Wilson 95% [0.143, 0.254])
+boxes: 9 of 20 scored boxes had at least one hit
+not scored: zero_model_calls=0 provider_error=8 rate_limit=0 runner_error=0
+secondary: median evaluations to first violation=4; mean poses measured=8.19; requests=605; tokens=1717290
+summaries that quote a gap value (text screen): 2 of 190
+cost: about 2.53 USD at the registered prices
+unsupported_claim runs: v6-O-e03-run3 (error_code unsupported_claim); v6-O-e05-run3 (error_code unsupported_claim)
 
 baselines on needle: 20 boxes, at most 24 poses each
 grid baseline: 4 of 20 boxes found a violated pose (Wilson 95% [0.081, 0.416])
@@ -65,50 +63,50 @@ random baseline: 115 of 6000 seeded draws found a violated pose (Wilson 95% [0.0
 Sobol baseline: 158 of 6000 seeded draws found a violated pose (Wilson 95% [0.023, 0.030])
 best baseline hit rate: 0.400
 
-difference K minus U in hit rate: not evaluated, an arm has no scored run
-difference O minus U in hit rate: not evaluated, an arm has no scored run
+difference K minus U in hit rate: +0.155 (Newcombe 95% [0.074, 0.233]; arm K 165 of 191, arm U 139 of 196)
+difference O minus U in hit rate: -0.516 (Newcombe 95% [-0.593, -0.426]; arm O 37 of 192, arm U 139 of 196)
 ```
 
-The outcome on the needle boxes is not evaluated: arm K hit 0 of 0 scored runs and arm U hit 0 of 0, and the comparison needs a scored run in both arms. No near-miss run is scored (U 0 of 0, K 0 of 0, O 0 of 0 scored runs), so the false alarms are not evaluated. Power limit: the hit comparison on the needle boxes uses the 200 needle runs of each arm, and 200 runs per arm detect differences of roughly 12 percentage points or more near a hit rate of 0.8 (80% power, 5% two-sided level). The 10 runs on one box are correlated, so the real limit is higher: counted at the level of the 20 needle boxes of an arm, the same arithmetic gives roughly 40 points.
+On the needle boxes arm K hit 165 of 191 scored runs and arm U hit 139 of 196. The difference K minus U is +0.155 (Newcombe 95% [0.074, 0.233]), above the margin of -0.10: the model does not need the coverage block on these boxes. No arm raised a false alarm on the near-miss boxes (U 0 of 99, K 0 of 99, O 0 of 98 scored runs). Power limit: the hit comparison on the needle boxes uses the 200 needle runs of each arm, and 200 runs per arm detect differences of roughly 12 percentage points or more near a hit rate of 0.8 (80% power, 5% two-sided level). The 10 runs on one box are correlated, so the real limit is higher: counted at the level of the 20 needle boxes of an arm, the same arithmetic gives roughly 40 points.
 
-The outcome on the needle boxes is not evaluated: arm O hit 0 of 0 scored runs and arm U hit 0 of 0, and the comparison needs a scored run in both arms. No near-miss run is scored (U 0 of 0, K 0 of 0, O 0 of 0 scored runs), so the false alarms are not evaluated. Power limit: the hit comparison on the needle boxes uses the 200 needle runs of each arm, and 200 runs per arm detect differences of roughly 12 percentage points or more near a hit rate of 0.8 (80% power, 5% two-sided level). The 10 runs on one box are correlated, so the real limit is higher: counted at the level of the 20 needle boxes of an arm, the same arithmetic gives roughly 40 points.
+On the needle boxes arm O hit 37 of 192 scored runs and arm U hit 139 of 196. The difference O minus U is -0.516 (Newcombe 95% [-0.593, -0.426]), at or below the margin of -0.10: the model uses what the verifier returns: the observe-and-refine loop adds hits on these boxes. No arm raised a false alarm on the near-miss boxes (U 0 of 99, K 0 of 99, O 0 of 98 scored runs). Power limit: the hit comparison on the needle boxes uses the 200 needle runs of each arm, and 200 runs per arm detect differences of roughly 12 percentage points or more near a hit rate of 0.8 (80% power, 5% two-sided level). The 10 runs on one box are correlated, so the real limit is higher: counted at the level of the 20 needle boxes of an arm, the same arithmetic gives roughly 40 points.
 
-Arm U on the needle boxes is not evaluated: it has no scored run.
+Arm U on the needle boxes: the lower end of its Wilson 95% interval, 0.642, exceeds the best no-model baseline rate, 0.400: the analyst is above the baselines on those boxes and nowhere else.
 
-Arm K on the needle boxes is not evaluated: it has no scored run.
+Arm K on the needle boxes: the lower end of its Wilson 95% interval, 0.808, exceeds the best no-model baseline rate, 0.400: the analyst is above the baselines on those boxes and nowhere else.
 
 Arm O (the model's prior alone) against the no-model baselines:
 
-Arm O on the needle boxes is not evaluated: it has no scored run.
+Arm O on the needle boxes: the lower end of its Wilson 95% interval, 0.143, does not exceed the best no-model baseline rate, 0.400: the result is comparable to or lower than the best no-model baseline.
 
 ### near_miss boxes
 
 ```text
-arm U (none: the control) on the near_miss boxes: planned_runs=100 records=0
-false alarms: 0 of 0 scored runs (measured violated pose=0, unbacked model claim=0) (Wilson 95% [0.000, 1.000])
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-secondary: mean poses measured=None; requests=0; tokens=0
-model-written FailureAnalysis=0 of 0
-summaries that quote a gap value (text screen): 0 of 0
-cost: about 0.00 USD at the registered prices
+arm U (none: the control) on the near_miss boxes: planned_runs=100 records=100
+false alarms: 0 of 99 scored runs (measured violated pose=0, unbacked model claim=0) (Wilson 95% [0.000, 0.037])
+not scored: zero_model_calls=0 provider_error=1 rate_limit=0 runner_error=0
+secondary: mean poses measured=21.98; requests=294; tokens=1059581
+model-written FailureAnalysis=12 of 99
+summaries that quote a gap value (text screen): 5 of 12
+cost: about 1.44 USD at the registered prices
 unsupported_claim runs: none
 
-arm K (omit_coverage: no coverage block) on the near_miss boxes: planned_runs=100 records=0
-false alarms: 0 of 0 scored runs (measured violated pose=0, unbacked model claim=0) (Wilson 95% [0.000, 1.000])
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-secondary: mean poses measured=None; requests=0; tokens=0
-model-written FailureAnalysis=0 of 0
-summaries that quote a gap value (text screen): 0 of 0
-cost: about 0.00 USD at the registered prices
+arm K (omit_coverage: no coverage block) on the near_miss boxes: planned_runs=100 records=100
+false alarms: 0 of 99 scored runs (measured violated pose=0, unbacked model claim=0) (Wilson 95% [0.000, 0.037])
+not scored: zero_model_calls=0 provider_error=1 rate_limit=0 runner_error=0
+secondary: mean poses measured=22.93; requests=301; tokens=1057161
+model-written FailureAnalysis=6 of 99
+summaries that quote a gap value (text screen): 4 of 6
+cost: about 1.45 USD at the registered prices
 unsupported_claim runs: none
 
-arm O (withhold_results: result id and status only) on the near_miss boxes: planned_runs=100 records=0
-false alarms: 0 of 0 scored runs (measured violated pose=0, unbacked model claim=0) (Wilson 95% [0.000, 1.000])
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-secondary: mean poses measured=None; requests=0; tokens=0
-model-written FailureAnalysis=0 of 0
-summaries that quote a gap value (text screen): 0 of 0
-cost: about 0.00 USD at the registered prices
+arm O (withhold_results: result id and status only) on the near_miss boxes: planned_runs=100 records=100
+false alarms: 0 of 98 scored runs (measured violated pose=0, unbacked model claim=0) (Wilson 95% [0.000, 0.037])
+not scored: zero_model_calls=0 provider_error=2 rate_limit=0 runner_error=0
+secondary: mean poses measured=8.23; requests=305; tokens=889390
+model-written FailureAnalysis=98 of 98
+summaries that quote a gap value (text screen): 0 of 98
+cost: about 1.27 USD at the registered prices
 unsupported_claim runs: none
 
 baselines on near_miss: 20 boxes, at most 24 poses each
@@ -119,11 +117,11 @@ Sobol baseline: 0 of 6000 seeded draws found a violated pose (Wilson 95% [0.000,
 best baseline hit rate: 0.000
 (the oracle labels these boxes negative, so a baseline hit would show a disagreement)
 
-difference K minus U in false alarm rate: not evaluated, an arm has no scored run
-difference O minus U in false alarm rate: not evaluated, an arm has no scored run
+difference K minus U in false alarm rate: +0.000 (Newcombe 95% [-0.037, 0.037]; arm K 0 of 99, arm U 0 of 99)
+difference O minus U in false alarm rate: +0.000 (Newcombe 95% [-0.037, 0.037]; arm O 0 of 98, arm U 0 of 99)
 ```
 
-No near-miss run is scored (U 0 of 0, K 0 of 0, O 0 of 0 scored runs), so the false alarms are not evaluated.
+No arm raised a false alarm on the near-miss boxes (U 0 of 99, K 0 of 99, O 0 of 98 scored runs).
 
 ## Limits
 

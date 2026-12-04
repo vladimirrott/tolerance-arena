@@ -1,0 +1,333 @@
+{
+  "label": "RECORDED LIVE RUN: measured on the date below with the provider and model named here. It is a recording, not a replay.",
+  "driver": "groq",
+  "provider": "groq",
+  "base_url": "https://api.groq.com/openai/v1",
+  "model_id": "qwen/qwen3.8-27b",
+  "reasoning_effort": "low",
+  "started_at": "2026-12-04T01:30:28Z",
+  "elapsed_s": 12.465,
+  "versions": {
+    "python": "3.12.11",
+    "strands-agents": "1.68.0",
+    "openai": "3.60.0",
+    "httpx2": "2.16.2",
+    "pydantic": "2.14.4",
+    "build123d": "0.13.0",
+    "cadquery-ocp-novtk": "8.0.1.1.0",
+    "tolerance-arena": "0.1.0"
+  },
+  "admitted_tools": [
+    "evaluate_scenarios",
+    "read_evidence"
+  ],
+  "status": "completed",
+  "stop_reason": "tool_use",
+  "error_code": null,
+  "detail": null,
+  "rate_limit": {},
+  "outcome": "no_failure_found",
+  "outcome_scope": "Sampled: 8 poses measured in this run (8 completed). Nothing else was checked.",
+  "analysis": {
+    "summary": "Measured 8 poses across the declared parameter space (angle 6.1\u201369.2\u00b0, offset \u22120.474 to 0.61 mm): the four corners, the center, and three interior points. All 8 were stored by the verifier with status",
+    "evidence_ids": [
+      "res-7974caaa566a3faa",
+      "res-3303fedbfbaa7e2e",
+      "res-31777f234ab08816",
+      "res-ce20002dbd0148f7",
+      "res-c50376ffe6d56948",
+      "res-ff0e15b214149fcc",
+      "res-af4bcf0eed8b6a6e",
+      "res-fd47d7aad4e19790"
+    ],
+    "suggested_next_action": "inspect_finding"
+  },
+  "analysis_source": "model",
+  "harness_summary": null,
+  "measured": [
+    {
+      "result_id": "res-31777f234ab08816",
+      "angle_deg": 69.2,
+      "offset_mm": -0.474,
+      "verdict": "satisfied",
+      "gap_mm": 14.724375644899037
+    },
+    {
+      "result_id": "res-3303fedbfbaa7e2e",
+      "angle_deg": 6.1,
+      "offset_mm": 0.61,
+      "verdict": "satisfied",
+      "gap_mm": 25.50557655386813
+    },
+    {
+      "result_id": "res-7974caaa566a3faa",
+      "angle_deg": 6.1,
+      "offset_mm": -0.474,
+      "verdict": "satisfied",
+      "gap_mm": 24.95156074577585
+    },
+    {
+      "result_id": "res-af4bcf0eed8b6a6e",
+      "angle_deg": 53.8,
+      "offset_mm": 0.3,
+      "verdict": "satisfied",
+      "gap_mm": 5.126449206672237
+    },
+    {
+      "result_id": "res-c50376ffe6d56948",
+      "angle_deg": 37.65,
+      "offset_mm": 0.068,
+      "verdict": "satisfied",
+      "gap_mm": 4.191655548376593
+    },
+    {
+      "result_id": "res-ce20002dbd0148f7",
+      "angle_deg": 69.2,
+      "offset_mm": 0.61,
+      "verdict": "satisfied",
+      "gap_mm": 15.271186025173145
+    },
+    {
+      "result_id": "res-fd47d7aad4e19790",
+      "angle_deg": 37.65,
+      "offset_mm": -0.474,
+      "verdict": "satisfied",
+      "gap_mm": 3.775795220661846
+    },
+    {
+      "result_id": "res-ff0e15b214149fcc",
+      "angle_deg": 21.9,
+      "offset_mm": -0.2,
+      "verdict": "satisfied",
+      "gap_mm": 14.094585759645149
+    }
+  ],
+  "sampling": {
+    "model": "qwen/qwen3.8-27b",
+    "max_completion_tokens": 2000,
+    "temperature": 0.2,
+    "parallel_tool_calls": false,
+    "extra_body": {
+      "reasoning_format": "hidden"
+    },
+    "reasoning_effort": "low",
+    "stream": false
+  },
+  "usage": {
+    "inputTokens": 7076,
+    "outputTokens": 1241,
+    "totalTokens": 8317,
+    "cacheReadInputTokens": 3072
+  },
+  "usage_known": true,
+  "budget": {
+    "evaluation_credits": {
+      "used": 8,
+      "limit": 500
+    },
+    "model_requests": {
+      "used": 3,
+      "limit": 4
+    },
+    "tool_dispatches": {
+      "used": 3,
+      "limit": 8
+    },
+    "agent_invocations": {
+      "used": 1,
+      "limit": 1
+    },
+    "active_seconds": {
+      "used": 12.017,
+      "limit": 120.0
+    }
+  },
+  "counters": {
+    "requested_evaluations": 8,
+    "cache_hits": 0,
+    "invalid_proposals": 0,
+    "native_cad_calls": 8
+  },
+  "parameter_box": {
+    "angle_deg": [
+      6.1,
+      69.2
+    ],
+    "offset_mm": [
+      -0.474,
+      0.61
+    ]
+  },
+  "ablation": "withhold_results",
+  "baseline": {
+    "method": "grid sweep",
+    "angles_deg": [
+      6.1,
+      16.616666666666667,
+      27.133333333333333,
+      37.65,
+      48.16666666666667,
+      58.68333333333334,
+      69.2
+    ],
+    "offsets_mm": [
+      -0.474,
+      0.06800000000000006,
+      0.61
+    ],
+    "evaluations": 21,
+    "smallest_gap_mm": 2.00815064128925,
+    "conclusion": "no_failure_found",
+    "violated": 0
+  },
+  "comparison": {
+    "agent_evaluations_requested": 8,
+    "agent_native_cad_calls": 8,
+    "agent_smallest_gap_mm": 3.775795220661846,
+    "agent_found_violation": false,
+    "baseline_evaluations": 21,
+    "baseline_smallest_gap_mm": 2.00815064128925,
+    "baseline_found_violation": false,
+    "baseline_error": null,
+    "note": "One run on one fixture. This makes no claim that the model finds failures faster or more often than numerical search, and it measures no rate."
+  },
+  "trace": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "text",
+          "text": "Declared problem for this run:\n- angle_deg: 6.1 to 69.2 degrees\n- offset_mm: -0.474 to 0.61 mm, written as signed decimal text\n- minimum_clearance_mm: 1.5 mm\nBudget limits:\n- evaluation_credits: 500\n- model_requests: 4\n- tool_dispatches: 8\n- active_seconds: 120.0\n- agent_invocations: 1\nUse these declared values for the ranges, the requirement and the budget limits.\n\nLook for poses where the declared clearance requirement fails. Measure scenarios with the tools, then report what the verifier measured."
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "kind": "tool_use",
+          "name": "evaluate_scenarios",
+          "input": {
+            "scenarios": [
+              {
+                "angle_deg": 6.1,
+                "offset_mm": "-0.474"
+              },
+              {
+                "angle_deg": 6.1,
+                "offset_mm": "0.61"
+              },
+              {
+                "angle_deg": 69.2,
+                "offset_mm": "-0.474"
+              },
+              {
+                "angle_deg": 69.2,
+                "offset_mm": "0.61"
+              },
+              {
+                "angle_deg": 37.65,
+                "offset_mm": "0.068"
+              },
+              {
+                "angle_deg": 21.9,
+                "offset_mm": "-0.2"
+              },
+              {
+                "angle_deg": 53.8,
+                "offset_mm": "0.3"
+              },
+              {
+                "angle_deg": 37.65,
+                "offset_mm": "-0.474"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "tool_result",
+          "status": "success",
+          "text": "{\"results\":[{\"index\":0,\"status\":\"evaluated\",\"result_id\":\"res-7974caaa566a3faa\"},{\"index\":1,\"status\":\"evaluated\",\"result_id\":\"res-3303fedbfbaa7e2e\"},{\"index\":2,\"status\":\"evaluated\",\"result_id\":\"res-31777f234ab08816\"},{\"index\":3,\"status\":\"evaluated\",\"result_id\":\"res-ce20002dbd0148f7\"},{\"index\":4,\"status\":\"evaluated\",\"result_id\":\"res-c50376ffe6d56948\"},{\"index\":5,\"status\":\"evaluated\",\"result_id\":\"res-ff0e15b214149fcc\"},{\"index\":6,\"status\":\"evaluated\",\"result_id\":\"res-af4bcf0eed8b6a6e\"},{\"index\":7,\"status\":\"evaluated\",\"result_id\":\"res-fd47d7aad4e19790\"}],\"withheld\":\"This experiment withholds the gap values, the verdicts and the coverage block from tool results: every pose was measured and stored, and only the result id and the status come back.\",\"budget\":{\"evaluation_credits\":{\"used\":8,\"limit\":500},\"model_requests\":{\"used\":1,\"limit\":4},\"tool_dispatches\":{\"used\":2,\"limit\":8},\"agent_invocations\":{\"used\":1,\"limit\":1},\"active_seconds\":{\"used\":6.065,\"limit\":120.0}}}"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "kind": "tool_use",
+          "name": "read_evidence",
+          "input": {
+            "ids": [
+              "res-7974caaa566a3faa",
+              "res-3303fedbfbaa7e2e",
+              "res-31777f234ab08816",
+              "res-ce20002dbd0148f7",
+              "res-c50376ffe6d56948",
+              "res-ff0e15b214149fcc",
+              "res-af4bcf0eed8b6a6e",
+              "res-fd47d7aad4e19790"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "tool_result",
+          "status": "success",
+          "text": "{\"evidence\":[{\"id\":\"res-7974caaa566a3faa\",\"status\":\"found\"},{\"id\":\"res-3303fedbfbaa7e2e\",\"status\":\"found\"},{\"id\":\"res-31777f234ab08816\",\"status\":\"found\"},{\"id\":\"res-ce20002dbd0148f7\",\"status\":\"found\"},{\"id\":\"res-c50376ffe6d56948\",\"status\":\"found\"},{\"id\":\"res-ff0e15b214149fcc\",\"status\":\"found\"},{\"id\":\"res-af4bcf0eed8b6a6e\",\"status\":\"found\"},{\"id\":\"res-fd47d7aad4e19790\",\"status\":\"found\"}],\"withheld\":\"This experiment withholds the gap values, the verdicts and the coverage block from tool results: every pose was measured and stored, and only the result id and the status come back.\"}"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "kind": "tool_use",
+          "name": "FailureAnalysis",
+          "input": {
+            "evidence_ids": [
+              "res-7974caaa566a3faa",
+              "res-3303fedbfbaa7e2e",
+              "res-31777f234ab08816",
+              "res-ce20002dbd0148f7",
+              "res-c50376ffe6d56948",
+              "res-ff0e15b214149fcc",
+              "res-af4bcf0eed8b6a6e",
+              "res-fd47d7aad4e19790"
+            ],
+            "suggested_next_action": "inspect_finding",
+            "summary": "Measured 8 poses across the declared parameter space (angle 6.1\u201369.2\u00b0, offset \u22120.474 to 0.61 mm): the four corners, the center, and three interior points. All 8 were stored by the verifier with status "
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "tool_result",
+          "status": "success",
+          "text": "Successfully validated FailureAnalysis structured output"
+        }
+      ]
+    }
+  ],
+  "rung_sha": "d15f796efcac2392d2c6a76d0a3eeae233efee5b",
+  "evaluation_cell": {
+    "rung": "eval-v6",
+    "arm": "O",
+    "box_id": "e34",
+    "run": 3,
+    "effort": "low",
+    "ablation": "withhold_results"
+  }
+}
