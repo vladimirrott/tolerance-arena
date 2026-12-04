@@ -24,6 +24,7 @@
 - [Analyst evaluation, rung v6, matched on poses](analyst-v6-pose-matched.md)
 - [Live planted-case evaluation](evaluation-live.md)
 - [Adaptive no-model baselines](analyst-baselines-adaptive.md)
+- [Analyst-seeded optimiser](analyst-seeded-optimizer.md)
 
 # Assembly and viewer
 
