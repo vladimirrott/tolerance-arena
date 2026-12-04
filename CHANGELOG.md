@@ -42,6 +42,7 @@ Each line comes from [docs/progress.md](docs/progress.md), [docs/KIRO_USAGE.md](
 - A planted-case benchmark of the omission analyst and the repair step (`scripts/planted_benchmark.py`, issue [#25](https://github.com/vladimirrott/tolerance-arena/issues/25)) with 9 omission cases and 6 repair cases, a committed offline run and three live runs ([docs/evaluation.md](docs/evaluation.md), [docs/evaluation-live.md](docs/evaluation-live.md)).
 - The rung v6 harness: three arms with the same prompt, boxes and budget that differ in what the evaluation result returns (everything, no coverage block, or the result id and the status only), 900 planned runs and spend limits of 7 USD per arm and 15 USD in all ([docs/analyst-evaluation-v6.md](docs/analyst-evaluation-v6.md)).
 - The rung v7 harness (arm H, the hybrid): one model call of up to 8 poses, then a bounded Nelder-Mead search that spends the rest of 24 poses, 400 planned runs and a spend limit of 3 USD ([docs/analyst-evaluation-v7.md](docs/analyst-evaluation-v7.md)).
+- The rung v7 replicate harness (`--campaign replicate`): the same arm H design run a second time into `assets/evaluation/v7/h-rep` under its own registered amendment and a spend limit of 3 USD, and a page that sets the two campaigns side by side without pooling them ([docs/analyst-evaluation-v7-replicate.md](docs/analyst-evaluation-v7-replicate.md)). No replicate record exists yet.
 - Offline scripts for the analyst runs: `scripts/analyst_eval.py`, `scripts/run_analyst_matrix.sh` and the matrix runners for rungs v4 to v6, and a coverage map of one recorded run (`scripts/make_coverage_plot.py`).
 
 **The viewer, the demo and the media**
@@ -59,7 +60,7 @@ Each line comes from [docs/progress.md](docs/progress.md), [docs/KIRO_USAGE.md](
 **Engineering**
 
 - Nine check scripts: `check-fast.sh`, `check-geometry.sh`, `check-agents.sh`, `check-web.sh`, `check-design.sh`, `check-docs.sh`, `check-demo.sh`, `check-mdbook-links.sh` and `check-install.sh`. A pre-push hook runs the first three. The repository has no hosted CI beyond the workflow that publishes the docs site.
-- A mutation harness (`scripts/mutation_check.py`) with 2150 mutants, the length of its `MUTANTS` list on 2026-12-04. `docs/progress.md` records which batches were killed in which run.
+- A mutation harness (`scripts/mutation_check.py`) with 2215 mutants, the length of its `MUTANTS` list on 2026-12-04. `docs/progress.md` records which batches were killed in which run.
 - A suite of 5949 collected tests on 2026-12-04: 4890 in the fast gate, 385 native tests in the geometry gate, 663 in the agents gate and 11 install tests that only `check-install.sh` runs (one run of each script). `check-agents.sh` fails when a collected test belongs to no gate, and each gate fails below its `MIN_TESTS` floor.
 - A final review of the finished repository (issue [#38](https://github.com/vladimirrott/tolerance-arena/issues/38), [docs/final-review.md](docs/final-review.md)) in five lanes, with each finding reproduced before its fix.
 - A Kiro project setup: 10 steering files, 16 feature specs, 5 hooks, 2 custom agents, one skill and one Power in `.kiro/` and `power/`. `docs/KIRO_USAGE.md` logs only the sessions that ran and records 51 rows.
