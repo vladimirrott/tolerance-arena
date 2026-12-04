@@ -640,16 +640,28 @@ def test_the_page_quotes_the_v5_false_alarm_counts(set_id, stratum):
 def test_the_page_quotes_the_v5_baselines_and_the_best_rate_of_the_report(set_id, stratum):
     block = v5_report_section(set_id, stratum)
     found = parse_baselines(block)
-    assert set(found) == {"grid", "scripted procedure", "random", "sobol"}
+    assert set(found) == {
+        "grid",
+        "scripted procedure",
+        "random",
+        "sobol",
+        "differential evolution",
+    }
     for needle in baseline_needles(found, best_rate(block)):
         assert needle in page(), needle
 
 
-def test_the_v5_report_prints_four_baselines_and_the_page_says_which_one_is_left_out():
+def test_the_v5_report_prints_all_five_baselines_and_the_page_says_so():
     for set_id, stratum in (("e1", "positive"), ("n1", "needle")):
         found = parse_baselines(v5_report_section(set_id, stratum))
-        assert "differential evolution" not in found
-    assert "the v5 report prints four of the five" in page().lower()
+        assert set(found) == {
+            "grid",
+            "scripted procedure",
+            "random",
+            "sobol",
+            "differential evolution",
+        }
+    assert "the v5 report prints all five" in page().lower()
 
 
 def test_the_page_quotes_the_code_written_v5_sentences_word_for_word():

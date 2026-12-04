@@ -48,6 +48,7 @@ grid baseline: 18 of 20 boxes found a violated pose (Wilson 95% [0.699, 0.972])
 scripted procedure baseline: 17 of 20 boxes found a violated pose (Wilson 95% [0.640, 0.947])
 random baseline: 2395 of 6000 seeded draws found a violated pose (Wilson 95% [0.387, 0.411])
 Sobol baseline: 2813 of 6000 seeded draws found a violated pose (Wilson 95% [0.456, 0.481])
+differential evolution baseline: 3000 of 6000 seeded draws found a violated pose (Wilson 95% [0.487, 0.512])
 best baseline hit rate: 0.900
 
 difference U minus S in hit rate: -0.019 (Newcombe 95% [-0.120, 0.081]; arm S 83 of 96, arm U 82 of 97)
@@ -83,6 +84,7 @@ grid baseline: 0 of 20 boxes found a violated pose (Wilson 95% [0.000, 0.161])
 scripted procedure baseline: 0 of 20 boxes found a violated pose (Wilson 95% [0.000, 0.161])
 random baseline: 0 of 6000 seeded draws found a violated pose (Wilson 95% [0.000, 0.000])
 Sobol baseline: 0 of 6000 seeded draws found a violated pose (Wilson 95% [0.000, 0.000])
+differential evolution baseline: 0 of 6000 seeded draws found a violated pose (Wilson 95% [0.000, 0.000])
 best baseline hit rate: 0.000
 (the oracle labels these boxes negative, so a baseline hit would show a disagreement)
 
@@ -115,6 +117,7 @@ grid baseline: 4 of 20 boxes found a violated pose (Wilson 95% [0.081, 0.416])
 scripted procedure baseline: 8 of 20 boxes found a violated pose (Wilson 95% [0.219, 0.613])
 random baseline: 115 of 6000 seeded draws found a violated pose (Wilson 95% [0.016, 0.022])
 Sobol baseline: 158 of 6000 seeded draws found a violated pose (Wilson 95% [0.023, 0.030])
+differential evolution baseline: 227 of 6000 seeded draws found a violated pose (Wilson 95% [0.033, 0.042])
 best baseline hit rate: 0.400
 
 difference U minus S in hit rate: -0.093 (Newcombe 95% [-0.196, 0.011]; arm S 86 of 97, arm U 77 of 97)
@@ -150,6 +153,7 @@ grid baseline: 0 of 20 boxes found a violated pose (Wilson 95% [0.000, 0.161])
 scripted procedure baseline: 0 of 20 boxes found a violated pose (Wilson 95% [0.000, 0.161])
 random baseline: 0 of 6000 seeded draws found a violated pose (Wilson 95% [0.000, 0.000])
 Sobol baseline: 0 of 6000 seeded draws found a violated pose (Wilson 95% [0.000, 0.000])
+differential evolution baseline: 0 of 6000 seeded draws found a violated pose (Wilson 95% [0.000, 0.000])
 best baseline hit rate: 0.000
 (the oracle labels these boxes negative, so a baseline hit would show a disagreement)
 

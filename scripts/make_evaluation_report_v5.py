@@ -132,7 +132,7 @@ BASELINE_METHODS = (
     ("procedure", "scripted procedure baseline"),
     ("random", "random baseline"),
     ("sobol", "Sobol baseline"),
-    ("de", "differential evolution baseline"),
+    ("differential_evolution", "differential evolution baseline"),
 )
 
 

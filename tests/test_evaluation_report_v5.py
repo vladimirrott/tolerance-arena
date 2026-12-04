@@ -249,7 +249,7 @@ FIVE = pooled(
     procedure={"k": 17, "n": 20},
     random={"k": 2395, "n": 6000},
     sobol={"k": 3000, "n": 6000},
-    de={"k": 4500, "n": 6000},
+    differential_evolution={"k": 4500, "n": 6000},
 )
 
 
@@ -305,6 +305,13 @@ def test_the_real_baselines_of_an_ensemble_are_pooled_per_label_and_cached():
     assert REPORT.baselines_for(copy.deepcopy(E1)) is first
     lines = REPORT.baseline_lines("e1 positive", first["positives"])
     assert lines[1].startswith("grid baseline: ") and lines[-1].startswith("best baseline hit")
+
+
+def test_every_baseline_method_key_exists_in_the_pooled_dict_of_the_real_baselines():
+    # ``eval_baselines._pool`` names the differential evolution entry
+    # ``differential_evolution``; a key the report invents prints no line for it.
+    pooled_keys = set(REPORT.baselines_for(E1)["positives"])
+    assert {key for key, _ in REPORT.BASELINE_METHODS} <= pooled_keys
 
 
 # --- loading the records of a set -------------------------------------------------------------

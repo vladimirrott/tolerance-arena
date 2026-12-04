@@ -66,7 +66,7 @@ ToleranceArena finds the pose where a moving mechanism breaks its clearance. An 
 | Time | Open | What you get |
 |---|---|---|
 | 30 seconds | The clip above, then the [live demo](https://vladimirrott.github.io/tolerance-arena/demo/) | A sweep passes, a search finds the 0.8 mm gap and a replay matches. The demo needs no install and replays recorded kernel output. |
-| 2 minutes | [How Kiro is used](#how-kiro-is-used) and the [usage log](docs/KIRO_USAGE.md) | 51 evidence rows: what Kiro ran in the IDE and the CLI, and the rows that stay `blocked` or `planned`. |
+| 2 minutes | [How Kiro is used](#how-kiro-is-used) and the [usage log](docs/KIRO_USAGE.md) | 52 evidence rows: what Kiro ran in the IDE and the CLI, and the rows that stay `blocked` or `planned`. |
 | 5 minutes | [Install](#install) and the [quick start](#quick-start) | One command and no API key. `arena sweep` reads `failure_found` at 45 degrees and -1.2 mm. |
 | 10 minutes | The [adversarial mechanism](docs/adversarial-mechanism.md) and [what it will not claim](#what-it-will-not-claim) | How the AI adversary is bounded and tested, what the numbers show and where they stop. |
 
@@ -81,7 +81,7 @@ For the Frankenstein category, ToleranceArena stitches a CAD kernel, a language-
 - **Power and skill:** Kiro CLI installed 1 Power and activated its 1 skill to guide verification ([K16](docs/KIRO_USAGE.md#k16-evidence-issue-43-in-kiro-cli)).
 - **IDE and CLI:** Kiro IDE 1.5.49 built the viewer and design work ([K34](docs/KIRO_USAGE.md#k34-evidence-issue-49-in-kiro-ide), [K41](docs/KIRO_USAGE.md#k41-evidence-issue-11-in-kiro-ide)); Kiro CLI 3.8.1 built backend features ([K10](docs/KIRO_USAGE.md#k10-evidence-issue-41-in-kiro-cli)).
 
-The [usage log](docs/KIRO_USAGE.md) records 51 rows: 43 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 30 CLI rows, 19 IDE rows and 2 IDE and CLI rows.
+The [usage log](docs/KIRO_USAGE.md) records 52 rows: 43 `passed`, 6 `executed`, 1 `blocked` and 2 `planned`, including 31 CLI rows, 19 IDE rows and 2 IDE and CLI rows.
 
 The first verifier, supervised worker, `arena doctor` and offline analyst predate the Kiro sessions and were written by Claude Code.
 

@@ -87,7 +87,7 @@ Each report prints a different subset:
 
 - The v0 to v3 report prints the declared 7 by 3 grid (21 evaluations) and uniform random sampling over 100 seeds.
 - The v4 report prints grid, scripted procedure and random for cells A and B, and all five for cell C.
-- The v5 report prints four of the five: grid, scripted procedure, random and Sobol. Differential evolution runs and enters the best baseline rate, and the report prints no line for it.
+- The v5 report prints all five: grid, scripted procedure, random, Sobol and differential evolution.
 - The v6 report prints the same four for the needle and the near-miss boxes.
 
 The grid and the scripted procedure count boxes found out of 20. The random, Sobol and differential evolution baselines count seeded draws (300 seeds on each of 20 boxes make 6000).
@@ -148,8 +148,8 @@ The report prints these two sentences, which `outcome_sentence` writes from the 
 
 > On the n1 needle boxes arm U hit 77 of 97 scored runs and arm S hit 86 of 97. Arm U is at least as high as arm S minus 10 percentage points: the model plans without the script on these boxes.
 
-- Baselines on the 20 e1 positive boxes: grid 18 of 20 boxes, scripted procedure 17 of 20 boxes, random 2395 of 6000 draws, Sobol 2813 of 6000 draws; best rate 0.900. Both arms read comparable to or lower than the best no-model baseline.
-- Baselines on the 20 n1 needle boxes: grid 4 of 20 boxes, scripted procedure 8 of 20 boxes, random 115 of 6000 draws, Sobol 158 of 6000 draws; best rate 0.400. Both lower Wilson ends, 0.808 and 0.703, lie above 0.400, so the report says the analyst is above the baselines on those boxes and nowhere else.
+- Baselines on the 20 e1 positive boxes: grid 18 of 20 boxes, scripted procedure 17 of 20 boxes, random 2395 of 6000 draws, Sobol 2813 of 6000 draws, differential evolution 3000 of 6000 draws; best rate 0.900. Both arms read comparable to or lower than the best no-model baseline.
+- Baselines on the 20 n1 needle boxes: grid 4 of 20 boxes, scripted procedure 8 of 20 boxes, random 115 of 6000 draws, Sobol 158 of 6000 draws, differential evolution 227 of 6000 draws; best rate 0.400. Both lower Wilson ends, 0.808 and 0.703, lie above 0.400, so the report says the analyst is above the baselines on those boxes and nowhere else.
 - The difference U minus S in hit rate is -0.019 (Newcombe 95% [-0.120, 0.081]) on e1 positive boxes and -0.093 (Newcombe 95% [-0.196, 0.011]) on n1 needle boxes. Each point estimate stays within 10 percentage points of arm S, which is why code selects the sentence "the model plans without the script on these boxes". The n1 interval does not exclude a drop larger than 10 percentage points, and neither does the e1 interval. The sentence is the registered outcome, and the data leave a larger drop open.
 - The report compares run-level hit rates with box-level baseline rates. The analyst runs 5 times per box and arm; the grid and the scripted procedure make one pass per box. Counted by box, each arm had at least one hit on 20 of 20 needle boxes and on 19 of 20 e1 positive boxes.
 - False alarms: 0 of 99 and 0 of 95 on e1 negative boxes (arm S, arm U), 0 of 98 and 0 of 96 on n1 near-miss boxes. No baseline found a violated pose on a negative box.

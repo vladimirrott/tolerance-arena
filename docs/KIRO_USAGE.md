@@ -211,6 +211,7 @@ confirmed that no file was edited and no network tool was used.
 | K47 | Implement issue 47: the piece panel, the gap map, a typed lattice parser, the gap ribbon and the orbit path, test first, the web gate and the fast gate | IDE | issue 47, PGM-01 to PGM-08 | passed |
 | K53 | Follow-up on issue 47: wire the gap ribbon and the orbit path in `App.tsx` to real stored data (the lattice's failing pose), test first with a scene-spy test that checks the ribbon length against the stored gap | IDE | issue 47, PGM-06 | passed |
 | K54 | Implement clip 4 of issue 57: let a gap map cell click jump the scrubber to that pose, record the viewer clip with Playwright, add the GIF, poster, README caption, docs and contract tests | IDE | issue 57 | passed |
+| K55 | Fix the v5 report baseline key so the differential evolution line prints: failing test first, regenerate `docs/analyst-evaluation-v5.md`, update the pinned adversarial-mechanism, README and CHANGELOG numbers, the fast gate and targeted tests; the geometry gate did not finish | CLI | issues 64, 65 | executed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
 
@@ -1181,3 +1182,19 @@ OK check_demo: 55 files, no other origin, every data file present
 
 - Mutants: no harness mutant was added, because this issue is a review. The lane 2 mutations were temporary scratch-copy edits, restored and hash-compared after each run. The new tests fail when their guard is removed. The `MIN_TESTS` floors are 3450, 380 and 464.
 - Result: passed. The report, the fix commits and the gate output are in the commits that contain them.
+
+## K55 evidence: issues 64 and 65 in Kiro CLI
+
+- Date and tool: 2026-12-04, Kiro CLI 3.8.2 (`kiro-cli --version`), non-interactive session, model amazon-ergo, baseline 5407a6e on main. This session continued the interrupted K55 session and kept its uncommitted work. Offline: no `gh` call, no Groq call, no `GROQ_API_KEY`.
+- Targeted tests: `.venv/bin/python -m pytest tests/test_evaluation_report_v5.py tests/test_adversarial_mechanism_doc.py tests/test_changelog_counts.py tests/test_readme_media.py -p no:cacheprovider -q` printed:
+
+```text
+........................................................................ [ 20%]
+........................................................................ [ 40%]
+........................................................................ [ 60%]
+........................................................................ [ 80%]
+......................................................................   [100%]
+358 passed in 128.68s (0:02:08)
+```
+
+- Result: executed. The targeted tests passed. The geometry gate did not finish in the earlier session and did not run in this one; `scripts/check-geometry.sh` and `scripts/check-agents.sh` were not run, per the session instruction, and run at push time.

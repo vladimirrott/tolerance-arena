@@ -63,7 +63,7 @@ Each line comes from [docs/progress.md](docs/progress.md), [docs/KIRO_USAGE.md](
 - A mutation harness (`scripts/mutation_check.py`) with 2215 mutants, the length of its `MUTANTS` list on 2026-12-04. `docs/progress.md` records which batches were killed in which run.
 - A suite of 5949 collected tests on 2026-12-04: 4890 in the fast gate, 385 native tests in the geometry gate, 663 in the agents gate and 11 install tests that only `check-install.sh` runs (one run of each script). `check-agents.sh` fails when a collected test belongs to no gate, and each gate fails below its `MIN_TESTS` floor.
 - A final review of the finished repository (issue [#38](https://github.com/vladimirrott/tolerance-arena/issues/38), [docs/final-review.md](docs/final-review.md)) in five lanes, with each finding reproduced before its fix.
-- A Kiro project setup: 10 steering files, 16 feature specs, 5 hooks, 2 custom agents, one skill and one Power in `.kiro/` and `power/`. `docs/KIRO_USAGE.md` logs only the sessions that ran and records 51 rows.
+- A Kiro project setup: 10 steering files, 16 feature specs, 5 hooks, 2 custom agents, one skill and one Power in `.kiro/` and `power/`. `docs/KIRO_USAGE.md` logs only the sessions that ran and records 52 rows.
 - Community files: `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue forms, a pull request template, `CITATION.cff`, `THIRD_PARTY_NOTICES.md`, this changelog and `ROADMAP.md`.
 
 ### Fixed
