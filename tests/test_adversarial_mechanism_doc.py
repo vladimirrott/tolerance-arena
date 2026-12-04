@@ -70,7 +70,13 @@ LIMIT_PHRASES = (
     "post hoc",
     "sorts by result id",
     "2026-12-04",
+    "two parameters and a monotone gap",
+    "the scripted arm says little about planning",
+    "one campaign",
+    "below sequential bayesian optimisation",
+    "20 needle boxes",
 )
+V7_REPORT = "docs/analyst-evaluation-v7.md"
 # Phrases the summary screen refuses, written as the page lists them.
 SCREENED_PHRASES = (
     "safe",
@@ -1479,11 +1485,71 @@ def test_the_page_ends_with_a_single_newline():
     assert text.endswith("\n") and not text.endswith("\n\n")
 
 
-def test_every_count_in_the_readme_paragraph_on_rungs_v5_and_v6_is_on_the_page():
+def test_every_count_in_the_readme_paragraph_on_rungs_v5_to_v7_is_on_the_page():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    paragraph = readme.split("**Rungs v5 and v6.**", 1)[1].split("\n\n", 1)[0]
+    paragraph = readme.split("**Rungs v5 to v7.**", 1)[1].split("\n\n", 1)[0]
     counts = re.findall(r"\b\d+ of \d+\b|\b0\.\d{3}\b", paragraph)
     assert len(counts) >= 8
     text = page()
     for count in counts:
         assert count in text, f"the README states {count!r} but the page does not"
+
+
+V7_CLAIMS = (
+    "186 of 199 [0.891, 0.961]",
+    "0 of 100 false alarms [0.000, 0.036]",
+    "87 of 100 [0.790, 0.922]",
+    "19 of 20",
+    "+0.225 (Newcombe 95% [0.152, 0.298])",
+    "+0.071 (Newcombe 95% [0.011, 0.133])",
+    "+0.025 (Newcombe 95% [-0.074, 0.125])",
+    "5003 of 6000",
+    "5803 of 6000",
+    "400 model requests",
+    "1.58 USD",
+)
+
+
+def test_the_page_has_a_rung_v7_subsection_and_a_seeded_simulation_subsection():
+    text = page()
+    assert "### Rung v7, the hybrid" in text
+    assert "### The seeded optimiser simulation" in text
+    assert "(analyst-evaluation-v7.md)" in text
+    assert "(analyst-seeded-optimizer.md)" in text
+    assert text.index("### Rung v7, the hybrid") < text.index("### Not-scored and blocked runs")
+
+
+def test_every_v7_number_on_the_page_is_printed_by_the_v7_report():
+    report = read(V7_REPORT)
+    v7 = section(page(), "Rung v7, the hybrid", level=3)
+    for claim in V7_CLAIMS:
+        assert claim in v7, claim
+    printed = (
+        "186 of 199 scored runs measured a violated pose (Wilson 95% [0.891, 0.961])",
+        "0 of 100 scored runs (measured violated pose=0) (Wilson 95% [0.000, 0.036])",
+        "87 of 100 scored runs measured a violated pose (Wilson 95% [0.790, 0.922])",
+        "+0.225 (Newcombe 95% [0.152, 0.298])",
+        "+0.071 (Newcombe 95% [0.011, 0.133])",
+        "+0.025 (Newcombe 95% [-0.074, 0.125])",
+        "5003 of 6000",
+        "5803 of 6000",
+        "400 model requests",
+        "1.58 USD",
+    )
+    for line in printed:
+        assert line in report, line
+
+
+def test_the_v7_page_says_the_hybrid_is_below_sequential_optimisation_on_e1():
+    v7 = section(page(), "Rung v7, the hybrid", level=3)
+    assert "87 of 100" in v7 and "0.967" in v7
+    assert "below sequential Bayesian optimisation" in v7
+    assert "one campaign" in v7
+
+
+def test_the_seeded_simulation_section_labels_itself_post_hoc_and_cites_its_numbers():
+    sim = section(page(), "The seeded optimiser simulation", level=3)
+    seeded = read("docs/analyst-seeded-optimizer.md")
+    assert "post hoc" in sim
+    for count in ("89 of 97", "86 of 97", "4866 of 6000", "5697 of 6000"):
+        assert count in sim and count in seeded, count

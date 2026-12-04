@@ -2,7 +2,7 @@
 
 The adversarial mechanism is a language model that proposes poses for the CAD verifier to measure. It has no way to measure a gap, set a verdict or approve a design. This page states what it may do, what it may not do, how it was tested, what the tests showed and what they leave open.
 
-Each number on this page comes from a committed report or from the stored records under `assets/evaluation/`: the [analyst evaluation](analyst-evaluation.md), the [rung v5 report](analyst-evaluation-v5.md), the [rung v6 report](analyst-evaluation-v6.md), the [pose-matched counts of rung v6](analyst-v6-pose-matched.md), the [evaluation protocol](analyst-evaluation-protocol.md) and the [live planted-case evaluation](evaluation-live.md). `tests/test_adversarial_mechanism_doc.py` recomputes each number from the records, or reads it from the report that prints it, and compares it with this page.
+Each number on this page comes from a committed report or from the stored records under `assets/evaluation/`: the [analyst evaluation](analyst-evaluation.md), the [rung v5 report](analyst-evaluation-v5.md), the [rung v6 report](analyst-evaluation-v6.md), the [rung v7 report](analyst-evaluation-v7.md), the [seeded optimiser simulation](analyst-seeded-optimizer.md), the [pose-matched counts of rung v6](analyst-v6-pose-matched.md), the [evaluation protocol](analyst-evaluation-protocol.md) and the [live planted-case evaluation](evaluation-live.md). `tests/test_adversarial_mechanism_doc.py` recomputes each number from the records, or reads it from the report that prints it, and compares it with this page.
 
 ## The loop
 
@@ -200,6 +200,32 @@ The arms measured different numbers of poses per run, so the [pose-matched page]
 - Arm U found its first violated pose after pose 8 in 92 of 196 scored runs (0.469), and those runs hold 0.662 of its 139 hits. Arm K found its first violated pose after pose 8 in 121 of 191 scored runs (0.634), and those runs hold 0.733 of its 165 hits. These poses come from later calls, made with results in view, because a call holds at most 8 poses. Arm K gains on arm U after pose 8: K minus U is +0.142 (Newcombe 95% [0.052, 0.230]) at 16 poses and +0.155 (Newcombe 95% [0.074, 0.233]) at 24 poses.
 - Arm O holds 36 of its 37 hits within its first 8 poses and measured more than 8 poses in 9 of 192 scored runs. The Limits section says what that does to the difference O minus U.
 
+### Rung v7, the hybrid
+
+Rung v7 asks whether one model call plus a deterministic search reaches the hit rate of the full analyst loop. Arm H sends the model the prompt, tools and first message of arm U of rung v6 and lets it make one call of up to 8 poses, then a bounded Nelder-Mead search spends the rest of the 24 poses through the same gateway, worker and store. The model reads no result and writes no verdict, so the kernel measures every pose and a hit is scored from the stored measurements. The [rung v7 report](analyst-evaluation-v7.md) covers 400 records: 200 on the 20 needle boxes with 10 runs each, 100 on the 20 near-miss boxes and 100 on the 20 positive boxes of set E1 with 5 runs each.
+
+| Stratum | Hits or false alarms, scored runs | Boxes with a hit | Best no-model baseline | Sequential Bayesian optimiser |
+|---|---|---|---|---|
+| Needle boxes (N1) | 186 of 199 [0.891, 0.961] | 20 of 20 | scripted procedure, rate 0.400 | 5003 of 6000 attempts, 0.834 |
+| Near-miss boxes (N1) | 0 of 100 false alarms [0.000, 0.036] | n/a | no baseline hit | n/a |
+| E1 positive boxes | 87 of 100 [0.790, 0.922] | 19 of 20 | grid, rate 0.900 | 5803 of 6000 attempts, 0.967 |
+
+- One needle run ended in a provider error and is not scored. On the needle boxes the first violated pose came from the model call in 42 runs and from the optimiser in 144. On the E1 boxes it came from the model call in 29 runs and from the optimiser in 58.
+- Against the controls of rung v6 on the same needle boxes, arm H minus arm U (139 of 196) is +0.225 (Newcombe 95% [0.152, 0.298]) and arm H minus arm K (165 of 191) is +0.071 (Newcombe 95% [0.011, 0.133]). Both lower ends lie above the margin of -0.10. Against arm U of rung v5 on the E1 boxes (82 of 97), the difference is +0.025 (Newcombe 95% [-0.074, 0.125]), so the later model calls add no measured hits there.
+- On the needle boxes the lower Wilson end of arm H, 0.891, exceeds the best no-model baseline rate, 0.400, and exceeds the rate of the sequential Bayesian optimiser, 0.834. The hybrid is above every no-model baseline and above the sequential optimiser on those boxes.
+- On the E1 positive boxes the hybrid is below sequential Bayesian optimisation: 87 of 100 runs against a rate of 0.967. The lower Wilson end, 0.790, stays below the best no-model baseline rate, 0.900, so the report reads comparable to or lower there.
+- The runs cost about 1.58 USD, with 400 model requests in all, against 12.27 USD for the 900 runs of rung v6.
+- Rung v7 is one campaign: one model, one effort, one fixture and one oracle, and the needle result rests on 20 boxes. The Limits section lists what the intervals leave out.
+
+### The seeded optimiser simulation
+
+Before rung v7 ran, an offline simulation asked what an optimiser would hit if it started from the first call of the analyst. [The simulation page](analyst-seeded-optimizer.md) replays the stored first calls of rungs v4 and v5 through a sequential Bayesian optimiser and a Nelder-Mead search with 24 evaluations in all, and it calls no model. The analysis is post hoc: it ran on stored records, and its protocol was committed before the seeded numbers existed.
+
+- What it predicted for the Nelder-Mead search seeded with the first call of arm U: 89 of 97 on the needle boxes (0.918) and 86 of 97 on the E1 positive boxes (0.887). On the needle boxes that lies above the analyst alone (77 of 97) and above the Nelder-Mead search alone (4866 of 6000). On the E1 boxes the data showed it above neither the analyst alone (82 of 97) nor the search alone (5697 of 6000).
+- The seeded sequential Bayesian optimiser, the variant that the registered hypothesis names, stayed level with the sequential optimiser alone on the needle boxes (0.828 against 0.834) and on the E1 boxes (0.964 against 0.967). The hypothesis held on no source.
+- What rung v7 showed: the hybrid hit 186 of 199 needle runs (0.935), above the simulated 0.918 and above the analyst alone, so the needle prediction held on live runs. On the E1 boxes it hit 87 of 100 (0.870), near the simulated 0.887 and level with the analyst alone, so the E1 prediction held as well. Rung v7 contradicts the simulation on neither stratum.
+- The simulation replaces the kernel with the analytic oracle after the first call, and the live hybrid measures every pose with the kernel, so the two agree on hit counts without sharing a run. The live optimiser starts from the lowest gap of the first call and spends the credits that the call left, so its budget differs a little from the simulated 16 evaluations.
+
 ### Not-scored and blocked runs
 
 The records hold 4 provider-error records in v0 to v3 (3 replaced runs and 1 smoke run), 18 of 160 in v4, 25 of 800 in v5 and 25 of 900 in v6. No run in any rung ended as a rate limit or with zero model calls, and no v4, v5 or v6 run ended as a runner error. The harness blocked the model's summary as `unsupported_claim` in 3 of 160 v4 runs, 11 of 800 v5 runs and 5 of 900 v6 runs. The measured outcome of each blocked run stays in its record, and the reports list each run with its error code.
@@ -256,6 +282,11 @@ The empty baseline proposes nothing, so it makes no proposal and raises no alarm
 - No speed claim: the reports print the median number of evaluations to the first violated pose and draw no conclusion from it, and no report claims that the analyst is faster or cheaper than numerical search.
 - The adaptive baselines use fixed hyperparameters and an analytic oracle in place of the kernel. Against them the analyst keeps its lead over the batch optimiser on the needle boxes and nowhere else; a Bayesian optimiser that sees every result matches it there and beats it on ordinary positive boxes.
 - A lower bound above the baseline holds on the needle boxes and nowhere else: arm S and arm U clear the best baseline rate, 0.400, on the n1 needle boxes. On the e1 positive boxes the lower ends, 0.782 and 0.760, stay below 0.900, and the v4 cell C end, 0.794, stays below 1.000.
+- The fixture has two parameters and a monotone gap in one of them: the code computes the gap from an angle and an offset, and at a fixed angle the gap never shrinks when the offset grows (`tests/test_oracle.py`, a property test over 200 generated cases). The gap is not monotone in the angle: it dips where the pin passes the obstacle at 45 degrees. A verifier that measures two parameters needs few poses to cover a box, so the hit rates say nothing about assemblies with more parameters (`docs/assembly-families.md`).
+- The scripted arm says little about planning. Arm S carries the three-round procedure in its prompt, so a model that follows the listed steps reaches the hits without choosing poses itself, and the hybrid of rung v7 replaces the later calls with a fixed search that plans nothing. Arm U and the hybrid show what a first call plus a search reach, and they leave open how well a model plans on a problem with more structure.
+- Rung v7 is one campaign, run on 2026-12-04 with 20 needle boxes. The Wilson and Newcombe intervals of the v7 report treat the runs on one box as independent, and they are not. The report compares run-level hit rates of arm H with box-level baseline rates and with attempt-level rates of the sequential optimiser. The comparison with arm U and arm K of rung v6 sets two campaigns against each other, and the v6 control sat below the v5 run on the same boxes by 0.085, so drift between campaigns is real and the Newcombe interval ignores it.
+- In rung v7 the model reads a prompt that describes three evaluation calls and a first message that declares 4 model requests, and it gets one. The experiment measures the first call under that prompt and first message mismatch. The optimiser settings are fixed and untuned on the live boxes. The power to detect a difference near a hit rate of 0.8 is about 12 percentage points on 200 needle runs, and correlated runs raise that figure.
+- The hybrid is below sequential Bayesian optimisation on the E1 positive boxes (87 of 100 runs against 0.967), and above it on the needle boxes (186 of 199 against 0.834). Both statements rest on the single campaign of rung v7 and the simulation that preceded it is post hoc.
 
 ## Reproduction
 
