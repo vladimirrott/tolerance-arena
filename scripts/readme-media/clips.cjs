@@ -211,6 +211,49 @@ async function viewerPose(page, snap, capture) {
   await snap('the findings and the replay');
 }
 
+// --- the gap map, clicked to a pose -------------------------------------------------------------
+
+// Clip 4 (issue 57): the gap map of the whole measured box, and a click on its marked failing
+// cell that jumps the live scrubber to that pose. The map and the jump both read stored or
+// measured values only; this story clicks, scrolls and waits, and computes no pose itself.
+async function gapMap(page, snap, capture) {
+  await warmUp(need('RM_URL'));
+  await page.goto(need('RM_URL'), { waitUntil: 'load' });
+  await page.getByRole('button', { name: 'Run verification' }).waitFor({ timeout: 60000 });
+  await page.locator('[data-testid="scene-canvas"][data-ready="true"]').waitFor({ timeout: 60000 });
+  await sleep(page, 1200);
+  await capture.start();
+  await snap('the page after it loaded');
+  await sleep(page, PRE_ROLL_S * 1000);
+
+  const mapTop = (await pageTop(page, '.gap-map')) - 20;
+  await smoothScroll(page, mapTop);
+  await sleep(page, 1300);
+  await snap('the gap map of the whole box');
+
+  // The marked failing cell: the first violated pose of the stored lattice. The map names no
+  // formula for it; it is the first cell whose stored verdict is "violated".
+  const failing = page.getByRole('button', { name: /^Cell at 45 deg, -1\.2 mm$/ });
+  await failing.waitFor({ timeout: 15000 });
+  await sleep(page, 500);
+  await failing.click();
+
+  const scrubberTop = (await pageTop(page, '[data-testid="scrubber"]')) - 20;
+  await smoothScroll(page, scrubberTop);
+  await page.waitForFunction(
+    () => {
+      const text = document.querySelector('[data-testid="scrubber"]')?.innerText ?? '';
+      return text.includes('Last value from the engine') && text.includes('45 deg, -1.2 mm');
+    },
+    null,
+    { timeout: 60000 },
+  );
+  await sleep(page, 1200);
+  await snap('the scrubber after the click jumped it to that pose');
+  await sleep(page, 2600);
+  await snap('the scrubber holds the result of the jump');
+}
+
 // --- the analyst's coverage map ----------------------------------------------------------------
 
 const RECORD = 'analyst-2026-12-02-none-failure-found-14-poses';
@@ -439,7 +482,18 @@ async function prose(page, snap, capture) {
 
 // --- main --------------------------------------------------------------------------------------
 
-const STORIES = { 'viewer-pose': viewerPose, analyst, prose };
+const STORIES = { 'viewer-pose': viewerPose, 'gap-map': gapMap, analyst, prose };
+
+// Headless Chromium needs a software WebGL path to draw the three.js scene reliably: the same
+// flags web/scripts/demo-browser-check.mjs uses. CHROMIUM_PATH overrides the browser build.sh
+// found on PATH (RM_BROWSER), matching that script's own override variable.
+const GL_FLAGS = [
+  '--use-gl=angle',
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+  '--enable-webgl',
+];
 
 async function main() {
   const name = process.argv[2];
@@ -449,7 +503,8 @@ async function main() {
   const textFile = need('RM_TEXT');
   const browser = await chromium.launch({
     headless: true,
-    executablePath: process.env.RM_BROWSER || undefined,
+    args: GL_FLAGS,
+    executablePath: process.env.CHROMIUM_PATH || process.env.RM_BROWSER || undefined,
   });
   const context = await browser.newContext({
     viewport: { width: WIDTH, height: HEIGHT },
