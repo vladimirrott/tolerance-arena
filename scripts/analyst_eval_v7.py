@@ -60,7 +60,7 @@ V7_EFFORT = "low"
 ABLATION = "none"
 POSES_PER_RUN = 24
 MODEL_POSES_MAX = 8
-OPTIMISER_POSES_MAX = POSES_PER_RUN - MODEL_POSES_MAX
+# The search spends the credits that the call left: POSES_PER_RUN minus the credits of the call.
 # One model request per run: a child that wrote no record may have made it.
 MAX_REQUESTS_PER_RUN = 1
 # Arm H may hit this much less often than the reference (a share, so 0.10 is 10 percentage points)
@@ -345,10 +345,10 @@ def view_problems(record: Mapping[str, Any]) -> list[str]:
 
     The first phase is arm U of rung v6 with a turn cap of 1, so the ablation is ``none`` and the
     model read the coverage block and the gap. The hybrid block must name arm H and the registered
-    settings, the budget must hold (one model request, 24 credits, 8 poses in the call, 16 in the
-    search), every logged pose must be a stored result, and the poses must run model phase first. A
-    runner-error record has no hybrid block and names no ablation, and a trace that was not kept
-    contradicts nothing.
+    settings, the budget must hold (one model request, 24 credits, at most 8 poses in the call and
+    in the search the credits that the call left), every logged pose must be a stored result, and
+    the poses must run model phase first. A runner-error record has no hybrid block and names no
+    ablation, and a trace that was not kept contradicts nothing.
     """
     problems = list(V6.view_problems("U", record))
     if record.get("status") == "runner_error":
@@ -388,9 +388,11 @@ def view_problems(record: Mapping[str, Any]) -> list[str]:
             f"{MODEL_POSES_MAX}"
         )
     searched = _count(optimiser.get("poses_measured"))
-    if searched is None or searched > OPTIMISER_POSES_MAX:
+    left = POSES_PER_RUN - (model_credits if model_credits is not None else 0)
+    if searched is None or searched > left:
         problems.append(
-            f"the optimiser shows {searched} poses, the registration allows {OPTIMISER_POSES_MAX}"
+            f"the optimiser shows {searched} poses, the registration allows {left}: "
+            f"{POSES_PER_RUN} minus the {model_credits} credits of the call"
         )
     if record.get("status") == "hybrid_completed" and (
         model_phase.get("status"),

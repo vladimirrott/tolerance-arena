@@ -224,6 +224,23 @@ def test_the_prompt_hash_the_base_commit_and_the_allowed_files_are_the_registere
     assert "docs/x.md" in (V7.changed_files_problem(["docs/x.md"]) or "")
     assert V7.changed_files_problem(["src/tolerance_arena/agents/prompts/failure_analyst.md"])
     assert V7.changed_files_problem(["srcx/tests/../gateway.py"])
+    assert V7.changed_files_problem(["tests/../src/tolerance_arena/agents/gateway.py"])
+
+
+def test_the_baseline_table_of_the_amendment_carries_each_registered_count_in_its_row():
+    k, n = V7.REFERENCES["needle"][0][1:]
+    assert f"| Arm U of rung v6, same prompt and boxes | {k} of {n} | not run |" in AMENDMENT
+    k, n = V7.REFERENCES["needle"][1][1:]
+    assert f"| Arm K of rung v6 | {k} of {n} | not run |" in AMENDMENT
+    k, n = V7.REFERENCES["e1_positive"][0][1:]
+    assert (
+        f"| Arm U of rung v5, same prompt | 77 of 97 (a different day) | {k} of {n} |" in AMENDMENT
+    )
+    needle, e1 = (
+        f"{k / n:.3f} ({k} of {n})"
+        for k, n in (V7.SEQUENTIAL["needle"], V7.SEQUENTIAL["e1_positive"])
+    )
+    assert f"(`docs/analyst-baselines-adaptive.md`) | {needle} | {e1} |" in AMENDMENT
 
 
 def test_the_limits_the_margin_and_the_counts_match_the_amendment():
@@ -376,6 +393,23 @@ def test_a_clean_record_has_no_view_problem():
     assert V7.view_problems(h_record()) == []
     assert V7.view_problems(failed_record("provider_error")) == []
     assert V7.view_problems(runner_error_record()) == []
+
+
+@pytest.mark.parametrize("asked", [1, 3, 4, 7, 8])
+def test_the_search_may_spend_every_credit_the_call_left_it(asked):
+    """A call of fewer than 8 poses leaves the search more than 16: 24 minus its credits."""
+    record = h_record(model=("satisfied",) * asked, optimiser=("satisfied",) * (24 - asked))
+    assert record["hybrid"]["optimiser"]["poses_measured"] == 24 - asked
+    assert V7.view_problems(record) == []
+
+
+@pytest.mark.parametrize("asked", [1, 4, 8])
+def test_a_search_that_spends_more_than_the_credits_the_call_left_it_is_named(asked):
+    record = h_record(model=("satisfied",) * asked, optimiser=("satisfied",) * (24 - asked))
+    record["hybrid"]["optimiser"]["poses_measured"] = 24 - asked + 1
+    problems = V7.view_problems(record)
+    assert any("optimiser shows" in problem for problem in problems), problems
+    assert any(f"allows {24 - asked}" in problem for problem in problems), problems
 
 
 @pytest.mark.parametrize(

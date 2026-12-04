@@ -90,6 +90,18 @@ def test_the_registered_settings_are_the_ones_the_protocol_states():
     assert len(hy.config_sha256()) == 64 and hy.config_sha256() == hy.config_sha256()
 
 
+def test_the_pure_module_and_the_hybrid_code_state_the_same_registered_numbers():
+    v7 = load_script("analyst_eval_v7")
+    assert hy.config_sha256() == v7.CONFIG_SHA256
+    assert hy.ARM == v7.ARM and hy.POSES_PER_RUN == v7.POSES_PER_RUN
+    assert v7.MODEL_POSES_MAX == 8 and not hasattr(v7, "OPTIMISER_POSES_MAX")
+    assert hy.HYBRID_SDK_LIMITS["turns"] == 1 and hy.DESIGNED_END == (
+        "budget_exhausted",
+        "limit_turns",
+    )
+    assert hy.config()["random_draws"] == 0 and hy.config()["failed_gap_mm"] == 1e6
+
+
 # --- the registered numbers and the committed page ----------------------------------------------
 
 

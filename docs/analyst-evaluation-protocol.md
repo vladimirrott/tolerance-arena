@@ -762,3 +762,13 @@ key from a file into one process, and no committed file holds it.
   certification or collision-free statement.
 - No claim about speed or cost against numerical search. The sequential optimiser runs on the
   analytic oracle and arm H runs on the kernel.
+
+### Clarification 2026-12-04: the search spends the credits the call left
+
+The sentence in "Arm H" that the search spends 16 poses described the 300 calls of arm U in rung
+v6. It was never a bound. The rule is the one stated in the same paragraph: the search spends 24
+minus the credits of the call. Run 7 of box e01 was the first live run whose call held fewer than 8
+scenarios (4), so its search spent 20 poses and the record shows 24 credits in all. The run
+checker of the harness had bounded the search at 16 and refused that record. It now bounds the
+search at 24 minus the credits of the call. No rule, setting, run order, prompt, code of the tag or
+stored record changed, and the 11 records stored before this clarification stay valid.
