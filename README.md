@@ -66,7 +66,7 @@ ToleranceArena finds the pose where a moving mechanism breaks its clearance. An 
 | Time | Open | What you get |
 |---|---|---|
 | 30 seconds | The clip above, then the [live demo](https://vladimirrott.github.io/tolerance-arena/demo/) | A sweep passes, a search finds the 0.8 mm gap and a replay matches. The demo needs no install and replays recorded kernel output. |
-| 2 minutes | [How Kiro is used](#how-kiro-is-used) and the [usage log](docs/KIRO_USAGE.md) | 50 evidence rows: what Kiro ran in the IDE and the CLI, and the rows that stay `blocked` or `planned`. |
+| 2 minutes | [How Kiro is used](#how-kiro-is-used) and the [usage log](docs/KIRO_USAGE.md) | 51 evidence rows: what Kiro ran in the IDE and the CLI, and the rows that stay `blocked` or `planned`. |
 | 5 minutes | [Install](#install) and the [quick start](#quick-start) | One command and no API key. `arena sweep` reads `failure_found` at 45 degrees and -1.2 mm. |
 | 10 minutes | The [adversarial mechanism](docs/adversarial-mechanism.md) and [what it will not claim](#what-it-will-not-claim) | How the AI adversary is bounded and tested, what the numbers show and where they stop. |
 
@@ -81,7 +81,7 @@ For the Frankenstein category, ToleranceArena stitches a CAD kernel, a language-
 - **Power and skill:** Kiro CLI installed 1 Power and activated its 1 skill to guide verification ([K16](docs/KIRO_USAGE.md#k16-evidence-issue-43-in-kiro-cli)).
 - **IDE and CLI:** Kiro IDE 1.5.49 built the viewer and design work ([K34](docs/KIRO_USAGE.md#k34-evidence-issue-49-in-kiro-ide), [K41](docs/KIRO_USAGE.md#k41-evidence-issue-11-in-kiro-ide)); Kiro CLI 3.8.1 built backend features ([K10](docs/KIRO_USAGE.md#k10-evidence-issue-41-in-kiro-cli)).
 
-The [usage log](docs/KIRO_USAGE.md) records 50 rows: 42 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 30 CLI rows, 18 IDE rows and 2 IDE and CLI rows.
+The [usage log](docs/KIRO_USAGE.md) records 51 rows: 43 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 30 CLI rows, 19 IDE rows and 2 IDE and CLI rows.
 
 The first verifier, supervised worker, `arena doctor` and offline analyst predate the Kiro sessions and were written by Claude Code.
 
@@ -113,6 +113,18 @@ The first verifier, supervised worker, `arena doctor` and offline analyst predat
 </p>
 
 <p align="center"><sub>Recording of the real evidence viewer (<code>web/dist</code>, served by <code>arena serve</code> on a loopback port), driven by a Playwright script. The page load and the first start of the CAD kernel are cut (page load cut, kernel start cut); everything else runs in real time, and the mouse pointer is not part of the recording. The live scrubber moves from 0 to 45 degrees at an offset of -1.2 mm. It keeps one query to the OCCT kernel in flight and shows the gap of the last pose measured, so the readout follows the slider with a delay and ends at 0.7999999999999959 mm against the 1.5 mm requirement. <code>Run verification</code> at that pose moves the two pieces of the 3D view from the committed sample pose, and <code>Replay run</code> prints <code>Replay: match</code> for the result ID <code>3574ba9393f6b03cdc3be186cac5b45a2992b853414be43c140398e239c898d7</code>. Recorded by <a href="scripts/readme-media/viewer-pose.record.sh">scripts/readme-media/viewer-pose.record.sh</a> and <a href="scripts/readme-media/clips.cjs">scripts/readme-media/clips.cjs</a>, built by <code>bash scripts/readme-media/build.sh</code>.</sub></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/media/gap-map.png">
+    <img
+      alt="The gap map of the whole measured box: a seven by seven grid over angle and offset, mostly a bright neutral colour except one row where two cells turn the violation colour. A click on the marked failing cell jumps the live scrubber, which moves to 45 degrees and -1.2 mm and reads a gap of 0.7999999999999959 mm, below the 1.5 mm requirement, with the verdict violated."
+      src="assets/media/gap-map.gif"
+      width="830">
+  </picture>
+</p>
+
+<p align="center"><sub>Recording of the real evidence viewer (<code>web/dist</code>, served by <code>arena serve</code> on a loopback port), driven by a Playwright script. The page load and the first start of the CAD kernel are cut (page load cut, kernel start cut); everything else runs in real time, and the mouse pointer is not part of the recording. The map is the lattice <code>arena export-lattice</code> wrote to <code>web/public/data/lattice/lattice.json</code>, a seven by seven grid over the declared angle and offset box; its colour comes from each cell's own stored gap, never from a formula in the viewer. A click on the cell marked <code>Cell at 45 deg, -1.2 mm</code>, the first stored violation, jumps the live scrubber to that pose: it queries the OCCT kernel once and ends on a gap of 0.7999999999999959 mm against the 1.5 mm requirement, verdict <code>violated</code>, result ID <code>3574ba9393f6b03cdc3be186cac5b45a2992b853414be43c140398e239c898d7</code>. Recorded by <a href="scripts/readme-media/gap-map.record.sh">scripts/readme-media/gap-map.record.sh</a> and <a href="scripts/readme-media/clips.cjs">scripts/readme-media/clips.cjs</a>, built by <code>bash scripts/readme-media/build.sh</code>.</sub></p>
 
 <p align="center">
   <picture>

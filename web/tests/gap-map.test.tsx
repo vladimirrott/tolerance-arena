@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GapMap } from "../src/map/GapMap";
 import { parseLattice } from "../src/map/parseLattice";
 
@@ -97,6 +97,32 @@ describe("GapMap", () => {
     render(<GapMap lattice={lattice()} />);
     fireEvent.focus(screen.getByLabelText(/45 deg, -1.2 mm/));
     expect(screen.getByText(/Gap: none/)).toBeTruthy();
+  });
+
+  it("ramps the opacity of a measured neutral cell by its gap, and leaves the violation flat", () => {
+    render(<GapMap lattice={lattice()} />);
+    const violated = screen.getByLabelText(/0 deg, 1.2 mm/) as HTMLElement;
+    const nearRequirement = screen.getByLabelText(/45 deg, 1.2 mm/) as HTMLElement; // gap 3.1 mm
+    const faraway = screen.getByLabelText(/0 deg, -1.2 mm/) as HTMLElement; // gap 9.9 mm
+    expect(violated.style.opacity).toBe("");
+    const near = Number(nearRequirement.style.opacity);
+    const far = Number(faraway.style.opacity);
+    expect(near).toBeGreaterThan(0);
+    expect(near).toBeLessThan(far);
+    expect(far).toBeLessThanOrEqual(1);
+  });
+
+  it("reports the clicked cell's pose through onCellSelect, for jumping the viewer to it", () => {
+    const onCellSelect = vi.fn();
+    render(<GapMap lattice={lattice()} onCellSelect={onCellSelect} />);
+    fireEvent.click(screen.getByLabelText(/45 deg, 1.2 mm/));
+    expect(onCellSelect).toHaveBeenCalledTimes(1);
+    expect(onCellSelect).toHaveBeenCalledWith({ angleDeg: 45, offsetMm: 1.2 });
+  });
+
+  it("does nothing on click when no onCellSelect is given", () => {
+    render(<GapMap lattice={lattice()} />);
+    expect(() => fireEvent.click(screen.getByLabelText(/45 deg, 1.2 mm/))).not.toThrow();
   });
 
   it("highlights the nearest cell to the cursor prop and nothing else moves it", () => {

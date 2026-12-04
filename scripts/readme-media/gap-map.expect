@@ -1,0 +1,13 @@
+# Strings the text of the page during the recording must hold, one per line. They are the results
+# the caption names, and build.sh refuses the clip when one is absent.
+Angle: 0 to 90 deg, 15 deg step
+Offset: -1.2 to 1.2 mm, 0.4 mm step
+Measured on this grid only. Nothing between the grid points was checked.
+Last value from the engine
+Gap: 0.7999999999999959 mm (threshold 1.5 mm)
+Pose
+45 deg, -1.2 mm
+Verdict
+violated
+Result ID
+3574ba9393f6b03cdc3be186cac5b45a2992b853414be43c140398e239c898d7

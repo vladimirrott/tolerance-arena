@@ -168,4 +168,46 @@ describe("Scrubber", () => {
     });
     expect(screen.getByTestId("ghost-pin")).toBeTruthy();
   });
+
+  it("jumps to the pose a jumpTo prop names, as if it had been dragged there", async () => {
+    const calls: ReturnType<typeof deferred<VerificationResult>>[] = [];
+    const evaluate = vi.fn(() => {
+      const next = deferred<VerificationResult>();
+      calls.push(next);
+      return next.promise;
+    });
+    const onPoseChange = vi.fn();
+    const { rerender } = render(
+      <Scrubber evaluate={evaluate} onPoseChange={onPoseChange} jumpTo={null} />,
+    );
+    expect(evaluate).not.toHaveBeenCalled();
+    rerender(
+      <Scrubber
+        evaluate={evaluate}
+        onPoseChange={onPoseChange}
+        jumpTo={{ angleDeg: 45, offsetMm: -1.2 }}
+      />,
+    );
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(evaluate).toHaveBeenLastCalledWith(45, -1.2);
+    expect(onPoseChange).toHaveBeenLastCalledWith({ angleDeg: 45, offsetMm: -1.2 });
+    expect((screen.getByLabelText("Scrub angle (deg)") as HTMLInputElement).value).toBe("45");
+    expect((screen.getByLabelText("Scrub offset (mm)") as HTMLInputElement).value).toBe("-1.2");
+    await act(async () => {
+      calls[0].resolve(verification());
+      await calls[0].promise;
+    });
+    expect(screen.getByText(/0\.8 mm/)).toBeTruthy();
+
+    // A second jump to the same pose, a new object each time, jumps again rather than being
+    // ignored as an unchanged value.
+    rerender(
+      <Scrubber
+        evaluate={evaluate}
+        onPoseChange={onPoseChange}
+        jumpTo={{ angleDeg: 45, offsetMm: -1.2 }}
+      />,
+    );
+    expect(evaluate).toHaveBeenCalledTimes(2);
+  });
 });

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import type { Lattice, LatticeCell, Verdict } from "./parseLattice";
+import { gapOpacity } from "./gapIntensity";
 import { nearestCellIndex, type CursorPose } from "./nearestCell";
+import type { Lattice, LatticeCell, Verdict } from "./parseLattice";
 
 export interface CellFocusDetail {
   angleDeg: number;
@@ -13,6 +14,9 @@ export interface GapMapProps {
   lattice: Lattice;
   cursor?: CursorPose;
   onCellFocus?: (detail: CellFocusDetail | null) => void;
+  /** Called with a clicked cell's own stored angle and offset, so a host can jump the viewer to
+   * that pose. The map computes no pose; it reports exactly the cell's stored values. */
+  onCellSelect?: (pose: CursorPose) => void;
 }
 
 function verdictClass(cell: LatticeCell): string {
@@ -37,7 +41,7 @@ function firstFailingIndex(cells: readonly LatticeCell[]): number {
  * A heat map of one stored lattice. Every cell's colour, every readout value and the grid and
  * scope text come from the parsed lattice alone; this component computes no gap and no verdict.
  */
-export function GapMap({ lattice, cursor, onCellFocus }: GapMapProps) {
+export function GapMap({ lattice, cursor, onCellFocus, onCellSelect }: GapMapProps) {
   const [focused, setFocused] = useState<CellFocusDetail | null>(null);
   const failingIndex = useMemo(() => firstFailingIndex(lattice.cells), [lattice.cells]);
   const cursorIndex = useMemo(() => {
@@ -82,11 +86,16 @@ export function GapMap({ lattice, cursor, onCellFocus }: GapMapProps) {
             gapMm: cell.gapMm,
             resultId: cell.resultId,
           };
+          const opacity =
+            cell.verdict !== "violated" && cell.gapMm !== null
+              ? gapOpacity(cell.gapMm, lattice.requirement.minimumClearanceMm)
+              : undefined;
           return (
             <button
               key={cell.resultId}
               type="button"
               className={verdictClass(cell)}
+              style={opacity === undefined ? undefined : { opacity }}
               aria-label={cellLabel(cell.angleDeg, cell.offsetMm)}
               data-verdict={cell.verdict}
               data-cursor={isCursor ? "true" : "false"}
@@ -95,6 +104,7 @@ export function GapMap({ lattice, cursor, onCellFocus }: GapMapProps) {
               onMouseEnter={() => report(detail)}
               onBlur={() => report(null)}
               onMouseLeave={() => report(null)}
+              onClick={() => onCellSelect?.({ angleDeg: cell.angleDeg, offsetMm: cell.offsetMm })}
             />
           );
         })}

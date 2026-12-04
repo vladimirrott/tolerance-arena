@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildOrbitPath } from "../src/scene/orbitPath";
 import type { LatticeCell } from "../src/map/parseLattice";
@@ -212,6 +212,29 @@ function installApi(options: { status?: unknown; findings?: unknown } = {}) {
       return jsonResponse(options.findings ?? findings());
     }
     if (url.endsWith("/api/v1/runs/run-abc123/replay")) return jsonResponse(REPLAY);
+    if (url.endsWith("/api/v1/evaluate") && method === "POST") {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      return jsonResponse({
+        result: {
+          result_id: `eval-${body.angle_deg}-${body.offset_mm}`,
+          execution: "completed",
+          scenario: { angle_deg: body.angle_deg, offset_mm: body.offset_mm },
+          query: { minimum_distance_mm: 0.8, witness_points_mm: null, relation: "separated" },
+          constraints: [
+            {
+              verdict: "violated",
+              measured_distance_mm: 0.8,
+              threshold_mm: 1.5,
+              reason_codes: ["clearance_below_minimum"],
+            },
+          ],
+          scope: {
+            checked_pair: ["pin", "obstacle"],
+            statement: "Checked the pair pin/obstacle at this one pose only.",
+          },
+        },
+      });
+    }
     if (url.endsWith("/api/v1/runs/run-abc123/artifacts/mesh-manifest.json")) {
       return jsonResponse(
         manifest({
@@ -333,6 +356,22 @@ describe("evidence workbench", () => {
     const violatedCell = screen.getByLabelText(/0 deg, 1.2 mm/);
     fireEvent.focus(violatedCell);
     expect(screen.getByText(/lr1/)).toBeTruthy();
+  });
+
+  it("clicking a gap map cell jumps the scrubber to that cell's pose", async () => {
+    installApi();
+    render(<App />);
+    await screen.findByTestId("scene-canvas");
+
+    fireEvent.click(screen.getByLabelText(/45 deg, 1.2 mm/));
+
+    await waitFor(() => {
+      expect((screen.getByLabelText("Scrub angle (deg)") as HTMLInputElement).value).toBe("45");
+      expect((screen.getByLabelText("Scrub offset (mm)") as HTMLInputElement).value).toBe("1.2");
+    });
+    await screen.findByText(/Last value from the engine/);
+    const scrubberPanel = screen.getByTestId("scrubber");
+    await within(scrubberPanel).findByText(/0\.8 mm/);
   });
 
   it("draws a gap ribbon whose rendered length equals the stored gap for the failing pose", async () => {
