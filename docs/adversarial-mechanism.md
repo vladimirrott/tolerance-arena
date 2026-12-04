@@ -2,12 +2,12 @@
 
 The adversarial mechanism is a language model that proposes poses for the CAD verifier to measure. It has no way to measure a gap, set a verdict or approve a design. This page states what it may do, what it may not do, how it was tested, what the tests showed and what they leave open.
 
-Each number on this page comes from a committed report or from the stored records under `assets/evaluation/`: the [analyst evaluation](analyst-evaluation.md), the [rung v5 report](analyst-evaluation-v5.md), the [evaluation protocol](analyst-evaluation-protocol.md) and the [live planted-case evaluation](evaluation-live.md). `tests/test_adversarial_mechanism_doc.py` recomputes each number from the records, or reads it from the report that prints it, and compares it with this page.
+Each number on this page comes from a committed report or from the stored records under `assets/evaluation/`: the [analyst evaluation](analyst-evaluation.md), the [rung v5 report](analyst-evaluation-v5.md), the [rung v6 report](analyst-evaluation-v6.md), the [pose-matched counts of rung v6](analyst-v6-pose-matched.md), the [evaluation protocol](analyst-evaluation-protocol.md) and the [live planted-case evaluation](evaluation-live.md). `tests/test_adversarial_mechanism_doc.py` recomputes each number from the records, or reads it from the report that prints it, and compares it with this page.
 
 ## The loop
 
 1. The first message declares the parameter box (an angle range in degrees and an offset range in millimetres), the 1.5 mm clearance requirement and the budget limits, all read from the gateway (`render_problem_message` in `src/tolerance_arena/agents/analyst.py`).
-2. The model can call two typed tools, `evaluate_scenarios` (1 to 8 scenarios of an angle and an offset) and `read_evidence` (up to 8 result ids), and all 800 v5 records list these two tools and no other in `admitted_tools` (`src/tolerance_arena/agents/tools.py`, `src/tolerance_arena/agents/factory.py`).
+2. The model can call two typed tools, `evaluate_scenarios` (1 to 8 scenarios of an angle and an offset) and `read_evidence` (up to 8 result ids), and all 800 v5 records and all 900 v6 records list these two tools and no other in `admitted_tools` (`src/tolerance_arena/agents/tools.py`, `src/tolerance_arena/agents/factory.py`).
 3. The gateway checks keys, types, counts and the declared box itself, charges the budget before it does any work, and sends each valid scenario to the CAD kernel in a spawned worker process with a 10 second deadline (`src/tolerance_arena/agents/gateway.py`, `src/tolerance_arena/worker.py`).
 4. It checks the 120 second phase deadline before each scenario, stores every result under an id made of `res-` and 16 hex digits of a SHA-256 hash of the pose, and returns the id, the verdict and the measured gap for each pose, with a coverage block that it computes from the stored results.
 5. The model ends with a typed answer: a summary of at most 1000 characters, at most 8 cited result ids and one next action (`inspect_finding`, `request_repair`, `run_baseline` or `stop`), with no field for a verdict or a measurement (`FailureAnalysis` in `src/tolerance_arena/agents/schemas.py`).
@@ -62,10 +62,13 @@ A rung is an annotated tag. The runner exports its commit with `git archive`, ru
 | v3 | `eval-v3` | Issue #33, verifier-derived coverage in scenario evaluations. |
 | v4 | `eval-v4` | `main` at that tag: the offset as signed decimal text (issue #58), the `detail` field in the record and the three-call sampling procedure in the prompt. |
 | v5 | `eval-v5` | A child of `eval-v4` that replaces the sampling procedure with a planning paragraph. It changes the prompt and the test of the prompt. |
+| v6 | `eval-v6` | A child of `eval-v5` with three arms that differ in what the gateway returns: arm U returns the full result, arm K leaves out the coverage block, arm O returns the result id and the status and nothing else. |
 
-Rungs v0 to v3 ran 12 cells of 10 runs: 120 planned runs and 125 records, which include 3 replaced runs and 2 smoke records. Rung v3 also ran at effort `none` and `medium`. Rung v4 ran 160 runs. Rung v5 ran 800: 2 arms, 80 boxes and 5 runs per box and arm. Rung v4 bundles three changes, so a v4 result says nothing about which change caused it and supports no controlled comparison with v0 to v3.
+Rungs v0 to v3 ran 12 cells of 10 runs: 120 planned runs and 125 records, which include 3 replaced runs and 2 smoke records. Rung v3 also ran at effort `none` and `medium`. Rung v4 ran 160 runs. Rung v5 ran 800: 2 arms, 80 boxes and 5 runs per box and arm. Rung v6 ran 900: 3 arms, 40 boxes, 10 runs per needle box and 5 per near-miss box and arm. Rung v4 bundles three changes, so a v4 result says nothing about which change caused it and supports no controlled comparison with v0 to v3.
 
 In v5, arm S is the `eval-v4` prompt, which tells the model to evaluate the four corners and the four edge midpoints of the box, then eight poses around the smallest gap, then eight more with half the step while a gap still shrinks. Arm U is the `eval-v5` prompt, which declares the problem, the tools, the budget and the rules and leaves the choice of poses to the model. A test fails if the arm U prompt names corners, edge midpoints or rings.
+
+In v6, the three arms read one prompt and differ in the ablation the gateway applies to each evaluation result: `none` for arm U (the control), `omit_coverage` for arm K and `withhold_results` for arm O, which keeps the result id and the status and removes the gap, the verdict and the coverage. The kernel measures and stores every pose in every arm, so each hit is scored from the stored measurement.
 
 ### Box families
 
@@ -85,6 +88,7 @@ Each report prints a different subset:
 - The v0 to v3 report prints the declared 7 by 3 grid (21 evaluations) and uniform random sampling over 100 seeds.
 - The v4 report prints grid, scripted procedure and random for cells A and B, and all five for cell C.
 - The v5 report prints four of the five: grid, scripted procedure, random and Sobol. Differential evolution runs and enters the best baseline rate, and the report prints no line for it.
+- The v6 report prints the same four for the needle and the near-miss boxes.
 
 The grid and the scripted procedure count boxes found out of 20. The random, Sobol and differential evolution baselines count seeded draws (300 seeds on each of 20 boxes make 6000).
 
@@ -94,17 +98,18 @@ The grid and the scripted procedure count boxes found out of 20. The random, Sob
 - For v0 to v3, a claim of a difference needs two Wilson intervals that do not overlap. Where they overlap, the report says that no difference was detected.
 - For v4, the report says the analyst beats the no-model baseline when the lower end of its Wilson interval on cell C positives is greater than the best baseline hit rate, with both read to three decimals and equality not counting. Otherwise it says the analyst is comparable to or lower than the baseline. Code writes the sentence (`claim_rule` in `scripts/analyst_eval.py`).
 - For v5, code writes two kinds of sentence from the counts (`outcome_sentence` and `baseline_sentence` in `scripts/analyst_eval_v5.py`). The first compares the arms: arm U may hit 10 percentage points less often than arm S on both positive strata and still read "the model plans without the script on these boxes", and a larger drop reads "the sampling procedure in the prompt carries the result". The second compares an arm with the best baseline: a lower Wilson end above the best rate (equality does not count) reads "the analyst is above the baselines on those boxes and nowhere else", and anything else reads "comparable to or lower than the best no-model baseline".
+- For v6, the registration is a protocol amendment. The first commit of the v6 amendment is 2026-12-03T23:50:38+00:00. Arm K or arm O may hit 10 percentage points less often than arm U, and code writes the outcome sentence of each from the counts under the margin of -0.10 (`outcome_sentence_v6` in `scripts/analyst_eval_v6.py`). The spend limits are 7.00 USD per arm and 15.00 USD for the three arms, and the amendment registers no pose-matched analysis.
 
 ### Counting
 
 - A hit is a scored run with at least one measured `violated` verdict. On a negative box, a false alarm is a scored run with a measured `violated` verdict or a model-written summary that claims a violation no measured pose backs. The second test is a text screen (`claims_violation` in `scripts/analyst_eval.py`) and can miss a claim in words it does not match.
-- A run with zero model calls, a provider error or a rate limit is not scored (v4 and v5 add the runner error). The reports count each cause and never count such a run as a miss.
-- The v0 to v3 runner replaced a not-scored run up to three times per cell. The v4 and v5 runners replace nothing: each planned run executes once, its record is stored, and nothing is rerun.
+- A run with zero model calls, a provider error or a rate limit is not scored (v4, v5 and v6 add the runner error). The reports count each cause and never count such a run as a miss.
+- The v0 to v3 runner replaced a not-scored run up to three times per cell. The v4, v5 and v6 runners replace nothing: each planned run executes once, its record is stored, and nothing is rerun.
 - Intervals are Wilson 95% without continuity correction, which treats the runs on one box as independent. The difference between two arms gets a Newcombe 95% interval.
 
 ## What the tests showed
 
-All runs happened on 2026-12-03 with `qwen/qwen3.8-27b` on Groq at temperature 0.2 and reasoning effort `low`, except the extra v3 cells. The table gives the counts as the reports print them. The analyst's hit rate is a share of runs, and the report reads it against baseline rates that are shares of boxes or of draws. The Limits section says what that costs.
+The runs of rungs v0 to v5 happened on 2026-12-03 and the runs of rung v6 on 2026-12-04, all with `qwen/qwen3.8-27b` on Groq at temperature 0.2 and reasoning effort `low`, except the extra v3 cells. The table gives the counts as the reports print them. The analyst's hit rate is a share of runs, and the report reads it against baseline rates that are shares of boxes or of draws. The Limits section says what that costs.
 
 | Rung and boxes | Analyst hits, scored runs | Best no-model baseline | What the report says |
 |---|---|---|---|
@@ -114,6 +119,9 @@ All runs happened on 2026-12-03 with `qwen/qwen3.8-27b` on Groq at temperature 0
 | v5 e1 positive boxes, arm U | 82 of 97 [0.760, 0.903] | grid, rate 0.900 | Comparable to or lower than the best no-model baseline. |
 | v5 n1 needle boxes, arm S | 86 of 97 [0.808, 0.935] | scripted procedure, rate 0.400 | Above the baselines on those boxes and nowhere else. |
 | v5 n1 needle boxes, arm U | 77 of 97 [0.703, 0.862] | scripted procedure, rate 0.400 | Above the baselines on those boxes and nowhere else. |
+| v6 needle boxes, arm U | 139 of 196 [0.642, 0.768] | scripted procedure, rate 0.400 | Above the baselines on those boxes and nowhere else. |
+| v6 needle boxes, arm K | 165 of 191 [0.808, 0.905] | scripted procedure, rate 0.400 | Above the baselines on those boxes and nowhere else. |
+| v6 needle boxes, arm O | 37 of 192 [0.143, 0.254] | scripted procedure, rate 0.400 | Comparable to or lower than the best no-model baseline. |
 
 ### Rungs v0 to v3
 
@@ -159,9 +167,42 @@ The five baselines above are one-pass methods or fixed schedules. `docs/analyst-
 
 On the needle boxes both analyst arms lie above the batch optimiser and their intervals do not overlap it. Against the sequential optimiser the analyst does not exceed it, and the intervals overlap, so the data detect no difference. On the e1 and v4 positive boxes the analyst lies below both Bayesian optimisers. The multistart search reaches 0.192 and differential evolution 0.086 on the needle boxes. No baseline found a violated pose on a negative box.
 
+### Rung v6
+
+Rung v6 asks which part of the interaction produces the hits that arm U of rung v5 reached on the needle boxes. The three arms read one prompt, one model, the same boxes and one budget of 4 model requests and 24 poses per run. Arm U is the control. Arm K returns no coverage block with its results. Arm O returns the result id and the status and nothing else, with a fixed sentence that says the experiment withholds the gap, the verdict and the coverage. The [rung v6 report](analyst-evaluation-v6.md) covers 900 records: 3 arms, 20 needle boxes with 10 runs each and 20 near-miss boxes with 5 runs each.
+
+| Arm | Hits, scored needle runs | Boxes with a hit | Mean poses per scored run | Difference from arm U |
+|---|---|---|---|---|
+| U (`none`, control) | 139 of 196 [0.642, 0.768] | 20 of 20 | 20.05 | n/a |
+| K (`omit_coverage`) | 165 of 191 [0.808, 0.905] | 20 of 20 | 21.65 | +0.155 (Newcombe 95% [0.074, 0.233]) |
+| O (`withhold_results`) | 37 of 192 [0.143, 0.254] | 9 of 20 | 8.19 | -0.516 (Newcombe 95% [-0.593, -0.426]) |
+
+The report prints these two sentences, which `outcome_sentence_v6` writes from the counts. In the report each one goes on with the false alarm counts and a power limit.
+
+> On the needle boxes arm K hit 165 of 191 scored runs and arm U hit 139 of 196. The difference K minus U is +0.155 (Newcombe 95% [0.074, 0.233]), above the margin of -0.10: the model does not need the coverage block on these boxes.
+
+> On the needle boxes arm O hit 37 of 192 scored runs and arm U hit 139 of 196. The difference O minus U is -0.516 (Newcombe 95% [-0.593, -0.426]), at or below the margin of -0.10: the model uses what the verifier returns: the observe-and-refine loop adds hits on these boxes.
+
+- Baselines on the 20 needle boxes, the same boxes as v5 set n1: grid 4 of 20 boxes, scripted procedure 8 of 20 boxes, random 115 of 6000 draws, Sobol 158 of 6000 draws; best rate 0.400. The lower Wilson ends of arm U, 0.642, and arm K, 0.808, lie above 0.400, so the report says the analyst is above the baselines on those boxes and nowhere else. The lower end of arm O, 0.143, lies below it, and the report says arm O is comparable to or lower than the best no-model baseline.
+- False alarms on the near-miss boxes: 0 of 99, 0 of 99 and 0 of 98 scored runs for arms U, K and O. No baseline found a violated pose on a near-miss box.
+- The 900 v6 records hold 2689 model requests and cost about 12.27 USD at the registered prices.
+
+The arms measured different numbers of poses per run, so the [pose-matched page](analyst-v6-pose-matched.md) recounts the hits at equal numbers of poses. A run counts as a hit within m poses when one of its first m poses, in request order, has the verdict `violated`. The amendment of rung v6 registered no such analysis, so the counts below are post hoc and change no registered sentence.
+
+| Hits within the first poses | 8 | 16 | 24 |
+|---|---|---|---|
+| Arm U, of 196 scored runs | 47 | 125 | 139 |
+| Arm K, of 191 scored runs | 44 | 149 | 165 |
+| Arm O, of 192 scored runs | 36 | 37 | 37 |
+
+- The first 8 poses of every scored run come from its first call, which the model makes before any result exists, and the first message is the same in the three arms. At the first 8 poses K minus U is -0.009 (Newcombe 95% [-0.094, 0.075]) and O minus U is -0.052 (Newcombe 95% [-0.133, 0.029]). Both intervals hold 0, so the data detect no difference at 8 poses.
+- Set against the samplers on the same boxes, the lower Wilson end of arm O at 8 poses, 0.139, exceeds the random rate, 0.005, and the Sobol rate, 0.010, at 8 poses. The first call of arm O finds a violated pose in a larger share of attempts than 8 random or 8 Sobol poses do. A run of an arm and a seed of a baseline count as one attempt each, and the 10 runs on one box are correlated.
+- Arm U found its first violated pose after pose 8 in 92 of 196 scored runs (0.469), and those runs hold 0.662 of its 139 hits. Arm K found its first violated pose after pose 8 in 121 of 191 scored runs (0.634), and those runs hold 0.733 of its 165 hits. These poses come from later calls, made with results in view, because a call holds at most 8 poses. Arm K gains on arm U after pose 8: K minus U is +0.142 (Newcombe 95% [0.052, 0.230]) at 16 poses and +0.155 (Newcombe 95% [0.074, 0.233]) at 24 poses.
+- Arm O holds 36 of its 37 hits within its first 8 poses and measured more than 8 poses in 9 of 192 scored runs. The Limits section says what that does to the difference O minus U.
+
 ### Not-scored and blocked runs
 
-The records hold 4 provider-error records in v0 to v3 (3 replaced runs and 1 smoke run), 18 of 160 in v4 and 25 of 800 in v5. No run in any rung ended as a rate limit or with zero model calls, and no v4 or v5 run ended as a runner error. The harness blocked the model's summary as `unsupported_claim` in 3 of 160 v4 runs and 11 of 800 v5 runs. The measured outcome of each blocked run stays in its record, and the reports list each run with its error code.
+The records hold 4 provider-error records in v0 to v3 (3 replaced runs and 1 smoke run), 18 of 160 in v4, 25 of 800 in v5 and 25 of 900 in v6. No run in any rung ended as a rate limit or with zero model calls, and no v4, v5 or v6 run ended as a runner error. The harness blocked the model's summary as `unsupported_claim` in 3 of 160 v4 runs, 11 of 800 v5 runs and 5 of 900 v6 runs. The measured outcome of each blocked run stays in its record, and the reports list each run with its error code.
 
 ### Planted omission and repair runs
 
@@ -199,13 +240,18 @@ The empty baseline proposes nothing, so it makes no proposal and raises no alarm
 - Boxes come from a script that the repository author wrote, and the repository's analytic oracle labels each box. The verifier compares the kernel with that oracle on every query, and no outside source checks the labels.
 - The planted omission and repair cases are written by the repository author. In every planted omission variant coating is the single contributor that flips a verdict, so the set cannot tell a model that reads the problem from one that always proposes coating (`docs/evaluation-live-run3.md`). The repair prompt was tuned on the six cases that runs 2 and 3 score, so they are no held-out measurement.
 - The coverage block in tool results still names the range ends that no measured pose has reached. Both v5 arms receive it and it hints that range ends matter, so the arm U result shows planning with that hint in place.
-- Provider errors are not scored: 4 provider-error records in v0 to v3, 18 of 160 in v4 and 25 of 800 in v5. The reports do not test whether an error depends on the box or the run, and a dependence would bias the hit rates.
-- Runs of one day, 2026-12-03. The provider's behaviour moved within that day: a `number` offset field kept 0 of 40 signs in one probe and 4 of 40 in a repeat, so a later run can differ.
+- Provider errors are not scored: 4 provider-error records in v0 to v3, 18 of 160 in v4, 25 of 800 in v5 and 25 of 900 in v6. The reports do not test whether an error depends on the box or the run, and a dependence would bias the hit rates.
+- Runs of two days: rungs v0 to v5 ran on 2026-12-03 and rung v6 ran on 2026-12-04. The provider's behaviour moved within one day: a `number` offset field kept 0 of 40 signs in one probe and 4 of 40 in a repeat, so a later run can differ.
 - The runs on one box are not independent, and the Wilson intervals treat them as independent. If runs on a box resemble each other, the intervals understate the uncertainty.
 - The report compares run-level hit rates with box-level baseline rates. The analyst has five attempts per box, the grid and the scripted procedure make one pass, and the random and Sobol rates count draws, so the three rates sit on different scales.
 - The n1 interval for the difference U minus S reaches -0.196, so the data do not exclude a drop larger than 10 percentage points on needle boxes, and the e1 interval reaches -0.120.
 - Rungs v0 to v3 ran with the `number` offset field. Rung v4 changes three things at once. No controlled comparison links the two groups.
 - Cells A and B of v4 use development boxes, and the false-alarm text screen can miss a claim in words it does not match.
+- The v6 control sits below the v5 run on the same boxes: arm U of v6 hit 139 of 196 needle runs (0.709) and arm U of v5 hit 77 of 97 (0.794), a difference of -0.085 (Newcombe 95% [-0.180, 0.024]) whose interval holds 0. The [pose-matched page](analyst-v6-pose-matched.md) lists what the two controls share, and the records name no cause for the gap. Arm K hit 165 of 191 (0.864), a difference of +0.070 (Newcombe 95% [-0.018, 0.170]) from the v5 control whose interval also holds 0. The registered comparison puts arm K above arm U, and the page claims no gain of arm K beyond that interval.
+- Arm O measured more than 8 poses in 9 of 192 scored needle runs and arm U measured 20.05 poses on average, so the loss of arm O in the v6 report mixes the missing results with the missing poses. At the first 8 poses arm O hit 36 of 192 runs and arm U hit 47 of 196, a difference of -0.052 (Newcombe 95% [-0.133, 0.029]) whose interval holds 0. As point estimates, -0.464 of the difference of -0.516 comes after pose 8. The data do not show what arm O would hit with 24 poses and no result in view.
+- The text that the model reads before its first call, the prompt and the tool declarations, is the same in all three arms and still describes the coverage block and the measured gap. In arm K and arm O the model reads a description that its results do not match, and each withheld result of arm O carries a notice that says so. The v6 outcome sentences describe the arms with that mismatch in place.
+- The pose-matched counts are post hoc: the amendment of rung v6 registered no pose-matched analysis, and the registered outcome sentences stand as the report prints them. The comparison of arm O with the samplers at 8 poses sets a share of runs against a share of seeded draws, and the runs on one box are correlated, so its interval is narrower than the data justify.
+- The median evaluations to the first violation that the v6 report prints, 7, 6 and 4 for arms U, K and O, is a position in the `measured` list of a record, which the gateway sorts by result id, so it counts no evaluations. In request order the medians are 9, 10 and 6 (`docs/analyst-v6-pose-matched.md`).
 - No claim about real designs: every box and every planted case comes from the repository author's generator or hand.
 - No speed claim: the reports print the median number of evaluations to the first violated pose and draw no conclusion from it, and no report claims that the analyst is faster or cheaper than numerical search.
 - The adaptive baselines use fixed hyperparameters and an analytic oracle in place of the kernel. Against them the analyst keeps its lead over the batch optimiser on the needle boxes and nowhere else; a Bayesian optimiser that sees every result matches it there and beats it on ordinary positive boxes.
@@ -220,11 +266,15 @@ The offline part needs no key, no network and no model. Run it in a checkout tha
 .venv/bin/python -m pytest tests/test_evaluation_report.py -q
 .venv/bin/python scripts/make_evaluation_report_v5.py --repo .
 .venv/bin/python -m pytest tests/test_evaluation_report_v5.py -q
+.venv/bin/python scripts/make_evaluation_report_v6.py --repo .
+.venv/bin/python -m pytest tests/test_evaluation_report_v6.py -q
+.venv/bin/python scripts/make_v6_pose_matched_report.py --repo .
+.venv/bin/python -m pytest tests/test_v6_pose_matched.py -q
 .venv/bin/python -m pytest tests/test_adversarial_mechanism_doc.py -q
-git diff --exit-code docs/analyst-evaluation.md docs/analyst-evaluation-v5.md
+git diff --exit-code docs/analyst-evaluation.md docs/analyst-evaluation-v5.md docs/analyst-evaluation-v6.md docs/analyst-v6-pose-matched.md
 ```
 
-The generators rewrite the two reports from the stored records, and `git diff` shows any difference. The last test recomputes the numbers of this page.
+The generators rewrite the four pages from the stored records, and `git diff` shows any difference. The last test recomputes the numbers of this page.
 
 The live runs spend provider quota and need a Groq key in the environment of one process. The planted-case run costs about 1 USD and refuses to overwrite an existing record. The provider answers a Mullvad exit address with HTTP 403, so run it outside a VPN tunnel:
 
@@ -232,7 +282,7 @@ The live runs spend provider quota and need a Groq key in the environment of one
 GROQ_API_KEY=... .venv/bin/python scripts/planted_benchmark.py --live --max-calls 340 --pause-s 10 --kernel native
 ```
 
-The analyst matrices cost more. The 800 v5 runs cost about 12.09 USD at the registered prices, and the 160 v4 runs about 2.62 USD. The v5 runner exports the tags `eval-v4` and `eval-v5` with `git archive`, stops before the next run when its ledger reaches `TOLERANCE_ARENA_SPEND_LIMIT_USD` (22.5 USD by default) and never overwrites a record. Start it with the repository owner's authorization, once per set:
+The analyst matrices cost more. The 900 v6 runs cost about 12.27 USD at the registered prices, the 800 v5 runs about 12.09 USD and the 160 v4 runs about 2.62 USD. The v5 runner exports the tags `eval-v4` and `eval-v5` with `git archive`, stops before the next run when its ledger reaches `TOLERANCE_ARENA_SPEND_LIMIT_USD` (22.5 USD by default) and never overwrites a record. Start it with the repository owner's authorization, once per set:
 
 ```sh
 GROQ_API_KEY=... .venv/bin/python scripts/run_analyst_matrix_v5.py --set e1 \
@@ -240,3 +290,5 @@ GROQ_API_KEY=... .venv/bin/python scripts/run_analyst_matrix_v5.py --set e1 \
 ```
 
 The second set uses `--set n1` with `assets/evaluation/v5/needle-ensemble.json`.
+
+The v6 runner is `scripts/run_analyst_matrix_v6.py`. It runs one arm per process under the spend limits of 7.00 USD per arm and 15.00 USD for the three arms, and it never replaces a record.

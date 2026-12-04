@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import functools
 import importlib.util
+import json
 import re
 from pathlib import Path
 from typing import get_args
@@ -38,6 +39,9 @@ PAGE_PATH = ROOT / "docs" / "adversarial-mechanism.md"
 PAGE_LINK = "adversarial-mechanism.md"
 V5_DIR = ROOT / "assets" / "evaluation" / "v5"
 V4_DIR = ROOT / "assets" / "evaluation" / "v4"
+V6_DIR = ROOT / "assets" / "evaluation" / "v6"
+V6_REPORT = "docs/analyst-evaluation-v6.md"
+MATCHED_REPORT = "docs/analyst-v6-pose-matched.md"
 HEADINGS = (
     "The loop",
     "What the model may not do",
@@ -59,6 +63,12 @@ LIMIT_PHRASES = (
     "real designs",
     "no speed claim",
     "needle boxes and nowhere else",
+    "no gain of arm k",
+    "missing results with the missing poses",
+    "a description that its results do not match",
+    "post hoc",
+    "sorts by result id",
+    "2026-12-04",
 )
 # Phrases the summary screen refuses, written as the page lists them.
 SCREENED_PHRASES = (
@@ -282,6 +292,82 @@ def cells_of(line: str) -> list[str]:
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
+# --- the v6 records ------------------------------------------------------------------------------
+
+
+@functools.cache
+def v6_matched():
+    """The counts of the pose-matched page, collected from the stored records."""
+    matched = load_module("make_v6_pose_matched_report")
+    ensemble = json.loads((V6_DIR / "ensemble.json").read_text(encoding="utf-8"))
+    loaded = {
+        arm: matched.V6REPORT.load_arm(
+            arm,
+            ensemble,
+            V6_DIR / matched.V6.FOLDER_OF_ARM[arm],
+            label=f"assets/evaluation/v6/{matched.V6.FOLDER_OF_ARM[arm]}",
+        )
+        for arm in matched.V6.ARMS
+    }
+    reference = matched.V5REPORT.load_set(
+        "n1", ensemble, V5_DIR / "n1", label="assets/evaluation/v5/n1"
+    )
+    data = matched.collect(ensemble, loaded, reference, matched.ADAPT.load_results(ROOT))
+    return matched, loaded, data
+
+
+def v6_module():
+    return v6_matched()[0].V6
+
+
+def v6_records():
+    loaded = v6_matched()[1]
+    return [record for arm in v6_module().ARMS for record in loaded[arm]["records"].values()]
+
+
+@functools.cache
+def v6_tallies():
+    matched, loaded, _ = v6_matched()
+    return {
+        (arm, stratum): matched.V6.tally_stratum(
+            matched.V6REPORT.stratum_records(loaded[arm], stratum), stratum
+        )
+        for arm in matched.V6.ARMS
+        for stratum in ("needle", "near_miss")
+    }
+
+
+def v6_hits_cell(arm: str) -> str:
+    tallied = v6_tallies()[(arm, "needle")]
+    return f"{tallied['k']} of {tallied['n']} {wilson_text(tallied['k'], tallied['n'])}"
+
+
+def v6_difference_text(arm: str) -> str:
+    """The difference of arm K or arm O from arm U, as the page prints it."""
+    matched = v6_matched()[0]
+    u = v6_tallies()[("U", "needle")]
+    x = v6_tallies()[(arm, "needle")]
+    difference, low, high = matched.V6.newcombe_difference(u["k"], u["n"], x["k"], x["n"])
+    r = matched._rounded
+    return f"{r(difference):+.3f} (Newcombe 95% [{r(low):.3f}, {r(high):.3f}])"
+
+
+def matched_difference(x: dict, y: dict) -> str:
+    """The difference of two matched cells, as the page prints it."""
+    matched = v6_matched()[0]
+    difference, low, high = matched.V6.newcombe_difference(y["k"], y["n"], x["k"], x["n"])
+    r = matched._rounded
+    return f"{r(difference):+.3f} (Newcombe 95% [{r(low):.3f}, {r(high):.3f}])"
+
+
+def v6_section() -> str:
+    return section(page(), "Rung v6", level=3)
+
+
+def v6_report_block(heading: str) -> str:
+    return section(read(V6_REPORT), heading, level=3)
+
+
 # --- structure -----------------------------------------------------------------------------------
 
 
@@ -365,8 +451,16 @@ def test_the_page_links_only_to_book_pages_and_cites_only_files_that_exist():
 def test_the_page_and_both_reports_are_in_the_book_summary_under_evidence():
     summary = read("docs/SUMMARY.md")
     evidence = section(summary, "Evidence and evaluation", level=1)
-    for target in (PAGE_LINK, "analyst-evaluation.md", "analyst-evaluation-v5.md"):
+    targets = (
+        PAGE_LINK,
+        "analyst-evaluation.md",
+        "analyst-evaluation-v5.md",
+        "analyst-evaluation-v6.md",
+        "analyst-v6-pose-matched.md",
+    )
+    for target in targets:
         assert f"({target})" in evidence, target
+        assert f"({target})" in page() or target == PAGE_LINK, target
 
 
 def test_the_readme_summary_links_the_page_with_the_outcome():
@@ -491,6 +585,9 @@ def test_the_stored_records_list_exactly_the_two_domain_tools():
     tools = {tuple(record["admitted_tools"]) for record in v5_records()}
     assert tools == {("evaluate_scenarios", "read_evidence")}
     assert "`evaluate_scenarios`" in page() and "`read_evidence`" in page()
+    v6_tools = {tuple(record["admitted_tools"]) for record in v6_records()}
+    assert v6_tools == tools
+    assert "all 800 v5 records and all 900 v6 records list these two tools" in page()
 
 
 # --- numbers from the v5 records and report ------------------------------------------------------
@@ -858,6 +955,348 @@ def test_the_page_quotes_the_request_counts_and_the_cost_of_the_live_runs():
 
 # --- sentences the page repeats from its sources ------------------------------------------------
 
+# --- rung v6: the records, the report and the pose-matched page ----------------------------------
+
+
+def test_the_page_has_a_rung_v6_subsection_after_the_adaptive_baselines_and_a_rung_v6_row():
+    headings = [line[4:] for line in page().splitlines() if line.startswith("### ")]
+    assert headings.index("Rung v6") == headings.index("Adaptive no-model baselines") + 1
+    assert re.search(r"^\| v6 \| `eval-v6` \|", page(), flags=re.M)
+    assert len(v6_records()) == 900
+    v6 = v6_module()
+    assert (len(v6.ARMS), v6.V6_BOXES) == (3, 40)
+    assert (v6.V6_RUNS_PER_NEEDLE_BOX, v6.V6_RUNS_PER_NEAR_MISS_BOX) == (10, 5)
+    assert v6.V6_RUNS_IN_ALL == 900
+    assert (
+        "Rung v6 ran 900: 3 arms, 40 boxes, 10 runs per needle box and 5 per near-miss box and arm"
+        in page()
+    )
+    cells = {
+        (c["arm"], c["box_id"], c["run"]) for c in (r["evaluation_cell"] for r in v6_records())
+    }
+    assert len(cells) == 900
+
+
+def test_the_v6_report_and_the_records_agree_on_every_hit_count_and_false_alarm():
+    needle = v6_report_block("needle boxes")
+    hits = re.findall(r"^hits: (\d+) of (\d+) scored runs", needle, flags=re.M)
+    assert len(hits) == 3
+    for arm, (k, n) in zip("UKO", hits, strict=True):
+        tallied = v6_tallies()[(arm, "needle")]
+        assert (tallied["k"], tallied["n"]) == (int(k), int(n)), arm
+    near_miss = v6_report_block("near_miss boxes")
+    alarms = re.findall(r"^false alarms: (\d+) of (\d+) scored runs", near_miss, flags=re.M)
+    assert len(alarms) == 3
+    for arm, (k, n) in zip("UKO", alarms, strict=True):
+        tallied = v6_tallies()[(arm, "near_miss")]
+        assert (tallied["false_alarms"], tallied["n"]) == (int(k), int(n)), arm
+
+
+def test_the_page_quotes_each_v6_arm_with_its_hits_boxes_and_mean_poses():
+    _, _, data = v6_matched()
+    section_text = v6_section()
+    for arm in "UKO":
+        tallied = v6_tallies()[(arm, "needle")]
+        cell = v6_hits_cell(arm)
+        assert cell in section_text, arm
+        assert f"| {cell} | {tallied['boxes_hit']} of {tallied['boxes_scored']} |" in section_text
+        assert f"| {data['mean_poses'][arm]:.2f} |" in section_text, arm
+        row = f"| v6 needle boxes, arm {arm} | {cell} |"
+        assert row in page(), arm
+    means = [data["mean_poses"][arm] for arm in "UKO"]
+    assert means == pytest.approx([20.05, 21.65, 8.19], abs=5e-3)
+
+
+def test_the_page_quotes_the_v6_differences_with_their_newcombe_intervals():
+    assert v6_difference_text("K") == "+0.155 (Newcombe 95% [0.074, 0.233])"
+    assert v6_difference_text("O") == "-0.516 (Newcombe 95% [-0.593, -0.426])"
+    for arm in "KO":
+        assert f"| {v6_difference_text(arm)} |" in v6_section(), arm
+        assert v6_difference_text(arm) in read(V6_REPORT), arm
+
+
+def test_the_page_quotes_the_two_registered_v6_outcome_sentences_word_for_word():
+    v6 = v6_module()
+    alarms = {
+        arm: (
+            v6_tallies()[(arm, "near_miss")]["false_alarms"],
+            v6_tallies()[(arm, "near_miss")]["n"],
+        )
+        for arm in v6.ARMS
+    }
+    u = v6_tallies()[("U", "needle")]
+    for arm, phrase in (("K", v6.COVERAGE_NOT_NEEDED), ("O", v6.LOOP_ADDS_HITS)):
+        x = v6_tallies()[(arm, "needle")]
+        sentence = v6.outcome_sentence_v6(arm, x["k"], x["n"], u["k"], u["n"], alarms)
+        quoted = sentence.split(" No arm raised a false alarm", 1)[0]
+        assert phrase in quoted
+        assert quoted in read(V6_REPORT), arm
+        assert f"> {quoted}\n" in page(), arm
+
+
+def test_the_page_quotes_the_v6_false_alarms_baselines_and_cost():
+    v6 = v6_module()
+    alarms = [v6_tallies()[(arm, "near_miss")] for arm in v6.ARMS]
+    assert [tallied["false_alarms"] for tallied in alarms] == [0, 0, 0]
+    counts = [f"{t['false_alarms']} of {t['n']}" for t in alarms]
+    assert f"{counts[0]}, {counts[1]} and {counts[2]} scored runs" in v6_section()
+    needle = v6_report_block("needle boxes")
+    found = parse_baselines(needle)
+    assert set(found) == {"grid", "scripted procedure", "random", "sobol"}
+    for needle_text in baseline_needles(found, best_rate(needle)):
+        assert needle_text in v6_section(), needle_text
+    near_miss = parse_baselines(v6_report_block("near_miss boxes"))
+    assert set(near_miss) == set(found) and all(k == 0 for k, _ in near_miss.values())
+    assert "No baseline found a violated pose on a near-miss box" in v6_section()
+    requests = sum(t["requests"] for t in v6_tallies().values())
+    cost = sum(v6.run_cost_usd(record) for record in v6_records())
+    assert f"The 900 v6 records hold {requests} model requests" in v6_section()
+    assert f"cost about {cost:.2f} USD at the registered prices" in v6_section()
+    assert f"{requests} model requests" in read(V6_REPORT)
+    assert f"about {cost:.2f} USD at the registered prices" in read(V6_REPORT)
+
+
+def test_the_page_reads_each_v6_arm_against_the_best_baseline_as_the_report_does():
+    v6 = v6_module()
+    best = float(best_rate(v6_report_block("needle boxes")))
+    lowers = {}
+    for arm in v6.ARMS:
+        tallied = v6_tallies()[(arm, "needle")]
+        lowers[arm], _ = v6.wilson_interval(tallied["k"], tallied["n"])
+        sentence = v6.baseline_sentence(arm, tallied["k"], tallied["n"], best, "needle")
+        assert sentence in read(V6_REPORT), arm
+    assert lowers["U"] > best and lowers["K"] > best and lowers["O"] <= best
+    assert (
+        f"The lower Wilson ends of arm U, {lowers['U']:.3f}, and arm K, {lowers['K']:.3f}, "
+        f"lie above {best:.3f}"
+    ) in v6_section()
+    assert f"The lower end of arm O, {lowers['O']:.3f}, lies below it" in v6_section()
+    assert "arm O is comparable to or lower than the best no-model baseline" in v6_section()
+
+
+def test_the_matched_hit_counts_of_the_page_are_the_counts_of_the_records():
+    _, _, data = v6_matched()
+    for arm in "UKO":
+        cells = data["arms"][arm]
+        row = (
+            f"| Arm {arm}, of {cells[8]['n']} scored runs | {cells[8]['k']} | {cells[16]['k']} | "
+            f"{cells[24]['k']} |"
+        )
+        assert row in v6_section(), arm
+        assert cells[24]["k"] == v6_tallies()[(arm, "needle")]["k"]
+        assert cells[24]["n"] == v6_tallies()[(arm, "needle")]["n"]
+    counts = [data["arms"][arm][m]["k"] for arm in "UKO" for m in (8, 16, 24)]
+    assert counts == [47, 125, 139, 44, 149, 165, 36, 37, 37]
+    matched_page = read(MATCHED_REPORT)
+    for m in (8, 16, 24):
+        for arm, label in (("U", "arm U (control)"), ("K", "arm K (no coverage block)")):
+            cell = data["arms"][arm][m]
+            assert f"| {label} | {cell['k']} of {cell['n']} |" in matched_page, (arm, m)
+
+
+def test_the_matched_differences_at_8_16_and_24_poses_are_the_ones_the_page_prints():
+    _, _, data = v6_matched()
+    arms = data["arms"]
+    at_8 = f"K minus U is {matched_difference(arms['K'][8], arms['U'][8])}"
+    assert at_8 == "K minus U is -0.009 (Newcombe 95% [-0.094, 0.075])"
+    assert at_8 in v6_section()
+    at_8_o = f"O minus U is {matched_difference(arms['O'][8], arms['U'][8])}"
+    assert at_8_o == "O minus U is -0.052 (Newcombe 95% [-0.133, 0.029])"
+    assert at_8_o in v6_section()
+    assert "Both intervals hold 0, so the data detect no difference at 8 poses." in v6_section()
+    at_16 = matched_difference(arms["K"][16], arms["U"][16])
+    assert at_16 == "+0.142 (Newcombe 95% [0.052, 0.230])"
+    at_24 = matched_difference(arms["K"][24], arms["U"][24])
+    assert at_24 == "+0.155 (Newcombe 95% [0.074, 0.233])"
+    assert f"{at_16} at 16 poses and {at_24} at 24 poses" in v6_section()
+
+
+def test_the_first_8_poses_of_every_scored_run_are_its_first_call_as_the_page_says():
+    _, _, data = v6_matched()
+    for arm in "UKO":
+        cell = data["first_call"][arm]
+        assert cell["covered"] == cell["n"], arm
+    assert "come from its first call, which the model makes before any result exists" in (
+        v6_section()
+    )
+    first_messages: dict[str, set[str]] = {}
+    for record in v6_records():
+        text = record["trace"][0]["content"][0]["text"]
+        first_messages.setdefault(record["evaluation_cell"]["box_id"], set()).add(text)
+    assert len(first_messages) == 40 and all(len(found) == 1 for found in first_messages.values())
+    assert "and the first message is the same in the three arms" in v6_section()
+
+
+def test_arm_o_at_8_poses_exceeds_the_random_and_sobol_rates_as_the_page_says():
+    matched, _, data = v6_matched()
+    o = data["arms"]["O"][8]
+    lower, _ = matched.V6.wilson_interval(o["k"], o["n"])
+    random_rate = round(data["random"][8]["k"] / data["random"][8]["n"], 3)
+    sobol_rate = round(data["sobol"][8]["k"] / data["sobol"][8]["n"], 3)
+    assert lower > random_rate and lower > sobol_rate
+    assert (
+        f"the lower Wilson end of arm O at 8 poses, {lower:.3f}, exceeds the random rate, "
+        f"{random_rate:.3f}, and the Sobol rate, {sobol_rate:.3f}"
+    ) in v6_section()
+    assert f"{lower:.3f}, exceeds the random rate" in read(MATCHED_REPORT)
+
+
+def test_the_page_states_the_hits_that_come_after_the_first_batch():
+    matched, _, data = v6_matched()
+    for arm in "UK":
+        first, last = data["arms"][arm][8], data["arms"][arm][24]
+        later = last["k"] - first["k"]
+        sentence = (
+            f"Arm {arm} found its first violated pose after pose 8 in {later} of {last['n']} "
+            f"scored runs ({later / last['n']:.3f}), and those runs hold {later / last['k']:.3f} "
+            f"of its {last['k']} hits."
+        )
+        assert sentence in v6_section(), arm
+        assert later * 2 > last["k"], arm
+    o = data["arms"]["O"]
+    assert (
+        f"Arm O holds {o[8]['k']} of its {o[24]['k']} hits within its first 8 poses and "
+        f"measured more than 8 poses in {data['beyond']['O']} of {o[8]['n']} scored runs."
+    ) in v6_section()
+    assert data["beyond"]["O"] == 9
+    assert matched.FIRST_BATCH == 8
+
+
+def test_poses_after_the_8th_come_from_later_calls_because_a_call_holds_at_most_8_poses():
+    assert BudgetLimits().max_batch == 8
+    assert "made with results in view, because a call holds at most 8 poses" in v6_section()
+
+
+def test_the_limits_state_the_control_gap_against_the_v5_run_with_its_intervals():
+    matched, _, data = v6_matched()
+    u6, k6, u5 = data["arms"]["U"][24], data["arms"]["K"][24], data["reference"][24]
+    limits = section(page(), "Limits")
+    assert (u5["k"], u5["n"]) == (77, 97)
+    assert (
+        f"arm U of v6 hit {u6['k']} of {u6['n']} needle runs ({u6['k'] / u6['n']:.3f}) and arm U "
+        f"of v5 hit {u5['k']} of {u5['n']} ({u5['k'] / u5['n']:.3f}), a difference of "
+        f"{matched_difference(u6, u5)} whose interval holds 0"
+    ) in limits
+    low, high = matched.V6.newcombe_difference(u5["k"], u5["n"], u6["k"], u6["n"])[1:]
+    assert round(low, 3) < 0 < round(high, 3)
+    low, high = matched.V6.newcombe_difference(u5["k"], u5["n"], k6["k"], k6["n"])[1:]
+    assert round(low, 3) < 0 < round(high, 3)
+    assert (
+        f"Arm K hit {k6['k']} of {k6['n']} ({k6['k'] / k6['n']:.3f}), a difference of "
+        f"{matched_difference(k6, u5)} from the v5 control whose interval also holds 0"
+    ) in limits
+
+
+def test_the_limits_state_the_arm_o_pose_confound_with_its_counts():
+    matched, _, data = v6_matched()
+    arms = data["arms"]
+    u, o = arms["U"], arms["O"]
+    limits = section(page(), "Limits")
+    all_poses = o[24]["k"] / o[24]["n"] - u[24]["k"] / u[24]["n"]
+    first_batch = o[8]["k"] / o[8]["n"] - u[8]["k"] / u[8]["n"]
+    after = matched._rounded(all_poses - first_batch)
+    assert after == -0.464
+    assert (
+        f"Arm O measured more than 8 poses in {data['beyond']['O']} of {o[8]['n']} scored needle "
+        f"runs and arm U measured {data['mean_poses']['U']:.2f} poses on average"
+    ) in limits
+    assert (
+        f"At the first 8 poses arm O hit {o[8]['k']} of {o[8]['n']} runs and arm U hit "
+        f"{u[8]['k']} of {u[8]['n']}, a difference of {matched_difference(o[8], u[8])} whose "
+        f"interval holds 0"
+    ) in limits
+    assert f"{after:+.3f} of the difference of {matched._rounded(all_poses):+.3f}" in limits
+
+
+def test_the_limits_quote_the_prompt_mismatch_sentences_of_the_v6_report():
+    report = squashed(read(V6_REPORT))
+    limits = squashed(section(page(), "Limits"))
+    for phrase in (
+        "is the same in all three arms and still describes the coverage block and the measured gap",
+        "in arm k and arm o the model reads a description that its results do not match",
+        "each withheld result of arm o carries a notice that says so",
+    ):
+        assert phrase in report, phrase
+        assert phrase in limits, phrase
+
+
+def test_the_limits_state_the_medians_of_the_report_and_the_medians_in_request_order():
+    _, _, data = v6_matched()
+    assert [f"{data['report_median'][arm]:g}" for arm in "UKO"] == ["7", "6", "4"]
+    assert [data["median_first"][arm] for arm in "UKO"] == [9, 10, 6]
+    limits = section(page(), "Limits")
+    assert "is a position in the `measured` list" in limits
+    assert "7, 6 and 4 for arms U, K and O" in limits
+    assert "the medians are 9, 10 and 6" in limits
+    for record in v6_records():
+        ids = [row["result_id"] for row in record["measured"]]
+        assert ids == sorted(ids), record["label"]
+    assert "which the gateway sorts by result id" in limits
+
+
+def test_the_v6_runs_ran_on_one_day_after_the_v5_runs_and_the_page_says_so():
+    _, _, data = v6_matched()
+    assert data["dates"] == {"v6": "2026-12-04", "v5": "2026-12-03"}
+    assert {record["started_at"][:10] for record in v6_records()} == {"2026-12-04"}
+    assert "rung v6 on 2026-12-04" in page()
+    limits = section(page(), "Limits")
+    assert "rungs v0 to v5 ran on 2026-12-03 and rung v6 ran on 2026-12-04" in limits
+
+
+def test_the_v6_amendment_time_and_spend_limits_on_the_page_are_the_ones_in_the_report():
+    match = re.search(r"first commit of the amendment is (\S+?),", read(V6_REPORT))
+    assert match is not None
+    assert f"The first commit of the v6 amendment is {match.group(1)}." in page()
+    v6 = v6_module()
+    spend = (
+        f"{v6.PER_ARM_LIMIT_USD:.2f} USD per arm and "
+        f"{v6.TOTAL_LIMIT_USD:.2f} USD for the three arms"
+    )
+    assert spend in read(V6_REPORT) and spend in page()
+    assert "scripts/run_analyst_matrix_v6.py" in section(page(), "Reproduction")
+    runner = squashed(read("scripts/run_analyst_matrix_v6.py"))
+    assert "never overwrites a record" in runner
+    assert "refuses a limit above 7 usd" in runner and "reach 15 usd" in runner
+    assert "one arm per process" in read(V6_REPORT)
+    assert "It runs one arm per process" in section(page(), "Reproduction")
+    assert "it never replaces a record" in section(page(), "Reproduction")
+    assert f"the margin of {-v6.MARGIN:.2f}" in v6_section()
+
+
+def test_the_page_counts_the_v6_not_scored_and_blocked_runs_by_cause():
+    causes = {"zero_model_calls": 0, "provider_error": 0, "rate_limit": 0, "runner_error": 0}
+    for tallied in v6_tallies().values():
+        for cause, count in tallied["not_scored"].items():
+            causes[cause] += count
+    assert causes == {
+        "zero_model_calls": 0,
+        "provider_error": 25,
+        "rate_limit": 0,
+        "runner_error": 0,
+    }
+    blocked = sum(1 for record in v6_records() if record["status"] == "unsupported_claim")
+    assert blocked == 5
+    assert "25 of 900 in v6" in page()
+    assert f"{blocked} of 900 v6 runs" in page()
+
+
+def test_the_readme_clause_on_the_first_batch_holds_for_each_open_prompt_arm():
+    _, _, data = v6_matched()
+    for cells in (data["arms"]["U"], data["arms"]["K"], data["reference"]):
+        later = cells[24]["k"] - cells[8]["k"]
+        assert later * 2 > cells[24]["k"]
+    clause = (
+        "when the prompt leaves the poses to the model, most of its hits come after a first "
+        "batch of 8 poses that it picks before it sees a result"
+    )
+    summary = (
+        read("README.md")
+        .split("<!-- readme-summary:start -->", 1)[1]
+        .split("<!-- readme-summary:end -->", 1)[0]
+    )
+    assert clause in summary
+
+
 # Each pair names a source file and a phrase. The phrase must stand in the source and in the
 # page, so a source that changes its wording or a page that drifts from it turns the test red.
 QUOTED = (
@@ -967,6 +1406,16 @@ def test_the_reproduction_commands_are_the_ones_the_reports_print():
         assert line in reproduction, line
     v0_commands = re.search(r"```sh\n(.*?)```", read("docs/analyst-evaluation.md"), flags=re.S)
     assert v0_commands is not None
+    for generated in (V6_REPORT, MATCHED_REPORT):
+        commands = re.search(r"```sh\n(.*?)```", read(generated), flags=re.S)
+        assert commands is not None, generated
+        for line in commands.group(1).splitlines():
+            assert line in reproduction, line
+    diff_line = next(line for line in reproduction.splitlines() if line.startswith("git diff "))
+    for generated in ("docs/analyst-evaluation.md", "docs/analyst-evaluation-v5.md"):
+        assert generated in diff_line, generated
+    for generated in (V6_REPORT, MATCHED_REPORT):
+        assert generated in diff_line, generated
     first_two = v0_commands.group(1).splitlines()[:2]
     assert first_two == [
         ".venv/bin/python scripts/make_evaluation_report.py",
