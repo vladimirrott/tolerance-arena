@@ -15795,6 +15795,30 @@ MUTANTS.extend(
             "the declared requirement of 1.5 mm counts as a quoted gap",
             VK_EVAL_TESTS,
         ),
+        Mutant(
+            "VK36",
+            VK_EVAL,
+            "        for run in range(1, RUNS_PER_BOX_OF_STRATUM[stratum] + 1):\n",
+            "        for run in range(1, V6_RUNS_PER_NEAR_MISS_BOX + 1):\n",
+            "a needle box gets the 5 runs of a near-miss box",
+            VK_EVAL_TESTS,
+        ),
+        Mutant(
+            "VK37",
+            VK_EVAL,
+            "V6_RUNS_PER_NEEDLE_BOX = 10\n",
+            "V6_RUNS_PER_NEEDLE_BOX = 5\n",
+            "the registered 10 runs per needle box fall to 5",
+            VK_EVAL_TESTS,
+        ),
+        Mutant(
+            "VK38",
+            VK_EVAL,
+            "PER_ARM_LIMIT_USD = 7.0\n",
+            "PER_ARM_LIMIT_USD = 12.0\n",
+            "the registered per-arm limit of 7 USD is raised",
+            VK_EVAL_TESTS + VK_RUNNER_TESTS,
+        ),
         # scripts/run_analyst_matrix_v6.py: the registration, the limits, the child and the tags
         Mutant(
             "VK40",
@@ -15817,7 +15841,7 @@ MUTANTS.extend(
             VK_RUNNER,
             "        if limit > V6.PER_ARM_LIMIT_USD:\n",
             "        if False:\n",
-            "a limit above the registered 5 USD of one arm is accepted",
+            "a limit above the registered 7 USD of one arm is accepted",
             VK_RUNNER_TESTS,
         ),
         Mutant(
@@ -15825,7 +15849,7 @@ MUTANTS.extend(
             VK_RUNNER,
             "    if total >= V6.TOTAL_LIMIT_USD:\n",
             "    if False:\n",
-            "the campaign total of 12 USD is ignored",
+            "the campaign total of 15 USD is ignored",
             VK_RUNNER_TESTS,
         ),
         Mutant(
