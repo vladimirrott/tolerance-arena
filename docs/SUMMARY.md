@@ -22,6 +22,7 @@
 - [Analyst evaluation, rung v5](analyst-evaluation-v5.md)
 - [Analyst evaluation, rung v6](analyst-evaluation-v6.md)
 - [Analyst evaluation, rung v6, matched on poses](analyst-v6-pose-matched.md)
+- [Analyst evaluation, rung v7, the hybrid](analyst-evaluation-v7.md)
 - [Live planted-case evaluation](evaluation-live.md)
 - [Adaptive no-model baselines](analyst-baselines-adaptive.md)
 - [Analyst-seeded optimiser](analyst-seeded-optimizer.md)
