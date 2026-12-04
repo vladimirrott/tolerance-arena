@@ -46,4 +46,5 @@
 - [Development log](development-log.md)
 - [Kiro usage](KIRO_USAGE.md)
 - [README media](readme-media.md)
+- [Viewer audit](ui-audit.md)
 - [ADR 0001: public demo on GitHub Pages](adr/0001-public-demo-on-github-pages.md)
