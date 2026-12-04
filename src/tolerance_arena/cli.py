@@ -1432,6 +1432,15 @@ def _checkout_samples_dir() -> Path | None:
     return candidate if candidate.is_dir() else None
 
 
+def _checkout_evidence_root() -> Path | None:
+    """The source checkout whose committed evaluation records the adversary page reads.
+
+    None for an installed copy, which carries neither the records nor the reports.
+    """
+    root = Path(__file__).resolve().parents[2]
+    return root if (root / "assets" / "evaluation").is_dir() else None
+
+
 def _serve(args: argparse.Namespace) -> int:
     if not 0 <= args.port <= 65535:
         print(f"invalid input: port must be 0 to 65535, got {args.port}", file=sys.stderr)
@@ -1447,6 +1456,7 @@ def _serve(args: argparse.Namespace) -> int:
             run_dir=run_dir,
             web_dir=web_dir,
             samples_dir=_checkout_samples_dir(),
+            evidence_root=_checkout_evidence_root(),
         )
     except (OSError, ValueError) as exc:
         print(f"error: {safe_text(exc)}", file=sys.stderr)

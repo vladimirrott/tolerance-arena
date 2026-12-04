@@ -43,6 +43,7 @@ from typing import Any, cast
 from urllib.parse import unquote, urlsplit
 
 from tolerance_arena import (
+    api_adversary,
     api_analyze,
     evidence,
     hashing,
@@ -67,6 +68,8 @@ EVALUATE_RATE_PER_SECOND = 200.0
 EVALUATE_BURST = 200.0
 RUNS_ROUTE = "/api/v1/runs"
 MECHANISMS_ROUTE = "/api/v1/mechanisms"
+DETERMINISM_ROUTE = "/api/v1/determinism"
+ADVERSARY_ROUTE = "/api/v1/adversary"
 RUN_KINDS = frozenset({"verify", "search", "assembly"})
 EVALUATE_ROUTE = "/api/v1/evaluate"
 RUN_ID = re.compile(r"run-[0-9a-f]{12}\Z")
@@ -510,12 +513,16 @@ class ApiApp:
         rate_per_second: float = EVALUATE_RATE_PER_SECOND,
         burst: float = EVALUATE_BURST,
         samples_dir: str | Path | None = None,
+        evidence_root: str | Path | None = None,
         assembly_reader: Any = None,
         measurer_factory: api_analyze.MeasurerFactory | None = None,
         assembly_exporter: api_analyze.Exporter | None = None,
     ) -> None:
         self.registry = RunRegistry(run_dir)
         self.catalog = api_analyze.Catalog(samples_dir)
+        self.evidence_root = Path(evidence_root) if evidence_root is not None else None
+        self._evidence: dict[str, dict[str, Any]] = {}
+        self._evidence_lock = threading.Lock()
         self.analyze = api_analyze.AssemblyRunner(
             self.registry,
             self.catalog,
@@ -1138,6 +1145,41 @@ class ApiApp:
         finally:
             self._in_flight.release(client)
 
+    # --- evidence ---------------------------------------------------------------------------
+
+    def evidence_document(self, route: str) -> Response:
+        """The determinism or the adversary document, built once from the checkout's records.
+
+        The records are committed files, so the document cannot change while the server runs.
+        A copy without them (an installed package) answers 404, and a damaged record answers 500
+        with the reason stripped of paths.
+        """
+        if self.evidence_root is None:
+            return _error(
+                404,
+                "records_not_available",
+                "the evaluation records belong to a source checkout; this install has none",
+            )
+        build = (
+            api_adversary.determinism_document
+            if route == DETERMINISM_ROUTE
+            else api_adversary.adversary_document
+        )
+        with self._evidence_lock:
+            document = self._evidence.get(route)
+            if document is None:
+                try:
+                    document = build(self.evidence_root)
+                except (api_adversary.AdversaryDataError, OSError, ValueError, KeyError) as exc:
+                    return _error(
+                        500,
+                        "evidence_unreadable",
+                        "the evidence documents could not be built from the records: "
+                        + api_analyze.safe_message(exc),
+                    )
+                self._evidence[route] = document
+        return omissions_api.ApiResponse(200, document)
+
     # --- router ----------------------------------------------------------------------------
 
     def dispatch(self, method: str, path: str, payload: object, *, client: str = HOST) -> Response:
@@ -1164,6 +1206,10 @@ class ApiApp:
                     "limits": api_analyze.limits_document(),
                 },
             )
+        if route in {DETERMINISM_ROUTE, ADVERSARY_ROUTE}:
+            if method != "GET":
+                return _error(405, "method_not_allowed", f"{method} is not allowed on {route}")
+            return self.evidence_document(route)
         if route == RUNS_ROUTE:
             if method == "GET":
                 return self.list_runs()
@@ -1451,11 +1497,18 @@ def serve(
     run_dir: str | Path,
     web_dir: str | Path | None = None,
     samples_dir: str | Path | None = None,
+    evidence_root: str | Path | None = None,
 ) -> int:
     """Run the local API until interrupted. Used by ``arena serve``."""
     if host != HOST:
         raise ValueError(f"the local API binds {HOST} only, not {host!r}")
-    app = ApiApp(run_dir, web_dir=web_dir, port=port, samples_dir=samples_dir)
+    app = ApiApp(
+        run_dir,
+        web_dir=web_dir,
+        port=port,
+        samples_dir=samples_dir,
+        evidence_root=evidence_root,
+    )
     server = make_server(app, port, host=host)
     actual_port = int(server.server_address[1])
     print(

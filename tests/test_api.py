@@ -629,10 +629,21 @@ def test_cli_serve_uses_loopback_a_port_and_a_run_directory(
     captured: dict[str, object] = {}
 
     def fake_serve(
-        *, host: str, port: int, run_dir: Path, web_dir: Path | None, samples_dir: Path | None
+        *,
+        host: str,
+        port: int,
+        run_dir: Path,
+        web_dir: Path | None,
+        samples_dir: Path | None,
+        evidence_root: Path | None,
     ) -> int:
         captured.update(
-            host=host, port=port, run_dir=run_dir, web_dir=web_dir, samples_dir=samples_dir
+            host=host,
+            port=port,
+            run_dir=run_dir,
+            web_dir=web_dir,
+            samples_dir=samples_dir,
+            evidence_root=evidence_root,
         )
         return 0
 
@@ -644,6 +655,8 @@ def test_cli_serve_uses_loopback_a_port_and_a_run_directory(
     assert captured["run_dir"] == tmp_path
     samples = captured["samples_dir"]
     assert samples is None or (isinstance(samples, Path) and samples.name == "step-samples")
+    root = captured["evidence_root"]
+    assert root is None or (isinstance(root, Path) and (root / "assets" / "evaluation").is_dir())
 
 
 def test_replay_comparison_rule_is_the_shared_one() -> None:
