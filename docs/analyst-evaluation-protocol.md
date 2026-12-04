@@ -543,3 +543,222 @@ owner session reads the Groq key from a file into one process, and no committed 
   certification or collision-free statement.
 - No claim about the rate of false alarms in use. The near-miss boxes test a stated set of 20.
 - No claim about cost savings from the arms that withhold information.
+
+## Amendment 2026-12-04: rung v7
+
+This amendment registers rung v7, arm H, the hybrid. The owner commits it before any v7 record
+exists. Its first commit is the v7 registration time: `scripts/run_analyst_matrix_v7.py` finds that
+commit with `git log -S` on this heading and refuses to start without it, and
+`scripts/analyst_eval_v7.py` refuses a v7 record whose `started_at` precedes it. The text above this
+heading, the records of rungs v4 to v6 and the report pages of those rungs stay unchanged. The
+design holds whether or not the live run happens. A live run that never starts leaves no record and
+supports no claim.
+
+### The question
+
+In rung v6 the first call of arm U, up to 8 poses chosen before any result exists, hit in 47 of 196
+scored needle runs. That is more often than 8 random or 8 Sobol poses hit, and the later calls,
+which see results, raised arm U to 139 of 196 at 24 poses (arm K reached 165 of 191). A sequential
+Bayesian optimiser that sees every result reaches 0.834 per attempt on the same boxes, a rate that
+neither analyst arm exceeds. Rung v7 asks whether one model call plus a deterministic optimiser
+reaches the hit rate of the full analyst loop. If it does, the later model calls add no measured
+hits that a local search does not add, and the same hits cost one model request instead of three or
+four.
+
+### Arm H
+
+Arm H runs in two phases on one gateway, one worker and one store of results.
+
+- Phase 1, the model. The model, the effort, the temperature, the system prompt, the tool
+  declarations, the first message and the gateway (ablation `none`, with the coverage block) are
+  those of arm U of rung v6, and a test compares the first request of the two paths byte for byte.
+  The agent invocation carries one change: the SDK turn cap is 1, so the loop ends after the first
+  model request and the tool call that request makes. The model reads no result, writes no final
+  answer and writes no verdict. The harness writes the terminal summary from the stored results.
+- Phase 2, the optimiser. When the call measured at least one pose, a bounded Nelder-Mead search
+  starts from the lowest-gap pose of the call and measures the remaining poses. Every pose goes
+  through the gateway: the same box check, the same cache, the same kernel worker, the same result id
+  and the same store as a pose of the model. The optimiser reads the measured gap of its own poses
+  and nothing else.
+
+Budget. One model request and 24 poses. Each pose costs one evaluation credit, valid or not. The
+model's call holds up to 8 scenarios (a request carries one tool call, because the provider is
+pinned to `parallel_tool_calls: false`, and a call holds at most 8). The optimiser spends the
+credits that remain, 24 minus the credits of the call. In all 300 first calls of arm U in rung v6
+the call held 8 scenarios, so the optimiser spends 16 poses. The first message still declares the
+budget limits of the gateway, which are those of arm U (500 credits, 4 model requests, 8 tool
+dispatches), because a different message would change the first call. The 24-pose cap lives in the
+harness and a record that shows more than 24 credits is refused.
+
+Optimiser settings, all of them. The code keeps them in one place and stores them in each record.
+
+| Setting | Value |
+|---|---|
+| Space | the unit square of the box: u = (angle - a0) / (a1 - a0), v = (offset - o0) / (o1 - o0) |
+| Objective | the measured gap in mm, smaller is better; a pose with no measured gap scores 1e6 |
+| Start vertex | the lowest-gap completed pose of the model's call; a tie goes to the smaller result id |
+| Other two vertices | the start plus 0.25 along u and plus 0.25 along v; a step that would leave the square goes the other way |
+| Reflection, expansion | 1 and 2, as in `scripts/eval_baselines_adaptive.py` |
+| Contraction, shrink | 0.5 and 0.5; the contraction goes towards the reflected pose when it beats the worst vertex and towards the worst vertex otherwise |
+| Order of vertices | by gap, a tie keeps the earlier vertex first |
+| Bounds | every proposed point is clipped into the unit square before it maps to a pose |
+| Pose rounding | angle and offset rounded to 6 decimals, then held inside the box |
+| Stop | after exactly the remaining credits, a shrink included; no tolerance stops it |
+| Repeated pose | costs one credit and returns the stored result, as it does for the model |
+| Random draws | none; the search is a function of the measured gaps, so no seed enters |
+
+The search is the Nelder-Mead of `local_multistart` in `scripts/eval_baselines_adaptive.py`, with
+two changes: the start vertex comes from the model's call and its gap is already known, so no credit
+goes to measure it again, and the step is 0.25 as in that baseline. A test compares the pose
+sequence of the two implementations on the oracle.
+
+A run whose call measured no completed pose has no start vertex. The optimiser does not start, the
+run is scored as a miss, and the record says why. This mirrors rung v6, where a run that measures
+nothing is a scored miss.
+
+### Code and tag
+
+Arm H runs the code of the annotated tag `eval-v7`, exported with `git archive`. The tag points to
+a single commit whose only parent is the commit of `eval-v6`,
+`d15f796efcac2392d2c6a76d0a3eeae233efee5b`. That commit adds `src/tolerance_arena/agents/hybrid.py`,
+changes `src/tolerance_arena/agents/analyst.py` (an optional `limits` argument that defaults to the
+caps of rung v6) and `scripts/analyst_live_run.py` (the flags `--hybrid` and `--stub-model`), and
+adds tests under `tests/`. The prompt, the tool declarations, the gateway and the record builder
+stay as they were at `eval-v6`. The runner refuses a tag that changes any other file, and it refuses
+a tree whose prompt does not hash to
+`49278e189933b28bb98c8e3e8f767ca2948d6c36145c6b31b26c01124a5cd7f3`. The source change is on `main` in
+one commit that the owner cherry-picks onto `eval-v6` to make the tag.
+
+### Boxes and runs
+
+| Set | Boxes | Source | SHA-256 of the committed file |
+|---|---|---|---|
+| N1 | 20 needle and 20 near-miss boxes | `assets/evaluation/v6/ensemble.json`, a byte copy of `assets/evaluation/v5/needle-ensemble.json` | `f6ad0b8d170bf971f0dff0d3f85cd1693625fbecffe3a7708b34d617a1b68215` |
+| E1 | the 20 positive boxes of the set | `assets/evaluation/v5/ensemble.json` | `6139c72223d375fa6d9f19432de4b300fe57bc325a388b030896980330750fa4` |
+
+The runner and the report refuse boxes whose canonical JSON digest differs from the registered one
+(the N1 digest is the one of rung v6, `142122c7f6fc90b1e4d4fc7623a30571d9a3f47c40536d06fb9717d84d2b98f3`).
+The E1 negative boxes do not run.
+
+Ten runs per needle box, five per near-miss box and five per E1 positive box: 200 + 100 + 100 = 400
+runs, all of arm H. Model `qwen/qwen3.8-27b`, temperature 0.2, reasoning effort `low`, one agent
+invocation per run. A record is named `v7-H-<set>-<box>-run<N>`, with the set `n1` or `e1`, and
+sits in `assets/evaluation/v7/h`. The plan runs the N1 boxes in file order, then the E1 positive
+boxes, each box run index by run index. The owner starts 3 or 4 worker processes
+(`--worker I --workers N`); worker I runs the planned runs whose position in the plan is I modulo N,
+each with its own ledger and log. Each planned run executes once, and a worker resumes after its
+last stored record and never overwrites one. The runs on one box are not independent, and the Wilson
+and Newcombe intervals treat them as independent.
+
+### Metric and counting
+
+- Unit: one run, one attempt on one box. Hit: a scored run with at least one measured `violated`
+  pose among its poses, the model's and the optimiser's. The stored measurements decide.
+- False alarm on a near-miss box: a scored run with a measured `violated` pose. Arm H writes no
+  model summary, so no unbacked claim can occur.
+- Secondary counts: the hits whose first violated pose lies in the model's call and those whose
+  first violated pose the optimiser finds (read from the pose sequence in request order), the
+  boxes with a hit, the optimiser's status per run, the poses per run, requests, tokens and cost.
+- Not scored, by cause: zero model calls, provider error, rate limit and runner error. A run that
+  fails is stored as not scored and is never rerun and never counts as a miss. The report lists
+  every run that ended in another status.
+- Intervals: Wilson 95 percent without continuity correction, and Newcombe 95 percent for a
+  difference, as in rungs v5 and v6.
+
+### Comparison baselines
+
+These rates are fixed before any v7 record exists. A test recomputes each of them from the stored
+files.
+
+| Comparison | Needle boxes | E1 positive boxes |
+|---|---|---|
+| Sequential Bayesian optimiser, per attempt (`docs/analyst-baselines-adaptive.md`) | 0.834 (5003 of 6000) | 0.967 (5803 of 6000) |
+| Best one-pass baseline (v5 report) | 0.400 | 0.900 |
+| Arm U of rung v6, same prompt and boxes | 139 of 196 | not run |
+| Arm K of rung v6 | 165 of 191 | not run |
+| Arm U of rung v5, same prompt | 77 of 97 (a different day) | 82 of 97 |
+
+The sequential optimiser sees every result before it picks the next pose, so it works as an upper
+bound for any method with a fixed budget of 24 poses. Arm U and arm K of rung v6 are stored
+records of the same campaign day, and they are not rerun: the comparison of arm H with them sets a
+new campaign against an earlier one.
+
+### Outcomes, and what each may be called
+
+The report prints the sentences that these tables select. Code selects them from the counts, and no
+hand-written sentence replaces them (`outcome_sentence_v7`, `baseline_sentence_v7` and
+`false_alarm_sentence_v7` in `scripts/analyst_eval_v7.py`). Let d be the hit rate of arm H minus the
+hit rate of the reference arm on the needle boxes, over the scored runs of each. The margin is
+-0.10: arm H may hit 10 percentage points less often than the reference. The comparison runs on
+exact fractions, so a drop equal to 0.10 counts as the drop. The reference is arm U of rung v6, and
+then arm K of rung v6. On the E1 positive boxes the reference is arm U of rung v5.
+
+| Counts | The report says |
+|---|---|
+| d is at most -0.10 | "the later model calls of the full analyst loop add hits that one model call and the optimiser do not reach on these boxes" |
+| d is above -0.10 and the lower end of the Newcombe 95 percent interval, to three decimals, is above 0 | "one model call and the optimiser hit more often than the full analyst loop on these boxes" |
+| d is above -0.10 and that lower end is at most 0 | "one model call and the optimiser reach the hit rate of the full analyst loop on these boxes: the later model calls add no measured hits here" |
+
+When d is above -0.10 and the lower end, read to three decimals, is below -0.10, the sentence adds
+"the interval does not exclude a larger drop". Every outcome sentence prints the counts, d and its
+Newcombe interval.
+
+Against the sequential Bayesian optimiser, with its registered rate to three decimals:
+
+| Counts | The report says |
+|---|---|
+| The lower end of the Wilson 95 percent interval of arm H is strictly above the rate | "one model call and the optimiser are above the sequential Bayesian optimiser on those boxes" |
+| The upper end of that interval is strictly below the rate | "one model call and the optimiser are below the sequential Bayesian optimiser on those boxes" |
+| Otherwise | "the data detect no difference between one model call and the optimiser and the sequential Bayesian optimiser on those boxes" |
+
+The false alarm sentence says that no scored near-miss run was a false alarm, or names the count
+when one occurred, or says the count is not evaluated when no near-miss run is scored. An arm or a
+comparison with no scored run reads as not evaluated. Every sentence names the model, the effort,
+the date and the boxes, and claims nothing beyond them.
+
+### Dry run
+
+`scripts/run_analyst_matrix_v7.py --dry-run` runs the whole pipeline with a deterministic stub
+model that returns 8 fixed poses of the declared box. It needs no key, opens no socket and spends
+nothing. Its records carry `dry_run: true`, its folder must end in `h-dry`, the live runner refuses
+a folder that holds a dry-run record, and the report refuses a dry-run record. A dry run is
+evidence that the pipeline works and nothing else.
+
+### Stopping rule and spend
+
+The owner sets `TOLERANCE_ARENA_SPEND_LIMIT_USD` to 3 USD in each worker process. The runner
+refuses to start without the variable, refuses a value above 3 USD and stops before the next run
+when the ledgers of all workers together reach 3 USD. It reads the key `GROQ_API_KEY` from the
+environment of its own process, refuses to start without it, never takes it from argv and never
+prints it. The estimate per run is the one of rung v6: 0.80 USD per million input tokens, 4.00 USD
+per million output tokens, 0.006 USD per request when a record has no usage, and 1 request for a
+child that wrote no record. Arm U of rung v6 cost 0.0138 USD a run over 2.92 model requests on
+average, which is 0.0047 USD a request. A run of arm H makes one request, and the first request is
+the shortest one of a conversation, so 400 runs cost at most about 1.9 USD. The limit of 3 USD
+leaves room above that bound. The owner session reads the Groq
+key from a file into one process, and no committed file holds it.
+
+### Limits
+
+- The model reads a prompt that describes three evaluation calls and a first message that declares
+  4 model requests, and it gets one. The first call is the one the model plans under that text. The
+  experiment measures the call under that mismatch.
+- The comparison with arm U and arm K of rung v6 sets two campaigns against each other. The v6
+  control sat below the v5 run on the same boxes by 0.085, so drift between campaigns is real, and
+  the Newcombe interval ignores it.
+- The optimiser settings are fixed and untuned on the live boxes. A different step or a different
+  start rule could score differently.
+- Power: 200 needle runs of arm H against 196 or 191 runs of the reference detect differences of
+  roughly 12 percentage points or more near a hit rate of 0.8. The runs on one box are correlated,
+  so the real limit is higher.
+- One model, one fixture, one oracle, one effort and 20 needle boxes.
+
+### What this campaign does not claim
+
+- No claim about another model, another fixture, another effort or boxes beyond these 60 box
+  entries.
+- No claim about how the model reasons.
+- No claim that a hit or a miss shows a pin to be unsafe or safe. The report makes no safety,
+  certification or collision-free statement.
+- No claim about speed or cost against numerical search. The sequential optimiser runs on the
+  analytic oracle and arm H runs on the kernel.
