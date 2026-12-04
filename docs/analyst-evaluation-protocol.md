@@ -436,12 +436,15 @@ digest. A needle box is oracle-positive and its smallest gap sits mid-edge. A ne
 oracle-negative and its smallest gap lies just above the requirement. Rung v5 measured these boxes,
 so no box is new to the campaign. A model carries no memory from one run to the next.
 
-Five runs per box per arm: 3 arms x 40 boxes x 5 runs = 600 runs, 200 per arm, of which 100 per
-arm run on the needle boxes and 100 on the near-miss boxes. Model `qwen/qwen3.8-27b`, temperature
-0.2, reasoning effort `low`, one agent invocation per run. Each planned run executes once, box by
-box, run index by run index. The 5 runs on one box are not independent, and the Wilson and
-Newcombe intervals treat them as independent. The report also prints how many boxes had at least
-one hit, without an interval.
+Ten runs per needle box and five runs per near-miss box, per arm: 20 x 10 = 200 needle runs and
+20 x 5 = 100 near-miss runs, 300 runs per arm and 3 x 300 = 900 runs in all. The needle boxes carry
+more runs because the hit comparison on them answers the question. Run indexes are 1 to 10 on a
+needle box and 1 to 5 on a near-miss box, and a record is named `v6-<ARM>-<box>-run<N>`, so every
+name is unique and a stopped arm resumes at the first run without a record. Model
+`qwen/qwen3.8-27b`, temperature 0.2, reasoning effort `low`, one agent invocation per run. Each
+planned run executes once, box by box, run index by run index. The runs on one box are not
+independent, and the Wilson and Newcombe intervals treat them as independent. The report also
+prints how many boxes had at least one hit, without an interval.
 
 ### Baselines
 
@@ -493,14 +496,17 @@ or a comparison with no scored run reads as not evaluated.
 ### Stopping rule and spend
 
 A run that fails is stored as not scored and is never rerun. Each arm keeps its own spend ledger.
-The owner sets `TOLERANCE_ARENA_SPEND_LIMIT_USD` to 5 USD in each process. The runner refuses to
-start without the variable, refuses a value above 5 USD, and stops before the next run when the
+The owner sets `TOLERANCE_ARENA_SPEND_LIMIT_USD` to 7 USD in each process. The runner refuses to
+start without the variable, refuses a value above 7 USD, and stops before the next run when the
 ledger of its arm reaches the limit. It also stops when the ledgers of the three arm folders
-together reach 12 USD. The runner estimates each run from its record at 0.80 USD per million input
+together reach 15 USD. The runner estimates each run from its record at 0.80 USD per million input
 tokens and 4.00 USD per million output tokens, charges 0.006 USD per request when a record has no
-usage, and charges a run that wrote no record for 4 requests. Arm U of rung v5 cost 1.35 USD on
-the needle boxes and 1.43 USD on the near-miss boxes for the same 200 runs, so three arms of that
-cost spend about 8.4 USD. The limits of 5 and 12 USD leave room for an arm that costs more. The
+usage, and charges a run that wrote no record for 4 requests. A run costs about
+0.015 to 0.02 USD, so an arm of 300 runs costs about 4.5 to 6 USD. Arm U of rung v5 cost 1.35 USD
+and 1.43 USD on its two sets of 100 runs, which is about 0.014 USD a run and about 12.5 USD for
+900 runs. The limit of 7 USD per arm leaves room for the top of the range. Three arms at 6 USD
+would reach 18 USD, so the campaign limit of 15 USD can stop the last arm before its end. The
+owner then decides whether to raise it. The
 owner session reads the Groq key from a file into one process, and no committed file holds it.
 
 ### Limits
@@ -512,12 +518,11 @@ owner session reads the Groq key from a file into one process, and no committed 
 - The harness does not check a value that the model quotes in its summary. The report counts the
   summaries that quote a gap value with a text screen, which can miss a quote. Arm O never reads a
   gap, so a gap that it quotes comes from the model.
-- Power: the hit comparison uses the 100 needle runs of each arm. 100 runs per arm detect
-  differences of roughly 18 percentage points or more near a hit rate of 0.8, at 80 percent power
-  and a 5 percent two-sided level. All 200 runs of an arm would detect roughly 12 points. The
-  threshold of 0.10 lies below what the needle comparison resolves, and the five runs on one box
-  are correlated, so the real limit is higher. A result above the threshold with a wide interval
-  leaves the question open.
+- Power: the hit comparison uses the 200 needle runs of each arm. 200 runs per arm detect
+  differences of roughly 12 percentage points or more near a hit rate of 0.8, at 80 percent power
+  and a 5 percent two-sided level. The 10 runs on one box are correlated, so the real limit is
+  higher. Counted at the level of the 20 needle boxes of an arm, the same arithmetic gives roughly
+  40 points. A result above the threshold with a wide interval leaves the question open.
 - Each ablation removes one part of the interaction. A drop shows that the part carries hits on
   these boxes, and it does not show how the model uses the part.
 - The campaign has one model, one fixture, one oracle, one reasoning effort and 20 needle boxes.

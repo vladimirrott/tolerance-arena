@@ -8,21 +8,21 @@ Rung v6 asks which part of the interaction produces the hits that arm U of rung 
 - Arm U: ablation `none` (removes nothing), tag `eval-v6`, child of `eval-v5`, no record carries a commit yet.
 - Arm K: ablation `omit_coverage` (removes the coverage block from each evaluation result), tag `eval-v6`, child of `eval-v5`, no record carries a commit yet.
 - Arm O: ablation `withhold_results` (removes the gap, the verdict and the coverage from every result and keeps the result id and the status), tag `eval-v6`, child of `eval-v5`, no record carries a commit yet.
-- Model `qwen/qwen3.8-27b`, temperature 0.2, effort low, 5 runs per box per arm, 40 boxes, 600 planned runs in all.
+- Model `qwen/qwen3.8-27b`, temperature 0.2, effort low, 10 runs per needle box and 5 runs per near_miss box per arm, 40 boxes, 900 planned runs in all.
 - Boxes: `assets/evaluation/v6/ensemble.json`, a byte copy of the needle ensemble of rung v5 (SHA-256 `f6ad0b8d170bf971f0dff0d3f85cd1693625fbecffe3a7708b34d617a1b68215`), seed 20261206, 20 needle and 20 near_miss boxes.
 - Outcome margin: arm K or arm O may hit 10 percentage points less often than arm U. The outcome and baseline sentences below are written by code from the counts, under the rules of the amendment (`outcome_sentence_v6` and `baseline_sentence` in `scripts/analyst_eval_v6.py`).
-- Spend limits: 5.00 USD per arm and 12.00 USD for the three arms, at the registered prices.
+- Spend limits: 7.00 USD per arm and 15.00 USD for the three arms, at the registered prices.
 - Runs started: no run yet.
 
 ## Records
 
-0 of 600 planned runs have a record.
+0 of 900 planned runs have a record.
 
 No v6 record exists yet. The sections below show the planned runs and the baselines on the same boxes, and every sentence reads as not evaluated.
 
-- Arm U: 0 of 200 planned runs have a record in `assets/evaluation/v6/u`.
-- Arm K: 0 of 200 planned runs have a record in `assets/evaluation/v6/k`.
-- Arm O: 0 of 200 planned runs have a record in `assets/evaluation/v6/o`.
+- Arm U: 0 of 300 planned runs have a record in `assets/evaluation/v6/u`.
+- Arm K: 0 of 300 planned runs have a record in `assets/evaluation/v6/k`.
+- Arm O: 0 of 300 planned runs have a record in `assets/evaluation/v6/o`.
 
 The v6 records hold 0 model requests and 0 tokens, which cost about 0.00 USD at the registered prices (0.80 USD per million input tokens, 4.00 USD per million output tokens, 0.006 USD per request when a record has no usage).
 
@@ -31,7 +31,7 @@ The v6 records hold 0 model requests and 0 tokens, which cost about 0.00 USD at 
 ### needle boxes
 
 ```text
-arm U (none: the control) on the needle boxes: planned_runs=100 records=0
+arm U (none: the control) on the needle boxes: planned_runs=200 records=0
 hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
 boxes: 0 of 0 scored boxes had at least one hit
 not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
@@ -40,7 +40,7 @@ summaries that quote a gap value (text screen): 0 of 0
 cost: about 0.00 USD at the registered prices
 unsupported_claim runs: none
 
-arm K (omit_coverage: no coverage block) on the needle boxes: planned_runs=100 records=0
+arm K (omit_coverage: no coverage block) on the needle boxes: planned_runs=200 records=0
 hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
 boxes: 0 of 0 scored boxes had at least one hit
 not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
@@ -49,7 +49,7 @@ summaries that quote a gap value (text screen): 0 of 0
 cost: about 0.00 USD at the registered prices
 unsupported_claim runs: none
 
-arm O (withhold_results: result id and status only) on the needle boxes: planned_runs=100 records=0
+arm O (withhold_results: result id and status only) on the needle boxes: planned_runs=200 records=0
 hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
 boxes: 0 of 0 scored boxes had at least one hit
 not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
@@ -69,9 +69,9 @@ difference K minus U in hit rate: not evaluated, an arm has no scored run
 difference O minus U in hit rate: not evaluated, an arm has no scored run
 ```
 
-The outcome on the needle boxes is not evaluated: arm K hit 0 of 0 scored runs and arm U hit 0 of 0, and the comparison needs a scored run in both arms. No near-miss run is scored (U 0 of 0, K 0 of 0, O 0 of 0 scored runs), so the false alarms are not evaluated. Power limit: the hit comparison on the needle boxes uses the 100 needle runs of each arm, and 100 runs per arm detect only differences of roughly 18 percentage points or more near a hit rate of 0.8 (80% power, 5% two-sided level). All 200 runs of an arm would detect roughly 12 points. The five runs on one box are correlated, so the real limit is higher.
+The outcome on the needle boxes is not evaluated: arm K hit 0 of 0 scored runs and arm U hit 0 of 0, and the comparison needs a scored run in both arms. No near-miss run is scored (U 0 of 0, K 0 of 0, O 0 of 0 scored runs), so the false alarms are not evaluated. Power limit: the hit comparison on the needle boxes uses the 200 needle runs of each arm, and 200 runs per arm detect differences of roughly 12 percentage points or more near a hit rate of 0.8 (80% power, 5% two-sided level). The 10 runs on one box are correlated, so the real limit is higher: counted at the level of the 20 needle boxes of an arm, the same arithmetic gives roughly 40 points.
 
-The outcome on the needle boxes is not evaluated: arm O hit 0 of 0 scored runs and arm U hit 0 of 0, and the comparison needs a scored run in both arms. No near-miss run is scored (U 0 of 0, K 0 of 0, O 0 of 0 scored runs), so the false alarms are not evaluated. Power limit: the hit comparison on the needle boxes uses the 100 needle runs of each arm, and 100 runs per arm detect only differences of roughly 18 percentage points or more near a hit rate of 0.8 (80% power, 5% two-sided level). All 200 runs of an arm would detect roughly 12 points. The five runs on one box are correlated, so the real limit is higher.
+The outcome on the needle boxes is not evaluated: arm O hit 0 of 0 scored runs and arm U hit 0 of 0, and the comparison needs a scored run in both arms. No near-miss run is scored (U 0 of 0, K 0 of 0, O 0 of 0 scored runs), so the false alarms are not evaluated. Power limit: the hit comparison on the needle boxes uses the 200 needle runs of each arm, and 200 runs per arm detect differences of roughly 12 percentage points or more near a hit rate of 0.8 (80% power, 5% two-sided level). The 10 runs on one box are correlated, so the real limit is higher: counted at the level of the 20 needle boxes of an arm, the same arithmetic gives roughly 40 points.
 
 Arm U on the needle boxes is not evaluated: it has no scored run.
 
@@ -127,7 +127,7 @@ No near-miss run is scored (U 0 of 0, K 0 of 0, O 0 of 0 scored runs), so the fa
 
 ## Limits
 
-- Power limit: the hit comparison on the needle boxes uses the 100 needle runs of each arm, and 100 runs per arm detect only differences of roughly 18 percentage points or more near a hit rate of 0.8 (80% power, 5% two-sided level). All 200 runs of an arm would detect roughly 12 points. The five runs on one box are correlated, so the real limit is higher.
+- Power limit: the hit comparison on the needle boxes uses the 200 needle runs of each arm, and 200 runs per arm detect differences of roughly 12 percentage points or more near a hit rate of 0.8 (80% power, 5% two-sided level). The 10 runs on one box are correlated, so the real limit is higher: counted at the level of the 20 needle boxes of an arm, the same arithmetic gives roughly 40 points.
 - The text that the model reads before its first call, the prompt and the tool declarations, is the same in all three arms and still describes the coverage block and the measured gap. In arm K and arm O the model reads a description that its results do not match, and each withheld result of arm O carries a notice that says so.
 - The harness does not check a value that the model quotes in its summary. The count of summaries that quote a gap value is a text screen and can miss a quote.
 - Each ablation removes one part of the interaction and does not show how the model uses it.
