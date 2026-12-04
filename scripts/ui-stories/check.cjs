@@ -32,6 +32,8 @@ const GL_FLAGS = [
 ];
 const RUN_TIMEOUT_MS = 240_000;
 const STORY_COUNT = 15;
+// A part that is hidden leaves a hole of at least this many pixels in a 3D picture of 1230 by 620.
+const MIN_PART_PIXELS = 2000;
 
 class StoryFailure extends Error {}
 
@@ -59,6 +61,44 @@ const ONLY = (process.env.UI_ONLY || '').split(',').map((s) => s.trim()).filter(
 
 // ---------------------------------------------------------------------------------------------
 // Helpers
+
+/**
+ * How many pixels differ between two PNG pictures of the same size. The one-pixel rim is left out:
+ * a click that scrolls the page by a fraction of a pixel changes the rim of an element picture and
+ * nothing else, and that is not a change of the scene.
+ */
+async function pixelsDiffering(page, first, second) {
+  return page.evaluate(async ([one, two]) => {
+    const load = (base64) =>
+      new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = `data:image/png;base64,${base64}`;
+      });
+    const [a, b] = await Promise.all([load(one), load(two)]);
+    if (a.width !== b.width || a.height !== b.height) return Number.POSITIVE_INFINITY;
+    const read = (image) => {
+      const surface = document.createElement('canvas');
+      surface.width = image.width;
+      surface.height = image.height;
+      const context = surface.getContext('2d');
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, image.width, image.height).data;
+    };
+    const left = read(a);
+    const right = read(b);
+    const rim = 4;
+    let differing = 0;
+    for (let y = rim; y < a.height - rim; y += 1) {
+      for (let x = rim; x < a.width - rim; x += 1) {
+        const at = (y * a.width + x) * 4;
+        if (left[at] !== right[at] || left[at + 1] !== right[at + 1] || left[at + 2] !== right[at + 2]) differing += 1;
+      }
+    }
+    return differing;
+  }, [first.toString('base64'), second.toString('base64')]);
+}
 
 async function api(context, route) {
   const response = await context.request.get(new URL(route, BASE).href);
@@ -233,6 +273,8 @@ story('S01', 'Choose a mechanism and read what it declares', async ({ context })
   }
   await shot(page, 'ui-analyze-declared-step-1440-light.png');
   equal(await page.locator('input[type=file]').count(), 0, 'file inputs on the page (the browser takes no STEP file)');
+  // The help of the choice is closed by default; the sentence about a STEP file of your own sits in it.
+  await page.locator('[data-section=new-analysis] [data-guide-section="analyze.choose"]').getByText('About this section').click();
   const choose = await page.locator('[data-section=new-analysis]').innerText();
   check(
     choose.includes('A STEP file of your own is not read in the browser'),
@@ -244,7 +286,27 @@ story('S01', 'Choose a mechanism and read what it declares', async ({ context })
 
 story('S02', 'Measure one pose and read a verdict that states its scope', async ({ context }) => {
   const page = await open(context);
+  // The window of a laptop at 1536 by 864: the verdict must land inside it once the findings have loaded.
+  await page.setViewportSize({ width: 1536, height: 864 });
   await runVerify(page, 'Rotating pin', 45, 0);
+  // A finished run brings the reader to its verdict: the heading takes focus and sits in the window.
+  await page.waitForFunction(
+    () => {
+      const heading = document.getElementById('verdict-title');
+      if (!heading) return false;
+      const box = heading.getBoundingClientRect();
+      return document.activeElement === heading && box.top >= 0 && box.bottom <= window.innerHeight;
+    },
+    null,
+    { timeout: 15_000 },
+  );
+  // Let the findings, the scene and the lattice arrive, then look again: nothing above the verdict may have moved.
+  await page.waitForSelector('.scene-frame canvas[data-ready=true]');
+  await page.waitForTimeout(800);
+  const settledTop = await page.evaluate(() => document.getElementById('verdict-title').getBoundingClientRect().top);
+  check(settledTop >= 0 && settledTop < 400, `the verdict heading sits ${Math.round(settledTop)} px from the top once the page has settled`);
+  const announced = (await page.locator('[data-run-announcement]').innerText()).trim();
+  check(announced.startsWith('Run finished.') && announced.includes('No violation found'), `the run announcement reads ${announced}`);
   const pass = await verdictOf(page);
   const stored = await storedRun(context, pass.runId);
   equal(pass.headline, 'No violation found in what was checked', 'verdict headline at 45 deg, 0 mm');
@@ -309,7 +371,15 @@ story('S04', 'Search with a budget and a seed and read the findings', async ({ c
   equal(verdict.headline, 'Violation found', 'search headline');
   equal(verdict.scope, stored.scope, 'search scope against the API');
   check(verdict.scope.startsWith('Bounded search only:'), `the search scope reads ${verdict.scope}`);
-  check(verdict.facts.join(' ').includes('6 poses measured'), `the facts read ${verdict.facts}`);
+  // A search pays a credit for every request: the verdict counts poses and credits apart.
+  const summary = stored.summary;
+  equal(summary.poses, 6, 'evaluation credits spent by a search with a budget of 6');
+  check(verdict.facts.join(' ').includes(`${summary.measured} poses measured`), `the facts read ${verdict.facts} but the API measured ${summary.measured}`);
+  check(verdict.facts.join(' ').includes(`${summary.poses} evaluation credits spent`), `the facts read ${verdict.facts}`);
+  check(
+    summary.measured + summary.kernel_failures + stored.summary.violated <= summary.poses,
+    `${summary.measured} poses measured, ${summary.kernel_failures} failed queries and ${summary.violated} confirmations exceed ${summary.poses} credits`,
+  );
   const list = page.locator('[data-section=findings] .finding');
   equal(await list.count(), findings.findings.length, 'findings listed');
   const first = await list.first().innerText();
@@ -334,7 +404,7 @@ story('S05', 'Watch a run count its poses, then cancel it', async ({ context }) 
   const line = page.locator('[data-section=progress] [role=status]');
   await line.waitFor();
   await page.waitForFunction(
-    () => /[1-9]\d* poses? measured/.test(document.querySelector('[data-section=progress] [role=status]')?.textContent ?? ''),
+    () => /[1-9]\d* kernel quer(y|ies)/.test(document.querySelector('[data-section=progress] [role=status]')?.textContent ?? ''),
     null,
     { timeout: RUN_TIMEOUT_MS },
   );
@@ -344,6 +414,37 @@ story('S05', 'Watch a run count its poses, then cancel it', async ({ context }) 
   const now = await bar.evaluate((element) => Number(element.value));
   check(now >= 0 && now <= 100, `the bar reads ${now}`);
   equal(await bar.evaluate((element) => Number(element.max)), 100, 'the bar maximum');
+
+  // One failed status poll must not freeze the page: it asks again and the count goes on.
+  const queries = async () => Number(/(\d+) kernel quer/.exec(await line.innerText())?.[1] ?? 0);
+  let refused = 0;
+  await page.route('**/api/v1/runs/*/status', (route) => {
+    if (refused < 1) {
+      refused += 1;
+      return route.abort();
+    }
+    return route.continue();
+  });
+  const beforePoll = await queries();
+  await page.waitForFunction(
+    (count) => Number(/(\d+) kernel quer/.exec(document.querySelector('[data-section=progress] [role=status]')?.textContent ?? '')?.[1] ?? 0) > count,
+    beforePoll,
+    { timeout: RUN_TIMEOUT_MS },
+  );
+  await page.unroute('**/api/v1/runs/*/status');
+  equal(refused, 1, 'status polls that were refused');
+  equal(await page.getByText(/Request failed/).count(), 0, 'error alerts after one failed poll');
+  // The refused request is the browser's own console error, not a fault of the page.
+  page.problems.splice(0, page.problems.length, ...page.problems.filter((problem) => !/ERR_FAILED/.test(problem)));
+
+  // A reload while the run goes brings its progress and Cancel back, and Start stays off.
+  await page.reload();
+  await page.getByRole('heading', { name: 'Workbench', level: 1 }).waitFor();
+  await page.locator('[data-section=progress]').waitFor();
+  await page.getByRole('button', { name: 'Cancel run' }).waitFor();
+  equal(await page.getByRole('button', { name: /^Running/ }).isDisabled(), true, 'Start after a reload while the run goes');
+  const elapsed = Number(/elapsed (\d+(?:\.\d+)?) s/.exec(await page.locator('[data-section=progress] .run-line').innerText())?.[1] ?? 'NaN');
+  check(elapsed >= 1, `the elapsed time of the run found again reads ${elapsed} s`);
   await page.getByRole('button', { name: 'Cancel run' }).click();
   await waitForResult(page);
   const verdict = await verdictOf(page);
@@ -356,13 +457,24 @@ story('S05', 'Watch a run count its poses, then cancel it', async ({ context }) 
       : 'Run cancelled: no verdict';
   equal(verdict.headline, expected, 'headline of a cancelled run');
   equal(verdict.scope, stored.scope ?? null, 'the scope of a cancelled run against the API');
-  check(
-    verdict.facts.join(' ').includes(`${stored.progress.measured} ${stored.progress.measured === 1 ? 'pose' : 'poses'} measured`),
-    `the facts read ${verdict.facts} but the API counted ${stored.progress.measured}`,
+  // A fixed-function badge belongs under a verdict; a cancelled run with no violation has none.
+  equal(
+    await page.locator('[data-section=verdict] [data-determinism-id=verdict]').count(),
+    stored.conclusion === 'failure_found' ? 1 : 0,
+    'determinism badges under the verdict of a cancelled run',
   );
+  const counted = stored.summary?.measured ?? stored.progress.measured;
+  check(
+    verdict.facts.join(' ').includes(`${counted} ${counted === 1 ? 'pose' : 'poses'} measured`),
+    `the facts read ${verdict.facts} but the API counted ${counted}`,
+  );
+  if (stored.summary && stored.summary.kernel_failures > 0) {
+    check(verdict.facts.join(' ').includes('failed and measured no gap'), `the facts read ${verdict.facts} but ${stored.summary.kernel_failures} kernel queries failed`);
+  }
   const rows = await page.locator('.run-row').first().innerText();
   check(/cancelled/.test(rows), `the run list reads ${rows}`);
   await shot(page, 'ui-analyze-cancelled-1440-light.png');
+
   noProblems(page);
   await page.close();
 });
@@ -377,23 +489,79 @@ story('S06', 'See the parts in 3D and switch them on and off', async ({ context 
   const drawn = await canvas.screenshot();
   check(drawn.length > 30_000, `the 3D view is blank: its picture holds ${drawn.length} bytes`);
   const verdict = await verdictOf(page);
+  // The measured gap is the figure of the view: the API gap, large, with the requirement under it.
+  const storedFindings_ = await storedFindings(context, verdict.runId);
+  const focus = storedFindings_.focus ?? storedFindings_.findings[0] ?? null;
+  const gapLabel = page.locator('.scene-label-gap');
+  if (focus && focus.distance_mm !== null) {
+    await gapLabel.waitFor();
+    const shown = (await gapLabel.locator('.scene-label-value').innerText()).trim();
+    const gapText = `${Number(focus.distance_mm.toPrecision(10))} mm`;
+    equal(shown, gapText, 'the gap in the 3D view against the API gap');
+    equal(
+      (await gapLabel.locator('.scene-label-requirement').innerText()).trim(),
+      `requirement ${Number(focus.threshold_mm.toPrecision(10))} mm`,
+      'the requirement in the 3D view against the API',
+    );
+    check(!/res-|[0-9a-f]{16}/.test(await gapLabel.innerText()), 'the 3D label shows a result identifier');
+  } else {
+    equal(await gapLabel.count(), 0, 'a gap label although the API holds no finding');
+  }
   const manifest = await api(context, `api/v1/runs/${verdict.runId}/artifacts/mesh-manifest.json`);
   const names = manifest.pieces.map((piece) => piece.name);
   for (const name of names) {
     await page.getByRole('button', { name: `Hide ${name}` }).waitFor();
   }
+  // The findings, the gap ribbon and the label arrive after the first picture, so the comparison
+  // starts from a picture taken once they are all in; only the hide click may change it.
+  await page.waitForTimeout(700);
+  const settled = await canvas.screenshot();
   await page.getByRole('button', { name: `Hide ${names[0]}` }).click();
   await page.waitForTimeout(500);
   const hidden = await canvas.screenshot();
-  check(!hidden.equals(drawn), `hiding ${names[0]} left the picture unchanged`);
+  const changed = await pixelsDiffering(page, settled, hidden);
+  check(changed >= MIN_PART_PIXELS, `hiding ${names[0]} changed ${changed} pixels of the picture, fewer than ${MIN_PART_PIXELS}`);
   await page.getByRole('button', { name: `Show ${names[0]}` }).click();
+  await page.waitForTimeout(500);
+  // Isolating a part dims the others on the canvas, and isolating the other part dims the first.
+  const shown = await canvas.screenshot();
+  await page.getByRole('button', { name: `Isolate ${names[0]}` }).click();
+  await page.waitForTimeout(500);
+  const isolatedFirst = await canvas.screenshot();
+  const dimmed = await pixelsDiffering(page, shown, isolatedFirst);
+  check(dimmed >= MIN_PART_PIXELS, `isolating ${names[0]} changed ${dimmed} pixels of the picture, fewer than ${MIN_PART_PIXELS}`);
+  await page.getByRole('button', { name: `Isolate ${names[1]}` }).click();
+  await page.waitForTimeout(500);
+  const isolatedSecond = await canvas.screenshot();
+  const swapped = await pixelsDiffering(page, isolatedFirst, isolatedSecond);
+  check(swapped >= MIN_PART_PIXELS, `isolating ${names[1]} instead of ${names[0]} changed ${swapped} pixels of the picture, fewer than ${MIN_PART_PIXELS}`);
+  await page.getByRole('button', { name: `Isolate ${names[1]}` }).click();
   await page.getByRole('button', { name: 'Reset camera' }).click();
   await page.waitForTimeout(500);
   const label = await canvas.getAttribute('aria-label');
-  check(label.includes('Drag to orbit'), `the canvas label reads ${label}`);
+  check(label.includes('3D view of the exported'), `the canvas label reads ${label}`);
+  equal(await canvas.getAttribute('role'), 'img', 'the role of the canvas');
+  const hint = await canvas.evaluate((node) => document.getElementById(node.getAttribute('aria-describedby'))?.textContent ?? '');
+  check(hint.includes('Drag to orbit') && hint.includes('arrow keys'), `the canvas hint reads ${hint}`);
   await shot(page, 'ui-analyze-3d-1440-light.png');
   noProblems(page);
   await page.close();
+
+  // The stored-poses view keeps its picture when the window changes size, and its Reset camera
+  // button sits on the scene it resets.
+  const stored = await open(context, '#evidence');
+  await stored.waitForSelector('.scene-frame canvas[data-ready=true]');
+  await stored.waitForTimeout(900);
+  const storedCanvas = stored.locator('.scene-frame canvas');
+  const before = await storedCanvas.screenshot();
+  check(before.length > 30_000, `the stored-poses view is blank: its picture holds ${before.length} bytes`);
+  equal(await stored.locator('.scene-frame').getByRole('button', { name: 'Reset camera' }).count(), 1, 'Reset camera buttons on the scene');
+  await stored.setViewportSize({ width: 1100, height: 800 });
+  await stored.waitForTimeout(900);
+  const after = await storedCanvas.screenshot();
+  check(after.length > before.length * 0.5, `the stored-poses picture went blank after a resize: ${before.length} bytes before, ${after.length} after`);
+  noProblems(stored);
+  await stored.close();
 });
 
 story('S07', 'Replay a stored run and compare it with the stored result', async ({ context }) => {
@@ -411,6 +579,12 @@ story('S07', 'Replay a stored run and compare it with the stored result', async 
   equal(gaps.length, 2, 'gaps in the replay panel');
   for (const value of gaps) check(Math.abs(value - gap) < 1e-6, `a replay gap reads ${value}, the stored gap is ${gap}`);
   check(/Stored verdict\s*violated/.test(text) && /Replayed verdict\s*violated/.test(text), `the verdicts read ${text}`);
+  // The replay says what it covered, in the API's words, and which pose it replayed.
+  const answer = await context.request.post(new URL(`api/v1/runs/${verdict.runId}/replay`, BASE).href, { data: {} });
+  const body = await answer.json();
+  check(typeof body.scope === 'string' && body.scope.length > 0, 'the API states no scope for the replay');
+  equal((await replay.locator('.replay-scope').innerText()).replace(/^Scope\.\s*/, '').trim(), body.scope, 'the replay scope against the API');
+  check(text.includes('Replayed pose: 45 deg, deviation -1.2 mm'), `the replay names no pose: ${text}`);
   noProblems(page);
   await page.close();
 });
@@ -483,6 +657,10 @@ story('S10', 'Understand why a request was refused', async ({ context }) => {
   equal(await field.getAttribute('aria-invalid'), 'true', 'aria-invalid on the budget field');
   check((await field.getAttribute('aria-describedby')) === 'form-problem', 'the field does not point at the refusal');
   equal(await runCount(context), runs, 'runs after a refused request');
+  // The message goes when the reader edits the field it is about.
+  await fill(page, /^Budget/, 5);
+  equal(await alert.count(), 0, 'refusal messages left after the field was edited');
+  equal(await field.getAttribute('aria-invalid'), 'false', 'aria-invalid on the edited budget field');
 
   // A second catalog analysis while one runs is refused by the server and the page shows its code.
   await chooseMechanism(page, 'Hinged flap post');
@@ -611,11 +789,18 @@ story('S13', 'Turn the guide off and on, and keep the choice', async ({ context,
   equal(steps, 3, 'steps in the intro strip');
   const helps = await page.locator('aside.guide-help').count();
   check(helps >= 3, `only ${helps} help blocks`);
+  // The help is quiet by default: what was not checked stays on the page, the rest opens on request.
+  const analysisHelp = page.locator('[data-guide-section="analyze.analysis"]');
+  check(/Not checked\./.test(await analysisHelp.innerText()), 'the analysis help does not show what is not checked while it is closed');
+  equal(await analysisHelp.locator('details').getAttribute('open'), null, 'the help of a section starts closed');
+  check(!/What this is\./.test(await analysisHelp.innerText()), 'the explanation is visible before the reader opens it');
   for (const section of ['analyze.choose', 'analyze.declared', 'analyze.analysis']) {
-    const text = await page.locator(`[data-guide-section="${section}"]`).innerText();
+    const help = page.locator(`[data-guide-section="${section}"]`);
+    await help.getByText('About this section').click();
+    const text = await help.innerText();
     check(/What this is\./.test(text) && /Next\./.test(text) && /How to read it\./.test(text), `${section} lacks a part: ${text}`);
   }
-  const scope = await page.locator('[data-guide-section="analyze.analysis"]').innerText();
+  const scope = await analysisHelp.innerText();
   check(/Not checked\./.test(scope), 'the analysis help does not say what is not checked');
   await page.getByRole('button', { name: 'Requirement' }).click();
   await page.getByText('The rule the gap must meet', { exact: false }).waitFor();
@@ -718,6 +903,28 @@ async function adversaryChecks(page, evidence) {
   const order = await view.locator('section[data-section], section.adversary-head').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-section') || 'head'));
   equal(order[0], 'head', 'the first section');
   equal(order[1], 'needle', 'the second section (the needle case leads)');
+  check(order.indexOf('recorded') < order.indexOf('bounds'), `the bounds come before the recorded run: ${order}`);
+
+  // The result at a glance: boxes beside boxes, the optimiser in its own unit, the largest type on the page.
+  const stats = await needle.locator('[data-needle-stats]').innerText();
+  const registeredBaseline = needleDoc.best_registered_baseline;
+  const sequentialBaseline = needleDoc.sequential_bayesian_optimizer;
+  check(stats.includes(`${needleDoc.boxes_with_a_hit.k} of ${needleDoc.boxes_with_a_hit.n}`), `the lead figure lacks the box counts: ${stats}`);
+  check(stats.includes(`${registeredBaseline.k} of ${registeredBaseline.n}`) && stats.includes(registeredBaseline.name), `the registered baseline is missing: ${stats}`);
+  check(stats.includes(`${sequentialBaseline.k} of ${sequentialBaseline.n}`) && /attempts/.test(stats) && /not a ranking/.test(stats), `the optimiser lacks its unit: ${stats}`);
+  const sizes = await view.evaluate(() => {
+    const px = (selector) => Number.parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
+    const chart = document.querySelector('[data-section=needle] [data-chart]').getBoundingClientRect();
+    return {
+      lead: px('.stat-primary .stat-value'),
+      fixed: px('.fixed-line'),
+      h1: px('h1'),
+      chartTop: chart.top + window.scrollY,
+    };
+  });
+  check(sizes.lead > sizes.fixed && sizes.lead > sizes.h1, `the lead figure (${sizes.lead} px) is not the largest type (line ${sizes.fixed} px, h1 ${sizes.h1} px)`);
+  check(sizes.chartTop < 1000, `the chart starts ${Math.round(sizes.chartTop)} px down the page`);
+  check((await page.locator('.guide-intro').count()) === 0, 'the how-it-works strip repeats on the AI adversary tab');
 
   // The chart has one row per count and its label lists them. The table holds the same numbers.
   const chart = needle.locator('[data-chart=needle] [role=img]');
@@ -793,6 +1000,15 @@ async function adversaryChecks(page, evidence) {
   equal(JSON.stringify(order2), JSON.stringify(run.poses.map((pose) => pose.seq)), 'the order of the poses');
   const firstViolated = run.poses.findIndex((pose) => pose.verdict === 'violated');
   check(firstViolated >= 0, 'the recording holds no violated pose');
+  // The 2D map holds one dot per distinct pose and rings the first violated pose against the requirement.
+  equal(await recorded.locator('circle[data-seq]').count(), run.distinct_poses_measured, 'dots on the pose map');
+  equal(await recorded.locator('[data-first-violated]').count(), 1, 'rings on the pose map');
+  const caption = await recorded.locator('.pose-map-caption').innerText();
+  const firstPose = run.poses[firstViolated];
+  check(
+    caption.includes(`${firstPose.angle_deg} deg, ${firstPose.offset_mm} mm`) && caption.includes(`requirement of ${run.requirement_mm} mm`),
+    `the pose map caption reads ${caption}`,
+  );
   const violatedText = await poseRows.nth(firstViolated).innerText();
   check(violatedText.includes('violated') && violatedText.includes(String(Math.round(run.poses[firstViolated].gap_mm * 10) / 10)), `the violated row reads ${violatedText}`);
   const end = await recorded.locator('[data-recorded-end]').innerText();
