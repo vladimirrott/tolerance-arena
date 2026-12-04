@@ -367,7 +367,7 @@ bash scripts/check-web.sh        # typecheck, build and the Vitest tests of the 
 
 Each Python gate fails below a floor read from its `MIN_TESTS=` line, `check-agents.sh` fails if a collected test belongs to no gate, and the web gate fails when Vitest selects no test. A git pre-push hook runs the three Python gates (`git config core.hooksPath .githooks`). The repository has no CI workflow.
 
-The mutation harness (`scripts/mutation_check.py`) removes one guard at a time and requires a test to fail for each. It defines 2107 mutants. [docs/progress.md](docs/progress.md) records a full run of 2026-12-01 over the first 273 mutants (272 killed, 0 survived, 1 capped) and the batches that followed, and it states that no full run has been repeated since. Run it with `.venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>`, or with `--only REGEX` for a subset.
+The mutation harness (`scripts/mutation_check.py`) removes one guard at a time and requires a test to fail for each. It defines 2150 mutants. [docs/progress.md](docs/progress.md) records a full run of 2026-12-01 over the first 273 mutants (272 killed, 0 survived, 1 capped) and the batches that followed, and it states that no full run has been repeated since. Run it with `.venv/bin/python scripts/mutation_check.py --workdir <empty scratch dir>`, or with `--only REGEX` for a subset.
 
 `docs/progress.md` also records what each command printed, with dates and the machine. Every measurement here comes from Linux x86-64. The 1e-5 mm tolerance was not re-checked on another kernel build or CPU, and small numbers such as the 1.4e-14 mm above differ from machine to machine.
 
