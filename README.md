@@ -72,7 +72,7 @@ ToleranceArena finds the pose where a moving mechanism breaks its clearance. An 
 
 ## How Kiro is used
 
-For the Frankenstein category, ToleranceArena stitches a CAD kernel, a language-model analyst and a 3D viewer into a clearance investigation tool. Kiro drove the build across the IDE and CLI.
+For the Frankenstein category, ToleranceArena stitches a CAD kernel, a language-model analyst and a 3D viewer into a clearance investigation tool. Kiro wrote most of the later work across the IDE and CLI, and the usage log marks each file it did not write.
 
 - **Specs:** 16 specs each contain requirements, design and tasks; Kiro IDE reviewed properties and built features against them ([K14](docs/KIRO_USAGE.md#k14-evidence-issue-7-in-kiro-ide)).
 - **Steering:** 10 steering files guide project work; Kiro IDE added evaluation guidance and CLI added testing and writing guidance ([K13](docs/KIRO_USAGE.md#k13-evidence-analyst-tuning-spec-correctness-review-and-evaluation-steering), [K12](docs/KIRO_USAGE.md#k12-evidence-issue-42-in-kiro-cli)).
@@ -419,7 +419,7 @@ The other roles have live records too. The prose-to-fixture path has one complet
 
 - It checks one named pair at the poses you give it and nothing else. A STEP assembly has one joint, one deviation and one requirement.
 - A search that finds nothing proves nothing about the poses it did not sample.
-- It makes no claim that the model beats numerical search, and no accuracy or speed claim for any model role until a recorded run measures one.
+- It makes no general claim that the model beats numerical search: the one measured advantage is on the needle boxes, where a sequential Bayesian optimiser ties it. It makes no accuracy or speed claim for any model role until a recorded run measures one.
 - The omission and repair results rest on 15 cases that the repository author planted. They say nothing about real designs.
 - A STEP assembly has no independent formula behind its second number.
 - Hosting for many users, GD&T, finite-element analysis and dynamics are out of scope.
