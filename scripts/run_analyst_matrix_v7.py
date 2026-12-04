@@ -43,6 +43,18 @@ trace the model read, the hybrid block, the budget and the pose log. A record th
 design is stored, because the run was paid, and the worker stops. A live runner refuses a folder
 that holds a dry-run record, and a dry run refuses a folder that holds a live one.
 
+Replicate campaign. "Amendment 2026-12-04: rung v7, replicate campaign" registers a second campaign
+of the identical design: the same tag, prompt, optimiser settings, boxes, model and run counts.
+``--campaign replicate`` selects the folder ``h-rep`` (``h-rep-dry`` with ``--dry-run``), the
+registration heading of that amendment, the title ``v7 replicate`` in the log and the entry
+``"campaign": "replicate"`` in the ``evaluation_cell`` of each record. The spend limit of 3 USD
+counts the ledgers of that folder alone. A run of one campaign refuses a folder that holds a record
+of the other campaign, because the two campaigns are never pooled:
+
+    GROQ_API_KEY=... TOLERANCE_ARENA_SPEND_LIMIT_USD=3 .venv/bin/python \
+        scripts/run_analyst_matrix_v7.py --campaign replicate --worker 0 --workers 5 \
+        --out-root "$PWD/assets/evaluation/v7/h-rep"
+
 Exit status:
   0  every run that was asked for has a record: all of the worker's runs, or ``--max-runs`` new ones
   2  nothing more could start: no key, no or too high a spend limit, a relative or misnamed
@@ -88,6 +100,7 @@ def _sibling(name: str) -> Any:
 
 V7 = _sibling("analyst_eval_v7")
 EV = V7.EV
+REP = _sibling("analyst_eval_v7_replicate")
 REPORT = _sibling("make_evaluation_report_v7")
 GEN = REPORT.GEN
 
@@ -213,7 +226,9 @@ class Matrix:
         workers: int,
         limit_usd: float,
         dry_run: bool,
+        campaign: Any = None,
     ) -> None:
+        self.campaign = campaign if campaign is not None else REP.campaign(REP.CAMPAIGN_V7)
         self.plan = plan
         self.known = {run["name"] for run in known}
         self.out_root = out_root
@@ -242,7 +257,8 @@ class Matrix:
         return all(_final_path(self.out_root, run).is_file() for run in self.runs_of(stratum))
 
     def title(self, stratum: str, what: str) -> str:
-        return f"== v7 H {stratum} {what} (worker {self.worker} of {self.workers}) =="
+        label = self.campaign.log_label
+        return f"== {label} H {stratum} {what} (worker {self.worker} of {self.workers}) =="
 
     def summary_logged(self, stratum: str) -> bool:
         return self.title(stratum, "summary") in self.log.text()
@@ -319,6 +335,8 @@ class Matrix:
             "effort": V7.V7_EFFORT,
             "ablation": V7.ABLATION,
         }
+        if self.campaign.mark is not None:
+            record["evaluation_cell"][REP.CAMPAIGN_KEY] = self.campaign.mark
         if self.dry_run:
             record["dry_run"] = True
         cleaned = EV._redact_json(record, secrets)
@@ -340,22 +358,28 @@ def record_problems(record: Mapping[str, Any], *, dry_run: bool) -> list[str]:
     return problems
 
 
-def folder_kind_problem(out_root: Path, *, dry_run: bool) -> str | None:
+def folder_kind_problem(out_root: Path, *, dry_run: bool, campaign: Any = None) -> str | None:
     """Why the folder cannot take this kind of run: it holds a record of the other kind.
 
-    Every stored record is read. A record that cannot be read is refused too, because a guard that
-    cannot ask must not pass.
+    A record of the other campaign (a replicate record in a v7 folder, or a v7 record in the
+    replicate folder) and a record of the other kind (a dry-run record in a live folder, or a live
+    record in a dry folder) are refused. Every stored record is read. A record that cannot be read
+    is refused too, because a guard that cannot ask must not pass.
     """
+    campaign = campaign if campaign is not None else REP.campaign(REP.CAMPAIGN_V7)
     for path in sorted(out_root.glob("v7-*.json")):
         try:
             record = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return f"cannot read the stored record {path.name}: inspect it before you run again"
+        mixed = REP.campaign_problem(record, campaign) if isinstance(record, dict) else None
+        if mixed is not None:
+            return f"{path.name}: {mixed}"
         flag = record.get("dry_run") if isinstance(record, dict) else None
         if not dry_run and flag is True:
             return (
                 f"{path.name} is a dry-run record: a live run does not share a folder with one. "
-                f"Dry runs belong in a folder named {V7.DRY_FOLDER}"
+                f"Dry runs belong in a folder named {campaign.dry_folder}"
             )
         if dry_run and flag is not True:
             return (
@@ -516,11 +540,18 @@ def main(
     parser.add_argument("--n1", type=Path, default=ROOT / V7.SET_FILES["n1"])
     parser.add_argument("--e1", type=Path, default=ROOT / V7.SET_FILES["e1"])
     parser.add_argument(
+        "--campaign",
+        choices=REP.CAMPAIGNS,
+        default=REP.CAMPAIGN_V7,
+        help="the campaign: v7 (folder h) or its replicate (folder h-rep), never pooled",
+    )
+    parser.add_argument(
         "--out-root",
         type=Path,
         required=True,
         help=f"absolute folder for records, ledgers and logs: {V7.LIVE_FOLDER} "
-        f"(or {V7.DRY_FOLDER} with --dry-run)",
+        f"(or {V7.DRY_FOLDER} with --dry-run), {REP.REPLICATE_LIVE_FOLDER} "
+        f"(or {REP.REPLICATE_DRY_FOLDER}) for --campaign replicate",
     )
     parser.add_argument("--worker", type=int, default=0, help="the index of this worker, from 0")
     parser.add_argument("--workers", type=int, default=1, help="how many workers share the plan")
@@ -543,6 +574,7 @@ def main(
     args = parser.parse_args(argv)
     env = dict(os.environ if environ is None else environ)
     dry_run = bool(args.dry_run)
+    campaign = REP.campaign(args.campaign)
 
     def refuse(message: str) -> int:
         print(f"!! {message}", file=sys.stderr)
@@ -553,9 +585,9 @@ def main(
             f"--out-root must be an absolute path, got {args.out_root}: the child runs in an "
             "exported tree, and a relative path would write its record there"
         )
-    wanted = V7.DRY_FOLDER if dry_run else V7.LIVE_FOLDER
-    if (dry_run and not args.out_root.name.endswith(V7.DRY_FOLDER)) or (
-        not dry_run and args.out_root.name != V7.LIVE_FOLDER
+    wanted = campaign.dry_folder if dry_run else campaign.live_folder
+    if (dry_run and not args.out_root.name.endswith(campaign.dry_folder)) or (
+        not dry_run and args.out_root.name != campaign.live_folder
     ):
         return refuse(
             f"--out-root {args.out_root} is not a folder of this kind of run: its last folder must "
@@ -611,13 +643,18 @@ def main(
         V7.check_ensembles(ensembles)
         full_plan = V7.h_plan(ensembles)
         if not dry_run:
-            committed_at = V7.amendment_commit_time(args.repo)
+            committed_at = (
+                REP.amendment_commit_time(args.repo)
+                if campaign.mark is not None
+                else V7.amendment_commit_time(args.repo)
+            )
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
         return refuse(f"{type(exc).__name__}: {exc}")
     if committed_at is not None and datetime.now(UTC) < committed_at:
         return refuse(
-            f"the clock reads {datetime.now(UTC).isoformat()}, which precedes the v7 amendment "
-            f"commit at {committed_at.isoformat()}: a record would predate its registration"
+            f"the clock reads {datetime.now(UTC).isoformat()}, which precedes the "
+            f"{campaign.log_label} amendment commit at {committed_at.isoformat()}: a record would "
+            "predate its registration"
         )
     planned = smoke_plan(full_plan, args.smoke_boxes) if args.smoke_boxes else full_plan
     own = V7.shard(planned, args.worker, args.workers)
@@ -632,8 +669,9 @@ def main(
         workers=args.workers,
         limit_usd=limit,
         dry_run=dry_run,
+        campaign=campaign,
     )
-    mixed = folder_kind_problem(args.out_root, dry_run=dry_run)
+    mixed = folder_kind_problem(args.out_root, dry_run=dry_run, campaign=campaign)
     if mixed is not None:
         return refuse(mixed)
     stale = matrix.stale_raw_files()
@@ -681,9 +719,9 @@ def main(
         else:
             registration = f"registration commit {committed_at.isoformat()}"
         log.line(
-            f"v7 matrix: arm=H worker={args.worker} of {args.workers} {kind} sha={rung_sha[:12]} "
-            f"{registration}; {len(own)} runs for this worker of {len(planned)} planned, "
-            f"{matrix.stored_count()} already stored"
+            f"{campaign.log_label} matrix: arm=H worker={args.worker} of {args.workers} {kind} "
+            f"sha={rung_sha[:12]} {registration}; {len(own)} runs for this worker of "
+            f"{len(planned)} planned, {matrix.stored_count()} already stored"
         )
         all_workers = V7.campaign_spent_usd(args.out_root)
         log.line(
