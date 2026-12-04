@@ -62,7 +62,7 @@ function jsonResponse(value: unknown) {
 describe("App", () => {
   beforeEach(() => {
     // The stored-pose view holds what these tests exercise.
-    window.location.hash = "#explore";
+    window.location.hash = "#evidence";
     scene.createScene.mockReset();
     scene.createScene.mockResolvedValue({
       resetCamera: scene.resetCamera,

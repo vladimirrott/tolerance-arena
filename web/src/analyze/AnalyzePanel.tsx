@@ -21,7 +21,7 @@ function messageOf(error: unknown): { code: string; message: string } {
   return { code: "request_failed", message: error instanceof Error ? error.message : String(error) };
 }
 
-export function AnalyzeView({ theme }: { theme: ThemeMode }) {
+export function AnalyzePanel({ theme }: { theme: ThemeMode }) {
   const [catalog, setCatalog] = useState<CatalogState>({ kind: "loading" });
   const [rows, setRows] = useState<RunRow[]>([]);
   const [rowsError, setRowsError] = useState<string | null>(null);

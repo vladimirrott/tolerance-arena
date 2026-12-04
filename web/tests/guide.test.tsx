@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SECTION_COPY, SECTION_IDS, TERMS, GUIDE_STEPS, GUIDE_IDEA } from "../src/guide/copy";
-import { GuideProvider, GuideToggle, SectionHelp, Term, useGuide } from "../src/guide/Guide";
+import { GuideToggle, SectionHelp, Term } from "../src/guide/Guide";
+import { GuideProvider, useGuide } from "../src/guide/GuideProvider";
 
 const KEY = "arena.guide";
 

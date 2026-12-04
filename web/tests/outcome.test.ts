@@ -116,6 +116,24 @@ describe("the verdict header", () => {
     expect(outcome.tone).toBe("cancelled");
     expect(outcome.headline).toBe("Run cancelled: no verdict");
     expect(outcome.facts).toContain("5 poses measured before the stop.");
+    expect(outcome.scope).toBeNull();
+  });
+
+  it("keeps the scope sentence of a cancelled run that has one", () => {
+    const outcome = describeOutcome(
+      status({
+        analysis: "search",
+        status: "cancelled",
+        verdict: null,
+        conclusion: "inconclusive",
+        scope: "Bounded search only: 1 candidate scenarios with 1 of 500 evaluation credits.",
+        progress: { measured: 1, planned: null, budget: 500 },
+      }),
+    );
+    expect(outcome.headline).toBe("Run cancelled: no verdict");
+    expect(outcome.scope).toBe(
+      "Bounded search only: 1 candidate scenarios with 1 of 500 evaluation credits.",
+    );
   });
 
   it("keeps a violation the run measured before it was cancelled", () => {

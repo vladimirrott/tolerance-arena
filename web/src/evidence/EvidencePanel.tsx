@@ -88,7 +88,7 @@ function verdictLabel(verdict: string | null): string {
  * exported pose directory named in the address (`?pose=`). It keeps the measurements of the first
  * viewer; the Analyze view is the way to start a new analysis.
  */
-export function ExploreView({ theme: themeMode }: { theme: ThemeMode }) {
+export function EvidencePanel({ theme: themeMode }: { theme: ThemeMode }) {
   const [state, setState] = useState<ViewState>({ kind: "loading" });
   const [sceneApi, setSceneApi] = useState<SceneApi | null>(null);
   const [scene, setScene] = useState<SceneSource | null>(null);

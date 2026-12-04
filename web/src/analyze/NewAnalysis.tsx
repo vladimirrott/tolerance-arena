@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { AnalysisKind, AnalysisRequest, Limits, Mechanism, Strategy } from "../api/analyze";
 import { formatNumber } from "../lib/formatNumber";
 import { SectionHelp, Term } from "../guide/Guide";
-import { DeterminismBadge } from "../determinism/Determinism";
+import { DeterminismBadge } from "../guide/DeterminismBadge";
 
 const ANALYSIS_LABELS: Record<AnalysisKind, string> = {
   verify: "Single pose",

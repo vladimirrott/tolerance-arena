@@ -2,7 +2,7 @@ import { Alert, Button, ExpandableSection } from "@cloudscape-design/components"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { artifactUrl, type Finding, type Findings, type ReplayResult, type RunStatus } from "../api/client";
 import type { Mechanism } from "../api/analyze";
-import { DeterminismBadge } from "../determinism/Determinism";
+import { DeterminismBadge } from "../guide/DeterminismBadge";
 import { ARTIFACT_NOTES, RESULT_LABELS } from "../guide/copy";
 import { SectionHelp, Term } from "../guide/Guide";
 import { formatNumber } from "../lib/formatNumber";

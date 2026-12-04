@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RunRow } from "../src/api/analyze";
-import { GuideProvider } from "../src/guide/Guide";
-import { RunList, VISIBLE_RUNS } from "../src/views/RunList";
+import { GuideProvider } from "../src/guide/GuideProvider";
+import { RunList, VISIBLE_RUNS } from "../src/analyze/RunList";
 
 function row(index: number, overrides: Partial<RunRow> = {}): RunRow {
   return {

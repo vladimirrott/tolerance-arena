@@ -1,12 +1,10 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BADGE_LABELS } from "../src/guide/copy";
-import { GuideProvider } from "../src/guide/Guide";
-import {
-  DeterminismBadge,
-  DeterminismPanel,
-  DeterminismProvider,
-} from "../src/determinism/Determinism";
+import { DeterminismBadge } from "../src/guide/DeterminismBadge";
+import { DeterminismPanel } from "../src/guide/DeterminismPanel";
+import { DeterminismProvider } from "../src/guide/DeterminismProvider";
+import { GuideProvider } from "../src/guide/GuideProvider";
 
 const STATEMENTS = [
   {

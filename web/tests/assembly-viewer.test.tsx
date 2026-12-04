@@ -47,7 +47,7 @@ function serve(documents: Record<string, unknown>) {
 
 function open(search: string) {
   // The stored-pose view holds the exported pose viewer; the address keeps pointing at it.
-  window.history.replaceState(null, "", `/${search}#explore`);
+  window.history.replaceState(null, "", `/${search}#evidence`);
 }
 
 async function facts(title: RegExp): Promise<HTMLElement> {
@@ -60,7 +60,7 @@ async function facts(title: RegExp): Promise<HTMLElement> {
 describe("the viewer shows an exported assembly pose", () => {
   beforeEach(() => {
     // The stored-pose view holds what these tests exercise.
-    window.location.hash = "#explore";
+    window.location.hash = "#evidence";
     scene.createScene.mockReset();
     scene.createScene.mockResolvedValue({
       resetCamera: scene.resetCamera,

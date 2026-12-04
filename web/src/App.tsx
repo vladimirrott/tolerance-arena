@@ -1,37 +1,64 @@
 import { AppLayout, ContentLayout, Header, SpaceBetween, TopNavigation, Button } from "@cloudscape-design/components";
-import { useEffect, useState } from "react";
-import { DeterminismPanel, DeterminismProvider } from "./determinism/Determinism";
-import { GuideProvider, GuideToggle, IntroStrip } from "./guide/Guide";
+import { useEffect, useState, type ReactNode } from "react";
+import { AdversaryPanel } from "./adversary/AdversaryPanel";
+import { AnalyzePanel } from "./analyze/AnalyzePanel";
+import { EvidencePanel } from "./evidence/EvidencePanel";
+import { DeterminismPanel } from "./guide/DeterminismPanel";
+import { DeterminismProvider } from "./guide/DeterminismProvider";
+import { GuideToggle, IntroStrip } from "./guide/Guide";
+import { GuideProvider } from "./guide/GuideProvider";
 import { noteInputModality } from "./scrub";
 import { useTheme } from "./theme/useTheme";
-import { AdversaryView } from "./views/AdversaryView";
-import { AnalyzeView } from "./views/AnalyzeView";
-import { ExploreView } from "./views/ExploreView";
+import type { ThemeMode } from "./theme/useTheme";
 
-type ViewId = "analyze" | "adversary" | "explore";
+/**
+ * The shell contract of the workbench. This file owns the page frame; each section below owns its
+ * own folder and is mounted exactly once, here.
+ *
+ *   id         address       component                          folder (owner of its files)
+ *   analyze    #analyze      AnalyzePanel   ({ theme })         web/src/analyze/
+ *   adversary  #adversary    AdversaryPanel ()                  web/src/adversary/
+ *   evidence   #evidence     EvidencePanel  ({ theme })         web/src/evidence/
+ *
+ * Around the active section the shell mounts, in this order: GuideProvider and DeterminismProvider
+ * (context for every section), the header with GuideToggle and the theme button, the section nav,
+ * IntroStrip, the active section, DeterminismPanel. Sections read the guide through
+ * `web/src/guide/` (GuideProvider, Guide, DeterminismBadge, copy.ts) and the server through
+ * `web/src/api/` (see docs/ui-api-contract.md). A section never mounts another section and never
+ * touches the shell, the theme tokens (`web/src/theme/tokens.css`) or `web/src/styles/`.
+ */
+export type SectionId = "analyze" | "adversary" | "evidence";
 
-const VIEWS: readonly { id: ViewId; label: string }[] = [
-  { id: "analyze", label: "Analyze" },
-  { id: "adversary", label: "AI adversary" },
-  { id: "explore", label: "Stored poses" },
+interface Section {
+  id: SectionId;
+  label: string;
+  /** What the section renders. The theme mode is passed so a 3D view can follow it. */
+  mount: (theme: ThemeMode) => ReactNode;
+}
+
+const SECTIONS: readonly Section[] = [
+  { id: "analyze", label: "Analyze", mount: (theme) => <AnalyzePanel theme={theme} /> },
+  { id: "adversary", label: "AI adversary", mount: () => <AdversaryPanel /> },
+  { id: "evidence", label: "Evidence", mount: (theme) => <EvidencePanel theme={theme} /> },
 ];
 
-function viewFromAddress(hash: string, search: string): ViewId {
+function sectionFromAddress(hash: string, search: string): SectionId {
   const name = hash.replace(/^#\/?/, "");
-  if (VIEWS.some((view) => view.id === name)) return name as ViewId;
-  // An exported pose directory named in the address opens in the stored-pose view.
-  return new URLSearchParams(search).has("pose") ? "explore" : "analyze";
+  const found = SECTIONS.find((section) => section.id === name);
+  if (found) return found.id;
+  // An exported pose directory named in the address opens in the evidence section.
+  return new URLSearchParams(search).has("pose") ? "evidence" : "analyze";
 }
 
 export function App() {
   const theme = useTheme();
-  const [view, setView] = useState<ViewId>(() =>
-    viewFromAddress(window.location.hash, window.location.search),
+  const [active, setActive] = useState<SectionId>(() =>
+    sectionFromAddress(window.location.hash, window.location.search),
   );
 
   useEffect(() => noteInputModality(), []);
   useEffect(() => {
-    const onHash = () => setView(viewFromAddress(window.location.hash, window.location.search));
+    const onHash = () => setActive(sectionFromAddress(window.location.hash, window.location.search));
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -66,20 +93,18 @@ export function App() {
               >
                 <SpaceBetween size="l">
                   <nav className="view-nav" aria-label="Workbench sections">
-                    {VIEWS.map((entry) => (
+                    {SECTIONS.map((entry) => (
                       <a
                         key={entry.id}
                         href={`#${entry.id}`}
-                        aria-current={entry.id === view ? "page" : undefined}
+                        aria-current={entry.id === active ? "page" : undefined}
                       >
                         {entry.label}
                       </a>
                     ))}
                   </nav>
                   <IntroStrip />
-                  {view === "analyze" && <AnalyzeView theme={theme.mode} />}
-                  {view === "adversary" && <AdversaryView />}
-                  {view === "explore" && <ExploreView theme={theme.mode} />}
+                  {SECTIONS.find((entry) => entry.id === active)?.mount(theme.mode)}
                   <DeterminismPanel />
                 </SpaceBetween>
               </ContentLayout>

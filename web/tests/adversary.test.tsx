@@ -2,8 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseAdversary } from "../src/api/adversary";
 import { FIXED_LINE } from "../src/guide/copy";
-import { GuideProvider } from "../src/guide/Guide";
-import { AdversaryView } from "../src/views/AdversaryView";
+import { AdversaryPanel } from "../src/adversary/AdversaryPanel";
+import { GuideProvider } from "../src/guide/GuideProvider";
 
 /** A small document with numbers no real record holds, so a constant in the view cannot pass. */
 function counted(k: number, n: number, lo: number, hi: number, level: string, unit: string) {
@@ -153,7 +153,7 @@ function respond(body: unknown, status = 200) {
 function mount() {
   return render(
     <GuideProvider>
-      <AdversaryView />
+      <AdversaryPanel />
     </GuideProvider>,
   );
 }

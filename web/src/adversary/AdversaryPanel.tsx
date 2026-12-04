@@ -9,7 +9,7 @@ import {
   type Counted,
 } from "../api/adversary";
 import { ApiError } from "../api/client";
-import { DeterminismBadge } from "../determinism/Determinism";
+import { DeterminismBadge } from "../guide/DeterminismBadge";
 import {
   ADVERSARY_INTRO,
   FIXED_LINE,
@@ -317,7 +317,7 @@ function AllResults({ doc }: { doc: Adversary }) {
   );
 }
 
-export function AdversaryView() {
+export function AdversaryPanel() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   useEffect(() => {

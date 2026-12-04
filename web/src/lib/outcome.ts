@@ -53,7 +53,7 @@ export function describeOutcome(status: RunStatus): Outcome {
       tone: "cancelled",
       headline: "Run cancelled: no verdict",
       facts: [`${formatPoses(measured)} measured before the stop.`],
-      scope: null,
+      scope: status.scope,
     };
   }
   if (status.status === "failed" || status.status === "interrupted") {

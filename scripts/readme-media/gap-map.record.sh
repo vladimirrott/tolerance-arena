@@ -46,4 +46,4 @@ for _ in $(seq 1 120); do
 done
 grep -q 'local API on' serve.log || { echo "!! arena serve was not ready after 60 s" >&2; exit 1; }
 
-RM_URL="http://127.0.0.1:$port/" node "$RM_ROOT/scripts/readme-media/clips.cjs" gap-map
+RM_URL="http://127.0.0.1:$port/#evidence" node "$RM_ROOT/scripts/readme-media/clips.cjs" gap-map

@@ -1,7 +1,7 @@
 import { Button } from "@cloudscape-design/components";
 import { useEffect, useMemo, useState } from "react";
 import type { RecordedRun as Recording } from "../api/adversary";
-import { DeterminismBadge } from "../determinism/Determinism";
+import { DeterminismBadge } from "../guide/DeterminismBadge";
 import { SectionHelp } from "../guide/Guide";
 import { formatNumber } from "../lib/formatNumber";
 
