@@ -506,7 +506,8 @@ def test_the_registration_time_is_the_first_commit_of_the_amendment_heading(tmp_
     commit_all(tmp_path, "edited", "2026-12-04T09:00:00Z")
     committed = V7.amendment_commit_time(tmp_path)
     assert committed == datetime(2026, 12, 4, 7, 30, tzinfo=UTC)
-    assert PROTOCOL.count(V7.V7_AMENDMENT_HEADING) == 1
+    # The heading of the replicate amendment starts with this one, so count whole heading lines.
+    assert PROTOCOL.splitlines().count(V7.V7_AMENDMENT_HEADING) == 1
 
 
 def test_a_repository_without_the_amendment_has_no_registration_time(tmp_path):
