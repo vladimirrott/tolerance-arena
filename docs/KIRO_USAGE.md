@@ -176,6 +176,7 @@ Status values: `planned`, `executed`, `passed`, `failed`, `blocked`. Each row ge
 | K50 | Implement issue 58 (the analyst writes `offset_mm` as signed decimal text because the provider drops the minus sign on number fields): the schema, strict gateway parser, prompt and first message, the offline sign probe, the defect note, three gates, 47 `NG` mutants | CLI | issue 58 | passed |
 | K47 | Implement issue 47: the piece panel, the gap map, a typed lattice parser, the gap ribbon and the orbit path, test first, the web gate and the fast gate | IDE | issue 47, PGM-01 to PGM-08 | passed |
 | K53 | Follow-up on issue 47: wire the gap ribbon and the orbit path in `App.tsx` to real stored data (the lattice's failing pose), test first with a scene-spy test that checks the ribbon length against the stored gap | IDE | issue 47, PGM-06 | passed |
+| K54 | Implement clip 4 of issue 57: let a gap map cell click jump the scrubber to that pose, record the viewer clip with Playwright, add the GIF, poster, README caption, docs and contract tests | IDE | issue 57 | passed |
 
 ## K01 evidence: repository and spec opened in Kiro IDE
 
