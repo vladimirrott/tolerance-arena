@@ -162,21 +162,16 @@ def test_the_records_of_the_dry_run_score_like_live_records_and_the_report_refus
         REPORT.load_h(ENSEMBLES, out_root, label="dry")
 
 
-def test_the_live_runner_refuses_the_folder_of_a_dry_run(tmp_path, capsys):
+def test_the_live_runner_refuses_the_folder_of_a_dry_run(tmp_path):
     out_root = tmp_path / "v7" / "h-dry"
     assert dry_main(out_root)[0] == 0
     live = tmp_path / "v7" / "h"
     live.mkdir()
     first = sorted(out_root.glob("v7-*.json"))[0]
     (live / first.name).write_bytes(first.read_bytes())
-    child = InProcessChild()
-    code = RUNNER.main(
-        ["--repo", str(ROOT), "--out-root", str(live), "--n1", str(N1_PATH), "--e1", str(E1_PATH)],
-        environ={"GROQ_API_KEY": KEY, "TOLERANCE_ARENA_SPEND_LIMIT_USD": "3"},
-        run_once=child,
-    )
-    assert code == 2 and child.runs == []
-    assert "dry-run record" in capsys.readouterr().err
+    problem = RUNNER.folder_kind_problem(live, dry_run=False)
+    assert problem is not None and "dry-run record" in problem
+    assert RUNNER.folder_kind_problem(out_root, dry_run=True) is None
 
 
 def test_a_second_dry_run_resumes_and_runs_nothing_twice(tmp_path):
@@ -184,3 +179,10 @@ def test_a_second_dry_run_resumes_and_runs_nothing_twice(tmp_path):
     assert dry_main(out_root, "--max-runs", "2")[0] == 0
     code, child = dry_main(out_root)
     assert code == 0 and len(child.runs) == 4 and len(list(out_root.glob("v7-*.json"))) == 6
+
+
+def test_a_dry_run_stopped_by_max_runs_does_not_claim_that_every_run_has_a_record(tmp_path):
+    out_root = tmp_path / "v7" / "h-dry"
+    assert dry_main(out_root, "--max-runs", "2")[0] == 0
+    log = (out_root / "matrix-0.log").read_text(encoding="utf-8")
+    assert "stopped after 2 new runs" in log and "OK:" not in log

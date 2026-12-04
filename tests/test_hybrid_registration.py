@@ -44,6 +44,10 @@ def flat(_point):
     return 2.0
 
 
+def plateau(point):
+    return max(2.0, bowl(point))
+
+
 def recording(function):
     calls: list[tuple[tuple[float, float], str]] = []
 
@@ -59,7 +63,9 @@ def adaptive():
 
 
 @pytest.mark.parametrize("seed", range(6))
-@pytest.mark.parametrize("landscape", [bowl, ridge, flat], ids=["bowl", "ridge", "flat"])
+@pytest.mark.parametrize(
+    "landscape", [bowl, ridge, flat, plateau], ids=["bowl", "ridge", "flat", "plateau"]
+)
 def test_the_search_visits_the_poses_of_the_registered_adaptive_baseline(landscape, seed):
     """The Nelder-Mead of local_multistart, with the start gap given instead of measured."""
     import numpy as np

@@ -371,6 +371,7 @@ def test_the_registration_section_names_the_heading_the_tag_the_boxes_and_the_li
     assert "Runs started: 2026-12-04." in text
     assert "no safety, certification or collision-free statement" in text
     assert V7.POWER_LIMIT in text
+    assert "treat the runs on one box as independent, and they are not" in text
 
 
 def test_runs_that_ran_on_two_commits_are_flagged(tmp_path):
@@ -455,6 +456,13 @@ def make_protocol_repo(tmp_path, committed, *, amendment=True):
     return repo
 
 
+def test_the_book_summary_links_the_report_under_evidence():
+    summary = (ROOT / "docs" / "SUMMARY.md").read_text(encoding="utf-8")
+    assert "- [Analyst evaluation, rung v7, the hybrid](analyst-evaluation-v7.md)\n" in summary
+    assert (ROOT / "docs" / "analyst-evaluation-v7.md").is_file()
+    assert summary.index("analyst-evaluation-v6.md") < summary.index("analyst-evaluation-v7.md")
+
+
 def test_the_defaults_name_the_registered_paths():
     assert REPORT.DEFAULT_OUT == Path("docs/analyst-evaluation-v7.md")
     assert REPORT.DEFAULT_RECORDS_ROOT == Path("assets/evaluation/v7")
@@ -524,3 +532,8 @@ def test_the_ensemble_loader_runs_the_oracle_check_on_the_committed_files(monkey
     monkeypatch.setattr(REPORT.GEN, "load", check)
     loaded = REPORT.load_ensembles({"n1": N1_PATH, "e1": E1_PATH})
     assert calls == ["ensemble.json", "ensemble.json"] and set(loaded) == {"n1", "e1"}
+
+
+def test_a_report_without_any_record_does_not_list_every_run_as_missing(tmp_path):
+    text = render(load(tmp_path / "none"))
+    assert "No v7 record exists yet" in text and "Runs without a record" not in text

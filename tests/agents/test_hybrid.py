@@ -651,3 +651,78 @@ def test_the_stub_model_refuses_a_second_request():
 def test_the_dry_run_key_is_a_placeholder_and_the_stub_needs_no_network():
     assert "dry-run" in hy.DRY_RUN_ENV["GROQ_API_KEY"]
     assert re.fullmatch(r"[A-Za-z0-9._-]+", hy.DRY_RUN_ENV["GROQ_API_KEY"])
+
+
+# --- guards pinned after the first mutation run ------------------------------------------------
+
+
+class _Box:
+    def __init__(self, angle_deg, offset_mm):
+        self.angle_deg, self.offset_mm = angle_deg, offset_mm
+
+
+def test_a_pose_that_rounds_to_zero_from_below_is_a_positive_zero():
+    angle, offset = hy.pose_of((0.0, 0.0), _Box((-1e-7, 1.0), (-1e-7, 1.0)))
+    assert str(angle) == "0.0" and str(offset) == "0.0"
+
+
+def test_a_pose_that_rounds_below_the_box_is_held_at_the_edge():
+    angle, offset = hy.pose_of((0.0, 0.0), _Box((4e-7, 1.0), (4e-7, 1.0)))
+    assert angle == 4e-7 and offset == 4e-7
+
+
+def test_the_unit_coordinate_of_a_pose_divides_by_the_span_of_the_box():
+    box = _Box((10.0, 20.0), (-2.0, 2.0))
+    assert hy.unit_of(15.0, 0.0, box) == (0.5, 0.5)
+    assert hy.unit_of(20.0, -2.0, box) == (1.0, 0.0)
+
+
+def test_the_phase_returns_to_model_after_each_search_pose():
+    gateway, _ = make_gateway()
+    gateway.measure_pose(20.0, 0.0, move="simplex")
+    model_call(gateway, [(50.0, 0.0)])
+    assert [row["phase"] for row in gateway.pose_log()] == ["optimiser", "model"]
+    assert [row["move"] for row in gateway.pose_log()] == ["simplex", None]
+
+
+def test_a_pose_the_kernel_could_not_measure_never_starts_the_search():
+    oracle = OracleMeasure()
+
+    def first_fails(scenario):
+        if scenario.angle_deg == 5.0:
+            raise NativeQueryError("kernel_query_failed", "kernel down")
+        return oracle(scenario)
+
+    gateway, _ = make_gateway(measure=first_fails)
+    model_call(gateway, [(5.0, 0.0), (40.0, 0.0)])
+    outcome = hy.run_optimiser(gateway, BOX, budget_poses=2)
+    assert outcome["status"] == "ran" and outcome["start"]["gap_mm"] is not None
+    assert outcome["start"]["angle_deg"] == 40.0
+
+
+def test_a_tie_for_the_lowest_gap_goes_to_the_smaller_id_in_every_request_order():
+    base = [(20.0, 0.0), (40.0, 0.0), (10.0, 0.0), (30.0, 0.0)]
+    for shift in range(len(base)):
+        order = base[shift:] + base[:shift]
+        gateway, _ = make_gateway(
+            measure=lambda scenario: OracleMeasure()(Scenario(angle_deg=10, offset_mm=0))
+        )
+        model_call(gateway, order)
+        rows = gateway.pose_log()
+        outcome = hy.run_optimiser(gateway, BOX, budget_poses=1)
+        assert outcome["start"]["result_id"] == min(row["result_id"] for row in rows)
+
+
+@pytest.mark.parametrize("asked", [3, 8])
+def test_the_model_phase_counts_only_the_poses_of_the_call(asked):
+    poses = [{"angle_deg": 5.0 + 6 * i, "offset_mm": "0.1"} for i in range(asked)]
+    record = run_hybrid(first_call_wire(poses))
+    phase = record["hybrid"]["model_phase"]
+    assert phase["credits"] == asked and phase["poses"] == asked
+    assert len(record["hybrid"]["poses"]) == 24
+    assert record["hybrid"]["optimiser"]["poses_measured"] == 24 - asked
+
+
+def test_a_stub_angle_stays_inside_a_box_that_rounding_would_leave():
+    scenarios = hy.stub_scenarios((4e-7, 1.0), (0.0, 1.0))
+    assert all(4e-7 <= s["angle_deg"] <= 1.0 for s in scenarios)

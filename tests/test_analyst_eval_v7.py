@@ -686,3 +686,68 @@ def test_a_sentence_never_claims_safety_or_a_cause():
     for sentence in sentences:
         for word in ("safe", "certif", "collision-free", "proves"):
             assert word not in sentence.lower()
+
+
+# --- guards pinned after the first mutation run ------------------------------------------------
+
+
+def test_the_folders_and_the_worker_limit_are_the_registered_ones():
+    assert V7.LIVE_FOLDER == "h" and V7.DRY_FOLDER == "h-dry" and V7.MAX_WORKERS == 8
+    assert len(V7.shard(PLAN, 7, 8)) == 50
+
+
+def test_a_file_whose_name_only_starts_like_the_tests_folder_is_not_a_test():
+    assert V7.changed_files_problem(["testsuite/helper.py"])
+    assert V7.changed_files_problem(["tests"])
+    assert V7.changed_files_problem(["tests/helper.py", "scripts/analyst_live_run.py"]) is None
+
+
+def test_the_ensemble_check_names_a_missing_set():
+    with pytest.raises(ValueError, match="missing"):
+        V7.check_ensembles({"n1": N1})
+
+
+def test_the_plan_names_a_label_a_kind_and_a_stratum_size_that_break_the_registration():
+    odd = {**N1, "boxes": [{**N1["boxes"][0], "label": "maybe"}, *N1["boxes"][1:]]}
+    with pytest.raises(ValueError, match="has the label"):
+        V7.h_plan({"n1": odd, "e1": E1})
+    wrong_kind = {**E1, "boxes": [{**E1["boxes"][0], "kind": "negative"}, *E1["boxes"][1:]]}
+    assert E1["boxes"][0]["label"] == "positive"
+    with pytest.raises(ValueError, match="not 'positive'"):
+        V7.h_plan({"n1": N1, "e1": wrong_kind})
+    bare = {k: v for k, v in N1["boxes"][0].items() if k != "kind"}
+    lopsided = {**N1, "boxes": [{**bare, "label": "negative"}, *N1["boxes"][1:]]}
+    with pytest.raises(ValueError, match="boxes in the"):
+        V7.h_plan({"n1": lopsided, "e1": E1})
+
+
+def test_the_amendment_states_the_power_limit_and_the_best_one_pass_rates_of_the_code():
+    claim = "roughly 12 percentage points or more near a hit rate of 0.8"
+    assert claim in V7.POWER_LIMIT and claim in AMENDMENT
+    best = V7.BEST_ONE_PASS
+    row = (
+        f"| Best one-pass baseline (v5 report) | {best['needle']:.3f} | {best['e1_positive']:.3f} |"
+    )
+    assert row in AMENDMENT
+
+
+def test_a_pose_log_longer_than_the_credits_or_a_model_count_off_the_log_is_named():
+    record = h_record()
+    record["budget"]["evaluation_credits"]["used"] = 20
+    assert any("pose log" in problem for problem in V7.view_problems(record))
+    record = h_record()
+    record["hybrid"]["model_phase"]["poses"] = 7
+    assert any("pose count" in problem for problem in V7.view_problems(record))
+
+
+def test_the_first_violated_pose_decides_the_hit_source_in_request_order():
+    record = h_record(model=("violated",) + ("satisfied",) * 7, optimiser=("violated",) * 16)
+    assert V7.hit_sources([record]) == {"model": 1, "optimiser": 0, "unattributed": 0}
+    record["hybrid"]["poses"].reverse()
+    assert V7.hit_sources([record]) == {"model": 1, "optimiser": 0, "unattributed": 0}
+
+
+def test_a_lower_end_that_rounds_to_a_negative_zero_reads_as_no_difference_and_prints_0_000():
+    text = V7.outcome_sentence_v7("needle", "arm U of rung v6", 139, 200, 118, 196)
+    assert V7.REACHES_RATE in text and V7.HITS_MORE not in text
+    assert "[0.000," in text and "-0.000" not in text

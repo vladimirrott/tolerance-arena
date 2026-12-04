@@ -586,6 +586,25 @@ def test_the_child_gets_the_box_the_effort_the_hybrid_switch_and_the_exported_tr
     assert len({call["cwd"] for call in calls_of(state)}) == 1
 
 
+def test_the_dry_run_child_gets_both_switches_and_no_key(tmp_path, monkeypatch):
+    repo = make_repo(tmp_path, monkeypatch)
+    stub, state = make_stub(tmp_path)
+    code = run_main(
+        tmp_path,
+        repo,
+        environ=env_with(),
+        python=stub,
+        state=state,
+        dry_run=True,
+        extra=["--smoke-boxes", "1", "--max-runs", "2"],
+    )
+    first, second = calls_of(state)
+    assert code == 0 and first["argv"][-2:] == ["--hybrid", "--stub-model"]
+    assert second["argv"][-2:] == ["--hybrid", "--stub-model"]
+    assert not first["key_in_env"] and first["effort"] == "low" and first["marker"] == "v7"
+    assert first["cwd"] == str(repo.absolute())  # a dry run uses the working tree
+
+
 def test_one_child_runs_at_a_time(tmp_path, monkeypatch):
     repo = make_repo(tmp_path, monkeypatch)
     stub, state = make_stub(tmp_path)
@@ -646,6 +665,8 @@ def test_one_worker_runs_all_400_runs_in_the_registered_order_and_stores_one_rec
     assert not list(out_of(tmp_path).glob(".raw-*"))
     log = (out_of(tmp_path) / "matrix-0.log").read_text(encoding="utf-8")
     assert "OK: 400 runs of worker 0 have a record" in log
+    loaded = REPORT.load_h(ENSEMBLES, out_of(tmp_path), label="the folder")
+    assert len(loaded["present"]) == 400 and loaded["missing"] == []
 
 
 def test_each_stratum_gets_one_tally_block_and_it_equals_the_reports(tmp_path, monkeypatch):
@@ -971,3 +992,96 @@ def test_a_base_tag_whose_prompt_is_not_the_registered_one_refuses_before_any_ca
     child = FakeChild()
     assert run_main(tmp_path, repo, environ=env_with(), run_once=child) == 2
     assert "hashes to" in capsys.readouterr().err and child.runs == []
+
+
+# --- guards pinned after the first mutation run ------------------------------------------------
+
+
+def make_matrix(tmp_path, *, dry_run=False):
+    ensembles = {"n1": json.loads(N1_PATH.read_text()), "e1": json.loads(E1_PATH.read_text())}
+    plan = V7.h_plan(ensembles)
+    out = tmp_path / "v7" / ("h-dry" if dry_run else "h")
+    out.mkdir(parents=True)
+    ledger = EV.SpendLedger(out / V7.ledger_name(0), limit_usd=3.0)
+    log = RUNNER.MatrixLog(out / V7.log_name(0), [])
+    return RUNNER.Matrix(
+        plan=plan[:2],
+        known=plan,
+        out_root=out,
+        ledger=ledger,
+        log=log,
+        worker=0,
+        workers=1,
+        limit_usd=3.0,
+        dry_run=dry_run,
+    ), plan
+
+
+def test_a_runner_error_record_keeps_the_exit_code_and_the_end_of_the_output():
+    output = "x" * 400 + "END"
+    record = RUNNER._runner_error_record(7, output, "no usable record")
+    assert record["error_code"] == "child_exit_7"
+    assert record["detail"] == "no usable record: " + output[-300:]
+
+
+def test_a_raw_file_counts_as_a_record_only_when_it_is_an_object_with_a_status(tmp_path):
+    raw = tmp_path / "raw.json"
+    for text, usable in (
+        ('{"status": "x"}', True),
+        ('{"a": 1}', False),
+        ('{"status": 3}', False),
+        ("[1]", False),
+        ("nope", False),
+    ):
+        raw.write_text(text)
+        assert (RUNNER._read_raw(raw) is not None) is usable, text
+    assert RUNNER._read_raw(tmp_path / "missing.json") is None
+
+
+def test_a_stored_record_is_never_replaced(tmp_path):
+    matrix, plan = make_matrix(tmp_path)
+    matrix.store(plan[0], h_record(), rung_sha="a" * 40, secrets=[])
+    with pytest.raises(FileExistsError):
+        matrix.store(plan[0], h_record(), rung_sha="b" * 40, secrets=[])
+
+
+def test_a_dry_run_folder_refuses_a_record_that_is_not_marked_dry_run():
+    assert RUNNER.record_problems(h_record(dry_run=False), dry_run=True)
+    assert RUNNER.record_problems(h_record(dry_run=True), dry_run=True) == []
+    assert RUNNER.record_problems(h_record(dry_run=True), dry_run=False)
+    assert RUNNER.record_problems(h_record(dry_run=False), dry_run=False) == []
+
+
+def test_the_spend_stop_fires_at_exactly_the_limit_and_on_a_damaged_ledger(tmp_path):
+    matrix, _ = make_matrix(tmp_path)
+    assert RUNNER._stop_for_spend(matrix) is False
+    other = EV.SpendLedger(matrix.out_root / V7.ledger_name(1), limit_usd=3.0)
+    other.add("earlier", 3.0)
+    assert RUNNER._stop_for_spend(matrix) is True
+    (matrix.out_root / V7.ledger_name(1)).write_text("not json\n")
+    assert RUNNER._stop_for_spend(matrix) is True
+    assert "spend ledger stopped" in matrix.log.text()
+
+
+def test_a_diff_of_the_tag_that_fails_is_named(tmp_path, monkeypatch):
+    repo = make_repo(tmp_path, monkeypatch)
+    real = RUNNER._git
+
+    def failing(where, *args):
+        if args[:1] == ("diff",):
+            return subprocess.CompletedProcess(args, 1, "", "boom")
+        return real(where, *args)
+
+    monkeypatch.setattr(RUNNER, "_git", failing)
+    assert "cannot list the files" in RUNNER.tag_problem(repo)
+
+
+def test_zero_smoke_boxes_and_a_missing_interpreter_refuse(tmp_path, monkeypatch, capsys):
+    repo = make_repo(tmp_path, monkeypatch)
+    child = FakeChild()
+    code = run_main(
+        tmp_path, repo, environ={}, run_once=child, dry_run=True, extra=["--smoke-boxes", "0"]
+    )
+    assert code == 2 and child.runs == []
+    code = run_main(tmp_path, repo, environ={}, dry_run=True, python=tmp_path / "no-python")
+    assert code == 2 and "does not exist" in capsys.readouterr().err
