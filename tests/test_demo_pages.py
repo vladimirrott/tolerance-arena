@@ -105,4 +105,4 @@ def test_the_demo_page_is_in_the_gitignore_build_output_list():
 def test_contributing_lists_the_demo_gate():
     text = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
     assert "scripts/check-demo.sh" in text
-    assert "Nine scripts" in text
+    assert "Ten scripts" in text

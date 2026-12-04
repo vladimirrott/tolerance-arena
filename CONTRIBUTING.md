@@ -25,7 +25,7 @@ npm ci --prefix web                    # the viewer's packages, for check-web.sh
 
 ## The gates
 
-Nine scripts check this repository. Each exits 0 only when its checks pass. The five that run tests (`check-fast.sh`, `check-geometry.sh`, `check-agents.sh`, `check-web.sh` and `check-install.sh`) also require a floor of tests and print their count.
+Ten scripts check this repository. Each exits 0 only when its checks pass. The five that run tests (`check-fast.sh`, `check-geometry.sh`, `check-agents.sh`, `check-web.sh` and `check-install.sh`) also require a floor of tests and print their count.
 
 | Script | What it runs | What it needs |
 |---|---|---|
@@ -36,6 +36,7 @@ Nine scripts check this repository. Each exits 0 only when its checks pass. The 
 | `scripts/check-design.sh` | a scan of the `web/` source for the design patterns that `.kiro/steering/design.md` refuses | `uv sync --locked` |
 | `scripts/check-docs.sh` | builds the mdBook site into a temporary folder and checks every internal link, asset and the share card | `mdbook` 0.4.40 (the version `.github/workflows/docs.yml` pins) |
 | `scripts/check-demo.sh` | builds the public demo into a temporary folder and checks that it names no other origin, that every recorded data file is in the build and that the 0.8 mm recording is there; no workflow calls it | `npm ci --prefix web` and `uv sync --locked` |
+| `scripts/check-ui.sh` | the fifteen user stories of `docs/user-stories.md` in a real browser against a real `arena serve`, with the real kernel and no model call; run it by hand, no workflow calls it | a built `web/dist`, Node and a global Playwright install |
 | `scripts/check-mdbook-links.sh` | the link and asset check that `check-docs.sh` runs on a built site; run it alone on a book folder | a built site |
 | `scripts/check-install.sh` | the install routes with real tools: wheel contents, a clean virtualenv, `uvx`, `install.sh`, the `Containerfile` and plain containers; the pre-push hook does not run it | `uv`, `git`, `podman` and a network |
 

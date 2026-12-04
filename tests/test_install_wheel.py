@@ -199,6 +199,9 @@ def test_serve_from_the_installed_wheel_says_it_has_no_viewer(
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        # A background job inherits SIGINT as ignored, and Python then never raises
+        # KeyboardInterrupt. Reset it so the test does not depend on how the gate was launched.
+        preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
     )
     try:
         assert proc.stdout is not None

@@ -133,7 +133,15 @@ def test_serve_says_when_it_has_no_viewer_to_serve(
 ) -> None:
     captured: dict[str, object] = {}
 
-    def fake_serve(*, host: str, port: int, run_dir: Path, web_dir: Path | None) -> int:
+    def fake_serve(
+        *,
+        host: str,
+        port: int,
+        run_dir: Path,
+        web_dir: Path | None,
+        samples_dir: Path | None,
+        evidence_root: Path | None,
+    ) -> int:
         captured["web_dir"] = web_dir
         return 0
 
@@ -154,7 +162,15 @@ def test_serve_stays_quiet_when_a_viewer_is_found(
     dist.mkdir()
     captured: dict[str, object] = {}
 
-    def fake_serve(*, host: str, port: int, run_dir: Path, web_dir: Path | None) -> int:
+    def fake_serve(
+        *,
+        host: str,
+        port: int,
+        run_dir: Path,
+        web_dir: Path | None,
+        samples_dir: Path | None,
+        evidence_root: Path | None,
+    ) -> int:
         captured["web_dir"] = web_dir
         return 0
 
