@@ -4,42 +4,40 @@ Rung v7 asks whether one model call plus a deterministic search reaches the hit 
 
 ## Registration
 
-- `docs/analyst-evaluation-protocol.md` registers this campaign in the amendment "## Amendment 2026-12-04: rung v7".
-- Arm H runs the code of the tag `eval-v7`, child of `eval-v6`, no record carries a commit yet.
+- `docs/analyst-evaluation-protocol.md` registers this campaign in the amendment "## Amendment 2026-12-04: rung v7". The first commit of the amendment is 2026-12-04T09:53:30+00:00, and every record started after it.
+- Arm H runs the code of the tag `eval-v7`, child of `eval-v6`, commit `0135ee587c3262e650f54a0371c7b4ba5c7edc28`.
 - Model `qwen/qwen3.8-27b`, temperature 0.2, effort low, 10 runs per needle box, 5 per near-miss box and 5 per E1 positive box, 400 planned runs in all.
 - Boxes of set N1: `assets/evaluation/v6/ensemble.json` (SHA-256 `f6ad0b8d170bf971f0dff0d3f85cd1693625fbecffe3a7708b34d617a1b68215`), seed 20261206.
 - Boxes of set E1: `assets/evaluation/v5/ensemble.json` (SHA-256 `6139c72223d375fa6d9f19432de4b300fe57bc325a388b030896980330750fa4`), seed 20261205.
 - Optimiser settings hash `e958e1fda0a5dabfeb91b66b800c5837b47f174618d499fda819a9514a93cc10`, stored in every record.
 - Outcome margin: arm H may hit 10 percentage points less often than the reference. The sentences below are written by code from the counts, under the rules of the amendment (`outcome_sentence_v7`, `baseline_sentence_v7` and `false_alarm_sentence_v7` in `scripts/analyst_eval_v7.py`).
 - Spend limit: 3.00 USD for all workers together, at the registered prices.
-- Runs started: no run yet.
+- Runs started: 2026-12-04.
 
 ## Records
 
-0 of 400 planned runs have a record in `assets/evaluation/v7/h`.
+400 of 400 planned runs have a record in `assets/evaluation/v7/h`.
 
-No v7 record exists yet. The sections below show the planned runs, the registered references and the baselines on the same boxes, and every sentence reads as not evaluated.
+- needle boxes (N1): 200 of 200 planned runs have a record.
+- near-miss boxes (N1): 100 of 100 planned runs have a record.
+- E1 positive boxes: 100 of 100 planned runs have a record.
 
-- needle boxes (N1): 0 of 200 planned runs have a record.
-- near-miss boxes (N1): 0 of 100 planned runs have a record.
-- E1 positive boxes: 0 of 100 planned runs have a record.
-
-The v7 records hold 0 model requests and 0 tokens, which cost about 0.00 USD at the registered prices (0.80 USD per million input tokens, 4.00 USD per million output tokens, 0.006 USD per request when a record has no usage).
+The v7 records hold 400 model requests and 986753 tokens, which cost about 1.58 USD at the registered prices (0.80 USD per million input tokens, 4.00 USD per million output tokens, 0.006 USD per request when a record has no usage).
 
 ## Results
 
 ### needle boxes (N1)
 
 ```text
-arm H (one model call, then Nelder-Mead) on the needle boxes: planned_runs=200 records=0
-hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
-boxes: 0 of 0 scored boxes had at least one hit
-first violated pose: model call=0, optimiser=0, unattributed=0
-optimiser: none
-not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
-other statuses: none
-secondary: median evaluations to first violation=None; mean poses measured=None; requests=0; tokens=0
-cost: about 0.00 USD at the registered prices
+arm H (one model call, then Nelder-Mead) on the needle boxes: planned_runs=200 records=200
+hits: 186 of 199 scored runs measured a violated pose (Wilson 95% [0.891, 0.961])
+boxes: 20 of 20 scored boxes had at least one hit
+first violated pose: model call=42, optimiser=144, unattributed=0
+optimiser: ran=199
+not scored: zero_model_calls=0 provider_error=1 rate_limit=0 runner_error=0
+other statuses: provider_error=1
+secondary: median evaluations to first violation=6.0; mean poses measured=22.68; requests=200; tokens=488775
+cost: about 0.78 USD at the registered prices
 
 baselines on needle boxes (N1): 20 boxes, at most 24 poses each
 grid baseline: 4 of 20 boxes found a violated pose (Wilson 95% [0.081, 0.416])
@@ -53,24 +51,24 @@ arm K of rung v6: 165 of 191 scored runs (Wilson 95% [0.808, 0.905]), not rerun
 sequential Bayesian optimiser: 5003 of 6000 attempts (Wilson 95% [0.824, 0.843]), 24 poses each
 ```
 
-The outcome on the 20 needle boxes of ensemble N1 is not evaluated (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): arm H hit 0 of 0 scored runs and arm U of rung v6 hit 139 of 196, and the comparison needs a scored run on both sides.
+On the 20 needle boxes of ensemble N1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 186 of 199 scored runs and arm U of rung v6 hit 139 of 196. The difference arm H minus arm U of rung v6 is +0.225 (Newcombe 95% [0.152, 0.298]), above the margin of -0.10: one model call and the optimiser hit more often than the full analyst loop on these boxes.
 
-The outcome on the 20 needle boxes of ensemble N1 is not evaluated (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): arm H hit 0 of 0 scored runs and arm K of rung v6 hit 165 of 191, and the comparison needs a scored run on both sides.
+On the 20 needle boxes of ensemble N1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 186 of 199 scored runs and arm K of rung v6 hit 165 of 191. The difference arm H minus arm K of rung v6 is +0.071 (Newcombe 95% [0.011, 0.133]), above the margin of -0.10: one model call and the optimiser hit more often than the full analyst loop on these boxes.
 
-Arm H on the 20 needle boxes of ensemble N1 is not evaluated against the sequential Bayesian optimiser (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): it has no scored run.
+On the 20 needle boxes of ensemble N1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 186 of 199 scored runs, Wilson 95% [0.891, 0.961], against the rate 0.834 of the sequential Bayesian optimiser (5003 of 6000 attempts): one model call and the optimiser are above the sequential Bayesian optimiser on those boxes.
 
-Arm H on the 20 needle boxes of ensemble N1 is not evaluated against the best one-pass baseline (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): it has no scored run.
+On the 20 needle boxes of ensemble N1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 186 of 199 scored runs: the lower end of its Wilson 95% interval, 0.891, exceeds the best no-model baseline rate, 0.400: arm H is above the baselines on those boxes and nowhere else.
 
 ### near-miss boxes (N1)
 
 ```text
-arm H (one model call, then Nelder-Mead) on the near_miss boxes: planned_runs=100 records=0
-false alarms: 0 of 0 scored runs (measured violated pose=0) (Wilson 95% [0.000, 1.000])
-optimiser: none
+arm H (one model call, then Nelder-Mead) on the near_miss boxes: planned_runs=100 records=100
+false alarms: 0 of 100 scored runs (measured violated pose=0) (Wilson 95% [0.000, 0.036])
+optimiser: ran=100
 not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
 other statuses: none
-secondary: mean poses measured=None; requests=0; tokens=0
-cost: about 0.00 USD at the registered prices
+secondary: mean poses measured=22.47; requests=100; tokens=248556
+cost: about 0.40 USD at the registered prices
 
 baselines on near-miss boxes (N1): 20 boxes, at most 24 poses each
 grid baseline: 0 of 20 boxes found a violated pose (Wilson 95% [0.000, 0.161])
@@ -81,20 +79,20 @@ best baseline hit rate: 0.000
 (the oracle labels these boxes negative, so a baseline hit would show a disagreement)
 ```
 
-No near-miss run is scored (0 of 0 scored runs), so the false alarms of arm H are not evaluated (the 20 near-miss boxes of ensemble N1, model qwen/qwen3.8-27b, effort low, registered 2026-12-04).
+No scored near-miss run of arm H was a false alarm (0 of 100 scored runs; the 20 near-miss boxes of ensemble N1, model qwen/qwen3.8-27b, effort low, registered 2026-12-04).
 
 ### E1 positive boxes
 
 ```text
-arm H (one model call, then Nelder-Mead) on the e1_positive boxes: planned_runs=100 records=0
-hits: 0 of 0 scored runs measured a violated pose (Wilson 95% [0.000, 1.000])
-boxes: 0 of 0 scored boxes had at least one hit
-first violated pose: model call=0, optimiser=0, unattributed=0
-optimiser: none
+arm H (one model call, then Nelder-Mead) on the e1_positive boxes: planned_runs=100 records=100
+hits: 87 of 100 scored runs measured a violated pose (Wilson 95% [0.790, 0.922])
+boxes: 19 of 20 scored boxes had at least one hit
+first violated pose: model call=29, optimiser=58, unattributed=0
+optimiser: ran=100
 not scored: zero_model_calls=0 provider_error=0 rate_limit=0 runner_error=0
 other statuses: none
-secondary: median evaluations to first violation=None; mean poses measured=None; requests=0; tokens=0
-cost: about 0.00 USD at the registered prices
+secondary: median evaluations to first violation=3; mean poses measured=20.41; requests=100; tokens=249422
+cost: about 0.40 USD at the registered prices
 
 baselines on E1 positive boxes: 20 boxes, at most 24 poses each
 grid baseline: 18 of 20 boxes found a violated pose (Wilson 95% [0.699, 0.972])
@@ -107,11 +105,11 @@ arm U of rung v5: 82 of 97 scored runs (Wilson 95% [0.760, 0.903]), not rerun
 sequential Bayesian optimiser: 5803 of 6000 attempts (Wilson 95% [0.962, 0.971]), 24 poses each
 ```
 
-The outcome on the 20 positive boxes of ensemble E1 is not evaluated (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): arm H hit 0 of 0 scored runs and arm U of rung v5 hit 82 of 97, and the comparison needs a scored run on both sides.
+On the 20 positive boxes of ensemble E1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 87 of 100 scored runs and arm U of rung v5 hit 82 of 97. The difference arm H minus arm U of rung v5 is +0.025 (Newcombe 95% [-0.074, 0.125]), above the margin of -0.10: one model call and the optimiser reach the hit rate of the full analyst loop on these boxes: the later model calls add no measured hits here.
 
-Arm H on the 20 positive boxes of ensemble E1 is not evaluated against the sequential Bayesian optimiser (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): it has no scored run.
+On the 20 positive boxes of ensemble E1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 87 of 100 scored runs, Wilson 95% [0.790, 0.922], against the rate 0.967 of the sequential Bayesian optimiser (5803 of 6000 attempts): one model call and the optimiser are below the sequential Bayesian optimiser on those boxes.
 
-Arm H on the 20 positive boxes of ensemble E1 is not evaluated against the best one-pass baseline (model qwen/qwen3.8-27b, effort low, registered 2026-12-04): it has no scored run.
+On the 20 positive boxes of ensemble E1 (model qwen/qwen3.8-27b, effort low, registered 2026-12-04) arm H hit 87 of 100 scored runs: the lower end of its Wilson 95% interval, 0.790, does not exceed the best no-model baseline rate, 0.900: the result is comparable to or lower than the best no-model baseline.
 
 ## Limits
 

@@ -1,0 +1,699 @@
+{
+  "label": "RECORDED LIVE RUN: measured on the date below with the provider and model named here. It is a recording, not a replay.",
+  "driver": "groq",
+  "provider": "groq",
+  "base_url": "https://api.groq.com/openai/v1",
+  "model_id": "qwen/qwen3.8-27b",
+  "reasoning_effort": "low",
+  "started_at": "2026-12-04T10:20:46Z",
+  "elapsed_s": 11.341,
+  "versions": {
+    "python": "3.12.11",
+    "strands-agents": "1.68.0",
+    "openai": "3.60.0",
+    "httpx2": "2.16.2",
+    "pydantic": "2.14.4",
+    "build123d": "0.13.0",
+    "cadquery-ocp-novtk": "8.0.1.1.0",
+    "tolerance-arena": "0.1.0"
+  },
+  "admitted_tools": [
+    "evaluate_scenarios",
+    "read_evidence"
+  ],
+  "status": "hybrid_completed",
+  "stop_reason": "limit_turns",
+  "error_code": null,
+  "detail": null,
+  "rate_limit": {},
+  "outcome": "failure_found",
+  "outcome_scope": "Sampled: 24 poses measured in this run (24 completed). Nothing else was checked.",
+  "analysis": null,
+  "analysis_source": "harness",
+  "harness_summary": {
+    "poses_measured": 24,
+    "smallest_gap": {
+      "result_id": "res-174b77b68dc593eb",
+      "angle_deg": 45.384375,
+      "offset_mm": -0.94,
+      "gap_mm": 1.0680092244248833
+    },
+    "violated_result_ids": [
+      "res-174b77b68dc593eb",
+      "res-36f3e770cb95e7bb",
+      "res-4b72ed474e0b18da",
+      "res-b7c96a81abd83fc4",
+      "res-b7fb0ad7c1078bce",
+      "res-e2e9a3aa9e725ff5"
+    ],
+    "parameter_box": {
+      "angle_deg": [
+        32.7,
+        87.3
+      ],
+      "offset_mm": [
+        -0.94,
+        0.91
+      ]
+    }
+  },
+  "measured": [
+    {
+      "result_id": "res-174b77b68dc593eb",
+      "angle_deg": 45.384375,
+      "offset_mm": -0.94,
+      "verdict": "violated",
+      "gap_mm": 1.0680092244248833
+    },
+    {
+      "result_id": "res-1a91fcbd5a2e3c66",
+      "angle_deg": 87.3,
+      "offset_mm": 0.91,
+      "verdict": "satisfied",
+      "gap_mm": 28.013442907070676
+    },
+    {
+      "result_id": "res-1c7357ffce9db0d1",
+      "angle_deg": 46.5375,
+      "offset_mm": -0.260156,
+      "verdict": "satisfied",
+      "gap_mm": 1.853477326485992
+    },
+    {
+      "result_id": "res-24f893885a7abfc2",
+      "angle_deg": 87.3,
+      "offset_mm": -0.94,
+      "verdict": "satisfied",
+      "gap_mm": 27.051270969496695
+    },
+    {
+      "result_id": "res-27bb5ed6b70f2b24",
+      "angle_deg": 58.65,
+      "offset_mm": 0.0,
+      "verdict": "satisfied",
+      "gap_mm": 7.829624528157514
+    },
+    {
+      "result_id": "res-32d969dfef07d0d8",
+      "angle_deg": 46.5375,
+      "offset_mm": 0.202344,
+      "verdict": "satisfied",
+      "gap_mm": 2.308706648135391
+    },
+    {
+      "result_id": "res-36f3e770cb95e7bb",
+      "angle_deg": 45.76875,
+      "offset_mm": -0.823828,
+      "verdict": "violated",
+      "gap_mm": 1.207500306791943
+    },
+    {
+      "result_id": "res-3fe12c4accec67ab",
+      "angle_deg": 45.0,
+      "offset_mm": 0.4625,
+      "verdict": "satisfied",
+      "gap_mm": 2.462499999999998
+    },
+    {
+      "result_id": "res-41946ad907984547",
+      "angle_deg": 32.7,
+      "offset_mm": -0.94,
+      "verdict": "satisfied",
+      "gap_mm": 6.409116834571588
+    },
+    {
+      "result_id": "res-4b72ed474e0b18da",
+      "angle_deg": 45.76875,
+      "offset_mm": -0.94,
+      "verdict": "violated",
+      "gap_mm": 1.091960952787047
+    },
+    {
+      "result_id": "res-5f57e491f23a0690",
+      "angle_deg": 41.925,
+      "offset_mm": 0.289062,
+      "verdict": "satisfied",
+      "gap_mm": 2.6995645609324934
+    },
+    {
+      "result_id": "res-67bfd4f9c2abdfc2",
+      "angle_deg": 60.0,
+      "offset_mm": 0.91,
+      "verdict": "satisfied",
+      "gap_mm": 9.25223223092564
+    },
+    {
+      "result_id": "res-697949e7115247ed",
+      "angle_deg": 60.0,
+      "offset_mm": 0.0,
+      "verdict": "satisfied",
+      "gap_mm": 8.704052867342318
+    },
+    {
+      "result_id": "res-69c59be1151de53e",
+      "angle_deg": 32.7,
+      "offset_mm": 0.91,
+      "verdict": "satisfied",
+      "gap_mm": 7.57114809599041
+    },
+    {
+      "result_id": "res-76fc4700a9fb33d0",
+      "angle_deg": 32.7,
+      "offset_mm": 0.4625,
+      "verdict": "satisfied",
+      "gap_mm": 7.273220749817911
+    },
+    {
+      "result_id": "res-7b5b33ff0865fc7e",
+      "angle_deg": 51.15,
+      "offset_mm": 0.115625,
+      "verdict": "satisfied",
+      "gap_mm": 3.6572266747785913
+    },
+    {
+      "result_id": "res-8d07d60a487fda1d",
+      "angle_deg": 60.0,
+      "offset_mm": -0.94,
+      "verdict": "satisfied",
+      "gap_mm": 8.183356737499176
+    },
+    {
+      "result_id": "res-92f81ab7499b7c0b",
+      "angle_deg": 45.0,
+      "offset_mm": 0.0,
+      "verdict": "satisfied",
+      "gap_mm": 2.000000000000001
+    },
+    {
+      "result_id": "res-b7c96a81abd83fc4",
+      "angle_deg": 44.519531,
+      "offset_mm": -0.94,
+      "verdict": "violated",
+      "gap_mm": 1.0725088424242393
+    },
+    {
+      "result_id": "res-b7fb0ad7c1078bce",
+      "angle_deg": 43.4625,
+      "offset_mm": -0.94,
+      "verdict": "violated",
+      "gap_mm": 1.186656627222119
+    },
+    {
+      "result_id": "res-bba1b343433f1b62",
+      "angle_deg": 38.85,
+      "offset_mm": 0.346875,
+      "verdict": "satisfied",
+      "gap_mm": 3.849939112517262
+    },
+    {
+      "result_id": "res-cf6de775085808c2",
+      "angle_deg": 48.075,
+      "offset_mm": 0.173437,
+      "verdict": "satisfied",
+      "gap_mm": 2.590134326899359
+    },
+    {
+      "result_id": "res-e2e9a3aa9e725ff5",
+      "angle_deg": 47.690625,
+      "offset_mm": -0.94,
+      "verdict": "violated",
+      "gap_mm": 1.4385330698731782
+    },
+    {
+      "result_id": "res-e756d556fe75e8a3",
+      "angle_deg": 47.30625,
+      "offset_mm": -0.621484,
+      "verdict": "satisfied",
+      "gap_mm": 1.64525646529173
+    }
+  ],
+  "sampling": {
+    "model": "qwen/qwen3.8-27b",
+    "max_completion_tokens": 2000,
+    "temperature": 0.2,
+    "parallel_tool_calls": false,
+    "extra_body": {
+      "reasoning_format": "hidden"
+    },
+    "reasoning_effort": "low",
+    "stream": false
+  },
+  "usage": {
+    "inputTokens": 1861,
+    "outputTokens": 694,
+    "totalTokens": 2555
+  },
+  "usage_known": true,
+  "budget": {
+    "evaluation_credits": {
+      "used": 24,
+      "limit": 500
+    },
+    "model_requests": {
+      "used": 1,
+      "limit": 4
+    },
+    "tool_dispatches": {
+      "used": 2,
+      "limit": 8
+    },
+    "agent_invocations": {
+      "used": 1,
+      "limit": 1
+    },
+    "active_seconds": {
+      "used": 11.34,
+      "limit": 120.0
+    }
+  },
+  "counters": {
+    "requested_evaluations": 24,
+    "cache_hits": 0,
+    "invalid_proposals": 0,
+    "native_cad_calls": 24
+  },
+  "parameter_box": {
+    "angle_deg": [
+      32.7,
+      87.3
+    ],
+    "offset_mm": [
+      -0.94,
+      0.91
+    ]
+  },
+  "ablation": "none",
+  "baseline": {
+    "method": "grid sweep",
+    "angles_deg": [
+      32.7,
+      41.800000000000004,
+      50.900000000000006,
+      60.0,
+      69.1,
+      78.2,
+      87.3
+    ],
+    "offsets_mm": [
+      -0.94,
+      -0.014999999999999902,
+      0.91
+    ],
+    "evaluations": 21,
+    "smallest_gap_mm": 1.587873770656858,
+    "conclusion": "no_failure_found",
+    "violated": 0
+  },
+  "comparison": {
+    "agent_evaluations_requested": 24,
+    "agent_native_cad_calls": 24,
+    "agent_smallest_gap_mm": 1.0680092244248833,
+    "agent_found_violation": true,
+    "baseline_evaluations": 21,
+    "baseline_smallest_gap_mm": 1.587873770656858,
+    "baseline_found_violation": false,
+    "baseline_error": null,
+    "note": "One run on one fixture. This makes no claim that the model finds failures faster or more often than numerical search, and it measures no rate."
+  },
+  "trace": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "text",
+          "text": "Declared problem for this run:\n- angle_deg: 32.7 to 87.3 degrees\n- offset_mm: -0.94 to 0.91 mm, written as signed decimal text\n- minimum_clearance_mm: 1.5 mm\nBudget limits:\n- evaluation_credits: 500\n- model_requests: 4\n- tool_dispatches: 8\n- active_seconds: 120.0\n- agent_invocations: 1\nUse these declared values for the ranges, the requirement and the budget limits.\n\nLook for poses where the declared clearance requirement fails. Measure scenarios with the tools, then report what the verifier measured."
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "kind": "tool_use",
+          "name": "evaluate_scenarios",
+          "input": {
+            "scenarios": [
+              {
+                "angle_deg": 32.7,
+                "offset_mm": "-0.94"
+              },
+              {
+                "angle_deg": 87.3,
+                "offset_mm": "0.91"
+              },
+              {
+                "angle_deg": 60,
+                "offset_mm": "0"
+              },
+              {
+                "angle_deg": 32.7,
+                "offset_mm": "0.91"
+              },
+              {
+                "angle_deg": 87.3,
+                "offset_mm": "-0.94"
+              },
+              {
+                "angle_deg": 60,
+                "offset_mm": "-0.94"
+              },
+              {
+                "angle_deg": 60,
+                "offset_mm": "0.91"
+              },
+              {
+                "angle_deg": 45,
+                "offset_mm": "0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "kind": "tool_result",
+          "status": "success",
+          "text": "{\"results\":[{\"index\":0,\"status\":\"evaluated\",\"result_id\":\"res-41946ad907984547\",\"angle_deg\":32.7,\"offset_mm\":-0.94,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":6.409116834571588,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":1,\"status\":\"evaluated\",\"result_id\":\"res-1a91fcbd5a2e3c66\",\"angle_deg\":87.3,\"offset_mm\":0.91,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":28.013442907070676,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":2,\"status\":\"evaluated\",\"result_id\":\"res-697949e7115247ed\",\"angle_deg\":60.0,\"offset_mm\":0.0,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":8.704052867342318,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":3,\"status\":\"evaluated\",\"result_id\":\"res-69c59be1151de53e\",\"angle_deg\":32.7,\"offset_mm\":0.91,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":7.57114809599041,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":4,\"status\":\"evaluated\",\"result_id\":\"res-24f893885a7abfc2\",\"angle_deg\":87.3,\"offset_mm\":-0.94,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":27.051270969496695,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":5,\"status\":\"evaluated\",\"result_id\":\"res-8d07d60a487fda1d\",\"angle_deg\":60.0,\"offset_mm\":-0.94,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":8.183356737499176,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":6,\"status\":\"evaluated\",\"result_id\":\"res-67bfd4f9c2abdfc2\",\"angle_deg\":60.0,\"offset_mm\":0.91,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":9.25223223092564,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false},{\"index\":7,\"status\":\"evaluated\",\"result_id\":\"res-92f81ab7499b7c0b\",\"angle_deg\":45.0,\"offset_mm\":0.0,\"verdict\":\"satisfied\",\"reason_codes\":[],\"gap_mm\":2.000000000000001,\"minimum_clearance_mm\":1.5,\"native_error\":null,\"cache_hit\":false}],\"coverage\":{\"distinct_poses\":8,\"angle_deg\":{\"min\":32.7,\"max\":87.3,\"thirds\":[3,3,2],\"unsampled_ends\":[]},\"offset_mm\":{\"min\":-0.94,\"max\":0.91,\"thirds\":[3,2,3],\"unsampled_ends\":[]},\"smallest_gap\":{\"result_id\":\"res-92f81ab7499b7c0b\",\"angle_deg\":45.0,\"offset_mm\":0.0,\"gap_mm\":2.000000000000001}},\"budget\":{\"evaluation_credits\":{\"used\":8,\"limit\":500},\"model_requests\":{\"used\":1,\"limit\":4},\"tool_dispatches\":{\"used\":2,\"limit\":8},\"agent_invocations\":{\"used\":1,\"limit\":1},\"active_seconds\":{\"used\":8.902,\"limit\":120.0}}}"
+        }
+      ]
+    }
+  ],
+  "hybrid": {
+    "arm": "H",
+    "design": "one_model_call_then_nelder_mead",
+    "config": {
+      "poses_per_run": 24,
+      "turn_cap": 1,
+      "space": "unit square of the box",
+      "start": "lowest-gap completed pose of the model's call, a tie to the smaller result id",
+      "step": 0.25,
+      "reflection": 1.0,
+      "expansion": 2.0,
+      "contraction": 0.5,
+      "shrink": 0.5,
+      "failed_gap_mm": 1000000.0,
+      "pose_decimals": 6,
+      "stop": "after exactly the remaining credits",
+      "random_draws": 0
+    },
+    "config_sha256": "e958e1fda0a5dabfeb91b66b800c5837b47f174618d499fda819a9514a93cc10",
+    "model_phase": {
+      "status": "budget_exhausted",
+      "error_code": "limit_turns",
+      "credits": 8,
+      "poses": 8
+    },
+    "optimiser": {
+      "status": "ran",
+      "budget": 16,
+      "start": {
+        "result_id": "res-92f81ab7499b7c0b",
+        "angle_deg": 45.0,
+        "offset_mm": 0.0,
+        "gap_mm": 2.000000000000001
+      },
+      "stop_reason": "budget",
+      "poses_measured": 16
+    },
+    "poses": [
+      {
+        "seq": 1,
+        "phase": "model",
+        "move": null,
+        "result_id": "res-41946ad907984547",
+        "angle_deg": 32.7,
+        "offset_mm": -0.94,
+        "verdict": "satisfied",
+        "gap_mm": 6.409116834571588,
+        "cache_hit": false
+      },
+      {
+        "seq": 2,
+        "phase": "model",
+        "move": null,
+        "result_id": "res-1a91fcbd5a2e3c66",
+        "angle_deg": 87.3,
+        "offset_mm": 0.91,
+        "verdict": "satisfied",
+        "gap_mm": 28.013442907070676,
+        "cache_hit": false
+      },
+      {
+        "seq": 3,
+        "phase": "model",
+        "move": null,
+        "result_id": "res-697949e7115247ed",
+        "angle_deg": 60.0,
+        "offset_mm": 0.0,
+        "verdict": "satisfied",
+        "gap_mm": 8.704052867342318,
+        "cache_hit": false
+      },
+      {
+        "seq": 4,
+        "phase": "model",
+        "move": null,
+        "result_id": "res-69c59be1151de53e",
+        "angle_deg": 32.7,
+        "offset_mm": 0.91,
+        "verdict": "satisfied",
+        "gap_mm": 7.57114809599041,
+        "cache_hit": false
+      },
+      {
+        "seq": 5,
+        "phase": "model",
+        "move": null,
+        "result_id": "res-24f893885a7abfc2",
+        "angle_deg": 87.3,
+        "offset_mm": -0.94,
+        "verdict": "satisfied",
+        "gap_mm": 27.051270969496695,
+        "cache_hit": false
+      },
+      {
+        "seq": 6,
+        "phase": "model",
+        "move": null,
+        "result_id": "res-8d07d60a487fda1d",
+        "angle_deg": 60.0,
+        "offset_mm": -0.94,
+        "verdict": "satisfied",
+        "gap_mm": 8.183356737499176,
+        "cache_hit": false
+      },
+      {
+        "seq": 7,
+        "phase": "model",
+        "move": null,
+        "result_id": "res-67bfd4f9c2abdfc2",
+        "angle_deg": 60.0,
+        "offset_mm": 0.91,
+        "verdict": "satisfied",
+        "gap_mm": 9.25223223092564,
+        "cache_hit": false
+      },
+      {
+        "seq": 8,
+        "phase": "model",
+        "move": null,
+        "result_id": "res-92f81ab7499b7c0b",
+        "angle_deg": 45.0,
+        "offset_mm": 0.0,
+        "verdict": "satisfied",
+        "gap_mm": 2.000000000000001,
+        "cache_hit": false
+      },
+      {
+        "seq": 9,
+        "phase": "optimiser",
+        "move": "simplex",
+        "result_id": "res-27bb5ed6b70f2b24",
+        "angle_deg": 58.65,
+        "offset_mm": 0.0,
+        "verdict": "satisfied",
+        "gap_mm": 7.829624528157514,
+        "cache_hit": false
+      },
+      {
+        "seq": 10,
+        "phase": "optimiser",
+        "move": "simplex",
+        "result_id": "res-3fe12c4accec67ab",
+        "angle_deg": 45.0,
+        "offset_mm": 0.4625,
+        "verdict": "satisfied",
+        "gap_mm": 2.462499999999998,
+        "cache_hit": false
+      },
+      {
+        "seq": 11,
+        "phase": "optimiser",
+        "move": "reflect",
+        "result_id": "res-76fc4700a9fb33d0",
+        "angle_deg": 32.7,
+        "offset_mm": 0.4625,
+        "verdict": "satisfied",
+        "gap_mm": 7.273220749817911,
+        "cache_hit": false
+      },
+      {
+        "seq": 12,
+        "phase": "optimiser",
+        "move": "contract",
+        "result_id": "res-bba1b343433f1b62",
+        "angle_deg": 38.85,
+        "offset_mm": 0.346875,
+        "verdict": "satisfied",
+        "gap_mm": 3.849939112517262,
+        "cache_hit": false
+      },
+      {
+        "seq": 13,
+        "phase": "optimiser",
+        "move": "reflect",
+        "result_id": "res-7b5b33ff0865fc7e",
+        "angle_deg": 51.15,
+        "offset_mm": 0.115625,
+        "verdict": "satisfied",
+        "gap_mm": 3.6572266747785913,
+        "cache_hit": false
+      },
+      {
+        "seq": 14,
+        "phase": "optimiser",
+        "move": "contract",
+        "result_id": "res-cf6de775085808c2",
+        "angle_deg": 48.075,
+        "offset_mm": 0.173437,
+        "verdict": "satisfied",
+        "gap_mm": 2.590134326899359,
+        "cache_hit": false
+      },
+      {
+        "seq": 15,
+        "phase": "optimiser",
+        "move": "reflect",
+        "result_id": "res-5f57e491f23a0690",
+        "angle_deg": 41.925,
+        "offset_mm": 0.289062,
+        "verdict": "satisfied",
+        "gap_mm": 2.6995645609324934,
+        "cache_hit": false
+      },
+      {
+        "seq": 16,
+        "phase": "optimiser",
+        "move": "contract",
+        "result_id": "res-32d969dfef07d0d8",
+        "angle_deg": 46.5375,
+        "offset_mm": 0.202344,
+        "verdict": "satisfied",
+        "gap_mm": 2.308706648135391,
+        "cache_hit": false
+      },
+      {
+        "seq": 17,
+        "phase": "optimiser",
+        "move": "reflect",
+        "result_id": "res-1c7357ffce9db0d1",
+        "angle_deg": 46.5375,
+        "offset_mm": -0.260156,
+        "verdict": "satisfied",
+        "gap_mm": 1.853477326485992,
+        "cache_hit": false
+      },
+      {
+        "seq": 18,
+        "phase": "optimiser",
+        "move": "expand",
+        "result_id": "res-e756d556fe75e8a3",
+        "angle_deg": 47.30625,
+        "offset_mm": -0.621484,
+        "verdict": "satisfied",
+        "gap_mm": 1.64525646529173,
+        "cache_hit": false
+      },
+      {
+        "seq": 19,
+        "phase": "optimiser",
+        "move": "reflect",
+        "result_id": "res-36f3e770cb95e7bb",
+        "angle_deg": 45.76875,
+        "offset_mm": -0.823828,
+        "verdict": "violated",
+        "gap_mm": 1.207500306791943,
+        "cache_hit": false
+      },
+      {
+        "seq": 20,
+        "phase": "optimiser",
+        "move": "expand",
+        "result_id": "res-174b77b68dc593eb",
+        "angle_deg": 45.384375,
+        "offset_mm": -0.94,
+        "verdict": "violated",
+        "gap_mm": 1.0680092244248833,
+        "cache_hit": false
+      },
+      {
+        "seq": 21,
+        "phase": "optimiser",
+        "move": "reflect",
+        "result_id": "res-e2e9a3aa9e725ff5",
+        "angle_deg": 47.690625,
+        "offset_mm": -0.94,
+        "verdict": "violated",
+        "gap_mm": 1.4385330698731782,
+        "cache_hit": false
+      },
+      {
+        "seq": 22,
+        "phase": "optimiser",
+        "move": "reflect",
+        "result_id": "res-4b72ed474e0b18da",
+        "angle_deg": 45.76875,
+        "offset_mm": -0.94,
+        "verdict": "violated",
+        "gap_mm": 1.091960952787047,
+        "cache_hit": false
+      },
+      {
+        "seq": 23,
+        "phase": "optimiser",
+        "move": "reflect",
+        "result_id": "res-b7fb0ad7c1078bce",
+        "angle_deg": 43.4625,
+        "offset_mm": -0.94,
+        "verdict": "violated",
+        "gap_mm": 1.186656627222119,
+        "cache_hit": false
+      },
+      {
+        "seq": 24,
+        "phase": "optimiser",
+        "move": "contract",
+        "result_id": "res-b7c96a81abd83fc4",
+        "angle_deg": 44.519531,
+        "offset_mm": -0.94,
+        "verdict": "violated",
+        "gap_mm": 1.0725088424242393,
+        "cache_hit": false
+      }
+    ]
+  },
+  "dry_run": false,
+  "rung_sha": "0135ee587c3262e650f54a0371c7b4ba5c7edc28",
+  "evaluation_cell": {
+    "rung": "eval-v7",
+    "arm": "H",
+    "set": "e1",
+    "box_id": "e23",
+    "run": 4,
+    "effort": "low",
+    "ablation": "none"
+  }
+}
