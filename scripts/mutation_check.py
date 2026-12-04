@@ -26,7 +26,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDRESS_SPACE_BYTES = 10 << 30
-RUN_TIMEOUT_S = 300
+# A run that exceeds this is CAPPED. The default fits a group scoped to a few test files; a group
+# whose scope is a whole test directory needs more (MUTATION_RUN_TIMEOUT_S=1800).
+RUN_TIMEOUT_S = int(os.environ.get("MUTATION_RUN_TIMEOUT_S", "300"))
 # Test scopes for the agent-layer mutants: plain-Python layers, then those plus the Strands runtime.
 AGENT_FAST = (
     "tests/test_agent_budget.py",
