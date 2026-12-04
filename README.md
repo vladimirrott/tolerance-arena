@@ -445,3 +445,7 @@ The docs site is at [vladimirrott.github.io/tolerance-arena](https://vladimirrot
 ## License
 
 [European Union Public Licence, version 1.2 only](https://opensource.org/license/EUPL-1.2) (`EUPL-1.2`). The full text is in [`LICENSE`](LICENSE).
+
+---
+
+To cite this project: Rotariu, V. (2026). *ToleranceArena* [Computer software]. <https://github.com/vladimirrott/tolerance-arena> (metadata in [CITATION.cff](CITATION.cff))
