@@ -795,6 +795,36 @@ def test_the_page_quotes_the_v4_counts_the_baselines_and_the_claim_rule_sentence
     assert "comparable to or lower than the no-model baseline" in rule["sentence"]
 
 
+def test_the_lower_bound_limit_quotes_each_lower_end_against_its_best_baseline_rate():
+    bullets = [line for line in section(page(), "Limits").splitlines() if line.startswith("- ")]
+    held = [bullet for bullet in bullets if bullet.startswith("- A lower bound above the baseline")]
+    assert len(held) == 1
+    bullet = held[0]
+    n1_best = best_rate(v5_report_section("n1", "needle"))
+    e1_best = best_rate(v5_report_section("e1", "positive"))
+    n1 = {arm: v5_tallies()[("n1", "needle", arm)] for arm in "SU"}
+    e1 = {arm: v5_tallies()[("e1", "positive", arm)] for arm in "SU"}
+    n1_lowers = {
+        arm: load_module("analyst_eval_v5").wilson_interval(t["k"], t["n"])[0]
+        for arm, t in n1.items()
+    }
+    e1_lowers = {
+        arm: load_module("analyst_eval_v5").wilson_interval(t["k"], t["n"])[0]
+        for arm, t in e1.items()
+    }
+    assert min(n1_lowers.values()) > float(n1_best)
+    assert max(e1_lowers.values()) < float(e1_best)
+    assert f"clear the best baseline rate, {n1_best}, on the n1 needle boxes" in bullet
+    assert (
+        f"the lower ends, {e1_lowers['S']:.3f} and {e1_lowers['U']:.3f}, stay below {e1_best}"
+    ) in bullet
+    data = v4_data()
+    lower, _ = data["evaluate"].wilson_95(data["positive"]["k"], data["positive"]["n"])
+    v4_best = best_rate(_v4_block(read("docs/analyst-evaluation.md"), "C"))
+    assert lower < float(v4_best)
+    assert f"the v4 cell C end, {lower:.3f}, stays below {v4_best}" in bullet
+
+
 def test_the_page_quotes_the_v4_false_alarms_and_the_baseline_hits_on_negative_boxes():
     negative = v4_data()["negative"]
     block = _v4_block(read("docs/analyst-evaluation.md"), "C")
@@ -1276,8 +1306,10 @@ def test_the_page_counts_the_v6_not_scored_and_blocked_runs_by_cause():
     }
     blocked = sum(1 for record in v6_records() if record["status"] == "unsupported_claim")
     assert blocked == 5
-    assert "25 of 900 in v6" in page()
-    assert f"{blocked} of 900 v6 runs" in page()
+    paragraph = section(page(), "Not-scored and blocked runs", level=3)
+    assert "25 of 900 in v6" in paragraph
+    assert "25 of 900 in v6" in section(page(), "Limits")
+    assert f"{blocked} of 900 v6 runs" in paragraph
 
 
 def test_the_readme_clause_on_the_first_batch_holds_for_each_open_prompt_arm():
@@ -1286,8 +1318,8 @@ def test_the_readme_clause_on_the_first_batch_holds_for_each_open_prompt_arm():
         later = cells[24]["k"] - cells[8]["k"]
         assert later * 2 > cells[24]["k"]
     clause = (
-        "when the prompt leaves the poses to the model, most of its hits come after a first "
-        "batch of 8 poses that it picks before it sees a result"
+        "when the prompt leaves the poses to the model, the analyst finds most of its hits after a "
+        "first batch of 8 poses that it picks before it sees a result"
     )
     summary = (
         read("README.md")
