@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildOrbitPath } from "../src/scene/orbitPath";
 import type { LatticeCell } from "../src/map/parseLattice";
@@ -370,7 +370,8 @@ describe("evidence workbench", () => {
       expect((screen.getByLabelText("Scrub offset (mm)") as HTMLInputElement).value).toBe("1.2");
     });
     await screen.findByText(/Last value from the engine/);
-    await screen.findByText(/0\.8 mm/);
+    const scrubberPanel = screen.getByTestId("scrubber");
+    await within(scrubberPanel).findByText(/0\.8 mm/);
   });
 
   it("draws a gap ribbon whose rendered length equals the stored gap for the failing pose", async () => {
