@@ -11,6 +11,8 @@
 #   scripts/check-ui.sh                       run all fifteen
 #   UI_ONLY=S01,S05 scripts/check-ui.sh       run a subset (the exit status is then 3 on success)
 #   UI_SHOTS=assets/media scripts/check-ui.sh also write the proof screenshots there
+#   UI_RECORD=1 scripts/check-ui.sh           after a full run, write the result line of each story into
+#                                             docs/user-stories.md (refused together with UI_ONLY)
 #   ARENA_PYTHON=/path/to/python              the interpreter that has tolerance-arena installed
 #   CHROMIUM_PATH=/path/to/chromium           a browser binary when the Playwright download differs
 #
@@ -18,6 +20,11 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 root="$PWD"
+
+if [ "${UI_RECORD:-0}" = "1" ] && [ -n "${UI_ONLY:-}" ]; then
+    echo "!! UI_RECORD=1 needs a full run: a subset would mark the other stories 'not run'" >&2
+    exit 2
+fi
 
 python="${ARENA_PYTHON:-$root/.venv/bin/python}"
 [ -x "$python" ] || { echo "!! $python is missing: run 'uv sync' or set ARENA_PYTHON" >&2; exit 2; }
@@ -72,5 +79,10 @@ if [ "$rc" -eq 0 ]; then
     lines="$(wc -l <"$results")"
     [ "$lines" -eq 15 ] || { echo "!! the result file holds $lines stories, not 15" >&2; exit 1; }
     echo "OK check-ui: 15 of 15 stories passed against the real kernel"
+fi
+if [ "${UI_RECORD:-0}" = "1" ]; then
+    [ -s "$results" ] || { echo "!! UI_RECORD=1 but the run wrote no results file" >&2; exit 1; }
+    PYTHONDONTWRITEBYTECODE=1 "$python" scripts/ui-stories/record_results.py docs/user-stories.md "$results" \
+        || exit 1
 fi
 exit "$rc"

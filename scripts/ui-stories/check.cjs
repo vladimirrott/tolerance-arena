@@ -144,14 +144,14 @@ async function picture(take) {
 async function shot(page, name) {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
-  await picture(() => page.screenshot({ path: path.join(SHOTS, name) }));
+  await picture(() => page.screenshot({ path: path.join(SHOTS, name), animations: 'disabled' }));
 }
 
 /** A picture of one element, whatever its height. */
 async function elementShot(locator, name) {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
-  await picture(() => locator.screenshot({ path: path.join(SHOTS, name) }));
+  await picture(() => locator.screenshot({ path: path.join(SHOTS, name), animations: 'disabled' }));
 }
 
 /**
@@ -163,7 +163,7 @@ async function fullShot(page, name, width) {
   fs.mkdirSync(SHOTS, { recursive: true });
   await page.setViewportSize({ width, height: width < 500 ? 844 : 1000 });
   await page.waitForTimeout(900);
-  await picture(() => page.screenshot({ path: path.join(SHOTS, name), fullPage: true }));
+  await picture(() => page.screenshot({ path: path.join(SHOTS, name), fullPage: true, animations: 'disabled' }));
 }
 
 async function runVerify(page, mechanism, q, delta) {

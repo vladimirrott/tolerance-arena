@@ -67,7 +67,7 @@ ToleranceArena finds the pose where a moving mechanism breaks its clearance. An 
 |---|---|---|
 | 30 seconds | The clip above, then the [live demo](https://vladimirrott.github.io/tolerance-arena/demo/) | A sweep passes, a search finds the 0.8 mm gap and a replay matches. The demo needs no install and replays recorded kernel output. |
 | 2 minutes | [How Kiro is used](#how-kiro-is-used) and the [usage log](docs/KIRO_USAGE.md) | 52 evidence rows: what Kiro ran in the IDE and the CLI, and the rows that stay `blocked` or `planned`. |
-| 5 minutes | [Install](#install) and the [quick start](#quick-start) | One command and no API key. `arena sweep` reads `failure_found` at 45 degrees and -1.2 mm. |
+| 5 minutes | [Install](#install) and the [quick start](#quick-start) | One command and no API key. `arena serve` opens the workbench in your browser, where one pose at 45 degrees and -1.2 mm reads `Violation found` with a gap of 0.8 mm. `arena sweep` prints the same from a terminal. |
 | 10 minutes | The [adversarial mechanism](docs/adversarial-mechanism.md) and [what it will not claim](#what-it-will-not-claim) | How the AI adversary is bounded and tested, what the numbers show and where they stop. |
 
 ## How Kiro is used
@@ -178,9 +178,44 @@ Prerequisites: [uv](https://docs.astral.sh/uv/) and Python 3.12. The viewer also
 
 ## Quick start
 
-The commands in this section run offline and need no key, except `npm ci` in the viewer step. Each kernel command starts a CAD worker, so the first answer takes a few seconds.
+The browser workbench is the main way to run an analysis. The terminal repeats the same steps further down. Both call the real CAD kernel on your machine, run offline and need no key, except `npm ci` in the first step. Each kernel run starts a CAD worker, so the first answer takes a few seconds.
 
 The fixture `rotating_pin_v1` has a pin that orbits the origin at radius 40 mm while its arm turns from 0 to 90 degrees. A fixed obstacle stands at radius 46 mm and 45 degrees. Both are cylinders of radius 2 mm. Tolerance can shift the obstacle 1.2 mm along its radius (the offset). The requirement is a surface gap of at least 1.5 mm. A pose is an arm angle plus an offset. At the nominal position the gap is 2.0 mm at 45 degrees, and with the obstacle shifted 1.2 mm toward the origin it drops to 0.8 mm.
+
+### In the browser
+
+The built viewer is not in any installed package, so this needs a clone and Node.js ([docs/install.md](docs/install.md#the-web-viewer)):
+
+```sh
+(cd web && npm ci --ignore-scripts && npm run build)
+.venv/bin/arena serve        # http://127.0.0.1:8765, bound to loopback only
+```
+
+Open `http://127.0.0.1:8765`. The Analyze tab holds one form and the evidence of every run.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/media/ui-analyze-landing-1440-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/media/ui-analyze-landing-1440-light.png">
+    <img alt="The Analyze tab of the workbench: six mechanism cards, the declared box of the rotating pin with its requirement of a 1.5 mm gap, its checked pair, joint and deviation range, and the analysis choice below." src="assets/media/ui-analyze-landing-1440-light.png" width="830">
+  </picture>
+</p>
+
+<p align="center"><sub>The Analyze tab on a fresh server. A <a href="assets/media/ui-analyze-verdict-1440-light.png">full run</a> adds the verdict, the 3D view, the findings, the export links and the list of past runs.</sub></p>
+
+1. **Choose a mechanism.** Six cards: the built-in rotating pin, the families `hinged-flap-post`, `sliding-block-post` and `lever-stop`, and the STEP samples `drawer-carriage` and `latch-hook`. The declared box under the cards shows the checked pair, the requirement, the joint and the deviation range as the engine declares them. It has no editable field.
+2. **Run one analysis.** Measure one pose, sweep a grid of at most 40 poses (not offered for the rotating pin), or search with a budget from 1 to 500 and a seed. The page shows live progress and a Cancel button. A cancelled run keeps what it measured and says it has no verdict, unless it already found a violation.
+3. **Read the verdict and its scope.** The header quotes the scope sentence of the API, so `no_failure_found` never reads as more than the poses that were checked. A sweep adds a gap map with one cell per pose. Every run shows a 3D view, the findings, a replay that measures the stored pose again, the stored files to export and the list of earlier runs.
+
+On the rotating pin, one pose at 45 degrees and 0 mm reads clear with a gap of 2 mm, and one pose at 45 degrees and -1.2 mm reads `Violation found` with a gap of 0.8 mm against the requirement of 1.5 mm. The terminal steps below repeat both runs.
+
+The Guide switch in the header turns the explanations off and on, and a label on each step says whether the same input gives the same result again. The AI adversary tab shows recorded results, the needle case first and the limits one click away. It calls no model, and its live control is disabled. The Stored poses tab loads a pose exported with `arena assembly export-meshes`, which writes into `web/public/data/NAME` and needs a rebuild ([docs/assembly-viewer.md](docs/assembly-viewer.md)).
+
+The browser runs the six mechanisms above. A STEP file of your own goes through `arena assembly` with `--sidecar` ([Bring your own STEP](#bring-your-own-step)).
+
+`scripts/check-ui.sh` drives fifteen user stories in a real browser against a real `arena serve` with the real kernel, and no model call ([docs/user-stories.md](docs/user-stories.md)). It reads Playwright from the global npm folder, because Playwright is not a repository dependency.
+
+### The same steps from the terminal
 
 ```console
 $ arena verify --angle-deg 45 --offset-mm 0
@@ -253,15 +288,6 @@ arena assembly replay abundle
 ```
 
 The families are `hinged-flap-post`, `sliding-block-post` and `lever-stop`. With `--sidecar FILE` in place of `--family` the same commands load a STEP assembly from a sidecar YAML file. A sample sits in `fixtures/assembly/`, and `arena assembly validate` and `arena assembly inspect` check a sidecar and a STEP file before any measurement. Clone only, because the sample is not in the installed package.
-
-The evidence viewer needs a clone and an npm install:
-
-```sh
-(cd web && npm ci --ignore-scripts && npm run build)
-.venv/bin/arena serve        # http://127.0.0.1:8765, bound to loopback only
-```
-
-`arena serve` starts the local API and serves the built viewer, with a run list, replay, a pose scrubber that asks the real kernel, and mesh export. `arena assembly export-meshes` writes a pose into `web/public/data/NAME`, which the viewer loads with `?pose=NAME` after a rebuild ([docs/assembly-viewer.md](docs/assembly-viewer.md)).
 
 `arena doctor` checks each capability this build advertises by doing it once: a kernel query, a failed-query report, a worker round trip, and a worker restart after `SIGKILL`. `--in-process` on `verify`, `sweep` and `search` skips the worker for debugging, and `--json` prints one JSON document.
 
@@ -448,6 +474,7 @@ The other roles have live records too. The prose-to-fixture path has one complet
 | [`docs/analyst-evaluation-protocol.md`](docs/analyst-evaluation-protocol.md), [`docs/analyst-evaluation-rungs.md`](docs/analyst-evaluation-rungs.md) | The registered analyst evaluation and its four rungs |
 | [`docs/assembly-families.md`](docs/assembly-families.md), [`docs/assembly-sidecar.md`](docs/assembly-sidecar.md), [`docs/assembly-step-samples.md`](docs/assembly-step-samples.md), [`docs/assembly-viewer.md`](docs/assembly-viewer.md) | Families, the sidecar schema, the STEP samples, the assembly export and viewer |
 | [`docs/readme-media.md`](docs/readme-media.md) | How the README animation is recorded |
+| [`docs/user-stories.md`](docs/user-stories.md), [`docs/ui-api-contract.md`](docs/ui-api-contract.md), [`docs/ui-audit.md`](docs/ui-audit.md) | The fifteen browser user stories and the checks behind them, the `/api/v1` routes the page uses, and the audit of the first viewer |
 | [`docs/community-spec.md`](docs/community-spec.md), [`docs/use-cases.md`](docs/use-cases.md) | The specification this work follows, and notes from a web search |
 | [`ROADMAP.md`](ROADMAP.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md), [`CHANGELOG.md`](CHANGELOG.md), [`NOTICE`](NOTICE) | Project files |
 
