@@ -62,7 +62,7 @@ For the Frankenstein category, ToleranceArena stitches a CAD kernel, a language-
 - **Power and skill:** Kiro CLI installed 1 Power and activated its 1 skill to guide verification ([K16](docs/KIRO_USAGE.md#k16-evidence-issue-43-in-kiro-cli)).
 - **IDE and CLI:** Kiro IDE 1.5.49 built the viewer and design work ([K34](docs/KIRO_USAGE.md#k34-evidence-issue-49-in-kiro-ide), [K41](docs/KIRO_USAGE.md#k41-evidence-issue-11-in-kiro-ide)); Kiro CLI 3.8.1 built backend features ([K10](docs/KIRO_USAGE.md#k10-evidence-issue-41-in-kiro-cli)).
 
-The [usage log](docs/KIRO_USAGE.md) records 48 rows: 40 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 28 CLI rows, 18 IDE rows and 2 IDE and CLI rows.
+The [usage log](docs/KIRO_USAGE.md) records 49 rows: 41 `passed`, 5 `executed`, 1 `blocked` and 2 `planned`, including 28 CLI rows, 19 IDE rows and 2 IDE and CLI rows.
 
 The first verifier, supervised worker, `arena doctor` and offline analyst predate the Kiro sessions and were written by Claude Code.
 
