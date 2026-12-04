@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useScrubber, type EvaluateFn } from "./useScrubber";
 import type { Pose, ScrubSample } from "./scrubState";
 
@@ -90,7 +90,7 @@ export function GhostPin({ sample }: { sample: ScrubSample | null }) {
   );
 }
 
-export function Scrubber({ evaluate, onPoseChange, initialPose }: ScrubberProps) {
+export function Scrubber({ evaluate, onPoseChange, initialPose, jumpTo }: ScrubberProps) {
   const { state, request } = useScrubber(evaluate);
   const [angle, setAngle] = useState(initialPose?.angleDeg ?? 0);
   const [offset, setOffset] = useState(initialPose?.offsetMm ?? 0);
@@ -107,13 +107,27 @@ export function Scrubber({ evaluate, onPoseChange, initialPose }: ScrubberProps)
     return () => clearInterval(timer);
   }, [busy]);
 
-  const move = (nextAngle: number, nextOffset: number) => {
-    setAngle(nextAngle);
-    setOffset(nextOffset);
-    const pose = { angleDeg: nextAngle, offsetMm: nextOffset };
-    onPoseChange?.(pose);
-    request(pose);
-  };
+  const move = useCallback(
+    (nextAngle: number, nextOffset: number) => {
+      setAngle(nextAngle);
+      setOffset(nextOffset);
+      const pose = { angleDeg: nextAngle, offsetMm: nextOffset };
+      onPoseChange?.(pose);
+      request(pose);
+    },
+    [onPoseChange, request],
+  );
+
+  // A new jumpTo object, even with the same values as before, moves the scrubber: the mounted
+  // identity check below is the only thing that stops the first render from jumping nowhere.
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    if (jumpTo) move(jumpTo.angleDeg, jumpTo.offsetMm);
+  }, [jumpTo, move]);
 
   return (
     <section
