@@ -5,6 +5,7 @@
 // and runs
 //
 //   node clips.cjs viewer-pose   the real viewer against a real `arena serve`
+//   node clips.cjs gap-map       the real viewer's gap map, and a click that jumps the scrubber
 //   node clips.cjs analyst       the committed coverage map of a recorded analyst run
 //   node clips.cjs prose         the committed record of one live prose-to-fixture run
 //
