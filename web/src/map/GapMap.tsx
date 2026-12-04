@@ -86,11 +86,16 @@ export function GapMap({ lattice, cursor, onCellFocus, onCellSelect }: GapMapPro
             gapMm: cell.gapMm,
             resultId: cell.resultId,
           };
+          const opacity =
+            cell.verdict !== "violated" && cell.gapMm !== null
+              ? gapOpacity(cell.gapMm, lattice.requirement.minimumClearanceMm)
+              : undefined;
           return (
             <button
               key={cell.resultId}
               type="button"
               className={verdictClass(cell)}
+              style={opacity === undefined ? undefined : { opacity }}
               aria-label={cellLabel(cell.angleDeg, cell.offsetMm)}
               data-verdict={cell.verdict}
               data-cursor={isCursor ? "true" : "false"}
