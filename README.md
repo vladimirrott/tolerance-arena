@@ -10,7 +10,9 @@
 
 <h1 align="center">ToleranceArena</h1>
 
-<p align="center"><em>Four sampled angles pass. A fifth finds a 0.8 mm gap where the requirement is 1.5 mm.</em></p>
+<p align="center"><em>Four sampled angles pass. An AI adversary hunts for a fifth, and the CAD kernel measures a 0.8 mm gap where the requirement is 1.5 mm.</em></p>
+
+<p align="center">The model proposes poses. The kernel measures every one of them and alone writes the verdict, so anyone can replay the failure and get the same gap.</p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: EUPL-1.2" src="https://img.shields.io/badge/license-EUPL--1.2-blue?style=flat-square"></a>
