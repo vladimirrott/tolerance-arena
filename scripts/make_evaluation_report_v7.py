@@ -37,6 +37,7 @@ def _sibling(name: str) -> Any:
 
 V7 = _sibling("analyst_eval_v7")
 EV = V7.EV
+REP = _sibling("analyst_eval_v7_replicate")
 GEN = _sibling("make_eval_ensemble")
 # The text helpers and the baselines are those of the reports of rungs v5 and v6.
 _V6_REPORT = _sibling("make_evaluation_report_v6")
@@ -137,7 +138,9 @@ def arm_block(stratum: str, records: Sequence[Mapping[str, Any]], *, planned: in
 # --- loading the records ------------------------------------------------------------------------
 
 
-def _check_record(name: str, run: Mapping[str, Any], record: Mapping[str, Any]) -> None:
+def _check_record(
+    name: str, run: Mapping[str, Any], record: Mapping[str, Any], campaign: Any
+) -> None:
     cell = record.get("evaluation_cell")
     expected = {
         "rung": V7.ARM_TAG,
@@ -150,6 +153,9 @@ def _check_record(name: str, run: Mapping[str, Any], record: Mapping[str, Any]) 
     }
     if not isinstance(cell, Mapping) or any(cell.get(k) != v for k, v in expected.items()):
         raise ValueError(f"{name} names another run in its evaluation_cell")
+    mixed = REP.campaign_problem(record, campaign)
+    if mixed is not None:
+        raise ValueError(f"{name}: {mixed}")
     if record.get("dry_run") is True:
         raise ValueError(f"{name} is the record of a dry run: the report refuses it")
     searched = record.get("parameter_box")
@@ -164,15 +170,22 @@ def _check_record(name: str, run: Mapping[str, Any], record: Mapping[str, Any]) 
 
 
 def load_h(
-    ensembles: Mapping[str, Mapping[str, Any]], folder: Path, *, label: str
+    ensembles: Mapping[str, Mapping[str, Any]],
+    folder: Path,
+    *,
+    label: str,
+    campaign: Any = None,
 ) -> dict[str, Any]:
     """The plan and every stored record of arm H, each checked against the plan.
 
     A missing folder holds no record. A file that is not a planned run, a record that names another
     run or searched another box, a record of a dry run, a record whose view contradicts the design
     and a stale raw file are refused, because each would score a run against the wrong truth or hide
-    a run that may have spent quota. ``label`` is how the report names the folder.
+    a run that may have spent quota. ``label`` is how the report names the folder. ``campaign`` is
+    the campaign whose folder it is (``REP.campaign(name)``): v7 when absent. A record of the other
+    campaign is refused, because the two campaigns are never pooled.
     """
+    campaign = campaign if campaign is not None else REP.campaign(REP.CAMPAIGN_V7)
     plan = V7.h_plan(ensembles)
     by_name = {run["name"]: run for run in plan}
     found: dict[str, dict[str, Any]] = {}
@@ -191,7 +204,7 @@ def load_h(
             record = json.loads(path.read_text(encoding="utf-8"))
             if not isinstance(record, dict):
                 raise ValueError(f"{path.name} is not a JSON object")
-            _check_record(path.name, run, record)
+            _check_record(path.name, run, record, campaign)
             found[run["name"]] = record
     return {
         "ensembles": ensembles,
