@@ -548,7 +548,7 @@ export function App() {
               <div className="panel">
                 <h2>Gap map</h2>
                 {lattice ? (
-                  <GapMap lattice={lattice} />
+                  <GapMap lattice={lattice} onCellSelect={onGapMapCellSelect} />
                 ) : latticeError ? (
                   <Alert type="error" header={`Cannot show the gap map: ${latticeError.code}`}>
                     {latticeError.message}
