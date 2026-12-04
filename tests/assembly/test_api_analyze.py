@@ -14,12 +14,13 @@ import json
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 from assembly_world import FakeReader, named_solids, write_world
 from pipeline_helpers import StubFactory, measurement
 
-from tolerance_arena import api
+from tolerance_arena import api, omissions_api
 from tolerance_arena.assembly import families
 
 REPO = Path(__file__).resolve().parents[2]
@@ -35,7 +36,7 @@ def fake_assembly_exporter(handle, q: float, delta: float, directory: Path) -> d
     return {"mesh-manifest.json": "meshes/manifest.json", "part-a.glb": "meshes/part-a.glb"}
 
 
-def make_app(tmp_path: Path, factory: object = None, samples: Path | None = None, **kw):
+def make_app(tmp_path: Path, factory: Any = None, samples: Path | None = None, **kw):
     return api.ApiApp(
         tmp_path / "runs",
         exporter=lambda *_: {},
@@ -47,8 +48,17 @@ def make_app(tmp_path: Path, factory: object = None, samples: Path | None = None
     )
 
 
+def call(
+    app: api.ApiApp, method: str, path: str, payload: object = None
+) -> omissions_api.ApiResponse:
+    """One JSON request through the dispatcher; a file answer would be a test failure here."""
+    response = app.dispatch(method, path, payload)
+    assert isinstance(response, omissions_api.ApiResponse), type(response)
+    return response
+
+
 def post(app: api.ApiApp, body: object):
-    return app.dispatch("POST", "/api/v1/runs", body)
+    return call(app, "POST", "/api/v1/runs", body)
 
 
 def start(app: api.ApiApp, **body: object) -> str:
@@ -57,9 +67,9 @@ def start(app: api.ApiApp, **body: object) -> str:
     return str(response.body["run_id"])
 
 
-def finish(app: api.ApiApp, run_id: str) -> dict[str, object]:
+def finish(app: api.ApiApp, run_id: str) -> dict[str, Any]:
     assert app.wait_for_run(run_id, timeout=30), "the run did not finish"
-    response = app.dispatch("GET", f"/api/v1/runs/{run_id}/status", None)
+    response = call(app, "GET", f"/api/v1/runs/{run_id}/status", None)
     assert response.status == 200, response.body
     return dict(response.body)
 
@@ -74,7 +84,7 @@ def refused(app: api.ApiApp, body: object, status: int, code: str) -> None:
 
 def test_the_catalog_lists_the_pin_the_three_families_and_the_step_samples(tmp_path: Path) -> None:
     app = make_app(tmp_path, samples=SAMPLES)
-    response = app.dispatch("GET", "/api/v1/mechanisms", None)
+    response = call(app, "GET", "/api/v1/mechanisms", None)
     assert response.status == 200
     listed = {item["id"]: item for item in response.body["mechanisms"]}
     assert list(listed) == [
@@ -97,8 +107,7 @@ def test_the_catalog_lists_the_pin_the_three_families_and_the_step_samples(tmp_p
 def test_a_family_entry_carries_its_planted_parameters_read_only(tmp_path: Path) -> None:
     app = make_app(tmp_path)
     listed = {
-        item["id"]: item
-        for item in app.dispatch("GET", "/api/v1/mechanisms", None).body["mechanisms"]
+        item["id"]: item for item in call(app, "GET", "/api/v1/mechanisms", None).body["mechanisms"]
     }
     flap = listed["hinged-flap-post"]
     planted = families.planted("hinged-flap-post")
@@ -119,8 +128,7 @@ def test_a_family_entry_carries_its_planted_parameters_read_only(tmp_path: Path)
 def test_a_sample_entry_reads_the_sidecar_and_names_no_directory(tmp_path: Path) -> None:
     app = make_app(tmp_path, samples=SAMPLES)
     listed = {
-        item["id"]: item
-        for item in app.dispatch("GET", "/api/v1/mechanisms", None).body["mechanisms"]
+        item["id"]: item for item in call(app, "GET", "/api/v1/mechanisms", None).body["mechanisms"]
     }
     hook = listed["latch-hook"]
     assert hook["kind"] == "step-sample"
@@ -136,7 +144,7 @@ def test_a_sample_entry_reads_the_sidecar_and_names_no_directory(tmp_path: Path)
 def test_the_catalog_without_a_sample_folder_lists_no_sample(tmp_path: Path) -> None:
     app = make_app(tmp_path, samples=None)
     kinds = {
-        item["kind"] for item in app.dispatch("GET", "/api/v1/mechanisms", None).body["mechanisms"]
+        item["kind"] for item in call(app, "GET", "/api/v1/mechanisms", None).body["mechanisms"]
     }
     assert kinds == {"fixture", "family"}
 
@@ -144,7 +152,7 @@ def test_the_catalog_without_a_sample_folder_lists_no_sample(tmp_path: Path) -> 
 def test_the_catalog_states_the_limits_the_refusals_enforce(tmp_path: Path) -> None:
     from tolerance_arena.assembly import commands, pipeline
 
-    limits = make_app(tmp_path).dispatch("GET", "/api/v1/mechanisms", None).body["limits"]
+    limits = call(make_app(tmp_path), "GET", "/api/v1/mechanisms", None).body["limits"]
     assert limits["q_count"] == [2, 9]
     assert limits["delta_count"] == [1, 5]
     assert limits["max_grid_points"] == 40
@@ -162,7 +170,7 @@ def test_the_catalog_states_the_limits_the_refusals_enforce(tmp_path: Path) -> N
 
 def test_the_catalog_route_allows_get_only(tmp_path: Path) -> None:
     app = make_app(tmp_path)
-    assert app.dispatch("POST", "/api/v1/mechanisms", {}).status == 405
+    assert call(app, "POST", "/api/v1/mechanisms", {}).status == 405
 
 
 # --- refusals before any run exists ------------------------------------------------------------
@@ -409,7 +417,7 @@ def test_a_family_pose_run_records_the_result_progress_and_scope(tmp_path: Path)
         "delta_mm": -1.2,
     }
 
-    findings = app.dispatch("GET", f"/api/v1/runs/{run_id}/findings", None)
+    findings = call(app, "GET", f"/api/v1/runs/{run_id}/findings", None)
     assert findings.status == 200
     assert findings.body["conclusion"] == "failure_found"
     assert findings.body["scope"] == status["scope"]
@@ -430,7 +438,7 @@ def test_a_satisfied_pose_has_no_finding_but_a_stated_scope_and_gap(tmp_path: Pa
     status = finish(app, run_id)
     assert status["verdict"] == "satisfied"
     assert status["conclusion"] == "no_failure_found"
-    findings = app.dispatch("GET", f"/api/v1/runs/{run_id}/findings", None).body
+    findings = call(app, "GET", f"/api/v1/runs/{run_id}/findings", None).body
     assert findings["findings"] == []
     assert findings["scope"] == status["scope"]
     assert findings["focus"]["verdict"] == "satisfied"
@@ -465,7 +473,7 @@ def test_a_failed_measurement_shows_an_error_and_no_verdict(tmp_path: Path) -> N
     assert status["status"] == "completed"
     assert status["verdict"] == "indeterminate"
     assert status["conclusion"] == "inconclusive"
-    findings = app.dispatch("GET", f"/api/v1/runs/{run_id}/findings", None).body
+    findings = call(app, "GET", f"/api/v1/runs/{run_id}/findings", None).body
     assert findings["findings"] == []
 
 
@@ -483,7 +491,7 @@ def test_a_family_sweep_runs_the_grid_and_reports_every_cell(tmp_path: Path) -> 
     assert status["summary"]["poses"] == 12
     assert status["summary"]["violated"] + status["summary"]["satisfied"] == 12
     assert "12 points" in status["scope"]
-    findings = app.dispatch("GET", f"/api/v1/runs/{run_id}/findings", None).body
+    findings = call(app, "GET", f"/api/v1/runs/{run_id}/findings", None).body
     assert len(findings["grid"]["cells"]) == 12
     assert findings["grid"]["q_values"] == [0.0, 30.0, 60.0, 90.0]
     assert findings["grid"]["joint_unit"] == "deg"
@@ -502,7 +510,7 @@ def test_a_sweep_that_reaches_the_planted_dip_reports_the_closest_pose(tmp_path:
     assert status["summary"]["violated"] == 1
     assert status["conclusion"] == "failure_found"
     assert status["summary"]["minimum_gap_mm"] == 1.0
-    findings = app.dispatch("GET", f"/api/v1/runs/{run_id}/findings", None).body
+    findings = call(app, "GET", f"/api/v1/runs/{run_id}/findings", None).body
     assert findings["findings"][0]["scenario"] == {"q": 45.0, "delta_mm": -0.5, "joint_unit": "deg"}
     assert findings["focus"] == findings["findings"][0]
 
@@ -522,7 +530,7 @@ def test_cancelling_a_sweep_stops_it_between_poses(tmp_path: Path) -> None:
     app.analyze.measurer_factory = lambda handle: _Holder(handle, slow)
     run_id = start(app, mechanism="hinged-flap-post", analysis="sweep", q_count=8, delta_count=5)
     assert release.wait(10)
-    cancelled = app.dispatch("POST", f"/api/v1/runs/{run_id}/cancel", {})
+    cancelled = call(app, "POST", f"/api/v1/runs/{run_id}/cancel", {})
     assert cancelled.status == 200
     status = finish(app, run_id)
     assert status["status"] == "cancelled"
@@ -555,12 +563,12 @@ def test_a_search_over_a_sample_finds_the_planted_dip_and_writes_a_bundle(tmp_pa
         "report.md",
         "mesh-manifest.json",
     }
-    findings = app.dispatch("GET", f"/api/v1/runs/{run_id}/findings", None).body
+    findings = call(app, "GET", f"/api/v1/runs/{run_id}/findings", None).body
     assert findings["findings"], "the planted dip must be found"
     assert findings["findings"][0]["verdict"] == "violated"
     assert findings["findings"][0]["scenario"]["joint_unit"] == "deg"
     assert findings["scope"] == status["scope"]
-    replay = app.dispatch("POST", f"/api/v1/runs/{run_id}/replay", {})
+    replay = call(app, "POST", f"/api/v1/runs/{run_id}/replay", {})
     assert replay.status == 200, replay.body
     assert replay.body["replay"] == "match"
     assert replay.body["stored_verdict"] == replay.body["replayed_verdict"] == "violated"
@@ -576,7 +584,7 @@ def test_a_search_over_a_clean_pair_has_no_bundle_and_cannot_replay(tmp_path: Pa
     status = finish(app, run_id)
     assert status["conclusion"] == "no_failure_found"
     assert "counterexample.json" not in status["artifacts"]
-    assert app.dispatch("POST", f"/api/v1/runs/{run_id}/replay", {}).status == 409
+    assert call(app, "POST", f"/api/v1/runs/{run_id}/replay", {}).status == 409
 
 
 def test_cancelling_a_search_keeps_the_ledger_and_reports_cancelled(tmp_path: Path) -> None:
@@ -593,7 +601,7 @@ def test_cancelling_a_search_keeps_the_ledger_and_reports_cancelled(tmp_path: Pa
     app.analyze.measurer_factory = lambda handle: _Holder(handle, slow)
     run_id = start(app, mechanism="hinge", analysis="search", budget=400, seed=1, strategy="seeded")
     assert started.wait(10)
-    assert app.dispatch("POST", f"/api/v1/runs/{run_id}/cancel", {}).status == 200
+    assert call(app, "POST", f"/api/v1/runs/{run_id}/cancel", {}).status == 200
     status = finish(app, run_id)
     assert status["status"] == "cancelled"
     assert status["search_status"] == "cancelled"
@@ -668,7 +676,7 @@ def test_replaying_a_pose_run_remeasures_the_stored_pose(tmp_path: Path) -> None
     app = make_app(tmp_path)
     run_id = start(app, mechanism="hinged-flap-post", analysis="verify", q=45, delta_mm=-1.2)
     status = finish(app, run_id)
-    response = app.dispatch("POST", f"/api/v1/runs/{run_id}/replay", {})
+    response = call(app, "POST", f"/api/v1/runs/{run_id}/replay", {})
     assert response.status == 200, response.body
     assert response.body["replay"] == "match"
     assert response.body["matched"] is True
@@ -687,7 +695,7 @@ def test_the_run_list_names_every_run_newest_first_and_survives_a_restart(tmp_pa
     finish(app, first)
     second = start(app, mechanism="lever-stop", analysis="verify", q=10, delta_mm=0.0)
     finish(app, second)
-    listing = app.dispatch("GET", "/api/v1/runs", None)
+    listing = call(app, "GET", "/api/v1/runs", None)
     assert listing.status == 200
     rows = listing.body["runs"]
     assert [row["run_id"] for row in rows] == [second, first]
@@ -696,13 +704,11 @@ def test_the_run_list_names_every_run_newest_first_and_survives_a_restart(tmp_pa
     assert rows[0]["status"] == "completed"
     assert {"created_at", "verdict", "conclusion", "kind"} <= set(rows[0])
     again = make_app(tmp_path)
-    assert [row["run_id"] for row in again.dispatch("GET", "/api/v1/runs", None).body["runs"]] == [
+    assert [row["run_id"] for row in call(again, "GET", "/api/v1/runs", None).body["runs"]] == [
         second,
         first,
     ]
-    assert (
-        again.dispatch("GET", f"/api/v1/runs/{second}/status", None).body["status"] == "completed"
-    )
+    assert call(again, "GET", f"/api/v1/runs/{second}/status", None).body["status"] == "completed"
 
 
 def test_a_pin_run_appears_in_the_list_as_the_rotating_pin(tmp_path: Path) -> None:
@@ -722,7 +728,7 @@ def test_a_pin_run_appears_in_the_list_as_the_rotating_pin(tmp_path: Path) -> No
     run_id = str(response.body["run_id"])
     status = finish(app, run_id)
     assert status["progress"] == {"measured": 1, "planned": 1, "budget": None}
-    row = app.dispatch("GET", "/api/v1/runs", None).body["runs"][0]
+    row = call(app, "GET", "/api/v1/runs", None).body["runs"][0]
     assert (row["run_id"], row["mechanism"], row["analysis"]) == (run_id, "rotating-pin", "verify")
 
 
@@ -733,7 +739,7 @@ def test_an_unfinished_assembly_run_is_interrupted_after_a_restart(tmp_path: Pat
         {"mechanism": "hinged-flap-post", "analysis": "verify", "q": 1.0, "delta_mm": 0.0},
     )
     again = make_app(tmp_path)
-    status = again.dispatch("GET", f"/api/v1/runs/{run_id}/status", None).body
+    status = call(again, "GET", f"/api/v1/runs/{run_id}/status", None).body
     assert status["status"] == "interrupted"
     assert status["error"]["code"] == "server_restarted"
 

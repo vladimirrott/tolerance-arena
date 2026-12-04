@@ -46,7 +46,8 @@ function serve(documents: Record<string, unknown>) {
 }
 
 function open(search: string) {
-  window.history.replaceState(null, "", `/${search}`);
+  // The stored-pose view holds the exported pose viewer; the address keeps pointing at it.
+  window.history.replaceState(null, "", `/${search}#explore`);
 }
 
 async function facts(title: RegExp): Promise<HTMLElement> {
@@ -58,6 +59,8 @@ async function facts(title: RegExp): Promise<HTMLElement> {
 
 describe("the viewer shows an exported assembly pose", () => {
   beforeEach(() => {
+    // The stored-pose view holds what these tests exercise.
+    window.location.hash = "#explore";
     scene.createScene.mockReset();
     scene.createScene.mockResolvedValue({
       resetCamera: scene.resetCamera,
@@ -213,7 +216,8 @@ describe("the viewer shows an exported assembly pose", () => {
     render(<App />);
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("invalid_pose_name");
-    expect(fetchMock).not.toHaveBeenCalled();
+    const dataFetches = fetchMock.mock.calls.filter(([url]) => String(url).includes("/data/"));
+    expect(dataFetches).toEqual([]);
   });
 
   it("names the parts in the label of the 3D view", async () => {

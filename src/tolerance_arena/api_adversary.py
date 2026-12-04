@@ -643,7 +643,7 @@ def _stats(values: Sequence[float]) -> Json | None:
 
 def _tally(runs: Sequence[_Run]) -> Json:
     """Counts for the runs of one arm on one stratum. A not-scored run counts in no rate."""
-    not_scored = dict.fromkeys(NOT_SCORED_CAUSES, 0)
+    not_scored: dict[str, int] = dict.fromkeys(NOT_SCORED_CAUSES, 0)
     scored_boxes: set[str] = set()
     hit_boxes: set[str] = set()
     alarm_boxes: set[str] = set()

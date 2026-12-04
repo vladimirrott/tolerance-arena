@@ -12,6 +12,24 @@
   --color-gap: #4cc2ff;
   --color-violation: #ff7a70;
   --color-on-signal: #101418;
+  --color-clear: #6bd6a0;
+  --color-unknown: #e6bf5c;
+  --color-guide-bg: #1a2430;
+  --color-guide-border: #31404f;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
 
   --scene-background: #101418;
   --scene-glow: #1f2c3a;
@@ -43,6 +61,10 @@
   --color-gap: #006a9e;
   --color-violation: #b3261e;
   --color-on-signal: #fbfcfd;
+  --color-clear: #17703f;
+  --color-unknown: #805500;
+  --color-guide-bg: #edf3f8;
+  --color-guide-border: #c6d4e0;
 
   --scene-background: #e4e9ee;
   --scene-glow: #fbfcfd;

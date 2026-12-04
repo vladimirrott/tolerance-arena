@@ -5,3 +5,11 @@
 export function formatNumber(value: number): string {
   return Number(value.toPrecision(10)).toString();
 }
+
+/**
+ * A measured gap for the verdict header and the gap map: four decimals of a millimetre, no trailing
+ * zeros. The exact value stays in the finding and in the result files.
+ */
+export function formatGap(value: number): string {
+  return Number(value.toFixed(4)).toString();
+}

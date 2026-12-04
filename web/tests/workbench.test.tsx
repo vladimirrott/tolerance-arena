@@ -255,6 +255,8 @@ async function runPose() {
 
 describe("evidence workbench", () => {
   beforeEach(() => {
+    // The stored-pose view holds what these tests exercise.
+    window.location.hash = "#explore";
     scene.createScene.mockReset();
     scene.createScene.mockResolvedValue({
       resetCamera: scene.resetCamera,

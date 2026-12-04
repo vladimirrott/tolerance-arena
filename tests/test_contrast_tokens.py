@@ -81,3 +81,25 @@ def test_the_cli_names_both_modes_and_exits_non_zero_on_a_weak_token(tmp_path):
     assert "dark" in done.stdout
     assert "FAIL" in done.stdout
     assert module.main(["--tokens", str(TOKENS)]) == 0
+
+
+def test_the_guide_and_the_small_status_words_are_covered():
+    module = load_module()
+    labels = {pair.label for pair in module.PAIRS}
+    assert {
+        "body text on the guide background",
+        "muted text on the guide background",
+        "caution text on surface",
+        "clear text on surface",
+        "violation text on surface",
+        "gap text on surface",
+    } <= labels
+
+
+def test_a_dark_guide_background_that_hides_the_text_is_reported():
+    module = load_module()
+    weakened = TOKENS.read_text(encoding="utf-8").replace(
+        "--color-guide-bg: #edf3f8", "--color-guide-bg: #6b7f90"
+    )
+    failures = [result for result in module.check_tokens(weakened) if not result.passed]
+    assert any(result.mode == "light" and "guide background" in result.label for result in failures)
